@@ -2,8 +2,7 @@ import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlesti
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { FILL_ALPHA } from "../drawingFills";
 import { bottomPatternLevels } from "../patternTargets";
-import { drawPillLabel } from "../drawingRender";
-import { drawPatternContext, pillRect } from "./drawPatternContext";
+import { drawPatternContext, drawPointPill } from "./drawPatternContext";
 import type { Rect } from "../tagPlacement";
 import { BOTTOM_PATTERN_PILL_OFFSET as PILL_OFFSET, bottomPatternPointLabel } from "../patternLabels";
 
@@ -86,8 +85,8 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
         const label = bottomPatternPointLabel(i, n, bottom);
         if (!label) return;
         const y = label.below ? p.y + PILL_OFFSET : p.y - PILL_OFFSET;
-        drawPillLabel(ctx, p.x, y, label.text, lineColor, colorBg, fontFamily, "center");
-        labelRects.push(pillRect(ctx, p.x, y, label.text, fontFamily));
+        const other = label.below ? p.y - PILL_OFFSET : p.y + PILL_OFFSET;
+        drawPointPill(ctx, params, p.x, y, other, label.text, lineColor, colorBg, fontFamily, labelRects);
       });
     }
 

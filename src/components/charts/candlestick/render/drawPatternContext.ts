@@ -24,6 +24,30 @@ export function pillRect(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
 }
 
 /**
+ * Tag du nom d'un point de figure (« Tête », « Creux 1 »…) : à sa place habituelle (`preferredY`) s'il y tient entier,
+ * à 6 px au moins des bords du panneau, sans chevaucher les `obstacles` ; sinon de l'autre côté du point (`otherY`,
+ * vers l'intérieur de la figure) ; sinon à la place libre la plus proche, jamais coupé. Dessine le tag et ajoute son
+ * rectangle aux obstacles, pour les tags suivants.
+ */
+export function drawPointPill(
+  ctx: CanvasRenderingContext2D,
+  params: Pick<RenderCandlestickChartParams, "dims" | "priceHeight">,
+  x: number,
+  preferredY: number,
+  otherY: number,
+  text: string,
+  bg: string,
+  fg: string,
+  fontFamily: string,
+  obstacles: Rect[]
+) {
+  const size = pillRect(ctx, 0, 0, text, fontFamily);
+  const at = placeTag(size.w, size.h, [{ x, y: preferredY }, { x, y: otherY }], obstacles, params.dims.boundedWidth, params.priceHeight);
+  drawPillLabel(ctx, at.x, at.y, text, bg, fg, fontFamily, "center");
+  obstacles.push({ x: at.x - size.w / 2, y: at.y - size.h / 2, w: size.w, h: size.h });
+}
+
+/**
  * Contexte d'une figure chartiste (ETE, double / triple creux ou sommet), dessiné avec la figure :
  * - le mouvement initial (`detectInitialMove`) : un trait fin et discret, dans la couleur de la figure, de son pivot de
  *   départ jusqu'au point 1, avec un petit point au départ ; rien si les bougies ne suffisent pas ; masquable

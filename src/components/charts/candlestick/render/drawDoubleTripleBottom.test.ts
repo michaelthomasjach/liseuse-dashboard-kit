@@ -74,14 +74,14 @@ function recordingContext() {
 const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i));
 const style = { colorDown: "#d00", colorUp: "#0a0", colorMuted: "#888", colorAccent: "#36c", colorBg: "#fff", fontFamily: "sans-serif" } as unknown as ChartCanvasStyle;
 
-function renderAll(drawing: Partial<TrendLineDrawing>, priceHeight = 1000) {
+function renderAll(drawing: Partial<TrendLineDrawing>, priceHeight = 1000, invertPrice = false) {
   const { ctx, ops, pills } = recordingContext();
   const params = {
     visibleDrawings: [drawing as TrendLineDrawing],
     hoveredDrawingId: null,
     // x : 10 px par barre (le +0,5 de centrage donne 5, 15, 25…) ; y : le prix tel quel, pour lire les points directement.
     zoomedXScale: (i: number) => i * 10,
-    zoomedPriceScale: (p: number) => p,
+    zoomedPriceScale: (p: number) => (invertPrice ? priceHeight - p : p),
     indexForDate: (d: Date) => Math.round((d.getTime() - day(0).getTime()) / 86_400_000),
     dims: { boundedWidth: 500 },
     priceHeight,
@@ -107,6 +107,14 @@ const doubleBottom: Partial<TrendLineDrawing> = {
   ],
 };
 const dbScreen: [number, number][] = [[5, 120], [25, 80], [45, 110], [65, 82], [85, 125]];
+
+/** Le même double creux décalé et espacé (x de 205 à 445, 60 px entre points) : ses tags tiennent sans se toucher. */
+const shifted: Partial<TrendLineDrawing> = {
+  ...doubleBottom,
+  x1: day(20),
+  x2: day(26),
+  extraPoints: doubleBottom.extraPoints!.map((p, i) => ({ ...p, x: day(32 + i * 6) })),
+};
 
 const isNeckline = (o: Op) => o.kind === "stroke" && o.dash.join() === "1.5,3";
 
@@ -175,7 +183,7 @@ describe("double / triple creux et sommet : ligne de cou en pointillé et fond",
   });
 
   it("nomme creux et sommets dans des tags arrondis (comme l'épaule-tête-épaule), sous les creux et au-dessus du sommet", () => {
-    const { pills } = renderAll({ ...doubleBottom, exitOddsHidden: true });
+    const { pills } = renderAll({ ...shifted, exitOddsHidden: true });
     expect(pills.map((p) => p.text)).toEqual(["Creux 1", "Sommet", "Creux 2"]);
     // Tag de 17 px, rayon h/2 : centré 18 px sous le creux 1 (y = 80), 18 px au-dessus du sommet (y = 110).
     expect(pills[0]!.y + pills[0]!.h / 2).toBe(98);
@@ -221,17 +229,47 @@ describe("tag des probabilités toujours entier et sans chevauchement", () => {
   });
 
   it("sans place sous les creux (bord bas), le tag passe de l'autre côté de la figure", () => {
-    // Figure décalée de 20 barres (x de 205 à 285) pour que le tag, centré sur elle, tienne en largeur.
-    const shifted = {
-      ...doubleBottom,
-      x1: day(20),
-      x2: day(22),
-      extraPoints: doubleBottom.extraPoints!.map((p, i) => ({ ...p, x: day(24 + i * 2) })),
-    };
     const { pills } = renderAll(shifted, 150);
     const odds = pills.find((p) => p.text === ODDS)!;
     // Points de y = 80 à 125 ; le côté voulu (y = 175) sort du panneau : le tag passe de l'autre côté, avant y = 80.
     expect(odds.y + odds.h).toBeLessThan(80);
     expect(odds.y).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe("tags des points toujours entiers dans le panneau, sans chevauchement", () => {
+  const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it("sommet collé au bord haut (comme « Tête ») : son tag passe sous le point, entier, à 6 px du bord", () => {
+    // Échelle des prix à l'endroit, panneau de 200 px : sommets aux prix 196 et 194, soit y = 4 et 6 à l'écran.
+    const doubleTop: Partial<TrendLineDrawing> = {
+      ...shifted,
+      y1: 140,
+      y2: 196,
+      extraPoints: [
+        { x: day(32), y: 160 },
+        { x: day(38), y: 194 },
+        { x: day(44), y: 138 },
+      ],
+      exitOddsHidden: true,
+    };
+    const { pills } = renderAll(doubleTop, 200, true);
+    expect(pills.map((p) => p.text)).toEqual(["Sommet 1", "Creux", "Sommet 2"]);
+    for (const p of pills) {
+      expect(p.y).toBeGreaterThanOrEqual(6);
+      expect(p.y + p.h).toBeLessThanOrEqual(200 - 6);
+    }
+    // Décalés sous leur point, vers l'intérieur de la figure, plutôt que coupés.
+    expect(pills[0]!.y + pills[0]!.h / 2).toBe(4 + 18);
+    expect(pills[2]!.y + pills[2]!.h / 2).toBe(6 + 18);
+    // « Creux » (prix 160, y = 40) garde sa place habituelle, sous le point.
+    expect(pills[1]!.y + pills[1]!.h / 2).toBe(40 + 18);
+    for (let i = 0; i < pills.length; i++) for (let j = i + 1; j < pills.length; j++) expect(overlap(pills[i]!, pills[j]!)).toBe(false);
+  });
+
+  it("figure collée au bord gauche : les tags sont ramenés à 6 px du bord", () => {
+    const { pills } = renderAll({ ...doubleBottom, exitOddsHidden: true });
+    for (const p of pills) expect(p.x).toBeGreaterThanOrEqual(6);
   });
 });

@@ -3,8 +3,8 @@ import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface"
 import { HEAD_SHOULDERS_VERTEX_LABELS } from "../drawingCatalog";
 import { extendSegmentToEdges } from "../drawingGeometry";
 import { FILL_ALPHA } from "../drawingFills";
-import { drawPillLabel, drawDrawingText } from "../drawingRender";
-import { drawPatternContext, pillRect } from "./drawPatternContext";
+import { drawDrawingText } from "../drawingRender";
+import { drawPatternContext, drawPointPill } from "./drawPatternContext";
 import type { Rect } from "../tagPlacement";
 import { HEAD_SHOULDERS_PILL_OFFSET, headShouldersPointLabel } from "../patternLabels";
 import { patternBreakoutDirection } from "../patternContext";
@@ -124,13 +124,15 @@ export function drawHeadShouldersDrawings(ctx: CanvasRenderingContext2D, params:
     ctx.fill();
 
     // Masquables depuis les paramètres du dessin (`patternLabelsHidden`), comme les tags du double / triple creux.
-    // Les numéros (environ 8 × 12 px juste au-dessus de chaque point) et ces tags : obstacles du tag des probabilités.
-    const labelRects: Rect[] = points.map((p) => ({ x: p.x - 4, y: p.y - 20, w: 8, h: 12 }));
+    // Les numéros (chiffres de 10 px, ligne de base 8 px au-dessus du point : environ 8 × 7 px de p.y - 15 à p.y - 8)
+    // et ces tags : obstacles des tags suivants et du tag des probabilités. Le tag d'un sommet, centré 26 px au-dessus,
+    // finit à p.y - 17,5 : il ne touche pas son propre numéro.
+    const labelRects: Rect[] = points.map((p) => ({ x: p.x - 4, y: p.y - 15, w: 8, h: 7 }));
     if (!dr.patternLabelsHidden) points.forEach((p, i) => {
       const label = headShouldersPointLabel(i);
       if (!label) return;
-      drawPillLabel(ctx, p.x, p.y - HEAD_SHOULDERS_PILL_OFFSET, label, lineColor, colorBg, fontFamily, "center");
-      labelRects.push(pillRect(ctx, p.x, p.y - HEAD_SHOULDERS_PILL_OFFSET, label, fontFamily));
+      // Au-dessus du numéro ; sinon sous le point, vers l'intérieur de la figure.
+      drawPointPill(ctx, params, p.x, p.y - HEAD_SHOULDERS_PILL_OFFSET, p.y + 18, label, lineColor, colorBg, fontFamily, labelRects);
     });
 
     // Mouvement initial et probabilités de sortie (voir drawPatternContext).

@@ -2495,6 +2495,16 @@ button.lq-chart__legend-item {
   font-variant-numeric: tabular-nums;
 }
 
+/* Le nombre (« 2+ ») à la taille des autres libellés de l'en-tête d'un panneau, et un chevron à l'avenant. */
+.lq-chart__indicator-legend-fold--folded {
+  font-size: 0.7rem;
+  font-weight: var(--lq-font-weight-semibold, 600);
+}
+.lq-chart__indicator-legend-fold svg {
+  width: 13px;
+  height: 13px;
+}
+
 .lq-chart__indicator-legend-fold span {
   overflow: hidden;
   text-overflow: ellipsis;

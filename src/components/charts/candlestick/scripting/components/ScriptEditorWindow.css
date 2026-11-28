@@ -5,6 +5,9 @@
   flex-direction: column;
   background-color: var(--lq-color-panel);
   border: 1px solid var(--lq-color-border);
+  /* Les angles des cartes du thème (0 en e-ink, arrondis en Liquid), aussi pendant un
+     redimensionnement et en plein écran, qui garde une marge de 8px tout autour. */
+  border-radius: var(--lq-radius-lg);
   box-shadow: var(--lq-shadow-modal);
   /* The floor comes from the component, which knows what this particular window holds — see its
      own `minWidth`. Left in CSS it contradicted the prop: a window told it could go to 300px still
@@ -16,9 +19,13 @@
   inset: 8px;
 }
 
-/* Éditeur de script flottant légèrement transparent : le graphique reste deviné derrière. */
+/* Éditeur de script flottant : un fond à peine translucide (95 % du panneau, réglable par
+   `--lq-script-window-fill`) avec le verre dépoli du thème, s'il en a un. Seul le fond l'est : une
+   `opacity` sur toute la fenêtre rendait aussi le code et les boutons transparents. */
 .lq-script-window:has(> .lq-script-editor-panel__tabs):not(.lq-script-window--detached) {
-  opacity: var(--lq-script-window-opacity, 0.95);
+  background-color: color-mix(in srgb, var(--lq-color-panel) var(--lq-script-window-fill, 95%), transparent);
+  -webkit-backdrop-filter: var(--lq-surface-backdrop, none);
+  backdrop-filter: var(--lq-surface-backdrop, none);
 }
 
 .lq-script-window__header {
@@ -58,6 +65,7 @@
   align-items: center;
   justify-content: center;
   padding: 4px;
+  border-radius: var(--lq-radius-md);
   color: var(--lq-color-text-muted);
   background: none;
   border: none;
@@ -73,6 +81,10 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  /* Le corps rogne déjà son contenu : il suit les angles bas de la fenêtre, pour qu'aucun fond ne
+     dépasse de l'arrondi (la fenêtre elle-même ne rogne pas, ses poignées de redimensionnement
+     débordent de ses bords). */
+  border-radius: 0 0 var(--lq-radius-lg) var(--lq-radius-lg);
   display: flex;
   flex-direction: column;
 }
@@ -161,4 +173,8 @@
 /* The detached header holds only the host's own buttons, so it is not a drag handle. */
 .lq-script-window__header--detached {
   cursor: default;
+}
+
+.lq-script-window--detached .lq-script-window__body {
+  border-radius: 0;
 }

@@ -12,6 +12,7 @@
   gap: var(--lq-space-1);
   padding: var(--lq-space-1) var(--lq-space-2);
   border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md);
   cursor: pointer;
   font-size: var(--lq-text-sm);
 }
@@ -35,6 +36,7 @@
   color: var(--lq-color-text-muted);
   cursor: pointer;
   padding: 2px;
+  border-radius: var(--lq-radius-sm);
 }
 
 .lq-script-editor-panel__tab-action:hover {
@@ -48,6 +50,7 @@
   width: 26px;
   height: 26px;
   border: 1px dashed var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md);
   background: transparent;
   color: var(--lq-color-text-muted);
   cursor: pointer;
@@ -73,6 +76,7 @@
   gap: var(--lq-space-1);
   padding: var(--lq-space-1) var(--lq-space-2);
   border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md);
   background: transparent;
   color: var(--lq-color-text);
   cursor: pointer;
@@ -94,6 +98,7 @@
   gap: var(--lq-space-1);
   padding: var(--lq-space-1) var(--lq-space-2);
   border: 1px dashed var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md);
   background: transparent;
   color: var(--lq-color-text-muted);
   cursor: pointer;
@@ -108,7 +113,8 @@
 .lq-script-editor-panel__target-menu {
   display: flex;
   flex-direction: column;
-  gap: var(--lq-space-1);
+  gap: 2px;
+  padding: 4px;
   min-width: 200px;
 }
 
@@ -124,6 +130,7 @@
   text-align: left;
   padding: var(--lq-space-1) var(--lq-space-2);
   border: none;
+  border-radius: var(--lq-radius-md);
   background: transparent;
   color: var(--lq-color-text);
   cursor: pointer;
@@ -175,6 +182,7 @@
   max-height: 120px;
   overflow-y: auto;
   border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md);
   padding: var(--lq-space-2);
   font-family: var(--lq-font-mono);
   font-size: var(--lq-text-xs);
@@ -418,9 +426,9 @@
 
 .lq-script-editor-panel__tab-search input {
   width: 150px;
-  padding: 3px 4px;
+  padding: 3px 8px;
   border: 1px solid var(--lq-color-border-subtle);
-  border-radius: var(--lq-radius-sm, 3px);
+  border-radius: var(--lq-radius-md, 3px);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -444,10 +452,10 @@
   max-height: 260px;
   overflow-y: auto;
   margin: 2px 0 0;
-  padding: 0;
+  padding: 4px;
   list-style: none;
   border: 1px solid var(--lq-color-border);
-  border-radius: var(--lq-radius-sm, 3px);
+  border-radius: var(--lq-radius-md, 3px);
   background-color: var(--lq-color-panel);
   box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
 }
@@ -471,7 +479,13 @@
   font: inherit;
   font-size: var(--lq-text-sm);
   text-align: left;
+  border-radius: var(--lq-radius-md);
   cursor: pointer;
+}
+
+/* Un écart entre les résultats plutôt qu'un filet : le fond survolé ne touche ni le bord ni le voisin. */
+.lq-script-editor-panel__tab-search-results li + li {
+  margin-top: 2px;
 }
 
 .lq-script-editor-panel__tab-search-results button:hover {
@@ -495,26 +509,25 @@
    buttons don't. */
 .lq-script-editor-panel__view-switch {
   display: inline-flex;
+  gap: 2px;
+  padding: 2px;
   border: 1px solid var(--lq-color-border-subtle);
-  border-radius: var(--lq-radius-sm);
-  overflow: hidden;
+  border-radius: var(--lq-radius-md);
 }
 
 .lq-script-editor-panel__view-option {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
+  padding: 2px 8px;
   border: 0;
+  /* Le fond de l'option active reste dans le cadre, à 2px de ses bords, aux angles du cadre. */
+  border-radius: max(0px, calc(var(--lq-radius-md) - 2px));
   background-color: transparent;
   color: var(--lq-color-text-muted);
   font: inherit;
   font-size: 0.72rem;
   cursor: pointer;
-}
-
-.lq-script-editor-panel__view-option + .lq-script-editor-panel__view-option {
-  border-left: 1px solid var(--lq-color-border-subtle);
 }
 
 .lq-script-editor-panel__view-option:hover {

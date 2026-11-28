@@ -8,6 +8,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ScriptEditorWindow } from "./ScriptEditorWindow";
 import { DetachedWindow } from "../../components/DetachedWindow";
 import { ScriptFileTabs } from "./ScriptFileTabs";
+import { isScriptDirty as isDraftDirty, unsavedScripts } from "../scriptDirty";
 import { Popover } from "../../../../forms/Popover";
 import { Modal } from "../../../../primitives/Modal";
 import { Input } from "../../../../forms/Input";
@@ -174,13 +175,9 @@ export function ScriptEditorPanel({
     if (activeScript) setScriptDraft(activeScript.id, { code: draft, files: typeof update === "function" ? update(draftFiles) : update });
   }
 
-  /** Whether a script has edits that have not been committed. A draft entry exists only while
-   *  something has been typed, so this is normally just a lookup; the comparison covers the case
-   *  where an edit was typed and then undone back to the saved text, which should stop counting
-   *  as unsaved. */
+  /** Unsaved edits on this script — see `scriptDirty.ts`. */
   function isScriptDirty(s: ScriptDef): boolean {
-    const d = drafts[s.id];
-    return d !== undefined && (d.code !== s.code || JSON.stringify(d.files) !== JSON.stringify(s.files ?? []));
+    return isDraftDirty(s, drafts[s.id]);
   }
   const [activeFile, setActiveFile] = useState<string | null>(null);
   const [fileModal, setFileModal] = useState<{ mode: "add" | "rename"; target: string | null } | null>(null);
@@ -288,6 +285,9 @@ export function hello() {
   // The tab whose close is waiting on an answer, when closing it would drop unsaved edits.
   const [closingScriptId, setClosingScriptId] = useState<string | null>(null);
   const closingScript = scripts.find((s) => s.id === closingScriptId) ?? null;
+  // The whole window's close waiting on an answer, because some script still holds unsaved edits.
+  const [closingWindow, setClosingWindow] = useState(false);
+  const windowUnsaved = closingWindow ? unsavedScripts(scripts, drafts) : [];
   // Finds a script that is not currently open, so one written earlier can be brought back without
   // scrolling a tab strip that only ever shows what is being worked on.
   const [search, setSearch] = useState("");
@@ -339,6 +339,22 @@ export function hello() {
   function requestCloseTab(s: ScriptDef) {
     if (isScriptDirty(s)) setClosingScriptId(s.id);
     else closeScript(s.id);
+  }
+
+  /** The window's own close (its ×, or Escape) asks first when any script still holds unsaved
+   *  edits, and "Fermer sans enregistrer" then really discards them — the warning says they will
+   *  be lost, so they must not quietly reappear the next time the editor opens. Ignored while one
+   *  of this window's dialogs is up: Escape there closes the dialog, not the window behind it. */
+  function requestCloseWindow() {
+    if (closingWindow || closingScriptId !== null || modal !== null || fileModal !== null || docsOpen) return;
+    if (unsavedScripts(scripts, drafts).length > 0) setClosingWindow(true);
+    else onClose();
+  }
+
+  function discardAndCloseWindow() {
+    for (const s of unsavedScripts(scripts, drafts)) setScriptDraft(s.id, null);
+    setClosingWindow(false);
+    onClose();
   }
   const [nameValue, setNameValue] = useState("");
   // Briefly swaps the Save button's own icon to a checkmark — same silent-action feedback
@@ -502,7 +518,7 @@ export function hello() {
       onRequestDetach={onRequestDetach}
       detached={detached}
       open={open}
-      onClose={onClose}
+      onClose={requestCloseWindow}
       title="Éditeur de script"
       headerActions={
         <>
@@ -1062,7 +1078,32 @@ export function hello() {
           }
         >
           <p className="lq-script-editor-panel__confirm-text">
-            « {closingScript.name} » a des modifications qui n&apos;ont pas été enregistrées. Fermer l&apos;onglet les abandonne.
+            « {closingScript.name} » a des modifications qui n&apos;ont pas été enregistrées. Voulez-vous vraiment le fermer ? Les modifications seront perdues.
+          </p>
+        </Modal>
+      )}
+
+      {closingWindow && windowUnsaved.length > 0 && (
+        <Modal
+          open
+          onClose={() => setClosingWindow(false)}
+          title="Fermer l'éditeur ?"
+          footer={
+            <div className="lq-chart__edit-drawing-footer">
+              <button type="button" className="lq-chart__reset-button" onClick={() => setClosingWindow(false)}>
+                Annuler
+              </button>
+              <button type="button" className="lq-chart__confirm-button" onClick={discardAndCloseWindow}>
+                Fermer sans enregistrer
+              </button>
+            </div>
+          }
+        >
+          <p className="lq-script-editor-panel__confirm-text">
+            {windowUnsaved.length === 1
+              ? `« ${windowUnsaved[0].name} » a des modifications qui n'ont pas été enregistrées.`
+              : `${windowUnsaved.length} scripts ont des modifications qui n'ont pas été enregistrées : ${windowUnsaved.map((s) => `« ${s.name} »`).join(", ")}.`}{" "}
+            Voulez-vous vraiment fermer l&apos;éditeur ? Les modifications seront perdues.
           </p>
         </Modal>
       )}

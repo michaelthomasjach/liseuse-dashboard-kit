@@ -3,6 +3,7 @@
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md);
 }
 
 .lq-script-editor-codemirror .cm-editor {

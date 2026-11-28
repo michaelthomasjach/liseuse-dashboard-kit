@@ -9,11 +9,29 @@ export const RANGE_ASK_OPTIONS: { kind: Exclude<ChartRangeAskKind, "custom">; la
 ];
 
 /** Repère en tête de la demande : un serveur qui le reconnaît y joint le dossier de la période (actualités, publications
- *  économiques, résultats). Forme : `[ANALYSE_DE_ZONE type=events du=2026-11-23T09:10:00.000Z au=…]`. */
+ *  économiques, résultats). Forme : `[ANALYSE_DE_ZONE type=events du=2026-11-23T09:10:00.000Z au=… symbole=… ut=…]` (symbole et unité de temps facultatifs). */
 export const RANGE_ASK_TAG = "ANALYSE_DE_ZONE";
 
 const COMMON =
-  "Fais une analyse approfondie, précise et argumentée, pas un résumé des chiffres : chaque affirmation s'appuie sur un chiffre de la zone, un niveau de prix, une date et une heure, ou une source du dossier de la période (cite [n]). Utilise tes outils pour compléter (actualités, contexte macro, indicateurs affichés : decrire_le_graphique, lire_une_zone). Si une cause n'est pas établie, dis-le et propose les hypothèses les plus probables, classées. Structure la réponse avec des titres courts et des puces ; pas de conclusion vague.";
+  "Fais une analyse approfondie, précise et argumentée, pas un résumé des chiffres : chaque affirmation s'appuie sur un chiffre de la zone, un niveau de prix, une date et une heure, ou une source du dossier de la période (cite [n]). Utilise tes outils de lecture pour compléter (actualités, calendrier, cours d'autres marchés, contexte macro, état du graphique : decrire_le_graphique, lire_une_zone). Si une cause n'est pas établie, dis-le et propose les hypothèses les plus probables, classées. Structure la réponse avec des titres courts et des puces ; pas de conclusion vague.";
+
+/** Analyse d'une période : jamais de script. Un modèle à qui l'on demande « les évènements derrière ce mouvement »
+ *  écrivait un script (lecture du manuel, éditeur ouvert, code en erreur) au lieu de chercher les actualités. */
+export const RANGE_NO_SCRIPT =
+  "N'écris aucun script, n'ouvre pas l'éditeur de script et ne lis pas la documentation du scripting : cette analyse se fait avec les outils de lecture (actualités, calendrier économique, résultats d'entreprises, cours et bougies d'autres symboles, comparaison de performances), sauf si la question demande explicitement un script ou un indicateur.";
+
+/** La démarche d'une analyse de période : mettre en corrélation le plus d'évènements possible autour de chaque mouvement
+ *  marquant (actualités, heure de départ, publications, autres marchés), puis une chronologie et une conclusion. */
+export const RANGE_METHOD = [
+  "Démarche (mets en corrélation le maximum d'évènements) :",
+  "1. Pars des mouvements marquants listés plus bas (plus fortes bougies, ruptures) : ce sont eux qu'il faut expliquer, du plus fort au plus faible.",
+  "2. Heure de départ de chaque mouvement : situe-la par rapport aux séances (Asie, Europe, États-Unis : ouverture, clôture), aux publications macroéconomiques (calendrier économique : valeur publiée contre consensus) et aux publications d'entreprises (résultats) du même moment. En unité quotidienne, cherche l'heure dans les bougies horaires si l'outil le permet.",
+  "3. Actualités : celles de la période, et surtout celles des minutes ou des heures qui précèdent chaque mouvement (recherche par mots-clés sur le symbole et ses thèmes, actualités du symbole, actualités autour de la date et de l'heure du mouvement).",
+  "4. Autres marchés au même moment : compare les variations, aux mêmes dates et heures, de symboles liés choisis selon la classe d'actif (cryptos : autres cryptos, Nasdaq et S&P 500, dollar DXY, taux, or, actions liées ; action : son indice, son secteur, ses concurrents ; indice : autres indices, VIX, taux, dollar ; devise : DXY, taux des deux pays ; matière première : dollar, autres matières, indices). Un mouvement partagé par tous les actifs risqués n'a pas la même cause qu'un mouvement isolé.",
+  "Réponse attendue :",
+  "- « ## 1. Chronologie — mouvements marquants » : pour chaque mouvement, date et heure (UTC et heure de Paris), ampleur (en points et en %), puis ce qui s'est passé au même moment : actualités (média, heure, lien), séance, publication, mouvements des autres marchés chiffrés ;",
+  "- « ## 2. Conclusion — causes et confiance » : les causes classées, avec pour chacune un degré de confiance (élevé, moyen, faible) justifié par le nombre d'indices concordants, et ce qui reste inexpliqué.",
+].join("\n");
 
 const TASKS: Record<Exclude<ChartRangeAskKind, "custom">, string> = {
   explain: [
@@ -26,9 +44,8 @@ const TASKS: Record<Exclude<ChartRangeAskKind, "custom">, string> = {
   ].join("\n"),
   events: [
     "Tâche : TROUVER LES ÉVÈNEMENTS DERRIÈRE CE MOUVEMENT.",
-    "Recense tous les évènements de la période (et de la veille) qui ont pu le provoquer : publications économiques (valeur publiée contre prévision), décisions et discours de banques centrales, chiffres d'inflation et d'emploi, actualité géopolitique (guerre, conflits, sanctions, élections, commerce), résultats des grandes sociétés, échéances d'options et journées des quatre sorcières.",
-    "Pour chaque évènement : date et heure, ce qui s'est passé, surprise par rapport aux attentes, effet attendu sur ce marché, et la réaction visible sur le graphique (bougie, variation en points et en %).",
-    "Classe-les par impact, puis dis ce que les évènements n'expliquent pas.",
+    "Recense les évènements de la période (et de la veille) qui ont pu le provoquer, rattachés chacun à un mouvement marquant précis : actualités, publications économiques (valeur publiée contre prévision), décisions et discours de banques centrales, chiffres d'inflation et d'emploi, actualité géopolitique (guerre, sanctions, élections, commerce), résultats des grandes sociétés, échéances d'options, et mouvements simultanés des autres marchés.",
+    "Pour chaque évènement : date et heure, ce qui s'est passé, surprise par rapport aux attentes, et la réaction visible sur le graphique (bougie, variation en points et en %). Dis aussi ce que les évènements n'expliquent pas.",
   ].join("\n"),
   technicals: [
     "Tâche : ANALYSER LA TECHNIQUE DE CETTE ZONE.",
@@ -237,6 +254,74 @@ export function rangeStructure(data: Candle[], range: ChartRangeAsk, formatDate:
   return lines;
 }
 
+/** Un mouvement marquant d'une zone : la bougie, sa variation, et pourquoi elle est retenue. */
+export interface RangeNotableMove {
+  candle: Candle;
+  /** Variation de la bougie (clôture − ouverture) et en % de l'ouverture. */
+  change: number;
+  changePct: number;
+  /** Clôture au-delà du plus haut (ou sous le plus bas) des `RUPTURE_LOOKBACK` bougies précédentes. */
+  breakout: "haussière" | "baissière" | null;
+}
+
+/** Nombre de bougies précédentes dont le plus haut ou le plus bas est cassé par une rupture. */
+const RUPTURE_LOOKBACK = 20;
+/** Au plus tant de mouvements marquants dans la demande. */
+const MAX_NOTABLE_MOVES = 6;
+
+/**
+ * Les mouvements marquants d'une zone, à expliquer un par un : les plus fortes bougies (en valeur absolue) et les
+ * ruptures (clôture au-delà du plus haut ou du plus bas des 20 bougies précédentes), triés chronologiquement. Les
+ * bougies d'avant la zone servent de référence aux ruptures du début.
+ */
+export function notableMoves(data: Candle[], candles: Candle[], max = MAX_NOTABLE_MOVES): RangeNotableMove[] {
+  if (!candles.length) return [];
+  const indexOf = new Map(data.map((c, i) => [c, i]));
+  const all = candles.map((c): RangeNotableMove => {
+    const i = indexOf.get(c) ?? -1;
+    const prev = i > 0 ? data.slice(Math.max(0, i - RUPTURE_LOOKBACK), i) : [];
+    const hi = prev.length ? Math.max(...prev.map((p) => p.high)) : Infinity;
+    const lo = prev.length ? Math.min(...prev.map((p) => p.low)) : -Infinity;
+    const change = c.close - c.open;
+    return {
+      candle: c,
+      change,
+      changePct: c.open !== 0 ? (change / c.open) * 100 : 0,
+      breakout: prev.length >= 5 && c.close > hi ? "haussière" : prev.length >= 5 && c.close < lo ? "baissière" : null,
+    };
+  });
+  const bySize = [...all].sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct));
+  const picked = new Set(bySize.slice(0, Math.max(1, max - 2)));
+  // Les ruptures les plus fortes complètent la liste (une cassure de niveau marque souvent le départ d'un mouvement).
+  for (const m of bySize) {
+    if (picked.size >= max) break;
+    if (m.breakout) picked.add(m);
+  }
+  for (const m of bySize) {
+    if (picked.size >= max) break;
+    picked.add(m);
+  }
+  return [...picked].sort((a, b) => a.candle.date.getTime() - b.candle.date.getTime());
+}
+
+/** Les mouvements marquants en lignes de texte (date ISO de la bougie, pour que l'IA cherche à la bonne heure). */
+function notableMoveLines(data: Candle[], candles: Candle[], formatDate: (d: Date) => string): string[] {
+  const moves = notableMoves(data, candles);
+  if (!moves.length) return [];
+  return [
+    "Mouvements marquants à expliquer (bougie : début ISO UTC ; variation) :",
+    ...moves.map(
+      (m) =>
+        `- ${m.candle.date.toISOString()} (${formatDate(m.candle.date)}) : ${m.change >= 0 ? "+" : ""}${num(m.change)} (${pct(m.changePct)}), ouverture ${num(m.candle.open)} → clôture ${num(m.candle.close)}${m.breakout ? ` — rupture ${m.breakout} (au-delà des ${RUPTURE_LOOKBACK} bougies précédentes)` : ""}`,
+    ),
+  ];
+}
+
+/** Une question libre qui porte sur les causes d'un mouvement : la démarche de corrélation s'applique. */
+const CAUSE_WORDS = /(pourquoi|cause|raison|[ée]v[èe]nement|actualit|news|expliqu|mouvement|chute|hausse|baisse|rebond|krach|corr[ée]l)/i;
+/** Une question libre qui demande un script : la consigne « pas de script » ne s'applique pas. */
+const SCRIPT_REQUEST = /(script|indicateur|strat[ée]gie|backtest|code|pine)/i;
+
 /** Au-delà, les bougies sont échantillonnées pour que la demande reste courte (la première et la dernière restent). */
 const MAX_PROMPT_CANDLES = 50;
 
@@ -315,14 +400,22 @@ export function buildRangeAskRequest(args: {
   const candles = candlesInRange(data, range);
   const label = kind === "custom" ? (args.question ?? "").trim() : RANGE_ASK_OPTIONS.find((o) => o.kind === kind)!.label;
   const stats = rangeStats(candles);
-  const lines: string[] = [`[${RANGE_ASK_TAG} type=${kind} du=${range.from.toISOString()} au=${range.to.toISOString()}${symbol ? ` symbole=${symbol.replace(/\s+/g, "_")}` : ""}]`];
-  lines.push(kind === "custom" ? `Tâche : RÉPONDRE À CETTE QUESTION SUR LA ZONE — « ${label} »` : TASKS[kind], COMMON, "");
+  const lines: string[] = [
+    `[${RANGE_ASK_TAG} type=${kind} du=${range.from.toISOString()} au=${range.to.toISOString()}${symbol ? ` symbole=${symbol.replace(/\s+/g, "_")}` : ""}${timeframe ? ` ut=${timeframe.replace(/\s+/g, "_")}` : ""}]`,
+  ];
+  lines.push(kind === "custom" ? `Tâche : RÉPONDRE À CETTE QUESTION SUR LA ZONE — « ${label} »` : TASKS[kind], COMMON);
+  // Analyse des causes (expliquer, évènements, question libre sur un mouvement) : la démarche de corrélation. Jamais de
+  // script, sauf question libre qui en demande un.
+  if (kind === "explain" || kind === "events" || (kind === "custom" && CAUSE_WORDS.test(label))) lines.push(RANGE_METHOD);
+  if (kind !== "custom" || !SCRIPT_REQUEST.test(label)) lines.push(RANGE_NO_SCRIPT);
+  lines.push("");
   lines.push(
     `Zone sélectionnée sur le graphique${symbol ? ` de ${symbol}` : ""}${timeframe ? ` (unité de temps ${timeframe})` : ""} : du ${formatDate(range.from)} au ${formatDate(range.to)}, ${candles.length} bougie${candles.length > 1 ? "s" : ""}.`
   );
   if (stats) {
     lines.push(
       `Chiffres : ouverture ${num(stats.open)}, clôture ${num(stats.close)}, variation ${stats.change >= 0 ? "+" : ""}${num(stats.change)}${stats.changePct === null ? "" : ` (${pct(stats.changePct)})`} ; plus haut ${num(stats.high)} (${formatDate(stats.highAt)}), plus bas ${num(stats.low)} (${formatDate(stats.lowAt)}), amplitude ${stats.amplitudePct === null ? "?" : pct(stats.amplitudePct)}${stats.volume !== null ? ` ; volume total ${Math.round(stats.volume)}` : ""}.`,
+      ...notableMoveLines(data, candles, formatDate),
       "Structure technique calculée :",
       ...rangeStructure(data, range, formatDate),
     );

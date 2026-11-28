@@ -1,6 +1,6 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
-import { patternTarget, PATTERN_TARGET_TYPES } from "../patternTargets";
+import { patternTarget, PATTERN_TARGET_TYPES, targetProjectionOn } from "../patternTargets";
 import { drawPillLabel } from "../drawingRender";
 
 const formatPrice = (v: number): string => v.toLocaleString("fr-FR", { maximumFractionDigits: Math.abs(v) >= 100 ? 2 : 4 });
@@ -14,7 +14,7 @@ export function drawPatternTargets(ctx: CanvasRenderingContext2D, params: Render
   const { visibleDrawings, zoomedXScale, zoomedPriceScale, indexForDate, dims } = params;
   const { colorUp, colorDown, colorBg, fontFamily } = style;
   for (const dr of visibleDrawings) {
-    if (!dr.targetProjection || !PATTERN_TARGET_TYPES.has(dr.lineType ?? "")) continue;
+    if (!targetProjectionOn(dr) || !PATTERN_TARGET_TYPES.has(dr.lineType ?? "")) continue;
     const target = patternTarget(dr, indexForDate);
     if (!target || !target.levels.length) continue;
     const xOf = (d: Date): number => zoomedXScale(indexForDate(d) + 0.5);

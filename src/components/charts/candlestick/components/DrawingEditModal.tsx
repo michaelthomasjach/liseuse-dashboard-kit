@@ -4,7 +4,7 @@ import { Tabs } from "../../../primitives/Tabs";
 import { Input } from "../../../forms/Input";
 import { InputNumber } from "../../../forms/InputNumber";
 import { Checkbox } from "../../../forms/Checkbox";
-import { PATTERN_TARGET_TYPES } from "../patternTargets";
+import { PATTERN_LABEL_TYPES, PATTERN_TARGET_TYPES, targetProjectionOn } from "../patternTargets";
 import { Select } from "../../../forms/Select";
 import { DatePicker } from "../../../forms/DatePicker";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
@@ -215,11 +215,39 @@ export function DrawingEditModal({
               label={`Étiquette d'unité de temps (tracé en ${timeframeLabelOf ? timeframeLabelOf(draft.timeframe) : draft.timeframe})`}
             />
           )}
+          {draft.timeframe && !draft.timeframeLabelHidden && (
+            <Checkbox
+              checked={draft.timeframeLabelOnOwnTimeframe ?? false}
+              onChange={(on) => setDraft({ ...draft, timeframeLabelOnOwnTimeframe: on })}
+              label="Afficher aussi sur l'unité de temps du tracé"
+            />
+          )}
           {PATTERN_TARGET_TYPES.has(draft.lineType ?? "") && (
             <Checkbox
-              checked={draft.targetProjection ?? false}
+              checked={targetProjectionOn(draft)}
               onChange={(targetProjection) => setDraft({ ...draft, targetProjection })}
               label="Projection de l'objectif théorique"
+            />
+          )}
+          {PATTERN_LABEL_TYPES.has(draft.lineType ?? "") && (
+            <Checkbox
+              checked={!draft.patternLabelsHidden}
+              onChange={(on) => setDraft({ ...draft, patternLabelsHidden: !on })}
+              label={draft.lineType === "headShoulders" ? "Étiquettes des points (Épaule gauche, Tête, Épaule droite)" : "Étiquettes des points (Creux, Sommet)"}
+            />
+          )}
+          {PATTERN_LABEL_TYPES.has(draft.lineType ?? "") && (
+            <Checkbox
+              checked={!draft.initialMoveHidden}
+              onChange={(on) => setDraft({ ...draft, initialMoveHidden: !on })}
+              label="Mouvement initial (tendance avant le point 1)"
+            />
+          )}
+          {PATTERN_LABEL_TYPES.has(draft.lineType ?? "") && (
+            <Checkbox
+              checked={!draft.exitOddsHidden}
+              onChange={(on) => setDraft({ ...draft, exitOddsHidden: !on })}
+              label="Probabilités de sortie (retournement / continuation)"
             />
           )}
           {(draft.lineType === "channel" || draft.lineType === "disjointChannel") && (

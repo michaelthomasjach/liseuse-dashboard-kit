@@ -1,6 +1,8 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import type { DataPoint } from "../interfaces/DataPoint.interface";
+import { showsTimeframeLabel } from "../drawingTimeframeLabel";
+import { drawPendingPatternLabels } from "./drawPendingPatternLabels";
 import {
   FIBONACCI_LEVELS,
   FIBONACCI_EXTENSION_LEVELS,
@@ -772,6 +774,12 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         ctx.stroke();
       }
       ctx.restore();
+      // Tags des points d'une figure chartiste, au fil des clics (le point du pointeur compris).
+      if (activeTool === "headShoulders" || activeTool === "doubleBottom" || activeTool === "tripleBottom") {
+        const placed = [pendingPoint, pendingSecondPoint, ...pendingExtraPoints, previewPoint].filter((p): p is DataPoint => p !== null);
+        const toScreen = (p: DataPoint) => ({ x: zoomedXScale(indexForDate(p.x) + 0.5), y: zoomedPriceScale(p.y) });
+        drawPendingPatternLabels(ctx, activeTool, placed, toScreen, params.pendingToolStyle, params.pendingToolStyle?.color ?? colorAccent, colorBg, fontFamily);
+      }
     }
 
     // Brush's own in-progress stroke — driven by brushPreview state (mirrored from
@@ -1023,7 +1031,7 @@ function drawTimeframeLabels(
 ) {
   const { visibleDrawings, zoomedXScale, zoomedPriceScale, indexForDate, dims, priceHeight } = params;
   const labelled = visibleDrawings.filter(
-    (dr) => dr.timeframe && !dr.timeframeLabelHidden && dr.lineType !== "symbolOverlay" && (!dr.valueAxis || dr.valueAxis === "price"),
+    (dr) => showsTimeframeLabel(dr, params.chartTimeframe) && (!dr.valueAxis || dr.valueAxis === "price"),
   );
   // Rien à écrire : surtout ne pas régler la police. Affecter `ctx.font` relance la résolution de la
   // police à chaque image, et c'était, sans aucune étiquette, l'une des plus grosses dépenses d'un repeint.
@@ -1055,7 +1063,10 @@ function drawTimeframeLabels(
     const inView = x >= 0 && x <= dims.boundedWidth && y >= 0 && y <= priceHeight;
     if (!inView && !selected.includes(dr.id)) continue;
     const text = labelOf(dr.timeframe);
-    const w = ctx.measureText(text).width + 8;
+    // Tag aux bords arrondis, même arrondi que les tags « Épaule gauche » / « Tête » (drawPillLabel : rayon = moitié
+    // de la hauteur), avec la marge horizontale qui garde le texte hors des arrondis.
+    const paddingX = 7;
+    const w = ctx.measureText(text).width + paddingX * 2;
     const h = 14;
     // Au-dessus et à gauche du point d'ancrage, le bas de l'étiquette posé sur la ligne (moitié de son épaisseur
     // au-dessus du centre du trait), gardé dans le panneau.
@@ -1066,12 +1077,14 @@ function drawTimeframeLabels(
     ctx.fillStyle = dr.color ?? style.colorAccent;
     // Couleur normalisée par le canevas (#rrggbb ou rgba(…)) : sert à choisir un texte lisible dessus.
     const fill = String(ctx.fillStyle);
-    ctx.fillRect(bx, by, w, h);
+    ctx.beginPath();
+    ctx.roundRect(bx, by, w, h, h / 2);
+    ctx.fill();
     ctx.globalAlpha = 1;
     // Texte blanc ou presque noir selon la clarté de l'étiquette (et non la couleur du fond du graphique, transparente
     // quand la toile l'est : le texte disparaissait).
     ctx.fillStyle = readableTextOn(fill);
-    ctx.fillText(text, bx + 4, by + h / 2 + 0.5);
+    ctx.fillText(text, bx + paddingX, by + h / 2 + 0.5);
   }
   ctx.restore();
 }

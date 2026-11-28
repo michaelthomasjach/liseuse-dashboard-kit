@@ -2,16 +2,23 @@ import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlesti
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { FILL_ALPHA } from "../drawingFills";
 import { bottomPatternLevels } from "../patternTargets";
+import { drawPillLabel } from "../drawingRender";
+import { drawPatternContext } from "./drawPatternContext";
+import { BOTTOM_PATTERN_PILL_OFFSET as PILL_OFFSET, bottomPatternPointLabel } from "../patternLabels";
 
 /**
  * « doubleBottom » (5 points : départ, creux 1, sommet, creux 2, sortie) et « tripleBottom » (7 points : départ,
- * creux 1, sommet 1, creux 2, sommet 2, creux 3, sortie) : la figure en ligne brisée, chaque creux et sommet nommé, la
- * ligne de cou (le plus haut des sommets intermédiaires) prolongée vers la droite, la zone entre la figure et la ligne
- * de cou remplie. Tracée à l'envers (creux au-dessus des sommets), la même figure se lit en double ou triple top.
+ * creux 1, sommet 1, creux 2, sommet 2, creux 3, sortie) : la figure en ligne brisée, chaque creux et sommet nommé, et,
+ * comme l'épaule-tête-épaule, une ligne de cou en pointillé qui relie le premier et le dernier point et ferme la figure,
+ * dont l'intérieur est rempli (`fillColor`, sinon la couleur de la ligne, à `FILL_ALPHA`). Le niveau horizontal du plus
+ * haut des sommets intermédiaires (celui d'où part l'objectif théorique) reste tracé en tirets discrets jusqu'au bord
+ * droit, comme le niveau de la tête de l'épaule-tête-épaule. Tracée à l'envers (creux au-dessus des sommets), la même
+ * figure se lit en double ou triple top. Les dessins déjà enregistrés n'ont aucun champ à ajouter : la ligne de cou et
+ * le fond se déduisent de leurs points.
  */
 export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, params: RenderCandlestickChartParams, style: ChartCanvasStyle) {
   const { visibleDrawings, hoveredDrawingId, zoomedXScale, zoomedPriceScale, indexForDate, dims } = params;
-  const { colorDown, colorUp, colorMuted, colorAccent, fontFamily } = style;
+  const { colorMuted, colorAccent, colorBg, fontFamily } = style;
   for (const dr of visibleDrawings) {
     if (dr.lineType !== "doubleBottom" && dr.lineType !== "tripleBottom") continue;
     const n = dr.lineType === "doubleBottom" ? 5 : 7;
@@ -22,19 +29,21 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
     const neckY = zoomedPriceScale(neck);
     const lineColor = dr.color ?? colorAccent;
 
-    // Zone entre la figure (du creux 1 au dernier creux) et la ligne de cou.
+    const first = points[0]!;
+    const last = points[n - 1]!;
+
+    // Fond de la figure fermée par sa ligne de cou : le polygone de tous ses points, refermé du dernier au premier.
     ctx.save();
     ctx.fillStyle = dr.fillColor ?? lineColor;
     ctx.globalAlpha = FILL_ALPHA;
     ctx.beginPath();
-    ctx.moveTo(points[1]!.x, neckY);
-    for (let i = 1; i < n - 1; i++) ctx.lineTo(points[i]!.x, points[i]!.y);
-    ctx.lineTo(points[n - 2]!.x, neckY);
+    points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
-    // Ligne de cou, du premier sommet jusqu'au bord droit.
+    // Niveau du plus haut des sommets intermédiaires (plus bas des creux pour un top), d'où se mesure l'objectif, en
+    // tirets discrets du premier sommet jusqu'au bord droit.
     ctx.save();
     ctx.strokeStyle = colorMuted;
     ctx.lineWidth = 1;
@@ -42,6 +51,18 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
     ctx.beginPath();
     ctx.moveTo(points[2]!.x, neckY);
     ctx.lineTo(dims.boundedWidth, neckY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Ligne de cou en pointillé, du premier au dernier point, dans la couleur et l'épaisseur de la figure (même tracé
+    // que la ligne de cou de l'épaule-tête-épaule).
+    ctx.save();
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = dr.strokeWidth ?? 1.5;
+    ctx.setLineDash([1.5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(first.x, first.y);
+    ctx.lineTo(last.x, last.y);
     ctx.stroke();
     ctx.restore();
 
@@ -56,23 +77,14 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
     ctx.stroke();
     ctx.restore();
 
-    // Noms des creux et des sommets (sous un creux de bottom, au-dessus d'un sommet), points marqués.
-    ctx.save();
-    ctx.font = `700 10px ${fontFamily}`;
-    ctx.textAlign = "center";
-    const multiHighs = n === 7;
-    let low = 0;
-    let high = 0;
-    points.forEach((p, i) => {
-      if (i === 0 || i === n - 1) return;
-      const isLow = i % 2 === 1;
-      const name = isLow ? `${bottom ? "Creux" : "Sommet"} ${++low}` : `${bottom ? "Sommet" : "Creux"}${multiHighs ? ` ${++high}` : ""}`;
-      const below = isLow === bottom;
-      ctx.fillStyle = isLow ? (bottom ? colorUp : colorDown) : colorMuted;
-      ctx.textBaseline = below ? "top" : "bottom";
-      ctx.fillText(name, p.x, below ? p.y + 8 : p.y - 8);
-    });
-    ctx.restore();
+    // Noms des creux et des sommets dans les mêmes tags arrondis que « Épaule gauche » / « Tête » de l'épaule-tête-épaule
+    // (`drawPillLabel`), sous un creux de bottom et au-dessus d'un sommet ; masquables (`patternLabelsHidden`).
+    if (!dr.patternLabelsHidden) {
+      points.forEach((p, i) => {
+        const label = bottomPatternPointLabel(i, n, bottom);
+        if (label) drawPillLabel(ctx, p.x, label.below ? p.y + PILL_OFFSET : p.y - PILL_OFFSET, label.text, lineColor, colorBg, fontFamily, "center");
+      });
+    }
 
     ctx.beginPath();
     ctx.fillStyle = lineColor;
@@ -81,5 +93,8 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
       ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
     }
     ctx.fill();
+
+    // Mouvement initial et probabilités de sortie (voir drawPatternContext).
+    drawPatternContext(ctx, params, dr, raw, points, lineColor, colorBg, fontFamily, bottom ? "up" : "down");
   }
 }

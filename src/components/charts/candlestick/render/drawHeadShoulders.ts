@@ -4,11 +4,12 @@ import { HEAD_SHOULDERS_VERTEX_LABELS } from "../drawingCatalog";
 import { extendSegmentToEdges } from "../drawingGeometry";
 import { FILL_ALPHA } from "../drawingFills";
 import { drawPillLabel, drawDrawingText } from "../drawingRender";
+import { drawPatternContext } from "./drawPatternContext";
+import { HEAD_SHOULDERS_PILL_OFFSET, headShouldersPointLabel } from "../patternLabels";
+import { patternBreakoutDirection } from "../patternContext";
 
-// Which of the pattern's own 7 vertices get a named pill badge, keyed by index into the 7-point
-// array this file builds everywhere below — French, matching this tool's own name ("ETE :
-// Épaule-Tête-Épaule") rather than the English wording a reference chart might show.
-const PEAK_LABELS: Record<number, string> = { 1: "Épaule gauche", 3: "Tête", 5: "Épaule droite" };
+// Which of the pattern's own 7 vertices get a named pill badge: see patternLabels.ts (shared with
+// the live preview while the pattern is being placed).
 
 /** "headShoulders" (see TrendLineDrawing.lineType's own doc): the pattern's own 7 vertices drawn
  *  as one connected polyline, every point numbered, the three peaks additionally named with a
@@ -121,10 +122,15 @@ export function drawHeadShouldersDrawings(ctx: CanvasRenderingContext2D, params:
     }
     ctx.fill();
 
-    points.forEach((p, i) => {
-      const label = PEAK_LABELS[i];
-      if (label) drawPillLabel(ctx, p.x, p.y - 26, label, lineColor, colorBg, fontFamily, "center");
+    // Masquables depuis les paramètres du dessin (`patternLabelsHidden`), comme les tags du double / triple creux.
+    if (!dr.patternLabelsHidden) points.forEach((p, i) => {
+      const label = headShouldersPointLabel(i);
+      if (label) drawPillLabel(ctx, p.x, p.y - HEAD_SHOULDERS_PILL_OFFSET, label, lineColor, colorBg, fontFamily, "center");
     });
+
+    // Mouvement initial et probabilités de sortie (voir drawPatternContext).
+    const raw = [{ x: dr.x1, y: dr.y1 }, { x: dr.x2, y: dr.y2 }, d3Point, d4Point, d5Point, d6Point, d7Point];
+    drawPatternContext(ctx, params, dr, raw, points, lineColor, colorBg, fontFamily, patternBreakoutDirection(dr));
 
     // The user's own label, anchored across the figure's first and last vertices — the same
     // `drawDrawingText` every other tool goes through. It was never called here, so the Texte tab

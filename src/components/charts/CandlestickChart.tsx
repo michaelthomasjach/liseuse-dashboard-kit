@@ -1871,6 +1871,8 @@ function CandlestickChartBody({
     visibleDrawings: combinedVisibleDrawings,
     hoveredDrawingId,
     drawingTimeframeLabel,
+    chartTimeframe: timeframe,
+    pendingToolStyle: activeTool ? (lastDrawingStyles.styleFor(activeTool) ?? drawingStyles.activeStyleFor(activeTool)) : null,
     activeTool,
     pendingPoint,
     previewPoint,

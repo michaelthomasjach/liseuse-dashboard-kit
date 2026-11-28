@@ -32,6 +32,11 @@ export const DRAWING_STYLE_KEYS = [
   "stopFillColor",
   "channelMedian",
   "timeframeLabelHidden",
+  "timeframeLabelOnOwnTimeframe",
+  "patternLabelsHidden",
+  "initialMoveHidden",
+  "exitOddsHidden",
+  "targetProjection",
 ] as const satisfies readonly (keyof TrendLineDrawing)[];
 
 export type DrawingStyle = Partial<Pick<TrendLineDrawing, (typeof DRAWING_STYLE_KEYS)[number]>>;

@@ -12,6 +12,7 @@ import type { DrawingToolType } from "./DrawingToolType.interface";
 import type { PriceBrick } from "../chartModes";
 import type { TpoOverlay } from "../hooks/useTpoOverlay";
 import type { ChartStyleSettings } from "../chartStyle";
+import type { DrawingStyle } from "../drawingStylePresets";
 
 /** Every value `renderCandlestickChart` (and the drawPriceCandles/drawPriceDrawings/
  *  drawVolumeAndPanes phase functions it calls) needs to paint one frame — a plain data bag, not
@@ -90,6 +91,12 @@ export interface RenderCandlestickChartParams {
   selectedDrawingIds?: string[];
   /** Libellé d'une unité de temps de dessin (« 1week » → « 1 semaine »), d'après la liste `timeframes`. */
   drawingTimeframeLabel: (timeframe: string) => string;
+  /** Unité de temps affichée par le graphique (valeur de `timeframe`) : un dessin tracé dans cette unité n'y affiche
+   *  pas son étiquette d'unité de temps (voir `showsTimeframeLabel`). */
+  chartTimeframe?: string | null;
+  /** Réglages par défaut de l'outil armé (dernier style ou style enregistré actif), lus par l'aperçu du tracé
+   *  (étiquettes des points d'une figure masquées ou non). */
+  pendingToolStyle?: DrawingStyle | null;
   activeTool: DrawingToolType | null;
   pendingPoint: DataPoint | null;
   previewPoint: DataPoint | null;

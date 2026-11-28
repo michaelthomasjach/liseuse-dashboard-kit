@@ -3,6 +3,18 @@ import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 /** Figures chartistes qui savent projeter leur objectif théorique (option « Projection de l'objectif théorique »). */
 export const PATTERN_TARGET_TYPES = new Set(["headShoulders", "cupHandle", "elliottImpulse", "elliottCorrection", "doubleBottom", "tripleBottom"]);
 
+/** Figures dont l'objectif théorique est projeté par défaut, quand le dessin n'a pas de valeur `targetProjection`. */
+const TARGET_ON_BY_DEFAULT = new Set(["doubleBottom", "tripleBottom"]);
+
+/** L'objectif théorique de ce dessin est-il projeté ? Sa valeur explicite, sinon le défaut de la figure (activé pour le
+ *  double / triple creux ou sommet, y compris pour les dessins enregistrés avant que ce défaut existe). */
+export function targetProjectionOn(dr: Pick<TrendLineDrawing, "lineType" | "targetProjection">): boolean {
+  return dr.targetProjection ?? TARGET_ON_BY_DEFAULT.has(dr.lineType ?? "");
+}
+
+/** Figures dont les points portent des tags nommés (option « Étiquettes des points »). */
+export const PATTERN_LABEL_TYPES = new Set(["headShoulders", "doubleBottom", "tripleBottom"]);
+
 export interface PatternTarget {
   /** Point d'où part la projection (cassure, dernier point de la figure). */
   from: { x: Date; y: number };

@@ -112,8 +112,21 @@ export interface TrendLineDrawing {
    *  Unset (default) draws it; `false` hides it. */
   channelMedian?: boolean;
   /** Figures chartistes (ETE, tasse avec anse, vagues d'Elliott, double / triple bottom) : projette l'objectif
-   *  théorique tiré de la hauteur de la figure (voir patternTargets.ts). Absent : pas de projection. */
+   *  théorique tiré de la hauteur de la figure (voir patternTargets.ts). Absent : la valeur par défaut de la figure
+   *  (`targetProjectionOn` : affichée pour le double / triple creux ou sommet, masquée pour les autres). */
   targetProjection?: boolean;
+  /** ETE et double / triple creux ou sommet : masque les tags nommés des points (« Épaule gauche », « Tête »,
+   *  « Creux 1 », « Sommet »…). Absent : tags affichés. */
+  patternLabelsHidden?: boolean;
+  /** ETE et double / triple creux ou sommet : masque le trait du mouvement initial (la tendance qui précède le point 1,
+   *  voir patternContext.ts). Absent : affiché. */
+  initialMoveHidden?: boolean;
+  /** ETE et double / triple creux ou sommet : masque le tag des probabilités de sortie (retournement / continuation).
+   *  Absent : affiché. */
+  exitOddsHidden?: boolean;
+  /** Affiche aussi l'étiquette d'unité de temps quand le graphique est dans l'unité où le dessin a été tracé.
+   *  Absent : l'étiquette n'apparaît que sur les autres unités de temps. */
+  timeframeLabelOnOwnTimeframe?: boolean;
   /** "longPosition"/"shortPosition" only — the two bands' own fills, reward and risk.
    *
    *  They default to a pale green and a pale red *independently of the palette*, rather than to

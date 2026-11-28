@@ -17,19 +17,12 @@ import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
 import { useAxisHandleDrag, type ChannelHandle } from "./useAxisHandleDrag";
 import { PanVelocityTracker, startPanInertia, type PanInertiaHandle } from "../../internal/panInertia";
 import { placeDrawingOnClick, type DrawingPlacementContext } from "./placeDrawingOnClick";
+import { isDragMove, startsDrawPress } from "./drawPlacementGesture";
 import { DRAWING_HIT_DISTANCE, CLICK_DRAG_THRESHOLD, TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS, TABLE_BORDER_HIT_MARGIN } from "../constants";
 
 /** Distance verticale (px) qu'un glisser dans le corps du graphique doit parcourir — en restant
  *  surtout vertical — avant de prendre la main sur un axe Y encore en automatique. */
 const Y_PAN_DEADZONE_PX = 24;
-
-/** Outils posés d'un seul clic (ou tracés à main levée, ou point par point sans fin) : pas de tracé
- *  par glisser-déposer pour eux. Tous les autres se tracent aussi en glisser : l'appui fixe le premier
- *  point, le relâchement le second. */
-const NO_DRAG_PLACEMENT_TOOLS = new Set<DrawingToolType>([
-  "horizontal", "vertical", "ray", "arrowUp", "arrowDown", "pin", "flagMark", "longPosition", "shortPosition",
-  "text", "comment", "signpost", "elbowArrow", "brush",
-]);
 
 /** Plain mutable ref shape (matches what `useRef` in another hook already returns) — used instead
  *  of React's own `RefObject<T>` because that type's `current` is only ever mutable when the ref
@@ -843,7 +836,7 @@ export function useDrawingInteractions({
     // Bouton relâché hors de tout évènement reçu (fenêtre quittée…) : l'appui est oublié.
     if (press && e.pointerType !== "touch" && e.buttons === 0) drawPressRef.current = null;
     else if (press && activeTool) {
-      if (!press.dragging && Math.hypot(e.clientX - press.startClientX, e.clientY - press.startClientY) >= CLICK_DRAG_THRESHOLD) {
+      if (!press.dragging && isDragMove(press.startClientX, press.startClientY, e.clientX, e.clientY)) {
         // Glisser : le premier point, là où l'appui a commencé (aimant compris).
         const start = { clientX: press.startClientX, clientY: press.startClientY, shiftKey: false };
         press.dragging = true;
@@ -1092,9 +1085,10 @@ export function useDrawingInteractions({
     if (activeTool) {
       drawPressRef.current = null;
       if (e.pointerType === "touch") touchPlaceRef.current = { startClientX: e.clientX, startClientY: e.clientY };
-      // Premier point d'un outil à deux points ou plus : l'appui peut devenir un glisser (voir drawPressRef).
+      // Premier point d'un outil à deux points : l'appui peut devenir un glisser (voir drawPressRef). Un outil à
+      // points multiples n'y a pas droit (voir allowsDragPlacement) : chaque clic y pose un seul point.
       // d3-zoom est coupé tant qu'un outil est armé : ni défilement ni zoom pendant le geste.
-      if (!pendingPoint && !NO_DRAG_PLACEMENT_TOOLS.has(activeTool) && (e.pointerType === "touch" || e.button === 0)) {
+      if (startsDrawPress(activeTool, !!pendingPoint, e.pointerType, e.button)) {
         e.currentTarget.setPointerCapture?.(e.pointerId);
         drawPressRef.current = { startClientX: e.clientX, startClientY: e.clientY, dragging: false, first: null };
       }

@@ -2,6 +2,8 @@ import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlesti
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import { detectInitialMove, exitOdds } from "../patternContext";
 import { drawPillLabel } from "../drawingRender";
+import { pillRectAt, placeTag, type Rect } from "../tagPlacement";
+import { timeframeLabelBoxes } from "./timeframeLabelBoxes";
 
 type P = { x: Date; y: number };
 type S = { x: number; y: number };
@@ -9,6 +11,17 @@ type S = { x: number; y: number };
 /** Écart entre le point le plus haut (sommet) ou le plus bas (creux) de la figure et le tag des probabilités, au-delà
  *  des tags des points. */
 const ODDS_OFFSET = 50;
+/** Même écart, de l'autre côté de la figure (où seuls les tags des points opposés peuvent se trouver). */
+const ODDS_OFFSET_OTHER_SIDE = 40;
+
+/** Rectangle d'un tag de `text` centré en (cx, cy), mesuré dans la police des tags. */
+export function pillRect(ctx: CanvasRenderingContext2D, cx: number, cy: number, text: string, fontFamily: string): Rect {
+  ctx.save();
+  ctx.font = `700 10px ${fontFamily}`;
+  const width = ctx.measureText(text).width;
+  ctx.restore();
+  return pillRectAt(cx, cy, width);
+}
 
 /**
  * Contexte d'une figure chartiste (ETE, double / triple creux ou sommet), dessiné avec la figure :
@@ -27,7 +40,9 @@ export function drawPatternContext(
   lineColor: string,
   colorBg: string,
   fontFamily: string,
-  breakout: "up" | "down"
+  breakout: "up" | "down",
+  /** Les tags déjà posés sur la figure (noms des points, numéros) : le tag des probabilités ne les chevauche pas. */
+  obstacles: readonly Rect[] = []
 ) {
   const { data, zoomedXScale, zoomedPriceScale, indexForDate } = params;
   const move = detectInitialMove(data, raw, indexForDate);
@@ -53,12 +68,23 @@ export function drawPatternContext(
 
   if (!dr.exitOddsHidden) {
     const { text } = exitOdds(dr, move?.direction ?? null);
-    const x = (points[0]!.x + points[points.length - 1]!.x) / 2;
+    const midX = (points[0]!.x + points[points.length - 1]!.x) / 2;
     const ys = points.map((p) => p.y);
-    // Cassure vers le bas (sommet) : au-dessus du plus haut ; vers le haut (creux) : sous le plus bas.
-    const wanted = breakout === "down" ? Math.min(...ys) - ODDS_OFFSET : Math.max(...ys) + ODDS_OFFSET;
-    // Gardé dans le panneau des prix (moitié de la hauteur du tag, 17 px, plus une marge) : sinon coupé au bord.
-    const y = Math.max(12, Math.min(params.priceHeight - 12, wanted));
-    drawPillLabel(ctx, x, y, text, lineColor, colorBg, fontFamily, "center");
+    const top = Math.min(...ys);
+    const bottomY = Math.max(...ys);
+    const last = points[points.length - 1]!;
+    const size = pillRect(ctx, 0, 0, text, fontFamily);
+    // Par ordre de préférence : au-dessus d'un sommet / sous un creux (côté de la cassure attendue), de l'autre côté de
+    // la figure, à droite du dernier point, puis à l'intérieur de la figure (ramené dans le panneau plutôt que coupé).
+    const candidates = [
+      { x: midX, y: breakout === "down" ? top - ODDS_OFFSET : bottomY + ODDS_OFFSET },
+      { x: midX, y: breakout === "down" ? bottomY + ODDS_OFFSET_OTHER_SIDE : top - ODDS_OFFSET_OTHER_SIDE },
+      { x: last.x + 12 + size.w / 2, y: last.y },
+      { x: midX, y: (top + bottomY) / 2 },
+    ];
+    // Les étiquettes d'unité de temps des dessins (celle de la figure comprise) sont aussi à éviter.
+    const all = [...obstacles, ...timeframeLabelBoxes(ctx, params, fontFamily)];
+    const at = placeTag(size.w, size.h, candidates, all, params.dims.boundedWidth, params.priceHeight);
+    drawPillLabel(ctx, at.x, at.y, text, lineColor, colorBg, fontFamily, "center");
   }
 }

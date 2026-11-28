@@ -3,7 +3,8 @@ import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface"
 import { FILL_ALPHA } from "../drawingFills";
 import { bottomPatternLevels } from "../patternTargets";
 import { drawPillLabel } from "../drawingRender";
-import { drawPatternContext } from "./drawPatternContext";
+import { drawPatternContext, pillRect } from "./drawPatternContext";
+import type { Rect } from "../tagPlacement";
 import { BOTTOM_PATTERN_PILL_OFFSET as PILL_OFFSET, bottomPatternPointLabel } from "../patternLabels";
 
 /**
@@ -79,10 +80,14 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
 
     // Noms des creux et des sommets dans les mêmes tags arrondis que « Épaule gauche » / « Tête » de l'épaule-tête-épaule
     // (`drawPillLabel`), sous un creux de bottom et au-dessus d'un sommet ; masquables (`patternLabelsHidden`).
+    const labelRects: Rect[] = [];
     if (!dr.patternLabelsHidden) {
       points.forEach((p, i) => {
         const label = bottomPatternPointLabel(i, n, bottom);
-        if (label) drawPillLabel(ctx, p.x, label.below ? p.y + PILL_OFFSET : p.y - PILL_OFFSET, label.text, lineColor, colorBg, fontFamily, "center");
+        if (!label) return;
+        const y = label.below ? p.y + PILL_OFFSET : p.y - PILL_OFFSET;
+        drawPillLabel(ctx, p.x, y, label.text, lineColor, colorBg, fontFamily, "center");
+        labelRects.push(pillRect(ctx, p.x, y, label.text, fontFamily));
       });
     }
 
@@ -95,6 +100,6 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
     ctx.fill();
 
     // Mouvement initial et probabilités de sortie (voir drawPatternContext).
-    drawPatternContext(ctx, params, dr, raw, points, lineColor, colorBg, fontFamily, bottom ? "up" : "down");
+    drawPatternContext(ctx, params, dr, raw, points, lineColor, colorBg, fontFamily, bottom ? "up" : "down", labelRects);
   }
 }

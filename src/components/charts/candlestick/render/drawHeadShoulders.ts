@@ -4,7 +4,8 @@ import { HEAD_SHOULDERS_VERTEX_LABELS } from "../drawingCatalog";
 import { extendSegmentToEdges } from "../drawingGeometry";
 import { FILL_ALPHA } from "../drawingFills";
 import { drawPillLabel, drawDrawingText } from "../drawingRender";
-import { drawPatternContext } from "./drawPatternContext";
+import { drawPatternContext, pillRect } from "./drawPatternContext";
+import type { Rect } from "../tagPlacement";
 import { HEAD_SHOULDERS_PILL_OFFSET, headShouldersPointLabel } from "../patternLabels";
 import { patternBreakoutDirection } from "../patternContext";
 
@@ -123,14 +124,18 @@ export function drawHeadShouldersDrawings(ctx: CanvasRenderingContext2D, params:
     ctx.fill();
 
     // Masquables depuis les paramètres du dessin (`patternLabelsHidden`), comme les tags du double / triple creux.
+    // Les numéros (environ 8 × 12 px juste au-dessus de chaque point) et ces tags : obstacles du tag des probabilités.
+    const labelRects: Rect[] = points.map((p) => ({ x: p.x - 4, y: p.y - 20, w: 8, h: 12 }));
     if (!dr.patternLabelsHidden) points.forEach((p, i) => {
       const label = headShouldersPointLabel(i);
-      if (label) drawPillLabel(ctx, p.x, p.y - HEAD_SHOULDERS_PILL_OFFSET, label, lineColor, colorBg, fontFamily, "center");
+      if (!label) return;
+      drawPillLabel(ctx, p.x, p.y - HEAD_SHOULDERS_PILL_OFFSET, label, lineColor, colorBg, fontFamily, "center");
+      labelRects.push(pillRect(ctx, p.x, p.y - HEAD_SHOULDERS_PILL_OFFSET, label, fontFamily));
     });
 
     // Mouvement initial et probabilités de sortie (voir drawPatternContext).
     const raw = [{ x: dr.x1, y: dr.y1 }, { x: dr.x2, y: dr.y2 }, d3Point, d4Point, d5Point, d6Point, d7Point];
-    drawPatternContext(ctx, params, dr, raw, points, lineColor, colorBg, fontFamily, patternBreakoutDirection(dr));
+    drawPatternContext(ctx, params, dr, raw, points, lineColor, colorBg, fontFamily, patternBreakoutDirection(dr), labelRects);
 
     // The user's own label, anchored across the figure's first and last vertices — the same
     // `drawDrawingText` every other tool goes through. It was never called here, so the Texte tab

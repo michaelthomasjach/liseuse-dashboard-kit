@@ -1,7 +1,7 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import type { DataPoint } from "../interfaces/DataPoint.interface";
-import { showsTimeframeLabel } from "../drawingTimeframeLabel";
+import { TIMEFRAME_LABEL_PADDING_X, timeframeLabelBoxes } from "./timeframeLabelBoxes";
 import { drawPendingPatternLabels } from "./drawPendingPatternLabels";
 import {
   FIBONACCI_LEVELS,
@@ -68,7 +68,6 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
     symbolOverlays,
     indexForDate,
     candleWidth,
-    drawingTimeframeLabel,
     upColorOverride,
     downColorOverride,
   } = params;
@@ -1013,7 +1012,7 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
       }
     }
 
-    drawTimeframeLabels(ctx, params, style, drawingTimeframeLabel);
+    drawTimeframeLabels(ctx, params, style);
 
     ctx.restore(); // end price-section clip
 }
@@ -1027,52 +1026,16 @@ function drawTimeframeLabels(
   ctx: CanvasRenderingContext2D,
   params: RenderCandlestickChartParams,
   style: ChartCanvasStyle,
-  labelOf: (tf: string) => string,
 ) {
-  const { visibleDrawings, zoomedXScale, zoomedPriceScale, indexForDate, dims, priceHeight } = params;
-  const labelled = visibleDrawings.filter(
-    (dr) => showsTimeframeLabel(dr, params.chartTimeframe) && (!dr.valueAxis || dr.valueAxis === "price"),
-  );
-  // Rien à écrire : surtout ne pas régler la police. Affecter `ctx.font` relance la résolution de la
-  // police à chaque image, et c'était, sans aucune étiquette, l'une des plus grosses dépenses d'un repeint.
-  if (labelled.length === 0) return;
+  const boxes = timeframeLabelBoxes(ctx, params, style.fontFamily);
+  if (boxes.length === 0) return;
   ctx.save();
   ctx.setLineDash([]);
   ctx.font = `600 10px ${style.fontFamily}`;
   ctx.textBaseline = "middle";
-  const selected = params.selectedDrawingIds ?? [];
-  for (const dr of labelled) {
-    if (!dr.timeframe) continue;
-    let x: number;
-    let y: number;
-    if (dr.lineType === "horizontal") {
-      x = 4;
-      y = zoomedPriceScale(dr.y1);
-    } else if (dr.lineType === "vertical") {
-      x = zoomedXScale(indexForDate(dr.x1) + 0.5) + 4;
-      y = 10;
-    } else {
-      const pts = allPointsOf(dr).map((p) => ({ x: zoomedXScale(indexForDate(p.x) + 0.5), y: zoomedPriceScale(p.y) }));
-      const left = pts.reduce((a, b) => (b.x < a.x ? b : a));
-      x = left.x;
-      y = left.y;
-    }
-    // Point d'ancrage hors de l'écran (dessin sorti du cadre par le haut, le bas ou les côtés) : pas d'étiquette, plutôt
-    // qu'une étiquette collée au bord du panneau, loin de son dessin. Sauf pour un dessin sélectionné : son étiquette
-    // reste affichée, ramenée au bord du panneau, pour qu'on sache toujours à quelle unité de temps il appartient.
-    const inView = x >= 0 && x <= dims.boundedWidth && y >= 0 && y <= priceHeight;
-    if (!inView && !selected.includes(dr.id)) continue;
-    const text = labelOf(dr.timeframe);
-    // Tag aux bords arrondis, même arrondi que les tags « Épaule gauche » / « Tête » (drawPillLabel : rayon = moitié
-    // de la hauteur), avec la marge horizontale qui garde le texte hors des arrondis.
-    const paddingX = 7;
-    const w = ctx.measureText(text).width + paddingX * 2;
-    const h = 14;
-    // Au-dessus et à gauche du point d'ancrage, le bas de l'étiquette posé sur la ligne (moitié de son épaisseur
-    // au-dessus du centre du trait), gardé dans le panneau.
-    const bx = Math.max(0, Math.min(dims.boundedWidth - w, x - w - 4));
-    const by = Math.max(0, Math.min(priceHeight - h, y - h - (dr.strokeWidth ?? 1.5) / 2));
-    if (!Number.isFinite(bx) || !Number.isFinite(by)) continue;
+  // Tag aux bords arrondis, même arrondi que les tags « Épaule gauche » / « Tête » (drawPillLabel : rayon = moitié
+  // de la hauteur), avec la marge horizontale qui garde le texte hors des arrondis.
+  for (const { dr, text, x: bx, y: by, w, h } of boxes) {
     ctx.globalAlpha = 0.85;
     ctx.fillStyle = dr.color ?? style.colorAccent;
     // Couleur normalisée par le canevas (#rrggbb ou rgba(…)) : sert à choisir un texte lisible dessus.
@@ -1084,7 +1047,7 @@ function drawTimeframeLabels(
     // Texte blanc ou presque noir selon la clarté de l'étiquette (et non la couleur du fond du graphique, transparente
     // quand la toile l'est : le texte disparaissait).
     ctx.fillStyle = readableTextOn(fill);
-    ctx.fillText(text, bx + paddingX, by + h / 2 + 0.5);
+    ctx.fillText(text, bx + TIMEFRAME_LABEL_PADDING_X, by + h / 2 + 0.5);
   }
   ctx.restore();
 }

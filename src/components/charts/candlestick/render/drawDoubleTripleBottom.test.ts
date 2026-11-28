@@ -74,7 +74,7 @@ function recordingContext() {
 const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i));
 const style = { colorDown: "#d00", colorUp: "#0a0", colorMuted: "#888", colorAccent: "#36c", colorBg: "#fff", fontFamily: "sans-serif" } as unknown as ChartCanvasStyle;
 
-function renderAll(drawing: Partial<TrendLineDrawing>) {
+function renderAll(drawing: Partial<TrendLineDrawing>, priceHeight = 1000) {
   const { ctx, ops, pills } = recordingContext();
   const params = {
     visibleDrawings: [drawing as TrendLineDrawing],
@@ -84,6 +84,7 @@ function renderAll(drawing: Partial<TrendLineDrawing>) {
     zoomedPriceScale: (p: number) => p,
     indexForDate: (d: Date) => Math.round((d.getTime() - day(0).getTime()) / 86_400_000),
     dims: { boundedWidth: 500 },
+    priceHeight,
     data: [],
   } as unknown as RenderCandlestickChartParams;
   drawDoubleTripleBottomDrawings(ctx, params, style);
@@ -200,5 +201,37 @@ describe("objectif théorique affiché par défaut sur le double / triple creux 
     expect(targetProjectionOn({ lineType: "doubleBottom", targetProjection: false })).toBe(false);
     expect(targetProjectionOn({ lineType: "headShoulders" })).toBe(false);
     expect(targetProjectionOn({ lineType: "headShoulders", targetProjection: true })).toBe(true);
+  });
+});
+
+describe("tag des probabilités toujours entier et sans chevauchement", () => {
+  const ODDS = "Sortie baissière 44 % · haussière 56 %";
+  const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it.each([1000, 150, 135])("panneau de %i px de haut : tag entier, à 6 px des bords, sans toucher les tags des points", (height) => {
+    const { pills } = renderAll(doubleBottom, height);
+    const odds = pills.find((p) => p.text === ODDS)!;
+    expect(odds).toBeDefined();
+    expect(odds.x).toBeGreaterThanOrEqual(6);
+    expect(odds.y).toBeGreaterThanOrEqual(6);
+    expect(odds.x + odds.w).toBeLessThanOrEqual(500 - 6);
+    expect(odds.y + odds.h).toBeLessThanOrEqual(height - 6);
+    for (const other of pills.filter((p) => p !== odds)) expect(overlap(odds, other)).toBe(false);
+  });
+
+  it("sans place sous les creux (bord bas), le tag passe de l'autre côté de la figure", () => {
+    // Figure décalée de 20 barres (x de 205 à 285) pour que le tag, centré sur elle, tienne en largeur.
+    const shifted = {
+      ...doubleBottom,
+      x1: day(20),
+      x2: day(22),
+      extraPoints: doubleBottom.extraPoints!.map((p, i) => ({ ...p, x: day(24 + i * 2) })),
+    };
+    const { pills } = renderAll(shifted, 150);
+    const odds = pills.find((p) => p.text === ODDS)!;
+    // Points de y = 80 à 125 ; le côté voulu (y = 175) sort du panneau : le tag passe de l'autre côté, avant y = 80.
+    expect(odds.y + odds.h).toBeLessThan(80);
+    expect(odds.y).toBeGreaterThanOrEqual(6);
   });
 });

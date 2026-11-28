@@ -684,6 +684,31 @@
   color: var(--lq-color-text);
   background-color: color-mix(in srgb, var(--lq-color-warning, #d97706) 14%, transparent);
 }
+/* « Continuer » sous une erreur ou une réponse coupée : un bouton du kit, à l'encre du texte (la bulle reste rouge). */
+.lq-ai__resume {
+  margin-top: 10px;
+}
+.lq-ai__resume-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--lq-color-border);
+  border-radius: var(--lq-radius-md);
+  background-color: var(--lq-color-panel);
+  color: var(--lq-color-text);
+  font: inherit;
+  font-size: var(--lq-text-sm);
+  font-weight: var(--lq-font-weight-semibold, 600);
+  cursor: pointer;
+}
+.lq-ai__resume-button:hover:not(:disabled) {
+  background-color: var(--lq-color-hover);
+}
+.lq-ai__resume-button:disabled {
+  color: var(--lq-color-text-muted);
+  cursor: default;
+}
 .lq-ai__steps {
   list-style: none;
   margin: 0;

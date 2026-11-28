@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpIcon, CheckIcon, ChevronDownIcon, CloseIcon, DetachWindowIcon, MaximizeIcon, PlusIcon, SparkleIcon, TrashIcon } from "../../../../icons";
+import { ArrowUpIcon, CheckIcon, PlayIcon, ChevronDownIcon, CloseIcon, DetachWindowIcon, MaximizeIcon, PlusIcon, SparkleIcon, TrashIcon } from "../../../../icons";
 import { toolStep, type AiTranscriptEntry } from "../useAiAssistant";
 import type { AiChartContext } from "../interfaces/AiChartContext.interface";
 import type { AiSend } from "../interfaces/AiMessage.interface";
@@ -383,7 +383,13 @@ export function AiPanel({
               {turn.entry.text}
             </div>
           ) : (
-            <AiTurn key={turn.entries[0]?.id ?? `turn-${t}`} entries={turn.entries} running={busy && t === turns.length - 1 ? assistant.progress : null} />
+            <AiTurn
+              key={turn.entries[0]?.id ?? `turn-${t}`}
+              entries={turn.entries}
+              running={busy && t === turns.length - 1 ? assistant.progress : null}
+              // « Continuer » : seulement sur la dernière bulle, et jamais pendant une réponse.
+              onResume={!busy && send !== null && t === turns.length - 1 ? () => void assistant.resume() : undefined}
+            />
           ),
         )}
         {/* Any report a script has produced, offered here rather than only in the editor: the
@@ -649,7 +655,17 @@ function groupTurns(transcript: AiTranscriptEntry[]): AiTurnGroup[] {
 }
 
 /** Une réponse de l'assistant : son étoile, ses textes, et ses actions en étapes cochées (l'étape en cours tourne). */
-function AiTurn({ entries, running }: { entries: AiTranscriptEntry[]; running: import("../useAiAssistant").AiProgress | null }) {
+function AiTurn({
+  entries,
+  running,
+  onResume,
+}: {
+  entries: AiTranscriptEntry[];
+  running: import("../useAiAssistant").AiProgress | null;
+  /** Présent sur le dernier tour au repos : la dernière bulle, si elle est une erreur ou une réponse coupée, offre « Continuer ». */
+  onResume?: () => void;
+}) {
+  const lastEntry = entries[entries.length - 1];
   // Les étapes qui se suivent forment une liste ; un texte entre deux coupe la liste.
   const blocks: ({ kind: "text"; entry: AiTranscriptEntry } | { kind: "steps"; entries: AiTranscriptEntry[] })[] = [];
   for (const entry of entries) {
@@ -674,8 +690,12 @@ function AiTurn({ entries, running }: { entries: AiTranscriptEntry[]; running: i
               {block.entry.isError ? block.entry.text : <AiMarkdown text={block.entry.text} />}
               {block.entry.truncated && (
                 <p className="lq-ai__truncated" role="note">
-                  Réponse coupée : la limite de longueur du modèle a été atteinte. Demandez « continue » pour la suite.
+                  Réponse coupée : la limite de longueur du modèle a été atteinte.{" "}
+                  {onResume && block.entry === lastEntry ? "« Continuer » écrit la suite." : "Demandez « continue » pour la suite."}
                 </p>
+              )}
+              {onResume && block.entry === lastEntry && (block.entry.resumable || block.entry.truncated) && (
+                <AiResumeButton retryAt={block.entry.retryAt} onResume={onResume} />
               )}
             </div>
           ) : (
@@ -698,6 +718,32 @@ function AiTurn({ entries, running }: { entries: AiTranscriptEntry[]; running: i
           ),
         )}
       </div>
+    </div>
+  );
+}
+
+/** « Continuer » sous une erreur (ou une réponse coupée) : reprend la demande là où elle s'est arrêtée. Après un
+ *  « trop de demandes », il attend la fin du délai, en comptant les secondes. */
+function AiResumeButton({ retryAt, onResume }: { retryAt?: number; onResume: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const waiting = retryAt !== undefined && retryAt > now;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [waiting]);
+  const seconds = retryAt !== undefined && waiting ? Math.ceil((retryAt - now) / 1000) : 0;
+  return (
+    <div className="lq-ai__resume">
+      <button
+        type="button"
+        className="lq-ai__resume-button"
+        onClick={onResume}
+        disabled={waiting}
+        title="Reprendre la demande là où elle s'est arrêtée, avec les étapes déjà faites"
+      >
+        <PlayIcon size={12} /> {waiting ? `Continuer dans ${seconds} s` : "Continuer"}
+      </button>
     </div>
   );
 }

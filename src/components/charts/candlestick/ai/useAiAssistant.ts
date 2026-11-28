@@ -173,6 +173,43 @@ export interface AiTranscriptEntry {
   /** Réponse coupée par la limite de longueur du modèle (après les relances du serveur) : signalée sous le texte,
    *  jamais coupée en silence. */
   truncated?: boolean;
+  /** Erreur qui a interrompu une demande (trop de demandes, modèle indisponible, coupure…) : la bulle offre
+   *  « Continuer », qui reprend la demande là où elle s'est arrêtée (voir `AiAssistant.resume`). */
+  resumable?: boolean;
+  /** Pas avant (horodatage en ms) : « Continuer » attend la fin du délai d'une erreur « trop de demandes ». */
+  retryAt?: number;
+}
+
+/** Message caché qui relance une réponse coupée par la limite de longueur : la conversation n'affiche rien de plus. */
+export const RESUME_MESSAGE = "Continue exactement là où ta réponse précédente s'est arrêtée, sans répéter ce qui est déjà écrit ni refaire les actions déjà faites.";
+
+/** Délai avant de relancer après une erreur « trop de demandes » (429, limite de débit), lu dans son message
+ *  (« réessayez dans une minute », « dans 30 secondes ») ; 0 pour toute autre erreur. */
+export function resumeDelayMs(message: string): number {
+  const text = message.toLowerCase();
+  if (!/trop de (demandes|requêtes)|too many requests|rate.?limit|\b429\b/.test(text)) return 0;
+  const n = /(\d+)\s*(s\b|sec|seconde|minute|min\b)/.exec(text);
+  if (n) return Number(n[1]) * (n[2].startsWith("min") ? 60_000 : 1_000);
+  if (/une minute|a minute|one minute/.test(text)) return 60_000;
+  return 30_000;
+}
+
+/** La conversation à renvoyer pour reprendre une demande interrompue, ou `null` s'il n'y a rien à reprendre.
+ *  - Elle finit par l'utilisateur (sa question, ou les résultats des outils déjà exécutés) : renvoyée telle quelle, le
+ *    modèle repart de là avec les étapes déjà faites.
+ *  - Elle finit par un appel d'outil resté sans résultat (arrêt pendant l'outil) : cet appel est retiré, un appel sans
+ *    résultat serait refusé.
+ *  - Elle finit par une réponse écrite (coupée par la limite de longueur) : un message caché demande la suite. */
+export function resumableHistory(history: AiMessage[]): AiMessage[] | null {
+  let kept = pruned(history);
+  const last = kept[kept.length - 1];
+  if (!last) return null;
+  if (last.role === "assistant" && last.content.some((b) => b.type === "tool_use")) {
+    kept = kept.slice(0, -1);
+    return kept.length > 0 ? kept : null;
+  }
+  if (last.role === "user") return kept;
+  return [...kept, { role: "user", content: [{ type: "text", text: RESUME_MESSAGE }] }];
 }
 
 let nextId = 0;
@@ -189,6 +226,9 @@ export interface AiAssistant {
   /** Pose une question. `display` : ce que la conversation affiche à sa place (le modèle reçoit `question` entière),
    *  pour une demande qui porte des données brutes — les bougies d'une zone, par exemple. */
   ask: (question: string, display?: string) => Promise<void>;
+  /** Reprend la dernière demande là où une erreur l'a arrêtée (ou la suite d'une réponse coupée), avec la conversation
+   *  et les étapes déjà faites : le bouton « Continuer » de la bulle d'erreur. */
+  resume: () => Promise<void>;
   stop: () => void;
   /** Efface la conversation en cours (retirée de la liste). */
   reset: () => void;
@@ -316,56 +356,51 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
     [conversations, activeId, stop],
   );
 
-  const ask = useCallback(
-    async (question: string, display?: string) => {
-      const text = question.trim();
-      if (!text || send === null) return;
+  /** Ce qu'une demande a déjà fait, gardé d'une reprise à l'autre (« Continuer » après une erreur) : un script
+   *  enregistré par l'outil, et celui créé pendant la demande (corrigé ensuite dans le même onglet). */
+  const turnRef = useRef<{ scriptSaved: boolean; createdId: string | null }>({ scriptSaved: false, createdId: null });
 
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
-      setBusy(true);
-      setProgress({ startedAt: Date.now(), step: "Préparation" });
-      dirtyRef.current = true;
-
-      setTranscript((prev) => [...prev, { id: makeId(), role: "user", text: display?.trim() || text }]);
-      // Historique borné avant chaque question (40 messages, textes anciens raccourcis), pas seulement à l'enregistrement :
-      // il grandissait sans fin pendant une session, et le serveur refusait la requête (« Invalid request parameters »).
-      historyRef.current = [...pruned(historyRef.current), { role: "user", content: [{ type: "text", text }] }];
-
-      // The manual is only fetched once per session and only when the assistant is actually used —
-      // 107KB of prose that a consumer who never opens this panel should not download.
-      const manual = await loadScriptingPrompt().catch(() => null);
-      // Un script a-t-il été enregistré par l'outil pendant cette question ? Sinon, celui que le modèle aurait écrit
-      // dans sa réponse est enregistré à sa place (voir `keepScriptFromAnswer`).
-      let scriptSaved = false;
-      /** Script créé pendant cette question : une nouvelle écriture sans « id » (le modèle qui corrige son code) le
-       *  remplace au lieu d'ouvrir un onglet de plus. */
-      let createdId: string | null = null;
-      /** Code d'un script laissé dans la réponse écrite au lieu de passer par `ecrire_un_script` : enregistré dans un
-       *  nouvel onglet de l'éditeur, ouvert et exécuté — jamais perdu, et jamais « affiché » seulement en paroles. */
-      const keepScriptFromAnswer = (answerText: string) => {
-        if (scriptSaved) return;
-        const found = scriptInAnswer(answerText);
-        if (!found) return;
-        const chart = chartRef.current;
-        const id = chart.addScript(found.name, found.code);
-        chart.runScript(id);
-        chart.openScript?.(id);
-        scriptSaved = true;
-        createdId = id;
+  /** Le dialogue avec le modèle depuis `historyRef` tel qu'il est : un tour, les outils qu'il demande, leurs résultats
+   *  renvoyés, jusqu'à ce qu'il conclue. Partagé par `ask` (après la nouvelle question) et `resume` (sans rien ajouter). */
+  const runTurns = useCallback(
+    async (controller: AbortController) => {
+      if (send === null) return;
+      /** Une erreur qui arrête la demande : en rouge, avec « Continuer » (après le délai d'un « trop de demandes »). */
+      const fail = (message: string) => {
+        const delay = resumeDelayMs(message);
         setTranscript((prev) => [
           ...prev,
-          {
-            id: makeId(),
-            role: "tool",
-            toolName: "ecrire_un_script",
-            text: `Code de la réponse enregistré dans un nouvel onglet de l'éditeur (« ${found.name} ») et exécuté.`,
-          },
+          { id: makeId(), role: "assistant", text: message, isError: true, resumable: true, ...(delay > 0 ? { retryAt: Date.now() + delay } : {}) },
         ]);
       };
-
       try {
+        // The manual is only fetched once per session and only when the assistant is actually used —
+        // 107KB of prose that a consumer who never opens this panel should not download.
+        const manual = await loadScriptingPrompt().catch(() => null);
+        const turn = turnRef.current;
+        /** Code d'un script laissé dans la réponse écrite au lieu de passer par `ecrire_un_script` : enregistré dans un
+         *  nouvel onglet de l'éditeur, ouvert et exécuté — jamais perdu, et jamais « affiché » seulement en paroles. */
+        const keepScriptFromAnswer = (answerText: string) => {
+          if (turn.scriptSaved) return;
+          const found = scriptInAnswer(answerText);
+          if (!found) return;
+          const chart = chartRef.current;
+          const id = chart.addScript(found.name, found.code);
+          chart.runScript(id);
+          chart.openScript?.(id);
+          turn.scriptSaved = true;
+          turn.createdId = id;
+          setTranscript((prev) => [
+            ...prev,
+            {
+              id: makeId(),
+              role: "tool",
+              toolName: "ecrire_un_script",
+              text: `Code de la réponse enregistré dans un nouvel onglet de l'éditeur (« ${found.name} ») et exécuté.`,
+            },
+          ]);
+        };
+
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
           if (controller.signal.aborted) return;
           const tools = availableAiTools(chartRef.current);
@@ -383,27 +418,34 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
           let stopReason: string = "stop";
           let failed = false;
 
-          for await (const event of send(request, controller.signal)) {
-            if (controller.signal.aborted) return;
-            if (event.type === "text_delta") {
-              if (!streamed) step("Rédaction de la réponse");
-              streamed += event.text;
-              // One transcript entry per assistant turn, rewritten as it streams — a new entry per
-              // fragment would make the list re-key on every token.
-              setTranscript((prev) => {
-                const existing = prev.find((e) => e.id === entryId);
-                if (existing) return prev.map((e) => (e.id === entryId ? { ...e, text: streamed } : e));
-                return [...prev, { id: entryId, role: "assistant", text: streamed }];
-              });
-            } else if (event.type === "tool_use") {
-              step(`Préparation : ${toolStep(event.name).toLowerCase()}`);
-              answer.push({ type: "tool_use", id: event.id, name: event.name, input: event.input });
-            } else if (event.type === "done") {
-              stopReason = event.stopReason;
-            } else if (event.type === "error") {
-              failed = true;
-              setTranscript((prev) => [...prev, { id: makeId(), role: "assistant", text: event.message, isError: true }]);
+          try {
+            for await (const event of send(request, controller.signal)) {
+              if (controller.signal.aborted) return;
+              if (event.type === "text_delta") {
+                if (!streamed) step("Rédaction de la réponse");
+                streamed += event.text;
+                // One transcript entry per assistant turn, rewritten as it streams — a new entry per
+                // fragment would make the list re-key on every token.
+                setTranscript((prev) => {
+                  const existing = prev.find((e) => e.id === entryId);
+                  if (existing) return prev.map((e) => (e.id === entryId ? { ...e, text: streamed } : e));
+                  return [...prev, { id: entryId, role: "assistant", text: streamed }];
+                });
+              } else if (event.type === "tool_use") {
+                step(`Préparation : ${toolStep(event.name).toLowerCase()}`);
+                answer.push({ type: "tool_use", id: event.id, name: event.name, input: event.input });
+              } else if (event.type === "done") {
+                stopReason = event.stopReason;
+              } else if (event.type === "error") {
+                failed = true;
+                fail(event.message);
+              }
             }
+          } catch (err) {
+            // Un transport qui lève au lieu d'émettre une erreur (connexion coupée) : dit, et repris par « Continuer ».
+            if (controller.signal.aborted) return;
+            failed = true;
+            fail(`La connexion à l'IA a été coupée${err instanceof Error && err.message ? ` (${err.message})` : ""}.`);
           }
 
           if (failed) return;
@@ -428,6 +470,7 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
           for (const call of calls) {
             step(toolStep(call.name));
             // Correction du script qu'il vient de créer : le même onglet, pas un nouveau fichier.
+            const createdId = turn.createdId;
             const input: Record<string, unknown> =
               call.name === "ecrire_un_script" && createdId !== null && typeof call.input.id !== "string" && chartRef.current.scripts.some((s) => s.id === createdId)
                 ? { ...call.input, id: createdId }
@@ -437,8 +480,8 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
             const outcome: AiToolOutcome = call.name === SCRIPTING_DOCS_TOOL ? answerScriptingDocs(manual, input) : await runAiTool(call.name, input, chartRef.current);
             if (controller.signal.aborted) return;
             if (call.name === "ecrire_un_script" && !outcome.isError) {
-              scriptSaved = true;
-              createdId = typeof input.id === "string" ? input.id : (/\(id ([^)\s]+)\)/.exec(outcome.content)?.[1] ?? createdId);
+              turn.scriptSaved = true;
+              turn.createdId = typeof input.id === "string" ? input.id : (/\(id ([^)\s]+)\)/.exec(outcome.content)?.[1] ?? turn.createdId);
             }
             // Capture : l'image part avec le résultat si le modèle la lit ; sinon sa description seule, avec une note.
             const image = outcome.image && images ? outcome.image : undefined;
@@ -455,15 +498,12 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
           historyRef.current = [...(newest < 0 ? historyRef.current : withoutImages(historyRef.current)), { role: "user", content: sent }];
         }
 
-        setTranscript((prev) => [
-          ...prev,
-          {
-            id: makeId(),
-            role: "assistant",
-            text: `L'assistant a enchaîné ${MAX_TOOL_ROUNDS} appels d'outils sans conclure — arrêté ici. Reformulez en découpant la demande.`,
-            isError: true,
-          },
-        ]);
+        // Les résultats des derniers outils sont dans l'historique : « Continuer » repart de là pour une nouvelle série.
+        fail(`L'assistant a enchaîné ${MAX_TOOL_ROUNDS} appels d'outils sans conclure — arrêté ici. « Continuer » reprend là où il en est.`);
+      } catch (err) {
+        // Tout autre incident en cours de route (un outil qui plante…) : dit dans la conversation plutôt que perdu en
+        // silence, et repris par « Continuer » depuis les étapes déjà faites.
+        if (!controller.signal.aborted) fail(`La demande s'est interrompue${err instanceof Error && err.message ? ` : ${err.message}` : "."}`);
       } finally {
         if (abortRef.current === controller) {
           abortRef.current = null;
@@ -475,10 +515,51 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
     [send, serverTools, images],
   );
 
+  /** Démarre un échange : la demande précédente éventuelle est arrêtée, le panneau passe en attente. */
+  const begin = useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy(true);
+    setProgress({ startedAt: Date.now(), step: "Préparation" });
+    dirtyRef.current = true;
+    return controller;
+  }, []);
+
+  const ask = useCallback(
+    async (question: string, display?: string) => {
+      const text = question.trim();
+      if (!text || send === null) return;
+      const controller = begin();
+      turnRef.current = { scriptSaved: false, createdId: null };
+      // Une nouvelle question : les « Continuer » des erreurs précédentes n'ont plus lieu d'être.
+      setTranscript((prev) => [...prev.map((e) => (e.resumable ? { ...e, resumable: false } : e)), { id: makeId(), role: "user", text: display?.trim() || text }]);
+      // Historique borné avant chaque question (40 messages, textes anciens raccourcis), pas seulement à l'enregistrement :
+      // il grandissait sans fin pendant une session, et le serveur refusait la requête (« Invalid request parameters »).
+      historyRef.current = [...pruned(historyRef.current), { role: "user", content: [{ type: "text", text }] }];
+      await runTurns(controller);
+    },
+    [send, begin, runTurns],
+  );
+
+  /** « Continuer » : la conversation est renvoyée telle qu'elle est (voir `resumableHistory`), sans nouvelle question
+   *  affichée ; le modèle repart des étapes déjà faites. Sans effet pendant une réponse ou s'il n'y a rien à reprendre. */
+  const resume = useCallback(async () => {
+    if (send === null || abortRef.current !== null) return;
+    const history = resumableHistory(historyRef.current);
+    if (history === null) return;
+    historyRef.current = history;
+    const controller = begin();
+    // Le bouton disparaît de la bulle reprise (et une réponse coupée ne propose plus la suite) ; l'erreur reste lisible.
+    setTranscript((prev) => prev.map((e) => (e.resumable || e.truncated ? { ...e, resumable: false, truncated: false } : e)));
+    await runTurns(controller);
+  }, [send, begin, runTurns]);
+
   return {
     transcript,
     busy,
     ask,
+    resume,
     stop,
     reset,
     conversations,

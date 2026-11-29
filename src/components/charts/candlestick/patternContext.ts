@@ -73,6 +73,47 @@ export function detectInitialMove(data: readonly Candle[], points: readonly P[],
   return { start: pivot, end: p1, direction: dir === 1 ? "up" : "down" };
 }
 
+/** Index de poignée (`handleEndpointPointerDown`) du point de départ du mouvement initial, hors des points du dessin. */
+export const INITIAL_MOVE_HANDLE_INDEX = -1;
+
+/**
+ * Ramène un point de départ choisi à la main avant le point 1 : s'il tombe sur la bougie du point 1 ou après, il est
+ * posé sur la bougie juste avant (`dateForIndex(i1 - 1)`). `indexOf` rend la position d'une date dans les bougies.
+ */
+export function clampInitialMoveAnchor(
+  anchor: { time: Date; price: number },
+  p1: P,
+  indexOf: (d: Date) => number,
+  dateForIndex: (i: number) => Date
+): { time: Date; price: number } {
+  const time = new Date(anchor.time);
+  const i1 = Math.round(indexOf(p1.x));
+  if (Math.round(indexOf(time)) < i1) return { time, price: anchor.price };
+  return { time: dateForIndex(i1 - 1), price: anchor.price };
+}
+
+/**
+ * Le mouvement initial affiché d'une figure : depuis le point de départ choisi à la main (`initialMoveAnchor`) s'il y
+ * en a un, sinon la détection automatique (`detectInitialMove`). Le sens d'un point choisi se déduit de sa position :
+ * hausse s'il est plus bas que le point 1, baisse sinon. Un point qui ne serait plus avant le point 1 (le point 1 a été
+ * déplacé depuis) est ramené sur la bougie juste avant ; sans bougie avant, pas de mouvement initial.
+ */
+export function resolveInitialMove(dr: TrendLineDrawing, data: readonly Candle[], indexOf: (d: Date) => number): InitialMove | null {
+  const points = pointsOf(dr).slice(0, patternPointCount(dr.lineType));
+  const anchor = dr.initialMoveAnchor;
+  if (!anchor) return detectInitialMove(data, points, indexOf);
+  const p1 = points[0]!;
+  let x = new Date(anchor.time);
+  if (Number.isNaN(x.getTime())) return detectInitialMove(data, points, indexOf);
+  const i1 = Math.round(indexOf(p1.x));
+  if (Math.round(indexOf(x)) >= i1) {
+    const before = data[Math.min(data.length, i1) - 1];
+    if (!before) return null;
+    x = before.date;
+  }
+  return { start: { x, y: anchor.price }, end: p1, direction: anchor.price < p1.y ? "up" : "down" };
+}
+
 /** Sens de cassure attendu d'une figure, d'après son orientation : un sommet (ETE, double / triple top) casse vers le
  *  bas, un creux (ETE inversée, double / triple bottom) vers le haut. */
 export function patternBreakoutDirection(dr: TrendLineDrawing): "up" | "down" {

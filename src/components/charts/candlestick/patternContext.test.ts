@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Candle } from "./interfaces/Candle.interface";
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
-import { breakoutOdds, detectInitialMove, EXIT_ODDS, exitOdds, patternBreakoutDirection } from "./patternContext";
+import {
+  breakoutOdds,
+  clampInitialMoveAnchor,
+  detectInitialMove,
+  EXIT_ODDS,
+  exitOdds,
+  patternBreakoutDirection,
+  resolveInitialMove,
+} from "./patternContext";
 
 const DAY = 86_400_000;
 const t0 = Date.UTC(2026, 0, 1);
@@ -132,5 +140,53 @@ describe("probabilités de sortie", () => {
   it("sans mouvement initial : les deux sens de sortie", () => {
     expect(exitOdds(flip(tripleBottom), null)).toEqual({ reversal: null, continuation: null, text: "Sortie baissière 75 % · haussière 25 %" });
     expect(exitOdds(tripleBottom, null).text).toBe("Sortie baissière 13 % · haussière 87 %");
+  });
+});
+
+describe("point de départ du mouvement initial choisi à la main", () => {
+  // Montée puis baisse jusqu'au point 1 (bougie 50) : la détection automatique voit un mouvement baissier.
+  const data = candles([...ramp(150, 200, 20), ...ramp(199, 121, 30), ...ramp(120, 120, 20)]);
+  const auto = doubleBottomAt(50);
+
+  it("ancien dessin sans `initialMoveAnchor` : la détection automatique", () => {
+    expect(resolveInitialMove(auto, data, indexOf)).toEqual(detectInitialMove(data, pts(auto), indexOf));
+    expect(resolveInitialMove(auto, data, indexOf)!.direction).toBe("down");
+  });
+
+  it("le sens se recalcule d'après le point choisi, et les probabilités avec lui", () => {
+    // Point de départ plus bas que le point 1 (120) : hausse, le double creux devient une continuation.
+    const low = { ...auto, initialMoveAnchor: { time: day(30), price: 90 } };
+    const up = resolveInitialMove(low, data, indexOf)!;
+    expect(up).toEqual({ start: { x: day(30), y: 90 }, end: { x: day(50), y: 120 }, direction: "up" });
+    expect(exitOdds(low, up.direction).text).toBe("Retournement 44 % · Continuation 56 %");
+    // Plus haut : baisse, retournement.
+    const high = { ...auto, initialMoveAnchor: { time: day(30), price: 160 } };
+    expect(resolveInitialMove(high, data, indexOf)!.direction).toBe("down");
+    expect(exitOdds(high, "down").text).toBe("Retournement 56 % · Continuation 44 %");
+    // Au même prix que le point 1 : baisse.
+    expect(resolveInitialMove({ ...auto, initialMoveAnchor: { time: day(30), price: 120 } }, data, indexOf)!.direction).toBe("down");
+  });
+
+  it("une date revenue du stockage en texte est relue", () => {
+    const stored = { ...auto, initialMoveAnchor: { time: day(30).toISOString() as unknown as Date, price: 90 } };
+    expect(resolveInitialMove(stored, data, indexOf)!.start.x).toEqual(day(30));
+  });
+
+  it("retour à l'automatique : sans le champ, la détection reprend", () => {
+    const manual = { ...auto, initialMoveAnchor: { time: day(30), price: 90 } };
+    const { initialMoveAnchor: _removed, ...back } = manual;
+    expect(resolveInitialMove(back, data, indexOf)!.direction).toBe("down");
+    expect(resolveInitialMove(back, data, indexOf)!.start.y).toBe(200.5);
+  });
+
+  it("toujours avant le point 1 : ramené sur la bougie juste avant", () => {
+    const dateForIndex = (i: number) => day(i);
+    const p1 = { x: day(50), y: 120 };
+    expect(clampInitialMoveAnchor({ time: day(40), price: 90 }, p1, indexOf, dateForIndex)).toEqual({ time: day(40), price: 90 });
+    expect(clampInitialMoveAnchor({ time: day(50), price: 90 }, p1, indexOf, dateForIndex)).toEqual({ time: day(49), price: 90 });
+    expect(clampInitialMoveAnchor({ time: day(60), price: 90 }, p1, indexOf, dateForIndex)).toEqual({ time: day(49), price: 90 });
+    // Point 1 déplacé avant le point choisi : le tracé part de la bougie juste avant le point 1.
+    const after = { ...auto, initialMoveAnchor: { time: day(55), price: 90 } };
+    expect(resolveInitialMove(after, data, indexOf)!.start).toEqual({ x: day(49), y: 90 });
   });
 });

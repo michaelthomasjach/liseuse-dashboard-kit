@@ -243,6 +243,20 @@ export function DrawingEditModal({
               label="Mouvement initial (tendance avant le point 1)"
             />
           )}
+          {/* Le point de départ déplacé à la main (poignée du pivot) remplace la détection automatique : cocher la
+              rétablit. Déjà automatique : la case est cochée et grisée (on choisit le point en glissant sa poignée). */}
+          {PATTERN_LABEL_TYPES.has(draft.lineType ?? "") && !draft.initialMoveHidden && (
+            <Checkbox
+              checked={!draft.initialMoveAnchor}
+              disabled={!draft.initialMoveAnchor}
+              onChange={(on) => on && setDraft(withoutKey(draft, "initialMoveAnchor"))}
+              label={
+                draft.initialMoveAnchor
+                  ? "Mouvement initial : automatique (point de départ placé à la main)"
+                  : "Mouvement initial : automatique (glisser sa poignée pour le placer à la main)"
+              }
+            />
+          )}
           {PATTERN_LABEL_TYPES.has(draft.lineType ?? "") && (
             <Checkbox
               checked={!draft.exitOddsHidden}

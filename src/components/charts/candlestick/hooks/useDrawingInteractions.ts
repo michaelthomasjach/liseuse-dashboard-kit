@@ -10,6 +10,7 @@ import type { TextEntryState } from "../interfaces/TextEntryState.interface";
 import type { EditingCellState } from "../interfaces/EditingCellState.interface";
 import { allPointsOf, round4, snapAngle, tableCellIndexAt } from "../drawingGeometry";
 import { distanceToDrawing } from "../drawingHitTest";
+import { clampInitialMoveAnchor, INITIAL_MOVE_HANDLE_INDEX } from "../patternContext";
 import { drawingTouchesRect, selectionRectBetween, type SelectionRect } from "../drawingRectSelection";
 import { distanceToIndicator } from "../indicatorHitTest";
 import type { HitTestContext } from "../drawingHitTest";
@@ -565,6 +566,19 @@ export function useDrawingInteractions({
     // Ancre de la contrainte d'angle : le point voisin de celui qu'on déplace.
     const dragged = drawings.find((d) => d.id === drag.id);
     const pts = dragged ? allPointsOf(dragged) : [];
+    // Poignée du point de départ du mouvement initial d'une figure (ETE, double / triple creux ou sommet) : le point
+    // choisi remplace la détection automatique et reste avant le point 1 (voir patternContext.ts).
+    if (drag.pointIndex === INITIAL_MOVE_HANDLE_INDEX) {
+      const point = toDataPoint(e, null);
+      commitDrawings(
+        drawings.map((d) =>
+          d.id === drag.id
+            ? { ...d, initialMoveAnchor: clampInitialMoveAnchor({ time: point.x, price: point.y }, { x: d.x1, y: d.y1 }, indexForDate, dateForIndex) }
+            : d
+        )
+      );
+      return;
+    }
     const neighbour = drag.pointIndex === 0 ? pts[1] : pts[drag.pointIndex - 1];
     const point = toDataPoint(e, neighbour ?? null);
     commitDrawings(
@@ -902,10 +916,24 @@ export function useDrawingInteractions({
             y: round4(zoomedPriceScale.invert(zoomedPriceScale(p.y) + dyPixels)),
           };
         });
+        // Le point de départ choisi du mouvement initial d'une figure suit la figure.
+        const anchor = drag.orig.initialMoveAnchor;
+        const newAnchor = anchor && {
+          time: dateForIndex(zoomedXScale.invert(zoomedXScale(indexForDate(new Date(anchor.time)) + 0.5) + dxPixels)),
+          price: round4(zoomedPriceScale.invert(zoomedPriceScale(anchor.price) + dyPixels)),
+        };
         commitDrawings(
           drawings.map((d) =>
             d.id === drag.id
-              ? { ...d, x1: newX1, y1: newY1, x2: newX2, y2: newY2, ...(newExtraPoints ? { extraPoints: newExtraPoints } : {}) }
+              ? {
+                  ...d,
+                  x1: newX1,
+                  y1: newY1,
+                  x2: newX2,
+                  y2: newY2,
+                  ...(newExtraPoints ? { extraPoints: newExtraPoints } : {}),
+                  ...(newAnchor ? { initialMoveAnchor: newAnchor } : {}),
+                }
               : d
           )
         );

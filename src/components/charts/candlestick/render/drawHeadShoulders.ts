@@ -136,8 +136,7 @@ export function drawHeadShouldersDrawings(ctx: CanvasRenderingContext2D, params:
     });
 
     // Mouvement initial et probabilités de sortie (voir drawPatternContext).
-    const raw = [{ x: dr.x1, y: dr.y1 }, { x: dr.x2, y: dr.y2 }, d3Point, d4Point, d5Point, d6Point, d7Point];
-    drawPatternContext(ctx, params, dr, raw, points, lineColor, colorBg, fontFamily, patternBreakoutDirection(dr), labelRects);
+    drawPatternContext(ctx, params, dr, points, lineColor, colorBg, fontFamily, patternBreakoutDirection(dr), labelRects);
 
     // The user's own label, anchored across the figure's first and last vertices — the same
     // `drawDrawingText` every other tool goes through. It was never called here, so the Texte tab

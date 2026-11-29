@@ -99,6 +99,6 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
     ctx.fill();
 
     // Mouvement initial et probabilités de sortie (voir drawPatternContext).
-    drawPatternContext(ctx, params, dr, raw, points, lineColor, colorBg, fontFamily, bottom ? "up" : "down", labelRects);
+    drawPatternContext(ctx, params, dr, points, lineColor, colorBg, fontFamily, bottom ? "up" : "down", labelRects);
   }
 }

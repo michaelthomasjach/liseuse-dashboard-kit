@@ -1,11 +1,10 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
-import { detectInitialMove, exitOdds } from "../patternContext";
+import { exitOdds, resolveInitialMove } from "../patternContext";
 import { drawPillLabel } from "../drawingRender";
 import { pillRectAt, placeTag, type Rect } from "../tagPlacement";
 import { timeframeLabelBoxes } from "./timeframeLabelBoxes";
 
-type P = { x: Date; y: number };
 type S = { x: number; y: number };
 
 /** Écart entre le point le plus haut (sommet) ou le plus bas (creux) de la figure et le tag des probabilités, au-delà
@@ -49,7 +48,7 @@ export function drawPointPill(
 
 /**
  * Contexte d'une figure chartiste (ETE, double / triple creux ou sommet), dessiné avec la figure :
- * - le mouvement initial (`detectInitialMove`) : un trait fin et discret, dans la couleur de la figure, de son pivot de
+ * - le mouvement initial (`resolveInitialMove` : le point choisi à la main, sinon la détection automatique) : un trait fin et discret, dans la couleur de la figure, de son pivot de
  *   départ jusqu'au point 1, avec un petit point au départ ; rien si les bougies ne suffisent pas ; masquable
  *   (`initialMoveHidden`) ;
  * - les probabilités de sortie (`exitOdds`) dans un tag au même style que les étiquettes des points, centré sous la
@@ -59,7 +58,6 @@ export function drawPatternContext(
   ctx: CanvasRenderingContext2D,
   params: RenderCandlestickChartParams,
   dr: TrendLineDrawing,
-  raw: readonly P[],
   points: readonly S[],
   lineColor: string,
   colorBg: string,
@@ -69,7 +67,7 @@ export function drawPatternContext(
   obstacles: readonly Rect[] = []
 ) {
   const { data, zoomedXScale, zoomedPriceScale, indexForDate } = params;
-  const move = detectInitialMove(data, raw, indexForDate);
+  const move = resolveInitialMove(dr, data, indexForDate);
 
   if (move && !dr.initialMoveHidden) {
     const sx = zoomedXScale(indexForDate(move.start.x) + 0.5);

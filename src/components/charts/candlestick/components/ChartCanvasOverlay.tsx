@@ -8,6 +8,8 @@ import type { DataPoint } from "../interfaces/DataPoint.interface";
 import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
 import type { ChartEvent } from "../interfaces/ChartEvent.interface";
 import type { ChannelHandle } from "../hooks/useAxisHandleDrag";
+import type { Candle } from "../interfaces/Candle.interface";
+import { INITIAL_MOVE_HANDLE_INDEX, PATTERN_CONTEXT_TYPES, resolveInitialMove } from "../patternContext";
 import { allPointsOf, isOffsetPriceLabel, snapPixel } from "../drawingGeometry";
 import { paneValueFormatter } from "../indicatorCatalog";
 import { compactAxisTickFormat } from "../formatting";
@@ -105,6 +107,8 @@ export interface ChartCanvasOverlayProps {
   /** Dessin sélectionné : ses poignées restent visibles sans survol (un dessin tout juste posé est sélectionné). */
   selectedDrawingId?: string | null;
   indexForDate: (date: Date) => number;
+  /** Les bougies du graphique : le point de départ du mouvement initial d'une figure en dépend (poignée du pivot). */
+  data: Candle[];
   pixelYForDrawing: (dr: TrendLineDrawing) => number;
   /** `channelHandle` : laquelle des poignées propres d'un canal (milieux, coins de la ligne 2) — voir ChannelHandle. */
   handleAxisHandlePointerDown: (drawingId: string, channelHandle?: ChannelHandle) => (e: React.PointerEvent<SVGCircleElement>) => void;
@@ -284,6 +288,7 @@ export function ChartCanvasOverlay({
   hoveredDrawingId,
   selectedDrawingId = null,
   indexForDate,
+  data,
   pixelYForDrawing,
   handleAxisHandlePointerDown,
   handleAxisHandlePointerMove,
@@ -719,6 +724,10 @@ export function ChartCanvasOverlay({
                 : isDisjoint
                   ? [screen[3], screen[2]]
                   : [];
+              // Figures (ETE, double / triple creux ou sommet) : une poignée de plus sur le point de départ du mouvement
+              // initial (automatique ou choisi), pour le déplacer si la détection se trompe ; aucune s'il est masqué.
+              const initialMove =
+                PATTERN_CONTEXT_TYPES.has(dr.lineType ?? "") && !dr.initialMoveHidden ? resolveInitialMove(dr, data, indexForDate) : null;
               const channelHandle = (handle: ChannelHandle, cx: number, cy: number, cursor: HandleCursor | undefined) => (
                 <DrawingHandle
                   color={dr.color}
@@ -745,6 +754,17 @@ export function ChartCanvasOverlay({
                       onPointerUp={handleEndpointPointerUp}
                     />
                   ))}
+                  {initialMove && (
+                    <DrawingHandle
+                      color={dr.color}
+                      key="initial-move"
+                      cx={zoomedXScale(indexForDate(initialMove.start.x) + 0.5)}
+                      cy={zoomedPriceScale(initialMove.start.y)}
+                      onPointerDown={handleEndpointPointerDown(dr.id, INITIAL_MOVE_HANDLE_INDEX)}
+                      onPointerMove={handleEndpointPointerMove}
+                      onPointerUp={handleEndpointPointerUp}
+                    />
+                  )}
                   {(isChannel || isDisjoint) && (
                     <>
                       {isChannel &&

@@ -121,6 +121,11 @@ export interface TrendLineDrawing {
   /** ETE et double / triple creux ou sommet : masque le trait du mouvement initial (la tendance qui précède le point 1,
    *  voir patternContext.ts). Absent : affiché. */
   initialMoveHidden?: boolean;
+  /** ETE et double / triple creux ou sommet : point de départ du mouvement initial choisi à la main (poignée du pivot,
+   *  toujours avant le point 1). Remplace la détection automatique ; son sens se déduit de ce point (hausse s'il est
+   *  plus bas que le point 1, baisse sinon). Absent : détection automatique (voir patternContext.ts). `time` peut
+   *  revenir du stockage en texte : il est relu avec `new Date(...)`. */
+  initialMoveAnchor?: { time: Date; price: number };
   /** ETE et double / triple creux ou sommet : masque le tag des probabilités de sortie (retournement / continuation).
    *  Absent : affiché. */
   exitOddsHidden?: boolean;

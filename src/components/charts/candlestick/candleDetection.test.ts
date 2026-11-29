@@ -9,6 +9,7 @@ import {
   computeCandleDetectionValues,
   detectCandlesAt,
   precedingTrend,
+  upgradeLegacyIndicators,
 } from "./candleDetection";
 
 const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i));
@@ -170,5 +171,39 @@ describe("candleDetection : réglages", () => {
         expect(p.tags[lang].length).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe("candleDetection : portée et fusion de « Bougies »", () => {
+  // Avalement haussier à l'index 6, puis une bougie neutre sans figure à l'index 7.
+  const rows: Ohlc[] = [...trend("down"), [92, 92.5, 89.5, 90], [89.5, 93, 89, 92.8], [93, 96, 92, 95]];
+
+  it("par défaut, seule la dernière bougie est examinée", () => {
+    const def = candleDetectionSettingsOf(base);
+    expect(def.scope).toBe("last");
+    expect(computeCandleDetectionValues(candles(rows), def).every((v) => v === null)).toBe(true);
+    const v = computeCandleDetectionValues(candles(rows.slice(0, 7)), def).at(-1);
+    expect(v && candleMatchesOf(v).map((m) => m.type)).toContain("bullishEngulfing");
+  });
+  it("portée « last » avec une date limite : la bougie de cette date", () => {
+    const values = computeCandleDetectionValues(candles(rows), candleDetectionSettingsOf({ ...base, recognitionDateLimit: day(6) }));
+    expect(values.findIndex((v) => v !== null)).toBe(6);
+    expect(values.filter((v) => v !== null)).toHaveLength(1);
+  });
+  it("portée « all » : tout l'historique", () => {
+    const values = computeCandleDetectionValues(candles(rows), candleDetectionSettingsOf({ ...base, cdlScope: "all" }));
+    expect(values[6] && candleMatchesOf(values[6]).map((m) => m.type)).toContain("bullishEngulfing");
+  });
+  it("trois à l'intérieur haussier et baissier", () => {
+    expect(last([...trend("down"), [100, 100.5, 89.5, 90], [92, 96, 91.5, 95], [95, 102, 94.5, 101]])).toContain("threeInsideUp");
+    expect(last([...trend("up"), [100, 110.5, 99.5, 110], [108, 108.5, 104, 105], [105, 105.5, 98, 99]])).toContain("threeInsideDown");
+  });
+  it("un ancien indicateur « Bougies » devient une Détection limitée à la dernière bougie", () => {
+    const limit = day(3);
+    const old = { id: "recognition-1", kind: "candleRecognition", period: 0, recognitionDateLimit: limit, color: "#f00" } as Indicator;
+    const [upgraded] = upgradeLegacyIndicators([old]);
+    expect(upgraded).toMatchObject({ id: "recognition-1", kind: "candleDetection", cdlScope: "last", recognitionDateLimit: limit, color: "#f00" });
+    const list = [base];
+    expect(upgradeLegacyIndicators(list)).toBe(list);
   });
 });

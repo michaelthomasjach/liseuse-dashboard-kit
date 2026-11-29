@@ -971,9 +971,9 @@ Une figure de chandelier est un **contexte**, pas un signal. Le marteau et le pe
 
 L'indicateur n'examine qu'une bougie, et la tendance qui sert de contexte ne couvre que les cinq bougies précédentes. Il ignore les niveaux de prix, le volume et la confirmation par la bougie suivante. Prises isolément, les figures de chandeliers ont un pouvoir prédictif modeste et discuté.`,
 
-  candleDetection: `**Cet indicateur marque sur tout l'historique les figures classiques de chandeliers japonais.** Chaque bougie qui achève une figure reçoit un petit tag : sous la bougie pour une figure haussière, au-dessus pour une baissière ou neutre. Le survol de la bougie affiche le nom complet de chaque figure.
+  candleDetection: `**Cet indicateur marque les figures classiques de chandeliers japonais.** Par défaut, il ne lit que la **dernière bougie** : que raconte-t-elle, lue avec celles qui la précèdent ? Le réglage « Bougies analysées » passe à **tout l'historique**, pour voir où chaque figure est apparue et ce que le prix a fait ensuite. Chaque bougie qui achève une figure reçoit un petit tag : sous la bougie pour une figure haussière, au-dessus pour une baissière ou neutre. Le survol de la bougie affiche le nom complet de chaque figure.
 
-À la différence de *Reconnaissance de bougies*, qui ne lit que la dernière bougie, il parcourt toutes les bougies et peut poser **plusieurs figures sur la même bougie** (un doji libellule qui ferme aussi un harami, par exemple). Une case par figure, dans les paramètres, l'affiche ou la masque.
+Il peut poser **plusieurs figures sur la même bougie** (un doji libellule qui ferme aussi un harami, par exemple). Une case par figure, dans les paramètres, l'affiche ou la masque.
 
 ## Les figures détectées
 
@@ -985,6 +985,7 @@ L'indicateur n'examine qu'une bougie, et la tendance qui sert de contexte ne cou
 - **Étoile du matin, étoile du soir** — une grande bougie, une petite bougie qui reste au-delà de sa clôture, puis une bougie de sens contraire qui clôture au-delà du milieu de la première.
 - **Bébé abandonné** — une étoile dont la bougie du milieu est un doji isolé par deux écarts : ses mèches ne touchent ni la bougie d'avant, ni celle d'après. Il remplace alors l'étoile.
 - **Trois soldats blancs, trois corbeaux noirs** — trois grandes bougies de même couleur, chacune ouvrant dans le corps de la précédente et clôturant plus loin.
+- **Trois à l'intérieur haussier ou baissier** — un harami (le corps de la 2ᵉ bougie tient dans celui de la 1ʳᵉ), confirmé par une 3ᵉ bougie qui clôture au-delà de l'ouverture de la 1ʳᵉ.
 
 ## Pourquoi le doji simple est masqué par défaut
 

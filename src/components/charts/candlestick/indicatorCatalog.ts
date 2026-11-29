@@ -300,19 +300,9 @@ export const INDICATOR_CATALOG: IndicatorCatalogEntry[] = [
     pane: "price",
     category: "Structure",
   },
-  // Same reasoning as patternRecognition just above, own value shape IndicatorCandleMatch instead.
-  {
-    kind: "candleRecognition",
-    label: "Candle Recognition",
-    shortLabel: "Bougies",
-    defaultPeriod: 0,
-    hasPeriod: false,
-    hasStdDev: false,
-    pane: "price",
-    category: "Structure",
-  },
-  // « Détection de bougies » : les figures de chandeliers sur tout l'historique, une case par figure (cdl*, voir
-  // candleDetection.ts). Même forme de valeur que candleRecognition (IndicatorCandleMatch, plus `more`).
+  // « Détection de bougies » : les figures de chandeliers, à la dernière bougie (défaut) ou sur tout l'historique, une
+  // case par figure (cdl*, voir candleDetection.ts). L'ancienne « Bougies » (candleRecognition) y est fusionnée : elle
+  // n'est plus au catalogue et devient une Détection à la lecture (`upgradeLegacyIndicator`).
   {
     kind: "candleDetection",
     label: "Détection de bougies",

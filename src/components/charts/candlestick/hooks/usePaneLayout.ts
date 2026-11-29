@@ -9,6 +9,7 @@ import type { CustomIndicatorDef } from "../interfaces/CustomIndicatorDef.interf
 import type { IndicatorCatalogEntry } from "../indicatorCatalog";
 import { indicatorCatalogEntry } from "../indicatorCatalog";
 import { dedupeIndicatorIds, newIndicatorId } from "../indicatorIds";
+import { upgradeLegacyIndicators } from "../candleDetection";
 import { EXPECTED_VOLATILITY_DEFAULTS } from "../expectedVolatility";
 import { RANGE_DETECTION_DEFAULTS } from "../rangeDetection";
 import { indicatorSettingsKey, type IndicatorSettingsByKind } from "../indicatorPresets";
@@ -266,7 +267,7 @@ export function usePaneLayout({
       : DEFAULT_PANE_HEIGHT_FRACTION;
   // Ids rendus uniques à la lecture : une liste enregistrée avec l'ancien compteur (`indicator-0`…, repartant de 0 à
   // chaque montage) peut contenir deux indicateurs au même id, que toute suppression emportait ensemble.
-  const [storedIndicators, setIndicators] = useState<Indicator[]>(() => dedupeIndicatorIds(defaultIndicators ?? []));
+  const [storedIndicators, setIndicators] = useState<Indicator[]>(() => dedupeIndicatorIds(upgradeLegacyIndicators(defaultIndicators ?? [])));
   // Séries personnalisées en direct : données (et profil) relues dans le catalogue `customIndicators` courant ; le
   // style choisi par l'utilisateur (couleur, épaisseur…) reste celui de l'indicateur ajouté.
   const allIndicators = useMemo(() => {
@@ -583,7 +584,8 @@ export function usePaneLayout({
     (proposed: Indicator[]) => {
       // Jamais deux indicateurs au même id (un modèle ou une étape Ctrl+Z enregistrés avant l'id unique) : chaque
       // suppression, réglage ou masquage cible un id et ne doit toucher que cet indicateur.
-      const next = dedupeIndicatorIds(proposed);
+      // « Bougies » (candleRecognition) d'un modèle ou d'un ajout ancien : converti en « Détection de bougies ».
+      const next = dedupeIndicatorIds(upgradeLegacyIndicators(proposed));
       const { all, timeframe: tf, timeframeScoped: scoped } = scopeRef.current;
       // Nouvel indicateur : il retient l'unité de temps sur laquelle il a été ajouté.
       const known = new Set(all.map((ind) => ind.id));

@@ -57,7 +57,7 @@ export interface Indicator {
   /** "gaps" only — the minimum jump between one candle's high/low and the next's, as a percentage
    *  of the earlier candle's own price, before it counts as a gap at all. Default 0.1. */
   gapsMinPercent?: number;
-  /** "patternRecognition"/"candleRecognition" only — recognition only ever looks at a recent
+  /** "patternRecognition"/"candleRecognition", and "candleDetection" in its « last » scope — recognition only ever looks at a recent
    *  window ending on this date, not the whole dataset (so the chart doesn't fill up with every
    *  historical occurrence) — undefined means the dataset's own last candle, which tracks forward
    *  automatically as new candles arrive rather than freezing at whatever date the indicator
@@ -72,6 +72,9 @@ export interface Indicator {
    *  multiple du corps (2), corps d'une grande bougie en % de son amplitude (50), bougies lues pour la tendance (5).
    *  Voir `CANDLE_DETECTION_DEFAULTS` (candleDetection.ts). */
   cdlPatterns?: Partial<Record<CandleDetectionPattern, boolean>>;
+  /** "candleDetection" only — bougies examinées : « last » (défaut) la dernière seulement, ou celle de
+   *  `recognitionDateLimit` ; « all » tout l'historique. */
+  cdlScope?: "last" | "all";
   cdlDojiBodyPercent?: number;
   cdlWickRatio?: number;
   cdlLongBodyPercent?: number;

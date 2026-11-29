@@ -304,6 +304,23 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   if (d.kind === "patternRecognition" || d.kind === "candleRecognition") {
     calc.push(<RecognitionDateRow key="date" indicatorDraft={d} set={set} />);
   }
+  if (d.kind === "candleDetection") {
+    const scope = d.cdlScope === "all" ? "all" : "last";
+    calc.push(
+      <SelectSetting<"last" | "all">
+        key="cdlscope"
+        label="Bougies analysées"
+        value={scope}
+        options={[
+          { value: "last", label: "Dernière bougie" },
+          { value: "all", label: "Tout l'historique" },
+        ]}
+        hint={scope === "last" ? "La figure formée par la bougie du moment, mise à jour à chaque nouvelle bougie." : "Un tag sur chaque bougie passée qui achève une figure."}
+        onChange={(v) => set({ cdlScope: v })}
+      />
+    );
+    if (scope === "last") calc.push(<RecognitionDateRow key="date" indicatorDraft={d} set={set} />);
+  }
   if (d.kind === "ichimoku") {
     calc.push(
       <NumberSetting key="ic" label="Conversion" suffix="bougies" min={1} max={100} value={d.ichimokuConversionPeriod} def={9} onSet={(v) => set({ ichimokuConversionPeriod: v })} />,

@@ -2,20 +2,23 @@ import type { Candle } from "./interfaces/Candle.interface";
 import type { CandleMatchType, IndicatorCandleMatch } from "./interfaces/IndicatorCandleMatch.interface";
 import type { Indicator } from "./interfaces/Indicator.interface";
 import type { IndicatorLanguage } from "./indicatorLanguage";
+import { recognitionDateLimitIndex } from "./recognitionWindow";
 
-/** « Détection de bougies » (`kind: "candleDetection"`, « Candle Detection ») : marque sur tout l'historique les figures
- *  classiques de chandeliers japonais, chacune activable dans les réglages (`Indicator.cdlPatterns`).
+/** « Détection de bougies » (`kind: "candleDetection"`, « Candle Detection ») : marque les figures classiques de
+ *  chandeliers japonais, chacune activable dans les réglages (`Indicator.cdlPatterns`).
  *
- *  À la différence de « Reconnaissance de bougies » (`candleRecognition`, une seule figure, à la dernière bougie),
- *  chaque bougie est examinée et peut porter plusieurs figures (un doji libellule peut fermer un harami) : la valeur
- *  stockée à l'index de la bougie qui complète la figure est la première détection, les autres dans `more`.
+ *  Deux portées (`Indicator.cdlScope`) : par défaut la seule dernière bougie (ou celle de `recognitionDateLimit`), ce que
+ *  faisait l'ancienne « Reconnaissance de bougies » (`candleRecognition`, fusionnée ici et convertie à la lecture, voir
+ *  `upgradeLegacyIndicator`) ; ou tout l'historique. Une bougie peut porter plusieurs figures (un doji libellule peut
+ *  fermer un harami) : la valeur stockée à l'index de la bougie qui complète la figure est la première détection, les
+ *  autres dans `more`.
  *
  *  Les figures dont le sens dépend de ce qui précède (marteau / pendu, marteau inversé / étoile filante : la même
  *  forme) lisent la tendance des `trendLookback` bougies précédentes (`precedingTrend`). Les seuils sont réglables :
  *  corps du doji en % de l'amplitude, rapport mèche / corps du marteau, corps d'une « grande » bougie en % de son
  *  amplitude. */
 
-export type CandleDetectionPattern = Exclude<CandleMatchType, "threeInsideUp" | "threeInsideDown">;
+export type CandleDetectionPattern = CandleMatchType;
 
 export interface CandleDetectionPatternInfo {
   id: CandleDetectionPattern;
@@ -68,6 +71,8 @@ export const CANDLE_DETECTION_PATTERNS: CandleDetectionPatternInfo[] = [
   p("bearishAbandonedBaby", "bearish", 3, ["Bébé abandonné baissier", "Bearish abandoned baby", "Bebé abandonado bajista"], ["BA", "AB", "BA"]),
   p("threeWhiteSoldiers", "bullish", 3, ["Trois soldats blancs", "Three white soldiers", "Tres soldados blancos"], ["3SB", "3WS", "3SB"]),
   p("threeBlackCrows", "bearish", 3, ["Trois corbeaux noirs", "Three black crows", "Tres cuervos negros"], ["3CN", "3BC", "3CN"]),
+  p("threeInsideUp", "bullish", 3, ["Trois à l'intérieur haussier", "Three inside up", "Tres dentro alcista"], ["3IH", "3IU", "3DA"]),
+  p("threeInsideDown", "bearish", 3, ["Trois à l'intérieur baissier", "Three inside down", "Tres dentro bajista"], ["3IB", "3ID", "3DB"]),
   p("doji", "neutral", 1, ["Doji", "Doji", "Doji"], ["Doji", "Doji", "Doji"], false),
 ];
 
@@ -89,7 +94,14 @@ export const CANDLE_DETECTION_DEFAULTS = {
   trendLookback: 5,
 } as const;
 
+/** Bougies examinées : la dernière (ou la date limite) seulement, ou tout l'historique. */
+export type CandleDetectionScope = "last" | "all";
+
 export interface CandleDetectionSettings {
+  /** « last » par défaut : seule la dernière bougie, ou celle de `dateLimit`, est examinée. */
+  scope: CandleDetectionScope;
+  /** Portée « last » : la bougie examinée est la dernière à cette date ou avant (`recognitionDateLimitIndex`). */
+  dateLimit?: Date;
   dojiBodyPercent: number;
   wickRatio: number;
   longBodyPercent: number;
@@ -106,6 +118,8 @@ export function candleDetectionPatternEnabled(indicator: Pick<Indicator, "cdlPat
 export function candleDetectionSettingsOf(indicator: Indicator): CandleDetectionSettings {
   const d = CANDLE_DETECTION_DEFAULTS;
   return {
+    scope: indicator.cdlScope === "all" ? "all" : "last",
+    dateLimit: indicator.recognitionDateLimit,
     dojiBodyPercent: indicator.cdlDojiBodyPercent ?? d.dojiBodyPercent,
     wickRatio: indicator.cdlWickRatio ?? d.wickRatio,
     longBodyPercent: indicator.cdlLongBodyPercent ?? d.longBodyPercent,
@@ -217,9 +231,17 @@ function threeCandles(data: Candle[], i: number, s: CandleDetectionSettings, out
   // Étoile du matin : grande baissière, petite bougie dont le corps reste sous sa clôture, puis une haussière qui
   // clôture au-delà du milieu du corps de la première. Étoile du soir : le miroir.
   const smallB = body(b) <= body(a) * 0.3;
+  let star = false;
   if (long(a) && smallB) {
     if (bear(a) && bull(c) && top(b) <= a.close && c.close > mid(a)) out.push({ type: "morningStar", span: 3 });
     else if (bull(a) && bear(c) && bottom(b) >= a.close && c.close < mid(a)) out.push({ type: "eveningStar", span: 3 });
+    star = out.length > 0;
+  }
+  // Trois à l'intérieur : le corps de la 2e bougie tient dans celui de la 1re (harami), puis la 3e clôture au-delà de
+  // l'ouverture de la 1re, dans l'autre sens. Une étoile, plus construite, l'emporte sur les mêmes bougies.
+  if (!star && body(a) > 0 && top(b) <= top(a) && bottom(b) >= bottom(a)) {
+    if (bear(a) && bull(c) && c.close > a.open) out.push({ type: "threeInsideUp", span: 3 });
+    else if (bull(a) && bear(c) && c.close < a.open) out.push({ type: "threeInsideDown", span: 3 });
   }
   // Trois soldats blancs : trois grandes haussières, chacune ouvre dans le corps de la précédente et clôture plus haut,
   // près de son plus haut. Trois corbeaux noirs : le miroir.
@@ -245,13 +267,15 @@ export function detectCandlesAt(data: Candle[], i: number, settings: CandleDetec
   return out;
 }
 
-/** Valeurs de « Détection de bougies » : à chaque bougie qui complète au moins une figure affichée, la première
+/** Valeurs de « Détection de bougies » : portée « last », la seule bougie de la date limite (la dernière par défaut) ;
+ *  portée « all », toutes. À chaque bougie examinée qui complète au moins une figure affichée, la première
  *  (`type`, `index`, `spanIndex`, `direction`), les suivantes dans `more` ; `null` ailleurs. `label` est le nom
  *  français (axe des dates) ; le graphique affiche le nom dans la langue de l'interface (`candleDetectionName`). */
 export function computeCandleDetectionValues(data: Candle[], settings: CandleDetectionSettings): (IndicatorCandleMatch | null)[] {
   const result: (IndicatorCandleMatch | null)[] = new Array(data.length).fill(null);
-  if (settings.enabled.size === 0) return result;
-  for (let i = 0; i < data.length; i++) {
+  if (settings.enabled.size === 0 || data.length === 0) return result;
+  const last = settings.scope === "last" ? recognitionDateLimitIndex(data, settings.dateLimit) : -1;
+  for (let i = last >= 0 ? last : 0; i < (last >= 0 ? last + 1 : data.length); i++) {
     const found = detectCandlesAt(data, i, settings).filter((f) => settings.enabled.has(f.type));
     if (found.length === 0) continue;
     const matches: IndicatorCandleMatch[] = found.map((f) => {
@@ -274,4 +298,17 @@ export function candleDetectionName(type: CandleMatchType, language: IndicatorLa
 
 export function candleDetectionTag(type: CandleMatchType, language: IndicatorLanguage): string {
   return INFO.get(type as CandleDetectionPattern)?.tags[language] ?? type;
+}
+
+/** Indicateur enregistré avant la fusion : « Reconnaissance de bougies » (`candleRecognition`) devient une « Détection
+ *  de bougies » limitée à la dernière bougie (ou à sa date limite, gardée). Même id, même style ; renvoie l'indicateur
+ *  tel quel pour tout autre type. */
+export function upgradeLegacyIndicator<T extends Pick<Indicator, "kind" | "cdlScope">>(indicator: T): T {
+  if (indicator.kind !== "candleRecognition") return indicator;
+  return { ...indicator, kind: "candleDetection", cdlScope: "last" };
+}
+
+/** `upgradeLegacyIndicator` sur toute une liste ; la même référence quand rien n'est converti. */
+export function upgradeLegacyIndicators<T extends Pick<Indicator, "kind" | "cdlScope">>(list: T[]): T[] {
+  return list.some((ind) => ind.kind === "candleRecognition") ? list.map(upgradeLegacyIndicator) : list;
 }

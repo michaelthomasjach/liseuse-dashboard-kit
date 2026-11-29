@@ -500,7 +500,7 @@ export const INDICATOR_HELP_DETAILS: Partial<Record<IndicatorKind, IndicatorHelp
       LEGEND_HELP_PARAM,
       STYLE_RULES_HELP_PARAM,
     ],
-    related: ["supportResistance", "pivotPoints", "candleRecognition"],
+    related: ["supportResistance", "pivotPoints", "candleDetection"],
   },
   patternRecognition: {
     formula: [
@@ -521,7 +521,7 @@ export const INDICATOR_HELP_DETAILS: Partial<Record<IndicatorKind, IndicatorHelp
       LEGEND_HELP_PARAM,
       STYLE_RULES_HELP_PARAM,
     ],
-    related: ["candleRecognition", "supportResistance", "zigzag"],
+    related: ["candleDetection", "supportResistance", "zigzag"],
   },
   candleRecognition: {
     formula: [
@@ -554,9 +554,11 @@ export const INDICATOR_HELP_DETAILS: Partial<Record<IndicatorKind, IndicatorHelp
       "Pénétrante : 1ʳᵉ grande baissière, 2ᵉ haussière ouvrant sous sa clôture et clôturant entre le milieu de son corps et son ouverture (nuage noir : le miroir)",
       "Étoile : 1ʳᵉ grande, 2ᵉ de corps ≤ 30 % du sien et au-delà de sa clôture, 3ᵉ opposée clôturant au-delà du milieu de la 1ʳᵉ ; bébé abandonné : 2ᵉ doji séparée des deux autres par des écarts",
       "Trois soldats / corbeaux : trois grandes bougies de même couleur, mèche opposée ≤ 30 % de l'amplitude, chacune ouvrant dans le corps de la précédente et clôturant plus loin",
+      "Trois à l'intérieur : corps de la 2ᵉ contenu dans celui de la 1ʳᵉ ; 3ᵉ de sens contraire à la 1ʳᵉ clôturant au-delà de son ouverture (une étoile l'emporte)",
     ],
-    formulaNotes: "Toutes les bougies sont examinées. Une bougie peut porter **plusieurs figures**, empilées ; un bébé abandonné remplace l'étoile qu'il est aussi.",
+    formulaNotes: "Par défaut, seule la dernière bougie (ou celle de la date limite) est examinée ; « Tout l'historique » les examine toutes. Une bougie peut porter **plusieurs figures**, empilées ; un bébé abandonné remplace l'étoile qu'il est aussi.",
     params: [
+      { label: "Bougies analysées", defaultValue: "Dernière bougie", description: "« Dernière bougie » : la figure formée par la bougie du moment, mise à jour à chaque nouvelle bougie ; une date limite permet de lire une bougie passée. « Tout l'historique » : un tag sur chaque bougie passée qui achève une figure.", tab: "Entrées" },
       { label: "Figures affichées", defaultValue: "Toutes sauf le doji simple", description: "Une case par figure. Le doji simple est masqué par défaut : très fréquent et sans direction, il noierait les autres figures.", tab: "Entrées" },
       { label: "Corps du doji", defaultValue: "10 %", range: "1 à 30 %", description: "Taille maximale du corps d'un doji, en pourcentage de l'amplitude de la bougie. Sert aussi au bébé abandonné.", tab: "Entrées" },
       { label: "Mèche du marteau", defaultValue: "2 × le corps", range: "1 à 5", description: "Longueur minimale de la longue mèche du marteau, du pendu, du marteau inversé et de l'étoile filante.", tab: "Entrées" },
@@ -564,7 +566,7 @@ export const INDICATOR_HELP_DETAILS: Partial<Record<IndicatorKind, IndicatorHelp
       { label: "Tendance précédente", defaultValue: "5 bougies", range: "2 à 50 bougies", description: "Bougies lues avant un marteau ou un marteau inversé pour juger la tendance qu'il interrompt.", tab: "Entrées" },
       LEGEND_HELP_PARAM,
     ],
-    related: ["candleRecognition", "patternRecognition", "supportResistance"],
+    related: ["patternRecognition", "supportResistance"],
   },
   ichimoku: {
     formula: [

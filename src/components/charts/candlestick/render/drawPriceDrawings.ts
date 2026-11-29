@@ -2,6 +2,7 @@ import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlesti
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import type { DataPoint } from "../interfaces/DataPoint.interface";
 import { TIMEFRAME_LABEL_PADDING_X, timeframeLabelBoxes } from "./timeframeLabelBoxes";
+import { pillPalette } from "../pillPalette";
 import { drawPendingPatternLabels } from "./drawPendingPatternLabels";
 import {
   FIBONACCI_LEVELS,
@@ -1036,34 +1037,21 @@ function drawTimeframeLabels(
   // Tag aux bords arrondis, même arrondi que les tags « Épaule gauche » / « Tête » (drawPillLabel : rayon = moitié
   // de la hauteur), avec la marge horizontale qui garde le texte hors des arrondis.
   for (const { dr, text, x: bx, y: by, w, h } of boxes) {
-    ctx.globalAlpha = 0.85;
     ctx.fillStyle = dr.color ?? style.colorAccent;
-    // Couleur normalisée par le canevas (#rrggbb ou rgba(…)) : sert à choisir un texte lisible dessus.
-    const fill = String(ctx.fillStyle);
+    // Couleur normalisée par le canevas (#rrggbb ou rgba(…)), posée à 85 % sur le fond du graphique : assombrie ou
+    // éclaircie si elle s'y confond (dessin blanc sur graphique clair), texte noir ou blanc choisi sur le fond réellement
+    // peint (voir `pillPalette` ; fond transparent : sur la couleur de l'étiquette seule).
+    const palette = pillPalette(String(ctx.fillStyle), style.colorBg, undefined, 0.85);
+    ctx.globalAlpha = palette.alpha;
+    ctx.fillStyle = palette.fill;
     ctx.beginPath();
     ctx.roundRect(bx, by, w, h, h / 2);
     ctx.fill();
     ctx.globalAlpha = 1;
-    // Texte blanc ou presque noir selon la clarté de l'étiquette (et non la couleur du fond du graphique, transparente
-    // quand la toile l'est : le texte disparaissait).
-    ctx.fillStyle = readableTextOn(fill);
+    ctx.fillStyle = palette.text;
     ctx.fillText(text, bx + TIMEFRAME_LABEL_PADDING_X, by + h / 2 + 0.5);
   }
   ctx.restore();
-}
-
-/** Blanc ou presque noir, selon la clarté de la couleur donnée (#rrggbb ou rgb(a)(…), telle que la rend le canevas). */
-function readableTextOn(color: string): string {
-  let r = 0, g = 0, b = 0;
-  const hex = /^#([0-9a-f]{6})$/i.exec(color);
-  const rgb = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/i.exec(color);
-  if (hex) {
-    const n = parseInt(hex[1]!, 16);
-    r = n >> 16; g = (n >> 8) & 255; b = n & 255;
-  } else if (rgb) {
-    r = Number(rgb[1]); g = Number(rgb[2]); b = Number(rgb[3]);
-  } else return "#ffffff";
-  return 0.299 * r + 0.587 * g + 0.114 * b > 160 ? "#111111" : "#ffffff";
 }
 
 /** A channel's median line: dashed, slightly fainter than its two boundaries, same colour and width. */

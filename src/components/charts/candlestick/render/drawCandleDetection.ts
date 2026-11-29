@@ -49,7 +49,7 @@ export function drawCandleDetectionMatches(
         continue;
       }
       const offset = FIRST_GAP + PILL_HEIGHT / 2 + rank * (PILL_HEIGHT + STACK_GAP);
-      drawPillLabel(ctx, x, edge + (under ? offset : -offset), candleDetectionTag(match.type, language), color, colorBg, fontFamily, "center");
+      drawPillLabel(ctx, x, edge + (under ? offset : -offset), candleDetectionTag(match.type, language), color, colorBg, fontFamily, "center", colorBg);
     }
   }
 }

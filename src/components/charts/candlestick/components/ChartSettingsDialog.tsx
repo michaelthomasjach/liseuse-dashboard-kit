@@ -6,7 +6,7 @@ import { Button } from "../../../primitives/Button";
 import { Select } from "../../../forms/Select";
 import { ColorPicker } from "../../../forms/ColorPicker";
 import { Slider } from "../../../forms/Slider";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CodeIcon } from "../../../icons";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CodeIcon, LogoutIcon } from "../../../icons";
 import { capitalize } from "../formatting";
 import { CHART_DISPLAY_MODES } from "../chartModes";
 import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface";
@@ -91,6 +91,9 @@ function splitAlpha(color: string): { hex: string; alpha: number } {
 
 export interface ChartSettingsDialogProps {
   onClose: () => void;
+  /** Bouton rouge fixé tout en bas de la fenêtre, sur écran étroit seulement (ex. « Quitter le graphique ») : ferme la
+   *  fenêtre puis appelle `onExit`. Voir `CandlestickChartProps.settingsExit`. */
+  exit?: { label: string; onExit: () => void };
   /** Page à l'ouverture et rubrique (`id` de section) à amener à l'écran : clic droit sur un axe, par exemple. */
   initialTarget?: { page: ChartSettingsPage; section?: string };
   /** L'élément du graphique, pour lire les couleurs du thème affichées par une pastille sans réglage. */
@@ -329,7 +332,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
   const current = page === "evenements" && eventKinds.length === 0 ? "symbole" : page;
   const currentLabel = pages.find((p) => p.id === current)?.label;
 
-  const footer = (
+  const actions = (
     <div className="lq-chart-settings__footer">
       {advancedAppearance ? <TemplateMenu {...props} themeUp={theme.up} themeDown={theme.down} /> : <span />}
       <div className="lq-chart-settings__footer-actions">
@@ -341,6 +344,25 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
         </Button>
       </div>
     </div>
+  );
+  const exit = mobileLayout ? props.exit : undefined;
+  const footer = exit ? (
+    <div className="lq-chart-settings__footer-stack">
+      {actions}
+      <button
+        type="button"
+        className="lq-chart-settings__exit"
+        onClick={() => {
+          onClose();
+          exit.onExit();
+        }}
+      >
+        <LogoutIcon size={18} />
+        {exit.label}
+      </button>
+    </div>
+  ) : (
+    actions
   );
 
   return (

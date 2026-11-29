@@ -150,6 +150,7 @@ import { ChartMenuTargetHighlight } from "./candlestick/components/ChartMenuTarg
 import type { ChartMenuTarget } from "./candlestick/components/ChartContextMenu";
 import { claimChartContextMenu } from "../../internal/chartContextMenu";
 import { ColorPreferencesProvider } from "../forms/ColorPreferences";
+import { hasPatternTags, patternTagsShown, withPatternTags } from "./candlestick/patternTags";
 
 // Subtrees that show nothing about the cursor: memoized so a mouse move (which re-renders this
 // chart for its crosshair) no longer re-renders them too — see stableMemo.
@@ -209,6 +210,7 @@ function CandlestickChartBody({
   onFullscreenChange,
   settingsOpen: settingsOpenProp,
   onSettingsOpenChange,
+  settingsExit,
   workspaceFullscreen = false,
   onToggleWorkspaceFullscreen,
   seasonality = false,
@@ -462,6 +464,8 @@ function CandlestickChartBody({
   }, [drawingsHidden]);
   // Verrou d'angle des dessins (bouton « 45° » de la barre flottante) : Maj maintenue, pour le doigt.
   const [angleLock, setAngleLock] = useState(false);
+  // Barre flottante du dessin repliée sur sa poignée : gardé d'une sélection à l'autre, le temps de la session.
+  const [floatingToolbarCollapsed, setFloatingToolbarCollapsed] = useState(false);
   // Étiquette d'unité de temps des dessins : le libellé de la liste `timeframes`, sinon la valeur brute.
   const drawingTimeframeLabel = useCallback((tf: string) => findTimeframeLabel(timeframes, tf) ?? tf, [timeframes]);
 
@@ -3367,6 +3371,17 @@ function CandlestickChartBody({
                   }
                 : undefined
             }
+            patternTags={(() => {
+              const sel = drawings.find((d) => d.id === selectedDrawingId);
+              if (!sel || !hasPatternTags(sel)) return undefined;
+              const shown = patternTagsShown(sel);
+              return {
+                shown,
+                onToggle: () => commitDrawings(drawings.map((d) => (d.id === sel.id ? withPatternTags(d, !shown) : d))),
+              };
+            })()}
+            collapsed={floatingToolbarCollapsed}
+            onCollapsedChange={setFloatingToolbarCollapsed}
           />
         )}
       </div>
@@ -3521,7 +3536,7 @@ function CandlestickChartBody({
         saveIndicatorSettings={saveIndicatorSettings}
         pickerTargetPane={indicatorPickerOpen ? pickerTargetPane : null}
         addOnPane={addIndicatorOnPane}
-        settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} settingsPage={settingsPage}
+        settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} settingsPage={settingsPage} settingsExit={settingsExit}
         volumeOverlay={volumeOverlay} setVolumeOverlay={setVolumeOverlay}
         priceSettingsOpen={priceSettingsOpen} setPriceSettingsOpen={setPriceSettingsOpen}
         watermark={watermark} setWatermark={setWatermark} watermarkAvailable={Boolean(symbol)}

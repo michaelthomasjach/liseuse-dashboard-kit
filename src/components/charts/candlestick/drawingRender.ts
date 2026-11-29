@@ -1,5 +1,6 @@
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 import { contrastingTextColor } from "./formatting";
+import { pillPalette } from "./pillPalette";
 
 // `lineStyle` supersedes the older `dashed` boolean (kept for drawings saved before it existed —
 // see its own doc on TrendLineDrawing).
@@ -252,8 +253,13 @@ export function drawPillLabel(
   bg: string,
   fg: string,
   fontFamily: string,
-  side: "left" | "right" | "center"
+  side: "left" | "right" | "center",
+  /** Fond du graphique sous le tag. Donné, la couleur du tag est assombrie ou éclaircie quand elle se confond avec lui
+   *  (figure blanche sur graphique clair), et le texte se choisit sur le fond réellement peint (voir `pillPalette`).
+   *  Absent : le tag garde `bg`. Dans tous les cas, `fg` n'est gardé que s'il contraste à 4,5:1 sur le tag. */
+  chartBg?: string
 ) {
+  const palette = pillPalette(bg, chartBg, fg);
   ctx.save();
   ctx.font = `700 10px ${fontFamily}`;
   const width = ctx.measureText(text).width;
@@ -263,11 +269,11 @@ export function drawPillLabel(
   const gap = 8;
   const x = side === "right" ? anchorX + gap : side === "left" ? anchorX - gap - boxWidth : anchorX - boxWidth / 2;
   const y = anchorY - height / 2;
-  ctx.fillStyle = bg;
+  ctx.fillStyle = palette.fill;
   ctx.beginPath();
   ctx.roundRect(x, y, boxWidth, height, height / 2);
   ctx.fill();
-  ctx.fillStyle = fg;
+  ctx.fillStyle = palette.text;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(text, x + paddingX, anchorY + 0.5);

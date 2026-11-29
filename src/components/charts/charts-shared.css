@@ -4904,6 +4904,61 @@ button.lq-chart__legend-item {
 .lq-chart__floating-toolbar--vertical .lq-chart__floating-toolbar-swatch {
   gap: 2px;
 }
+
+/* Repliable : la poignée, le bloc des boutons (`-body`) et le bouton replier / déplier. Le bloc se referme en largeur
+   (en hauteur à la verticale) avec un fondu ; FloatingDrawingToolbar anime la taille mesurée (`max-width`), le CSS
+   donne l'état final. Ses boutons passent à la ligne à l'intérieur quand la barre est plus large que le graphique. */
+.lq-chart__floating-toolbar {
+  flex-wrap: nowrap;
+}
+.lq-chart__floating-toolbar-body {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    max-width 0.26s ease,
+    max-height 0.26s ease,
+    opacity 0.2s ease,
+    margin 0.26s ease;
+}
+.lq-chart__floating-toolbar-body-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.lq-chart__floating-toolbar--collapsed .lq-chart__floating-toolbar-body {
+  max-width: 0;
+  opacity: 0;
+  /* Pas d'écart double entre la poignée et le bouton une fois le bloc refermé. */
+  margin-inline-start: -4px;
+}
+.lq-chart__floating-toolbar--collapsed .lq-chart__floating-toolbar-body-inner {
+  flex-wrap: nowrap;
+}
+.lq-chart__floating-toolbar--vertical .lq-chart__floating-toolbar-body,
+.lq-chart__floating-toolbar--vertical .lq-chart__floating-toolbar-body-inner {
+  flex-direction: column;
+}
+.lq-chart__floating-toolbar--vertical.lq-chart__floating-toolbar--collapsed .lq-chart__floating-toolbar-body {
+  max-width: none;
+  max-height: 0;
+  margin-inline-start: 0;
+  margin-block-start: -4px;
+}
+.lq-chart__floating-toolbar-collapse {
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-chart__floating-toolbar-body {
+    transition: none;
+  }
+}
 @media (pointer: coarse) {
   .lq-chart__floating-toolbar-grip {
     min-width: 32px;

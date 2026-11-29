@@ -72,8 +72,8 @@ export function drawLongShortPositionDrawings(ctx: CanvasRenderingContext2D, par
     const riskPct = pctOf(stop.y);
     const rr = riskPct !== 0 ? Math.abs(rewardPct / riskPct) : 0;
 
-    drawPillLabel(ctx, entryX, entryY, `Entrée ${fmt(dr.y1)} · R:R ${rr.toFixed(2)}`, lineColor, colorBg, fontFamily, "left");
-    drawPillLabel(ctx, rightX, targetY, `Objectif ${signed(rewardPct)} ${fmt(dr.y2)}`, colorUp, colorBg, fontFamily, "right");
-    drawPillLabel(ctx, rightX, stopY, `Stop ${signed(riskPct)} ${fmt(stop.y)}`, colorDown, colorBg, fontFamily, "right");
+    drawPillLabel(ctx, entryX, entryY, `Entrée ${fmt(dr.y1)} · R:R ${rr.toFixed(2)}`, lineColor, colorBg, fontFamily, "left", colorBg);
+    drawPillLabel(ctx, rightX, targetY, `Objectif ${signed(rewardPct)} ${fmt(dr.y2)}`, colorUp, colorBg, fontFamily, "right", colorBg);
+    drawPillLabel(ctx, rightX, stopY, `Stop ${signed(riskPct)} ${fmt(stop.y)}`, colorDown, colorBg, fontFamily, "right", colorBg);
   }
 }

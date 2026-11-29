@@ -1,6 +1,7 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { FILL_ALPHA } from "../drawingFills";
+import { applyStrokeHalo } from "../pillPalette";
 import { bottomPatternLevels } from "../patternTargets";
 import { drawPatternContext, drawPointPill } from "./drawPatternContext";
 import type { Rect } from "../tagPlacement";
@@ -58,6 +59,8 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
     // que la ligne de cou de l'épaule-tête-épaule).
     ctx.save();
     ctx.strokeStyle = lineColor;
+    // Figure blanche sur graphique clair (ou noire sur sombre) : ombre légère pour que le trait reste visible.
+    applyStrokeHalo(ctx, lineColor, colorBg);
     ctx.lineWidth = dr.strokeWidth ?? 1.5;
     ctx.setLineDash([1.5, 3]);
     ctx.beginPath();
@@ -69,6 +72,8 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
     // La figure.
     ctx.save();
     ctx.strokeStyle = lineColor;
+    // Figure blanche sur graphique clair (ou noire sur sombre) : ombre légère pour que le trait reste visible.
+    applyStrokeHalo(ctx, lineColor, colorBg);
     ctx.lineWidth = (dr.strokeWidth ?? 1.5) + (hoveredDrawingId === dr.id ? 1 : 0);
     ctx.lineJoin = "round";
     ctx.setLineDash([]);
@@ -90,13 +95,16 @@ export function drawDoubleTripleBottomDrawings(ctx: CanvasRenderingContext2D, pa
       });
     }
 
+    ctx.save();
     ctx.beginPath();
     ctx.fillStyle = lineColor;
+    applyStrokeHalo(ctx, lineColor, colorBg);
     for (const p of points) {
       ctx.moveTo(p.x + 3, p.y);
       ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
     }
     ctx.fill();
+    ctx.restore();
 
     // Mouvement initial et probabilités de sortie (voir drawPatternContext).
     drawPatternContext(ctx, params, dr, points, lineColor, colorBg, fontFamily, bottom ? "up" : "down", labelRects);

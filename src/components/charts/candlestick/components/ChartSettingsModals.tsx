@@ -13,6 +13,8 @@ export interface ChartSettingsModalsProps {
   settingsOpen: boolean;
   /** Page (et rubrique) où ouvrir les paramètres système ; absent : la première page. */
   settingsPage?: ChartSettingsTarget | null;
+  /** Voir `CandlestickChartProps.settingsExit`. */
+  settingsExit?: { label: string; onExit: () => void };
   /** Whether the chart is currently laid out for touch, and how to pin that. `null` in
    *  `layoutOverride` means the width decides (MOBILE_LAYOUT_BREAKPOINT); once the toggle is used
    *  the choice stays where the user put it — a touch layout is worth being able to see on a
@@ -76,6 +78,7 @@ export interface ChartSettingsModalsProps {
 export function ChartSettingsModals({
   settingsOpen,
   settingsPage,
+  settingsExit,
   mobileLayout,
   layoutOverride,
   setLayoutOverride,
@@ -148,6 +151,7 @@ export function ChartSettingsModals({
       {settingsOpen && (
         <ChartSettingsDialog
           onClose={() => setSettingsOpen(false)}
+          exit={settingsExit}
           {...(settingsPage ? { initialTarget: settingsPage } : {})}
           themeElement={wrapperRef.current}
           theme={theme}

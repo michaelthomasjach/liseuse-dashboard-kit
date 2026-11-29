@@ -42,7 +42,8 @@ import { WorkspaceTour } from "./workspace/WorkspaceTour";
 import { WORKSPACE_TOUR_STEPS } from "./workspace/workspaceTourSteps";
 import { currentSymbolProfile } from "./workspace/currentSymbolProfile";
 import { ScriptEditorPanel } from "./candlestick/scripting/components/ScriptEditorPanel";
-import { WatchlistIcon, AlarmClockIcon, PlusIcon, CandleModeIcon, LockIcon, SettingsIcon, SparkleIcon } from "../icons";
+import { WatchlistIcon, AlarmClockIcon, PlusIcon, CandleModeIcon, LockIcon, SettingsIcon, SparkleIcon, CloseIcon } from "../icons";
+import { IconButton } from "../primitives/IconButton";
 import { useFullscreen } from "./internal/useFullscreen";
 import { useChartDimensions } from "./internal/useChartDimensions";
 import { MOBILE_LAYOUT_BREAKPOINT } from "./candlestick/constants";
@@ -113,6 +114,9 @@ export interface ChartWorkspaceAppPanel {
   mobileBottomNav?: boolean;
   /** Libellé court de cet onglet (sinon `label`). */
   mobileLabel?: string;
+  /** Libellé accessible de la croix qui ferme le panneau sur téléphone (ex. « Fermer la discussion ») ; par défaut
+   *  « Fermer » suivi de `label`. */
+  closeLabel?: string;
 }
 
 export interface ChartWorkspaceProps {
@@ -215,6 +219,12 @@ export interface ChartWorkspaceProps {
   appPanels?: ChartWorkspaceAppPanel[];
   /** Boutons de l'application tout en bas du rail de droite, sous l'aide (ex. une croix qui ferme le graphique). */
   railBottomActions?: WorkspaceRailAction[];
+  /** Sur téléphone seulement : un bouton rouge « Quitter le graphique » (`exitLabel`) fixé en bas de la fenêtre des
+   *  paramètres du graphique (ouverte par « Paramètres » de la barre du bas). Au clic, la fenêtre se ferme puis
+   *  `onExit` est appelé (ex. quitter une page graphique en plein écran). Absent : pas de bouton. */
+  onExit?: () => void;
+  /** Texte du bouton `onExit` ; par défaut « Quitter le graphique ». */
+  exitLabel?: string;
   watchlists?: ChartWorkspaceWatchlist[];
   /** Uncontrolled initial pick among `watchlists` (by id) — defaults to the first one. */
   defaultActiveWatchlistId?: string;
@@ -424,6 +434,8 @@ function ChartWorkspaceBody({
   railActions,
   appPanels,
   railBottomActions,
+  onExit,
+  exitLabel,
   watchlists,
   defaultActiveWatchlistId,
   onActiveWatchlistChange,
@@ -1336,6 +1348,8 @@ function ChartWorkspaceBody({
             // see settingsPanelIndex's own doc.
             settingsOpen: settingsPanelIndex === i,
             onSettingsOpenChange: (open: boolean) => setSettingsPanelIndex(open ? i : null),
+            // Sur téléphone, le bouton « Quitter le graphique » en bas de cette fenêtre (voir `onExit`).
+            settingsExit: isMobileWorkspace && onExit ? { label: exitLabel ?? "Quitter le graphique", onExit } : undefined,
             // The side rail (and its whole-workspace fullscreen button) is hidden on the mobile
             // layout: each panel's bottom tools row carries that same button instead.
             workspaceFullscreen,
@@ -1482,6 +1496,20 @@ function ChartWorkspaceBody({
                 <div className="lq-chart-workspace__side-panel-header">
                   <span className="lq-chart-workspace__side-panel-title">{appPanel.label}</span>
                   {appPanel.headerInfo ? <span className="lq-chart-workspace__app-panel-info">{appPanel.headerInfo}</span> : null}
+                  {/* Téléphone : une croix tout à droite ferme le panneau et ramène sur le graphique, comme l'onglet
+                      « Graphique » de la barre du bas. */}
+                  {isMobileWorkspace ? (
+                    <IconButton
+                      size="sm"
+                      className="lq-chart-workspace__app-panel-close"
+                      icon={<CloseIcon size={16} />}
+                      ariaLabel={appPanel.closeLabel ?? `Fermer ${appPanel.label}`}
+                      onClick={() => {
+                        setMobileProfileTicker(null);
+                        sidePanelState.commitOpen(false);
+                      }}
+                    />
+                  ) : null}
                 </div>
                 <div className="lq-chart-workspace__app-panel-body">{appPanel.content}</div>
               </div>

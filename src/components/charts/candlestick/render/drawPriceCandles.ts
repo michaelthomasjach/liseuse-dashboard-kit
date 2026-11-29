@@ -593,7 +593,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
           ctx.arc(x, y, 3, 0, Math.PI * 2);
           ctx.fill();
           if (indicator.chandelierShowLabels ?? true) {
-            drawPillLabel(ctx, x, isBuy ? y + 18 : y - 18, isBuy ? "Achat" : "Vente", signalColor, colorBg, fontFamily, "center");
+            drawPillLabel(ctx, x, isBuy ? y + 18 : y - 18, isBuy ? "Achat" : "Vente", signalColor, colorBg, fontFamily, "center", colorBg);
           }
         }
       } else if (indicator.kind === "ichimoku") {

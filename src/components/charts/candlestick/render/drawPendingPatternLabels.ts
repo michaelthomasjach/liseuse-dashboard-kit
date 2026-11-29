@@ -42,7 +42,7 @@ export function drawPendingPatternLabels(
       const label = headShouldersPointLabel(i);
       if (!label) return;
       const s = toScreen(p);
-      drawPillLabel(ctx, s.x, s.y - HEAD_SHOULDERS_PILL_OFFSET, label, color, colorBg, fontFamily, "center");
+      drawPillLabel(ctx, s.x, s.y - HEAD_SHOULDERS_PILL_OFFSET, label, color, colorBg, fontFamily, "center", colorBg);
     });
     return;
   }
@@ -53,6 +53,6 @@ export function drawPendingPatternLabels(
     const label = bottomPatternPointLabel(i, n, bottom);
     if (!label) return;
     const s = toScreen(p);
-    drawPillLabel(ctx, s.x, label.below ? s.y + BOTTOM_PATTERN_PILL_OFFSET : s.y - BOTTOM_PATTERN_PILL_OFFSET, label.text, color, colorBg, fontFamily, "center");
+    drawPillLabel(ctx, s.x, label.below ? s.y + BOTTOM_PATTERN_PILL_OFFSET : s.y - BOTTOM_PATTERN_PILL_OFFSET, label.text, color, colorBg, fontFamily, "center", colorBg);
   });
 }

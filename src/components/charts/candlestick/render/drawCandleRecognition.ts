@@ -40,6 +40,6 @@ export function drawCandleRecognitionMatches(
       ctx.restore();
     }
 
-    drawPillLabel(ctx, anchorX, anchorY, match.label, lineColor, colorBg, fontFamily, "center");
+    drawPillLabel(ctx, anchorX, anchorY, match.label, lineColor, colorBg, fontFamily, "center", colorBg);
   }
 }

@@ -5,6 +5,7 @@ import { Input } from "../../../forms/Input";
 import { InputNumber } from "../../../forms/InputNumber";
 import { Checkbox } from "../../../forms/Checkbox";
 import { PATTERN_LABEL_TYPES, PATTERN_TARGET_TYPES, targetProjectionOn } from "../patternTargets";
+import { PATTERN_CONTEXT_TYPES } from "../patternContext";
 import { Select } from "../../../forms/Select";
 import { DatePicker } from "../../../forms/DatePicker";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
@@ -236,16 +237,16 @@ export function DrawingEditModal({
               label={draft.lineType === "headShoulders" ? "Étiquettes des points (Épaule gauche, Tête, Épaule droite)" : "Étiquettes des points (Creux, Sommet)"}
             />
           )}
-          {PATTERN_LABEL_TYPES.has(draft.lineType ?? "") && (
+          {PATTERN_CONTEXT_TYPES.has(draft.lineType ?? "") && (
             <Checkbox
               checked={!draft.initialMoveHidden}
               onChange={(on) => setDraft({ ...draft, initialMoveHidden: !on })}
-              label="Mouvement initial (tendance avant le point 1)"
+              label={draft.lineType === "cupHandle" ? "Mouvement initial (tendance avant le point A)" : "Mouvement initial (tendance avant le point 1)"}
             />
           )}
           {/* Le point de départ déplacé à la main (poignée du pivot) remplace la détection automatique : cocher la
               rétablit. Déjà automatique : la case est cochée et grisée (on choisit le point en glissant sa poignée). */}
-          {PATTERN_LABEL_TYPES.has(draft.lineType ?? "") && !draft.initialMoveHidden && (
+          {PATTERN_CONTEXT_TYPES.has(draft.lineType ?? "") && !draft.initialMoveHidden && (
             <Checkbox
               checked={!draft.initialMoveAnchor}
               disabled={!draft.initialMoveAnchor}
@@ -257,7 +258,7 @@ export function DrawingEditModal({
               }
             />
           )}
-          {PATTERN_LABEL_TYPES.has(draft.lineType ?? "") && (
+          {PATTERN_CONTEXT_TYPES.has(draft.lineType ?? "") && (
             <Checkbox
               checked={!draft.exitOddsHidden}
               onChange={(on) => setDraft({ ...draft, exitOddsHidden: !on })}

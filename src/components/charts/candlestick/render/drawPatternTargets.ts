@@ -69,7 +69,7 @@ export function drawPatternTargets(ctx: CanvasRenderingContext2D, params: Render
       const { w } = pillRectAt(0, 0, ctx.measureText(text).width);
       ctx.restore();
       const at = clampTagCenter(endX + 4 + 8 + w / 2, y, w, PILL_HEIGHT, dims.boundedWidth, params.priceHeight);
-      drawPillLabel(ctx, at.x, at.y, text, i === 0 ? color : colorBg, i === 0 ? colorBg : color, fontFamily, "center");
+      drawPillLabel(ctx, at.x, at.y, text, i === 0 ? color : colorBg, i === 0 ? colorBg : color, fontFamily, "center", i === 0 ? colorBg : undefined);
     });
   }
 }

@@ -5,7 +5,7 @@ import { bottomPatternLevels } from "./patternTargets";
 type P = { x: Date; y: number };
 
 /** Figures qui affichent leur mouvement initial et leurs probabilités de sortie. */
-export const PATTERN_CONTEXT_TYPES = new Set(["headShoulders", "doubleBottom", "tripleBottom"]);
+export const PATTERN_CONTEXT_TYPES = new Set(["headShoulders", "doubleBottom", "tripleBottom", "cupHandle"]);
 
 /** La tendance qui précède le point 1 d'une figure : de son dernier pivot significatif jusqu'au point 1. */
 export interface InitialMove {
@@ -27,7 +27,7 @@ const pointsOf = (dr: TrendLineDrawing): P[] => [{ x: dr.x1, y: dr.y1 }, { x: dr
 
 /** Nombre de points d'une figure chartiste. */
 export function patternPointCount(lineType: TrendLineDrawing["lineType"]): number {
-  return lineType === "doubleBottom" ? 5 : 7;
+  return lineType === "doubleBottom" || lineType === "cupHandle" ? 5 : 7;
 }
 
 /**
@@ -122,6 +122,11 @@ export function patternBreakoutDirection(dr: TrendLineDrawing): "up" | "down" {
     const [, , t1, head, t2] = pts;
     return head!.y > (t1!.y + t2!.y) / 2 ? "down" : "up";
   }
+  // Tasse avec anse : le fond (B) sous le bord (A / C) casse vers le haut ; tracée à l'envers (tasse inversée), vers le bas.
+  if (dr.lineType === "cupHandle") {
+    const [a, b, c] = pts;
+    return b!.y < Math.max(a!.y, c!.y) ? "up" : "down";
+  }
   return bottomPatternLevels(pts, patternPointCount(dr.lineType)).bottom ? "up" : "down";
 }
 
@@ -155,11 +160,19 @@ export const EXIT_ODDS = {
   // https://thepatternsite.com/tt.html (statistiques du 27/08/2020), cité par
   // https://chartscout.io/triple-top-pattern-crypto → 100 − 25 = 75.
   tripleTop: 75,
+  // Tasse avec anse (cassures haussières, marché haussier) : 5 % d'échec « break-even » (moins de 5 % de hausse après
+  // la cassure), 913 cas. Bulkowski, https://thepatternsite.com/cup.html (mise à jour du 25/07/2025), cité par
+  // https://www.luxalgo.com/blog/cup-and-handle-pattern-success-rates-explained/ → 100 − 5 = 95. Même mesure que les
+  // triples creux et sommets. Rien de publié et vérifiable n'a été trouvé pour la tasse inversée : pas de chiffre pour
+  // elle (voir `breakoutOdds`).
+  cupHandle: 95,
 } as const;
 
-/** La probabilité de sortie dans le sens attendu pour ce dessin (voir `EXIT_ODDS`). */
-export function breakoutOdds(dr: TrendLineDrawing): number {
+/** La probabilité de sortie dans le sens attendu pour ce dessin (voir `EXIT_ODDS`) ; `null` sans statistique publiée
+ *  (tasse avec anse inversée). */
+export function breakoutOdds(dr: TrendLineDrawing): number | null {
   const down = patternBreakoutDirection(dr) === "down";
+  if (dr.lineType === "cupHandle") return down ? null : EXIT_ODDS.cupHandle;
   if (dr.lineType === "headShoulders") return down ? EXIT_ODDS.headShouldersTop : EXIT_ODDS.headShouldersBottom;
   if (dr.lineType === "doubleBottom") return down ? EXIT_ODDS.doubleTop : EXIT_ODDS.doubleBottom;
   return down ? EXIT_ODDS.tripleTop : EXIT_ODDS.tripleBottom;
@@ -178,8 +191,9 @@ export interface ExitOdds {
  * va contre lui, une continuation si elle va dans son sens (une ETE dans un mouvement baissier signale ainsi plutôt une
  * continuation baissière). Sans mouvement initial : les deux sens de sortie.
  */
-export function exitOdds(dr: TrendLineDrawing, trend: "up" | "down" | null): ExitOdds {
+export function exitOdds(dr: TrendLineDrawing, trend: "up" | "down" | null): ExitOdds | null {
   const p = breakoutOdds(dr);
+  if (p === null) return null;
   const breakout = patternBreakoutDirection(dr);
   if (!trend) {
     const [down, up] = breakout === "down" ? [p, 100 - p] : [100 - p, p];

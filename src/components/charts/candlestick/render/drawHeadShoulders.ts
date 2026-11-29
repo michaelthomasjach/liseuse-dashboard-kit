@@ -8,6 +8,7 @@ import { drawPatternContext, drawPointPill } from "./drawPatternContext";
 import type { Rect } from "../tagPlacement";
 import { HEAD_SHOULDERS_PILL_OFFSET, headShouldersPointLabel } from "../patternLabels";
 import { patternBreakoutDirection } from "../patternContext";
+import { applyStrokeHalo } from "../pillPalette";
 
 // Which of the pattern's own 7 vertices get a named pill badge: see patternLabels.ts (shared with
 // the live preview while the pattern is being placed).
@@ -70,6 +71,8 @@ export function drawHeadShouldersDrawings(ctx: CanvasRenderingContext2D, params:
     // The pattern's own polyline, through all 7 vertices in order.
     ctx.save();
     ctx.strokeStyle = lineColor;
+    // Figure blanche sur graphique clair (ou noire sur sombre) : ombre légère pour que le trait reste visible.
+    applyStrokeHalo(ctx, lineColor, colorBg);
     ctx.lineWidth = (dr.strokeWidth ?? 1.5) + (hoveredDrawingId === dr.id ? 1 : 0);
     ctx.lineJoin = "round";
     ctx.setLineDash([]);
@@ -95,6 +98,8 @@ export function drawHeadShouldersDrawings(ctx: CanvasRenderingContext2D, params:
     // `broken` above).
     ctx.save();
     ctx.strokeStyle = lineColor;
+    // Figure blanche sur graphique clair (ou noire sur sombre) : ombre légère pour que le trait reste visible.
+    applyStrokeHalo(ctx, lineColor, colorBg);
     ctx.lineWidth = dr.strokeWidth ?? 1.5;
     ctx.setLineDash([1.5, 3]);
     ctx.beginPath();
@@ -115,13 +120,16 @@ export function drawHeadShouldersDrawings(ctx: CanvasRenderingContext2D, params:
     points.forEach((p, i) => ctx.fillText(HEAD_SHOULDERS_VERTEX_LABELS[i] ?? "", p.x, p.y - 8));
     ctx.restore();
 
+    ctx.save();
     ctx.beginPath();
     ctx.fillStyle = lineColor;
+    applyStrokeHalo(ctx, lineColor, colorBg);
     for (const p of points) {
       ctx.moveTo(p.x + 3, p.y);
       ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
     }
     ctx.fill();
+    ctx.restore();
 
     // Masquables depuis les paramètres du dessin (`patternLabelsHidden`), comme les tags du double / triple creux.
     // Les numéros (chiffres de 10 px, ligne de base 8 px au-dessus du point : environ 8 × 7 px de p.y - 15 à p.y - 8)

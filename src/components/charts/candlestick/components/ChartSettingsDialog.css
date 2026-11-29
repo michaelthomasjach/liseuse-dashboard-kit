@@ -274,6 +274,48 @@
   width: 100%;
 }
 
+/* Sur téléphone, sous Annuler / Valider : le bouton rouge « Quitter le graphique », fixé en bas de la fenêtre. */
+.lq-modal__footer:has(.lq-chart-settings__footer-stack) {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background-color: var(--lq-color-panel);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.lq-chart-settings__footer-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-space-2, 8px);
+  width: 100%;
+}
+
+.lq-chart-settings__exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lq-space-2, 8px);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--lq-space-4, 16px);
+  border: none;
+  border-radius: var(--lq-radius-md, 10px);
+  background-color: #c62828;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lq-chart-settings__exit:hover {
+  background-color: #b71c1c;
+}
+
+.lq-chart-settings__exit:focus-visible {
+  outline: 2px solid var(--lq-color-focus-ring);
+  outline-offset: 2px;
+}
+
 .lq-chart-settings__footer-actions {
   display: flex;
   gap: var(--lq-space-2, 8px);

@@ -11,6 +11,8 @@ export {
   SunsetIcon,
   BedIcon,
   LogoutIcon,
+  TagIcon,
+  TagOffIcon,
   HomeIcon,
   PlayIcon,
   PauseIcon,

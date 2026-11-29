@@ -106,6 +106,23 @@ export const LogoutIcon = (props: AnimatedIconProps) => (
   </IconBase>
 );
 
+/** Étiquette (tag) : afficher les tags indicatifs d'un dessin. */
+export const TagIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="sway" {...props}>
+    <path d="M3.5 4.9v5.2a1.5 1.5 0 0 0 .44 1.06l8.4 8.4a1.5 1.5 0 0 0 2.12 0l5.2-5.2a1.5 1.5 0 0 0 0-2.12l-8.4-8.4A1.5 1.5 0 0 0 10.2 3.4H5a1.5 1.5 0 0 0-1.5 1.5z" />
+    <circle cx="7.8" cy="7.7" r="1.3" />
+  </IconBase>
+);
+
+/** Étiquette barrée : tags indicatifs masqués. */
+export const TagOffIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="sway" {...props}>
+    <path d="M3.5 4.9v5.2a1.5 1.5 0 0 0 .44 1.06l8.4 8.4a1.5 1.5 0 0 0 2.12 0l5.2-5.2a1.5 1.5 0 0 0 0-2.12l-8.4-8.4A1.5 1.5 0 0 0 10.2 3.4H5a1.5 1.5 0 0 0-1.5 1.5z" />
+    <circle cx="7.8" cy="7.7" r="1.3" />
+    <path d="M3 3l18 18" />
+  </IconBase>
+);
+
 export const HomeIcon = (props: AnimatedIconProps) => (
   <IconBase motion="bob" {...props}>
     <path d="M4 11 12 4l8 7" />

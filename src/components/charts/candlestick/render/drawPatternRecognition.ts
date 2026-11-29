@@ -35,7 +35,7 @@ export function drawPatternRecognitionMatches(
       ctx.lineTo(dims.boundedWidth, y);
       ctx.stroke();
       ctx.restore();
-      drawPillLabel(ctx, x0 + 4, y - 12, match.label, lineColor, colorBg, fontFamily, "right");
+      drawPillLabel(ctx, x0 + 4, y - 12, match.label, lineColor, colorBg, fontFamily, "right", colorBg);
       continue;
     }
 
@@ -59,6 +59,6 @@ export function drawPatternRecognitionMatches(
     ctx.fill();
 
     const last = screenPoints[screenPoints.length - 1];
-    drawPillLabel(ctx, last.x, last.y - 18, match.label, lineColor, colorBg, fontFamily, "center");
+    drawPillLabel(ctx, last.x, last.y - 18, match.label, lineColor, colorBg, fontFamily, "center", colorBg);
   }
 }

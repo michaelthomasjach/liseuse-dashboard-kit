@@ -76,12 +76,12 @@ export function drawRangeForecastDrawings(ctx: CanvasRenderingContext2D, params:
       return { text: `${label} ${sign}${pct.toFixed(2)}% ${fmt(y)}`, bg: pct >= 0 ? colorUp : colorDown };
     };
 
-    drawPillLabel(ctx, start.x, start.y, `Current ${fmt(dr.y1)}`, lineColor, colorBg, fontFamily, "left");
+    drawPillLabel(ctx, start.x, start.y, `Current ${fmt(dr.y1)}`, lineColor, colorBg, fontFamily, "left", colorBg);
     const maxPill = pillFor("Max", maxPrice);
-    drawPillLabel(ctx, max.x, max.y, maxPill.text, maxPill.bg, colorBg, fontFamily, "right");
+    drawPillLabel(ctx, max.x, max.y, maxPill.text, maxPill.bg, colorBg, fontFamily, "right", colorBg);
     const avgPill = pillFor("Avg", (maxPrice + minPrice) / 2);
-    drawPillLabel(ctx, avg.x, avg.y, avgPill.text, avgPill.bg, colorBg, fontFamily, "right");
+    drawPillLabel(ctx, avg.x, avg.y, avgPill.text, avgPill.bg, colorBg, fontFamily, "right", colorBg);
     const minPill = pillFor("Min", minPrice);
-    drawPillLabel(ctx, min.x, min.y, minPill.text, minPill.bg, colorBg, fontFamily, "right");
+    drawPillLabel(ctx, min.x, min.y, minPill.text, minPill.bg, colorBg, fontFamily, "right", colorBg);
   }
 }

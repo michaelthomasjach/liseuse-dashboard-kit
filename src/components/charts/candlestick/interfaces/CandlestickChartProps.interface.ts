@@ -171,6 +171,9 @@ export interface CandlestickChartProps {
   settingsOpen?: boolean;
   /** Fired whenever the chart-settings modal opens or closes, from any of the ways it can. */
   onSettingsOpenChange?: (open: boolean) => void;
+  /** Bouton rouge fixé en bas de la fenêtre des paramètres du graphique (sur écran étroit) : `label` et l'action, appelée
+   *  après la fermeture de la fenêtre. `ChartWorkspace` le pose sur téléphone quand l'application lui donne `onExit`. */
+  settingsExit?: { label: string; onExit: () => void };
   /** Whether the enclosing workspace currently covers the viewport — pairs with
    *  `onToggleWorkspaceFullscreen` below. */
   workspaceFullscreen?: boolean;

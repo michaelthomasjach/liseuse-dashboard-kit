@@ -4,10 +4,10 @@ import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 export const PATTERN_TARGET_TYPES = new Set(["headShoulders", "cupHandle", "elliottImpulse", "elliottCorrection", "doubleBottom", "tripleBottom"]);
 
 /** Figures dont l'objectif théorique est projeté par défaut, quand le dessin n'a pas de valeur `targetProjection`. */
-const TARGET_ON_BY_DEFAULT = new Set(["doubleBottom", "tripleBottom"]);
+const TARGET_ON_BY_DEFAULT = new Set(["doubleBottom", "tripleBottom", "cupHandle"]);
 
 /** L'objectif théorique de ce dessin est-il projeté ? Sa valeur explicite, sinon le défaut de la figure (activé pour le
- *  double / triple creux ou sommet, y compris pour les dessins enregistrés avant que ce défaut existe). */
+ *  double / triple creux ou sommet et la tasse avec anse, y compris pour les dessins enregistrés avant que ce défaut existe). */
 export function targetProjectionOn(dr: Pick<TrendLineDrawing, "lineType" | "targetProjection">): boolean {
   return dr.targetProjection ?? TARGET_ON_BY_DEFAULT.has(dr.lineType ?? "");
 }

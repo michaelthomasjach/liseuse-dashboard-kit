@@ -132,14 +132,14 @@ describe("probabilités de sortie", () => {
   });
 
   it("double creux après une baisse ou après une hausse, double sommet après une hausse", () => {
-    expect(exitOdds(doubleBottomAt(0), "down").text).toBe("Retournement 56 % · Continuation 44 %");
-    expect(exitOdds(doubleBottomAt(0), "up").text).toBe("Retournement 44 % · Continuation 56 %");
-    expect(exitOdds(flip(doubleBottomAt(0)), "up").text).toBe("Retournement 47 % · Continuation 53 %");
+    expect(exitOdds(doubleBottomAt(0), "down")!.text).toBe("Retournement 56 % · Continuation 44 %");
+    expect(exitOdds(doubleBottomAt(0), "up")!.text).toBe("Retournement 44 % · Continuation 56 %");
+    expect(exitOdds(flip(doubleBottomAt(0)), "up")!.text).toBe("Retournement 47 % · Continuation 53 %");
   });
 
   it("sans mouvement initial : les deux sens de sortie", () => {
     expect(exitOdds(flip(tripleBottom), null)).toEqual({ reversal: null, continuation: null, text: "Sortie baissière 75 % · haussière 25 %" });
-    expect(exitOdds(tripleBottom, null).text).toBe("Sortie baissière 13 % · haussière 87 %");
+    expect(exitOdds(tripleBottom, null)!.text).toBe("Sortie baissière 13 % · haussière 87 %");
   });
 });
 
@@ -158,11 +158,11 @@ describe("point de départ du mouvement initial choisi à la main", () => {
     const low = { ...auto, initialMoveAnchor: { time: day(30), price: 90 } };
     const up = resolveInitialMove(low, data, indexOf)!;
     expect(up).toEqual({ start: { x: day(30), y: 90 }, end: { x: day(50), y: 120 }, direction: "up" });
-    expect(exitOdds(low, up.direction).text).toBe("Retournement 44 % · Continuation 56 %");
+    expect(exitOdds(low, up.direction)!.text).toBe("Retournement 44 % · Continuation 56 %");
     // Plus haut : baisse, retournement.
     const high = { ...auto, initialMoveAnchor: { time: day(30), price: 160 } };
     expect(resolveInitialMove(high, data, indexOf)!.direction).toBe("down");
-    expect(exitOdds(high, "down").text).toBe("Retournement 56 % · Continuation 44 %");
+    expect(exitOdds(high, "down")!.text).toBe("Retournement 56 % · Continuation 44 %");
     // Au même prix que le point 1 : baisse.
     expect(resolveInitialMove({ ...auto, initialMoveAnchor: { time: day(30), price: 120 } }, data, indexOf)!.direction).toBe("down");
   });

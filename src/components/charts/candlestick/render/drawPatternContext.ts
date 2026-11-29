@@ -4,6 +4,7 @@ import { exitOdds, resolveInitialMove } from "../patternContext";
 import { drawPillLabel } from "../drawingRender";
 import { pillRectAt, placeTag, type Rect } from "../tagPlacement";
 import { timeframeLabelBoxes } from "./timeframeLabelBoxes";
+import { applyStrokeHalo } from "../pillPalette";
 
 type S = { x: number; y: number };
 
@@ -36,13 +37,14 @@ export function drawPointPill(
   otherY: number,
   text: string,
   bg: string,
-  fg: string,
+  /** Fond du graphique : texte du tag par défaut, et fond sur lequel sa couleur doit se distinguer (`drawPillLabel`). */
+  chartBg: string,
   fontFamily: string,
   obstacles: Rect[]
 ) {
   const size = pillRect(ctx, 0, 0, text, fontFamily);
   const at = placeTag(size.w, size.h, [{ x, y: preferredY }, { x, y: otherY }], obstacles, params.dims.boundedWidth, params.priceHeight);
-  drawPillLabel(ctx, at.x, at.y, text, bg, fg, fontFamily, "center");
+  drawPillLabel(ctx, at.x, at.y, text, bg, chartBg, fontFamily, "center", chartBg);
   obstacles.push({ x: at.x - size.w / 2, y: at.y - size.h / 2, w: size.w, h: size.h });
 }
 
@@ -76,6 +78,7 @@ export function drawPatternContext(
     ctx.strokeStyle = lineColor;
     ctx.fillStyle = lineColor;
     ctx.globalAlpha = 0.45;
+    applyStrokeHalo(ctx, lineColor, colorBg);
     ctx.lineWidth = 1;
     ctx.setLineDash([]);
     ctx.beginPath();
@@ -89,7 +92,9 @@ export function drawPatternContext(
   }
 
   if (!dr.exitOddsHidden) {
-    const { text } = exitOdds(dr, move?.direction ?? null);
+    const odds = exitOdds(dr, move?.direction ?? null);
+    if (!odds) return;
+    const { text } = odds;
     const midX = (points[0]!.x + points[points.length - 1]!.x) / 2;
     const ys = points.map((p) => p.y);
     const top = Math.min(...ys);
@@ -107,6 +112,6 @@ export function drawPatternContext(
     // Les étiquettes d'unité de temps des dessins (celle de la figure comprise) sont aussi à éviter.
     const all = [...obstacles, ...timeframeLabelBoxes(ctx, params, fontFamily)];
     const at = placeTag(size.w, size.h, candidates, all, params.dims.boundedWidth, params.priceHeight);
-    drawPillLabel(ctx, at.x, at.y, text, lineColor, colorBg, fontFamily, "center");
+    drawPillLabel(ctx, at.x, at.y, text, lineColor, colorBg, fontFamily, "center", colorBg);
   }
 }

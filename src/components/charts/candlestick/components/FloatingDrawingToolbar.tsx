@@ -1,9 +1,25 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, RefObject } from "react";
 import { Popover } from "../../../forms/Popover";
 import { ColorPicker } from "../../../forms/ColorPicker";
 import { DrawingStylesMenu, type DrawingStylesMenuProps } from "./DrawingStylesMenu";
-import { GripIcon, PencilIcon, TextIcon, HorizontalLineIcon, AlarmClockIcon, TimeframeLayersIcon, TrashIcon, LockIcon, UnlockIcon } from "../../../icons";
+import {
+  GripIcon,
+  PencilIcon,
+  TextIcon,
+  HorizontalLineIcon,
+  AlarmClockIcon,
+  TimeframeLayersIcon,
+  TrashIcon,
+  LockIcon,
+  UnlockIcon,
+  TagIcon,
+  TagOffIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  ChevronDownIcon,
+} from "../../../icons";
 
 const STROKE_WIDTH_OPTIONS = [1, 2, 3, 4];
 
@@ -15,6 +31,58 @@ function shortTimeframe(text: string): string {
   const unit = m[2].toLowerCase();
   const short = unit.startsWith("min") ? "m" : unit.startsWith("h") ? "H" : unit.startsWith("j") || unit.startsWith("d") ? "J" : unit.startsWith("s") || unit.startsWith("w") ? "S" : unit.startsWith("mo") ? "M" : unit.startsWith("a") || unit.startsWith("y") ? "A" : unit.slice(0, 1).toUpperCase();
   return `${m[1]}${short}`;
+}
+
+/**
+ * Replier / déplier le bloc des boutons en animant sa largeur (sa hauteur quand la barre est verticale) : la taille
+ * réelle du bloc est mesurée, son contenu figé à cette taille le temps de l'animation (ses boutons ne repassent pas à
+ * la ligne pendant qu'il se referme), puis tout est rendu au CSS. Sans animation (`prefers-reduced-motion`), d'un coup.
+ */
+function useCollapseAnimation(
+  bodyRef: RefObject<HTMLDivElement>,
+  innerRef: RefObject<HTMLDivElement>,
+  collapsed: boolean,
+  vertical: boolean
+) {
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const body = bodyRef.current;
+    const inner = innerRef.current;
+    if (!body || !inner) return;
+    const prop = vertical ? "maxHeight" : "maxWidth";
+    const innerProp = vertical ? "height" : "width";
+    const size = (el: HTMLElement) => (vertical ? el.getBoundingClientRect().height : el.getBoundingClientRect().width);
+    const done = () => {
+      body.style[prop] = "";
+      inner.style[innerProp] = "";
+      inner.style.flexWrap = "";
+    };
+    const reduce = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      done();
+      return;
+    }
+    // Taille dépliée : celle du bloc sans limite (la classe « repliée » est déjà posée quand on replie).
+    inner.style.flexWrap = "wrap";
+    body.style[prop] = "none";
+    const open = size(body);
+    inner.style[innerProp] = `${size(inner)}px`;
+    body.style[prop] = `${collapsed ? open : 0}px`;
+    void body.offsetWidth;
+    body.style[prop] = `${collapsed ? 0 : open}px`;
+    const cssProp = vertical ? "max-height" : "max-width";
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target !== body || e.propertyName !== cssProp) return;
+      body.removeEventListener("transitionend", onEnd);
+      done();
+    };
+    body.addEventListener("transitionend", onEnd);
+    return () => body.removeEventListener("transitionend", onEnd);
+  }, [collapsed, vertical, bodyRef, innerRef]);
 }
 
 export interface FloatingDrawingToolbarProps {
@@ -59,6 +127,13 @@ export interface FloatingDrawingToolbarProps {
   onToggleTimeframeLabel?: () => void;
   /** Styles enregistrés de l'outil (« types de lignes ») : menu « Style » de la barre. */
   styles?: DrawingStylesMenuProps;
+  /** Interrupteur « Tags » : affiche ou masque d'un coup les tags indicatifs de la figure sélectionnée (étiquettes des
+   *  points, probabilités, objectif théorique ; voir `patternTags.ts`). Absent : le dessin n'en porte pas, pas de bouton. */
+  patternTags?: { shown: boolean; onToggle: () => void };
+  /** Barre repliée sur sa poignée et le bouton replier / déplier. Contrôlée quand `onCollapsedChange` est passé (le
+   *  graphique garde l'état d'une sélection à l'autre) ; sinon l'état vit dans le composant. */
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
 }
 
 /** The small floating, draggable toolbar that appears the moment a drawing tool becomes active or
@@ -91,17 +166,35 @@ export function FloatingDrawingToolbar({
   onToggleTimeframeOnly,
   onToggleTimeframeLabel,
   styles,
+  patternTags,
+  collapsed: collapsedProp,
+  onCollapsedChange,
 }: FloatingDrawingToolbarProps) {
   const [strokeMenuOpen, setStrokeMenuOpen] = useState(false);
+  const [collapsedState, setCollapsedState] = useState(false);
+  const collapsed = onCollapsedChange ? (collapsedProp ?? false) : collapsedState;
+  const toggleCollapsed = () => {
+    if (onCollapsedChange) onCollapsedChange(!collapsed);
+    else setCollapsedState(!collapsed);
+  };
   // Accrochée à gauche ou à droite : boutons carrés, libellés abrégés (le texte complet reste dans l'infobulle).
   const compact = orientation === "vertical";
   const strokeButtonRef = useRef<HTMLButtonElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  useCollapseAnimation(bodyRef, innerRef, collapsed, compact);
 
   return (
     // Le fond de la barre se prend aussi pour la déplacer (au doigt, la petite poignée est difficile à viser).
     <div
       ref={toolbarRef}
-      className={["lq-chart__floating-toolbar", orientation === "vertical" && "lq-chart__floating-toolbar--vertical"].filter(Boolean).join(" ")}
+      className={[
+        "lq-chart__floating-toolbar",
+        orientation === "vertical" && "lq-chart__floating-toolbar--vertical",
+        collapsed && "lq-chart__floating-toolbar--collapsed",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={style}
       onPointerDown={startDrag}
     >
@@ -110,6 +203,9 @@ export function FloatingDrawingToolbar({
       <button type="button" className="lq-chart__floating-toolbar-grip" onPointerDown={startDrag} aria-label="Déplacer la barre d'outils" title="Glisser pour déplacer">
         <GripIcon size={14} />
       </button>
+      {/* Tout sauf la poignée : replié, ce bloc se referme en largeur (hauteur à la verticale) avec un fondu. */}
+      <div ref={bodyRef} className="lq-chart__floating-toolbar-body" aria-hidden={collapsed || undefined} {...(collapsed ? { inert: "" } : {})}>
+      <div ref={innerRef} className="lq-chart__floating-toolbar-body-inner">
       {showStyleControls && (
         <>
           <div className="lq-chart__floating-toolbar-divider" aria-hidden="true" />
@@ -200,6 +296,19 @@ export function FloatingDrawingToolbar({
         </button>
       )}
       {/* Juste après l'étiquette de son unité : ce dessin n'apparaît que sur elle. */}
+      {/* Tags indicatifs de la figure (étiquettes des points, probabilités, objectif théorique) : un seul interrupteur. */}
+      {patternTags && (
+        <button
+          type="button"
+          className={["lq-chart__icon-button", patternTags.shown && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+          onClick={patternTags.onToggle}
+          aria-pressed={patternTags.shown}
+          aria-label={patternTags.shown ? "Masquer les tags de la figure" : "Afficher les tags de la figure"}
+          title={patternTags.shown ? "Masquer les tags (étiquettes des points, probabilités, objectif)" : "Afficher les tags (étiquettes des points, probabilités, objectif)"}
+        >
+          {patternTags.shown ? <TagIcon size={14} /> : <TagOffIcon size={14} />}
+        </button>
+      )}
       {timeframeLabel && onToggleTimeframeOnly && (
         <button
           type="button"
@@ -249,6 +358,19 @@ export function FloatingDrawingToolbar({
           </button>
         </>
       )}
+      </div>
+      </div>
+      {/* Replier / déplier : le chevron montre où va la barre (vers la poignée pour replier). */}
+      <button
+        type="button"
+        className="lq-chart__icon-button lq-chart__floating-toolbar-collapse"
+        onClick={toggleCollapsed}
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? "Déplier la barre d'outils" : "Replier la barre d'outils"}
+        title={collapsed ? "Déplier la barre d'outils" : "Replier la barre d'outils"}
+      >
+        {compact ? (collapsed ? <ChevronDownIcon size={14} /> : <ChevronUpIcon size={14} />) : collapsed ? <ChevronRightIcon size={14} /> : <ChevronLeftIcon size={14} />}
+      </button>
     </div>
   );
 }

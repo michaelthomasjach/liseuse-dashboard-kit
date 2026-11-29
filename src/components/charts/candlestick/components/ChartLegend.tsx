@@ -15,6 +15,7 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import type { ChartStyleSettings } from "../chartStyle";
 import type { OverlayDataPoint, TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import { CHART_DISPLAY_MODES, type ChartDisplayModeDef } from "../chartModes";
+import { volumeLabel } from "../indicatorLanguage";
 import { Modal } from "../../../primitives/Modal";
 
 /** A comparison overlay's own quote at `at` (the hovered candle, else the last one): its last point
@@ -229,7 +230,7 @@ export function ChartLegend({
   const toggleLegendFolded = onToggleLegendCollapsed ?? (() => setOwnFolded((folded) => !folded));
   // Compared symbols first, indicators after: a symbol is a series of its own, on the same footing
   // as the main one right above, and an indicator added afterwards must not end up between them.
-  const legendNames = [...(volumeOverlay ? ["Volume"] : []), ...symbolOverlays.map((dr) => drawingLabel(dr)), ...overlayIndicators.map((ind) => indicatorLabel(ind))];
+  const legendNames = [...(volumeOverlay ? [volumeLabel()] : []), ...symbolOverlays.map((dr) => drawingLabel(dr)), ...overlayIndicators.map((ind) => indicatorLabel(ind))];
   // Each overlay's series sorted once per change of the overlays, not on every hover move.
   const sortedOverlaySeries = useMemo(
     () => new Map(symbolOverlays.map((dr) => [dr.id, [...(dr.overlayData ?? [])].sort((a, b) => a.date.getTime() - b.date.getTime())])),
@@ -473,7 +474,7 @@ export function ChartLegend({
             data-legend-volume=""
           >
             <span className={["lq-chart__indicator-legend-label", volumeOverlay.hidden && "lq-chart__indicator-legend-label--hidden"].filter(Boolean).join(" ")}>
-              Volume
+              {volumeLabel()}
               {volumeOverlay.value && <span className="lq-chart__indicator-legend-value"> {volumeOverlay.value}</span>}
             </span>
             <div className="lq-chart__indicator-legend-actions">

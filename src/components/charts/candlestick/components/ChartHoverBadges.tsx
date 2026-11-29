@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type * as d3 from "d3";
 import { PlusIcon } from "../../../icons";
 import { ChartEventTooltip } from "../../EventTooltip";
+import { CandleDetectionHoverTip } from "./CandleDetectionHoverTip";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import type { ChartEvent } from "../interfaces/ChartEvent.interface";
@@ -265,6 +266,18 @@ export function ChartHoverBadges({
 
   return (
     <>
+      <CandleDetectionHoverTip
+        hoverIndex={outsideData ? null : hoverIndex}
+        hoverY={hoverY}
+        data={data}
+        indicatorValues={indicatorValues}
+        zoomedXScale={zoomedXScale}
+        zoomedPriceScale={zoomedPriceScale}
+        dims={dims}
+        priceHeight={priceHeight}
+        upColor={upColorOverride}
+        downColor={downColorOverride}
+      />
       {/* Before the hover badges, so a hover at the same height paints over it rather than under:
           the hovered price is what the user is asking about right now. */}
       {lastClose !== null && lastCloseVisible && (

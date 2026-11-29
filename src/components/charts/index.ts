@@ -211,6 +211,7 @@ export type { CommunityIndicatorEntry } from "./candlestick/interfaces/Community
 export type { IndicatorRangeDetectionPoint, IndicatorRangeZone } from "./candlestick/interfaces/IndicatorRangeDetectionPoint.interface";
 export { RANGE_DETECTION_DEFAULTS } from "./candlestick/rangeDetection";
 export { COMMUNITY_CATEGORY } from "./candlestick/indicatorCatalog";
+export type { IndicatorLanguage } from "./candlestick/indicatorLanguage";
 // Alertes : la série (prix, volume, indicateur) sur laquelle porte une alerte, calculée comme le graphique la trace,
 // pour que l'application vérifie les alertes qui ne portent pas sur le prix.
 export { alertSeriesValues } from "./candlestick/alertSeries";

@@ -22,6 +22,10 @@ export type IndicatorKind =
    *  inside up/down, doji…) at/just before `Indicator.recognitionDateLimit` — see
    *  `computeCandleRecognitionValues`'s own doc. */
   | "candleRecognition"
+  /** « Détection de bougies » (« Candle Detection ») : les figures de chandeliers (doji et variantes, marteau, pendu,
+   *  avalement, harami, étoiles, bébé abandonné, trois soldats / corbeaux, pénétrante, nuage noir) marquées sur tout
+   *  l'historique, une case par figure — voir `computeCandleDetectionValues` (candleDetection.ts). */
+  | "candleDetection"
   | "ichimoku"
   | "pivotPoints"
   /** Auto-detected horizontal support/resistance levels — see `Indicator.srMaxLevels` and

@@ -75,6 +75,7 @@ const NOT_A_LINE = new Set<string>([
   "supportResistance",
   "patternRecognition",
   "candleRecognition",
+  "candleDetection",
   "gaps",
   "pivotPoints",
   "parabolicSar",

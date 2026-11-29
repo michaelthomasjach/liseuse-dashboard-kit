@@ -468,7 +468,7 @@ const BOOLEAN_FIELDS = new Set([
   "rangeShowProbable", "rangeShowLabels", "rangeShowMidline", "srbShowLabels", "srbShowFactors", "rsiZonesEnabled",
   "macdZonesEnabled", "divergences", "divergenceHidden", "divergenceOnPrice", "divergenceShowLabels",
 ]);
-const OBJECT_FIELDS = new Set(["seriesColors", "watermark", "valueFormat", "seriesCross", "rsiZoneLines", "macdZoneLines", "donchianLines", "donchianBackground"]);
+const OBJECT_FIELDS = new Set(["seriesColors", "watermark", "valueFormat", "seriesCross", "rsiZoneLines", "macdZoneLines", "donchianLines", "donchianBackground", "cdlPatterns"]);
 const ARRAY_FIELDS = new Set(["fills", "styleRules", "areaFills"]);
 const NUMBER_FIELDS = new Set([
   "period", "stdDev", "fastPeriod", "slowPeriod", "signalPeriod", "macdSignalWidth", "zigzagDeviation", "supertrendMultiplier", "sarStep", "sarMax", "gapsMinPercent",
@@ -478,6 +478,7 @@ const NUMBER_FIELDS = new Set([
   "zonePadBeforeHours", "zonePadAfterHours", "expVolSmaPeriod", "expVolSessions",
   "rangeChopEarly", "rangeChopConfirm", "rangeChopTrend", "rangeAtrPeriod", "rangeVolLookback", "rangeVolPercentile", "rangeVolumeFast", "rangeVolumeSlow",
   "rangeSlopeBars", "rangeBreakoutAtr", "rangeGraceBars", "rangeMinBars", "rangeOpacity",
+  "cdlDojiBodyPercent", "cdlWickRatio", "cdlLongBodyPercent", "cdlTrendLookback",
   "srbMaxZones", "srbSwingSpan", "srbHorizon", "srbAtrPeriod", "srbAdxPeriod", "srbEmaPeriod", "srbSmaPeriod", "srbSmaLongPeriod", "srbBbPeriod", "srbBbStdDev", "srbOpacity",
   "macdZonesPeaks", "divergencePivotLeft", "divergencePivotRight", "divergenceMinBars", "divergenceMaxBars", "divergenceLineWidth",
 ]);
@@ -522,6 +523,7 @@ const KIND_PREFIXES: Record<string, string[]> = {
   correlation: ["correlationStrong"],
   patternRecognition: ["recognition"],
   candleRecognition: ["recognition"],
+  candleDetection: ["cdl"],
 };
 const COMMON_FIELDS = ["period", "color", "lineWidth", "hidden", "legendHidden", "valueFormat", "watermark", "projection", "projectionBars", "projectionLookback", "projectionMethod", "projectionDamping", "seriesColors", "styleRules", "areaFills", "priceOverlay", "paneCollapsed", "sideAxesVisible", "zoneOpacity", "zoneShowLabels", "zoneShowMarkers"];
 

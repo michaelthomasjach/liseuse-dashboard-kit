@@ -971,6 +971,29 @@ Une figure de chandelier est un **contexte**, pas un signal. Le marteau et le pe
 
 L'indicateur n'examine qu'une bougie, et la tendance qui sert de contexte ne couvre que les cinq bougies précédentes. Il ignore les niveaux de prix, le volume et la confirmation par la bougie suivante. Prises isolément, les figures de chandeliers ont un pouvoir prédictif modeste et discuté.`,
 
+  candleDetection: `**Cet indicateur marque sur tout l'historique les figures classiques de chandeliers japonais.** Chaque bougie qui achève une figure reçoit un petit tag : sous la bougie pour une figure haussière, au-dessus pour une baissière ou neutre. Le survol de la bougie affiche le nom complet de chaque figure.
+
+À la différence de *Reconnaissance de bougies*, qui ne lit que la dernière bougie, il parcourt toutes les bougies et peut poser **plusieurs figures sur la même bougie** (un doji libellule qui ferme aussi un harami, par exemple). Une case par figure, dans les paramètres, l'affiche ou la masque.
+
+## Les figures détectées
+
+- **Doji** (masqué par défaut), **doji libellule**, **doji pierre tombale** — un corps quasi nul (au plus 10 % de l'amplitude) ; la libellule n'a qu'une longue mèche basse, la pierre tombale qu'une longue mèche haute.
+- **Marteau, pendu, marteau inversé, étoile filante** — un petit corps à une extrémité, une mèche au moins deux fois plus longue que le corps de l'autre côté. Le sens vient de la **tendance des cinq bougies précédentes** : marteau et marteau inversé après une baisse, pendu et étoile filante après une hausse.
+- **Avalement haussier ou baissier** — un corps de couleur opposée qui englobe entièrement celui de la bougie précédente.
+- **Harami haussier ou baissier** — une grande bougie, puis une petite de couleur opposée dont le corps tient dans le sien.
+- **Pénétrante** et **couverture en nuage noir** — après une grande bougie, une bougie de sens contraire qui ouvre au-delà de sa clôture et clôture au-delà du milieu de son corps, sans l'englober.
+- **Étoile du matin, étoile du soir** — une grande bougie, une petite bougie qui reste au-delà de sa clôture, puis une bougie de sens contraire qui clôture au-delà du milieu de la première.
+- **Bébé abandonné** — une étoile dont la bougie du milieu est un doji isolé par deux écarts : ses mèches ne touchent ni la bougie d'avant, ni celle d'après. Il remplace alors l'étoile.
+- **Trois soldats blancs, trois corbeaux noirs** — trois grandes bougies de même couleur, chacune ouvrant dans le corps de la précédente et clôturant plus loin.
+
+## Pourquoi le doji simple est masqué par défaut
+
+Un corps de moins de 10 % de l'amplitude revient plusieurs fois par mois sur une action en journalier, et ne porte aucune direction à lui seul. Affiché, il couvrirait le graphique de tags gris qui noient les figures utiles ; ses variantes orientées, plus rares, restent affichées.
+
+## Ce qu'il ne dit pas
+
+Une figure de chandelier décrit une forme, pas ce qui va suivre. Elle ne vaut que par son contexte : la tendance qu'elle interrompt, le niveau où elle apparaît, le volume, et la bougie qui la confirme. Les seuils (corps du doji, longueur de la mèche, grande bougie, tendance) se règlent dans les paramètres.`,
+
   ichimoku: `**L'Ichimoku Kinko Hyo — « équilibre en un coup d'œil » — est un système complet d'analyse de tendance qui superpose cinq composantes au graphique des prix.** Toutes sont construites sur des *milieux d'amplitude* (la moyenne entre le plus haut et le plus bas d'une période), et non sur des moyennes de clôtures.
 
 D'un seul regard, il donne le sens de la tendance, sa dynamique, les niveaux de support et de résistance et la confirmation par l'historique. Sa pièce maîtresse est le **nuage** (*kumo*), une bande colorée qui sépare le régime haussier du régime baissier et sert de zone de support ou de résistance.

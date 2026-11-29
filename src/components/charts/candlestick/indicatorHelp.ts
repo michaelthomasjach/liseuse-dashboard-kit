@@ -543,6 +543,29 @@ export const INDICATOR_HELP_DETAILS: Partial<Record<IndicatorKind, IndicatorHelp
     ],
     related: ["patternRecognition", "gaps"],
   },
+  candleDetection: {
+    formula: [
+      "Corps = |C − O| ; amplitude = H − L ; mèches = H − max(O, C) et min(O, C) − L",
+      "Doji : corps ≤ 10 % de l'amplitude ; libellule : mèche haute ≤ 10 % et mèche basse ≥ 60 % de l'amplitude ; pierre tombale : l'inverse",
+      "Marteau / pendu : corps ≤ 35 % de l'amplitude, mèche basse ≥ 2 × corps, mèche haute ≤ max(corps / 2, 10 % de l'amplitude) ; marteau inversé / étoile filante : mèches inversées",
+      "Tendance : C(t−1) − C(t−N), N = 5 par défaut, haussière au-delà de +0,1 %, baissière en deçà de −0,1 %",
+      "Grande bougie : corps ≥ 50 % de son amplitude",
+      "Harami : corps de la 2ᵉ ≤ la moitié de celui de la 1ʳᵉ (grande) et contenu dedans, couleur opposée",
+      "Pénétrante : 1ʳᵉ grande baissière, 2ᵉ haussière ouvrant sous sa clôture et clôturant entre le milieu de son corps et son ouverture (nuage noir : le miroir)",
+      "Étoile : 1ʳᵉ grande, 2ᵉ de corps ≤ 30 % du sien et au-delà de sa clôture, 3ᵉ opposée clôturant au-delà du milieu de la 1ʳᵉ ; bébé abandonné : 2ᵉ doji séparée des deux autres par des écarts",
+      "Trois soldats / corbeaux : trois grandes bougies de même couleur, mèche opposée ≤ 30 % de l'amplitude, chacune ouvrant dans le corps de la précédente et clôturant plus loin",
+    ],
+    formulaNotes: "Toutes les bougies sont examinées. Une bougie peut porter **plusieurs figures**, empilées ; un bébé abandonné remplace l'étoile qu'il est aussi.",
+    params: [
+      { label: "Figures affichées", defaultValue: "Toutes sauf le doji simple", description: "Une case par figure. Le doji simple est masqué par défaut : très fréquent et sans direction, il noierait les autres figures.", tab: "Entrées" },
+      { label: "Corps du doji", defaultValue: "10 %", range: "1 à 30 %", description: "Taille maximale du corps d'un doji, en pourcentage de l'amplitude de la bougie. Sert aussi au bébé abandonné.", tab: "Entrées" },
+      { label: "Mèche du marteau", defaultValue: "2 × le corps", range: "1 à 5", description: "Longueur minimale de la longue mèche du marteau, du pendu, du marteau inversé et de l'étoile filante.", tab: "Entrées" },
+      { label: "Corps d'une grande bougie", defaultValue: "50 %", range: "20 à 90 %", description: "Part minimale du corps dans l'amplitude pour la première bougie d'un harami, d'une étoile, d'une pénétrante, et pour chaque soldat ou corbeau.", tab: "Entrées" },
+      { label: "Tendance précédente", defaultValue: "5 bougies", range: "2 à 50 bougies", description: "Bougies lues avant un marteau ou un marteau inversé pour juger la tendance qu'il interrompt.", tab: "Entrées" },
+      LEGEND_HELP_PARAM,
+    ],
+    related: ["candleRecognition", "patternRecognition", "supportResistance"],
+  },
   ichimoku: {
     formula: [
       "Milieu(p) = (plus haut des H + plus bas des L sur p bougies) / 2",

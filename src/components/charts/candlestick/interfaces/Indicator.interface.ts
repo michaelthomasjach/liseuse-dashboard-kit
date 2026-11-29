@@ -10,6 +10,7 @@ import type { IndicatorWatermark } from "./IndicatorWatermark.interface";
 import type { RsiZoneLineKey, RsiZoneLineStyle } from "./RsiZoneLine.interface";
 import type { MacdZoneLineKey } from "./MacdZoneLine.interface";
 import type { DonchianBackground, DonchianLineKey, IndicatorLineStyle } from "./IndicatorLineStyle.interface";
+import type { CandleDetectionPattern } from "../candleDetection";
 
 export interface Indicator {
   id: string;
@@ -65,6 +66,16 @@ export interface Indicator {
    *  multi-candle one (patternRecognition) widens that to up to 20 preceding candles — see
    *  `computePatternRecognitionValues`'s own doc for exactly how. */
   recognitionDateLimit?: Date;
+  /** "candleDetection" only (« Détection de bougies ») — figures affichées, par identifiant (`doji`, `hammer`,
+   *  `bullishEngulfing`…, voir `CANDLE_DETECTION_PATTERNS`) ; une figure absente garde son défaut (toutes affichées
+   *  sauf le doji simple). Puis les seuils : corps du doji en % de l'amplitude (10), longue mèche du marteau en
+   *  multiple du corps (2), corps d'une grande bougie en % de son amplitude (50), bougies lues pour la tendance (5).
+   *  Voir `CANDLE_DETECTION_DEFAULTS` (candleDetection.ts). */
+  cdlPatterns?: Partial<Record<CandleDetectionPattern, boolean>>;
+  cdlDojiBodyPercent?: number;
+  cdlWickRatio?: number;
+  cdlLongBodyPercent?: number;
+  cdlTrendLookback?: number;
   /** "ichimoku" only — defaults 9/26/52/26, the conventional parameters (see
    *  `computeIchimokuValues`'s own doc for what `ichimokuDisplacement` does and its one
    *  limitation). */

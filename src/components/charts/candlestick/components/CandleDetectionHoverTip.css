@@ -1,0 +1,40 @@
+/* « Détection de bougies » : noms complets des figures de la bougie survolée. */
+.lq-chart__cdl-tip {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--lq-space-1, 4px) var(--lq-space-2, 8px);
+  font-size: var(--lq-text-xs, 0.72rem);
+  font-weight: var(--lq-font-weight-semibold, 600);
+  color: var(--lq-color-text);
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--lq-color-panel);
+  border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md);
+  box-shadow: var(--lq-shadow-panel);
+  transform: translate(14px, -50%);
+}
+.lq-chart__cdl-tip--left {
+  transform: translate(calc(-100% - 14px), -50%);
+}
+.lq-chart__cdl-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lq-chart__cdl-tip-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lq-color-text-muted);
+}
+.lq-chart__cdl-tip-row--bullish .lq-chart__cdl-tip-dot {
+  background: var(--lq-color-up);
+}
+.lq-chart__cdl-tip-row--bearish .lq-chart__cdl-tip-dot {
+  background: var(--lq-color-down);
+}

@@ -1,6 +1,7 @@
 import type { IndicatorKind } from "./interfaces/IndicatorKind.interface";
 import type { Indicator } from "./interfaces/Indicator.interface";
 import { formatCompactNumber, valueFormatter } from "./formatting";
+import { getIndicatorLanguage, translatedIndicatorNames, type IndicatorLanguage } from "./indicatorLanguage";
 
 /** The eight fundamental `IndicatorKind`s, in one place — `computeIndicatorValues` reads
  *  `fundamentals` through this, the picker/axis/hover-readout use it to pick a formatter (see
@@ -310,6 +311,18 @@ export const INDICATOR_CATALOG: IndicatorCatalogEntry[] = [
     pane: "price",
     category: "Structure",
   },
+  // « Détection de bougies » : les figures de chandeliers sur tout l'historique, une case par figure (cdl*, voir
+  // candleDetection.ts). Même forme de valeur que candleRecognition (IndicatorCandleMatch, plus `more`).
+  {
+    kind: "candleDetection",
+    label: "Détection de bougies",
+    shortLabel: "Détection de bougies",
+    defaultPeriod: 0,
+    hasPeriod: false,
+    hasStdDev: false,
+    pane: "price",
+    category: "Structure",
+  },
   // Own value shape (IndicatorIchimokuPoint — five components, one of them a filled cloud) and
   // its own four settings (ichimokuConversionPeriod/ichimokuBasePeriod/ichimokuSpanPeriod/
   // ichimokuDisplacement, not period/stdDev).
@@ -514,7 +527,34 @@ export function indicatorCatalogEntry(indicator: Indicator | IndicatorKind): Ind
     };
   }
   const kind = typeof indicator === "string" ? indicator : indicator.kind;
-  return INDICATOR_CATALOG.find((entry) => entry.kind === kind) ?? INDICATOR_CATALOG[0];
+  const byKind = localizedCatalogByKind();
+  return byKind.get(kind) ?? byKind.get(INDICATOR_CATALOG[0].kind)!;
+}
+
+/** Le catalogue avec les noms dans la langue en cours (`getIndicatorLanguage`), en cache par langue : lu à chaque image
+ *  par le rendu. `INDICATOR_CATALOG` garde les noms de référence (français), que l'assistant cherche aussi. */
+const localizedCatalogs = new Map<IndicatorLanguage, { list: IndicatorCatalogEntry[]; byKind: Map<IndicatorKind, IndicatorCatalogEntry> }>();
+function localizedCatalogFor(language: IndicatorLanguage) {
+  let hit = localizedCatalogs.get(language);
+  if (!hit) {
+    const list = INDICATOR_CATALOG.map((entry) => ({ ...entry, ...translatedIndicatorNames(entry.kind, entry, language) }));
+    hit = { list, byKind: new Map(list.map((entry) => [entry.kind, entry])) };
+    localizedCatalogs.set(language, hit);
+  }
+  return hit;
+}
+function localizedCatalogByKind(): Map<IndicatorKind, IndicatorCatalogEntry> {
+  return localizedCatalogFor(getIndicatorLanguage()).byKind;
+}
+
+/** `INDICATOR_CATALOG` avec les noms traduits dans la langue en cours (liste des indicateurs, titres). */
+export function localizedIndicatorCatalog(): IndicatorCatalogEntry[] {
+  return localizedCatalogFor(getIndicatorLanguage()).list;
+}
+
+/** Nom complet d'un type d'indicateur du catalogue, dans la langue en cours. */
+export function indicatorKindName(kind: IndicatorKind): string {
+  return localizedCatalogByKind().get(kind)?.label ?? kind;
 }
 
 export function indicatorLabel(indicator: Indicator): string {

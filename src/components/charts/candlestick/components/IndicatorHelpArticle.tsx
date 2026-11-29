@@ -2,7 +2,7 @@ import type { MouseEvent, ReactNode } from "react";
 import type { IndicatorKind } from "../interfaces/IndicatorKind.interface";
 import { INDICATOR_HELP_KINDS, indicatorHelpPage, type IndicatorHelpParam } from "../indicatorHelp";
 import { ShotImage } from "../diagrams/diagramShot";
-import { INDICATOR_CATALOG } from "../indicatorCatalog";
+import { INDICATOR_CATALOG, indicatorKindName } from "../indicatorCatalog";
 import { INDICATOR_DIAGRAMS } from "../diagrams/indicatorDiagramRegistry";
 import { CodeBlock } from "../../../primitives/CodeBlock";
 import { InfoText } from "./InfoText";
@@ -275,7 +275,7 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
             {page.related.map((k) => (
               <li key={k}>
                 <RelatedLink kind={k} hrefFor={hrefFor} onOpenIndicator={onOpenIndicator}>
-                  {INDICATOR_CATALOG.find((e) => e.kind === k)?.label ?? k}
+                  {indicatorKindName(k)}
                 </RelatedLink>
               </li>
             ))}

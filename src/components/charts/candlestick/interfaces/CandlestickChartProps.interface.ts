@@ -1,6 +1,7 @@
 import type { DepthSnapshot, TapePrint } from "./MarketDepth.interface";
 import type { SymbolSearchList } from "./SymbolSearchList.interface";
 import type { ReactNode } from "react";
+import type { IndicatorLanguage } from "../indicatorLanguage";
 import type { ChartMargin } from "../../internal/useChartDimensions";
 import type { Candle } from "./Candle.interface";
 import type { TrendLineDrawing, OverlayDataPoint } from "./TrendLineDrawing.interface";
@@ -94,6 +95,10 @@ export interface CandlestickChartProps {
   formatDate?: (d: Date) => string;
   /** BCP 47 locale of the default date format (when `formatDate` is not given). Default `"fr-FR"`. */
   locale?: string;
+  /** Langue des noms d'indicateurs (liste des indicateurs, légende, panneaux, réglages, figures de « Détection de
+   *  bougies ») : `"fr"`, `"en"` ou `"es"`. Les noms techniques (MACD, RSI, ATR, VWAP, Ichimoku…) restent tels quels.
+   *  Absente : la langue de `locale`, sinon le français. Une seule langue par page : tous les graphiques la partagent. */
+  indicatorLanguage?: IndicatorLanguage;
   /** Formats a price everywhere one is read: the price axis, the header, drawing labels. Defaults to two
    *  decimals. */
   formatPrice?: (v: number) => string;

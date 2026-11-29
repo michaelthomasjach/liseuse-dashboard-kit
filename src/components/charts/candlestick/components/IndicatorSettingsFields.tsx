@@ -9,6 +9,8 @@ import { Input } from "../../../forms/Input";
 import { EXPECTED_VOLATILITY_DEFAULTS as EV, EXPECTED_VOLATILITY_TIMEFRAMES } from "../expectedVolatility";
 import { RANGE_DETECTION_DEFAULTS as RD } from "../rangeDetection";
 import { SR_BOUNCE_DEFAULTS as SRB } from "../srBounce";
+import { CANDLE_DETECTION_DEFAULTS as CDL, CANDLE_DETECTION_PATTERNS, candleDetectionPatternEnabled } from "../candleDetection";
+import { getIndicatorLanguage } from "../indicatorLanguage";
 import { DONCHIAN_LINE_KEYS, DONCHIAN_LINE_LABELS, DONCHIAN_LINE_DEFAULTS, DONCHIAN_BACKGROUND_DEFAULT, resolveDonchianBackground, resolveDonchianLine } from "../donchian";
 import type { DonchianLineKey, IndicatorLineStyle } from "../interfaces/IndicatorLineStyle.interface";
 import { isRsiKind, resolveRsiZoneLine, rsiZonesActive, RSI_ZONE_LINE_DEFAULTS, RSI_ZONE_LINE_KEYS, RSI_ZONE_LINE_LABELS, RSI_ZONES_DEFAULT_PEAKS } from "../rsiZones";
@@ -366,6 +368,14 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
       <NumberSetting key="rdmin" label="Durée minimale d'une zone terminée" suffix="bougies" min={1} max={100} value={d.rangeMinBars} def={RD.minBars} onSet={(v) => set({ rangeMinBars: v })} />
     );
   }
+  if (d.kind === "candleDetection") {
+    thresholds.push(
+      <NumberSetting key="cdldoji" label="Corps du doji, au plus" suffix="% de l'amplitude" min={1} max={30} value={d.cdlDojiBodyPercent} def={CDL.dojiBodyPercent} onSet={(v) => set({ cdlDojiBodyPercent: v })} />,
+      <NumberSetting key="cdlwick" label="Longue mèche (marteau, pendu, étoile filante)" suffix="× le corps" min={1} max={5} step={0.5} value={d.cdlWickRatio} def={CDL.wickRatio} onSet={(v) => set({ cdlWickRatio: v })} />,
+      <NumberSetting key="cdllong" label="Corps d'une grande bougie, au moins" suffix="% de l'amplitude" min={20} max={90} step={5} value={d.cdlLongBodyPercent} def={CDL.longBodyPercent} hint="Première bougie d'un harami, d'une étoile, d'une pénétrante ; chaque soldat ou corbeau." onSet={(v) => set({ cdlLongBodyPercent: v })} />,
+      <NumberSetting key="cdltrend" label="Tendance lue avant la bougie" suffix="bougies" min={2} max={50} value={d.cdlTrendLookback} def={CDL.trendLookback} hint="Départage le marteau du pendu, le marteau inversé de l'étoile filante." onSet={(v) => set({ cdlTrendLookback: v })} />
+    );
+  }
   if (d.kind === "adx") {
     thresholds.push(<NumberSetting key="adx" label="Tendance forte" min={5} max={60} value={d.adxThreshold} def={25} onSet={(v) => set({ adxThreshold: v })} />);
   }
@@ -440,7 +450,8 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   }
 
   const projection = supportsProjection(d);
-  if (calc.length === 0 && thresholds.length === 0 && divergence.length === 0 && !projection && !leading) {
+  const patterns = d.kind === "candleDetection";
+  if (calc.length === 0 && thresholds.length === 0 && divergence.length === 0 && !projection && !leading && !patterns) {
     return <p className="lq-ind-settings__empty">Cet indicateur n&apos;a pas de paramètres de calcul.</p>;
   }
 
@@ -448,6 +459,7 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
     <div className="lq-ind-settings">
       {leading}
       {emptyText && !leading && calc.length === 0 && thresholds.length === 0 && !projection && <p className="lq-ind-settings__empty">{emptyText}</p>}
+      {patterns && <CandlePatternsSection indicatorDraft={d} set={set} />}
       {calc.length > 0 && <SettingsSection title="Calcul">{calc}</SettingsSection>}
       {thresholds.length > 0 && <SettingsSection title="Seuils">{thresholds}</SettingsSection>}
       {divergence.length > 0 && (
@@ -462,6 +474,45 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
           indicator is going. Only for the kinds whose values are a level that continues — see `supportsProjection`. */}
       {projection && <ProjectionSection indicatorDraft={d} set={set} />}
     </div>
+  );
+}
+
+/** « Détection de bougies » : une case par figure (affichée ou masquée), en deux colonnes, et de quoi tout cocher ou
+ *  tout décocher. Le nom de chaque figure suit la langue de l'interface, comme ses tags sur le graphique. */
+function CandlePatternsSection({ indicatorDraft: d, set }: { indicatorDraft: Indicator; set: (patch: Partial<Indicator>) => void }) {
+  const language = getIndicatorLanguage();
+  const all = (on: boolean) => set({ cdlPatterns: Object.fromEntries(CANDLE_DETECTION_PATTERNS.map((x) => [x.id, on])) });
+  return (
+    <SettingsSection
+      title="Figures affichées"
+      help="Haussières sous la bougie, baissières et doji au-dessus. Le doji simple est masqué par défaut : très fréquent et sans direction, il noierait les autres figures."
+      aside={
+        <>
+          <button type="button" className="lq-ind-settings__link" onClick={() => all(true)}>
+            Tout cocher
+          </button>
+          {" · "}
+          <button type="button" className="lq-ind-settings__link" onClick={() => all(false)}>
+            Tout décocher
+          </button>
+          {" · "}
+          <button type="button" className="lq-ind-settings__link" disabled={!d.cdlPatterns} onClick={() => set({ cdlPatterns: undefined })}>
+            Par défaut
+          </button>
+        </>
+      }
+    >
+      <div className="lq-ind-settings__check-grid">
+        {CANDLE_DETECTION_PATTERNS.map((x) => (
+          <Checkbox
+            key={x.id}
+            label={x.names[language]}
+            checked={candleDetectionPatternEnabled(d, x.id)}
+            onChange={(checked) => set({ cdlPatterns: { ...d.cdlPatterns, [x.id]: checked } })}
+          />
+        ))}
+      </div>
+    </SettingsSection>
   );
 }
 

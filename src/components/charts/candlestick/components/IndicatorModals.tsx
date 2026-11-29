@@ -17,7 +17,8 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorKind } from "../interfaces/IndicatorKind.interface";
 import type { CustomIndicatorDef } from "../interfaces/CustomIndicatorDef.interface";
 import type { ScriptDef } from "../interfaces/ScriptDef.interface";
-import { INDICATOR_CATALOG, type IndicatorCatalogEntry, indicatorCatalogEntry, indicatorLabel } from "../indicatorCatalog";
+import { type IndicatorCatalogEntry, indicatorCatalogEntry, indicatorKindName, indicatorLabel } from "../indicatorCatalog";
+import { volumeLabel } from "../indicatorLanguage";
 import { INDICATOR_DESCRIPTIONS, VOLUME_DESCRIPTION } from "../indicatorDescriptions";
 import { INDICATOR_SCRIPT_SOURCES } from "../indicatorScriptSources";
 import { CodeBlock } from "../../../primitives/CodeBlock";
@@ -435,7 +436,7 @@ export function IndicatorModals({
               </Modal>
             );
           }
-          const title = infoKind === "volume" ? "Volume" : (INDICATOR_CATALOG.find((entry) => entry.kind === infoKind)?.label ?? infoKind);
+          const title = infoKind === "volume" ? volumeLabel() : indicatorKindName(infoKind as IndicatorCatalogEntry["kind"]);
           const description = infoKind === "volume" ? VOLUME_DESCRIPTION : INDICATOR_DESCRIPTIONS[infoKind];
           // "volume" has no INDICATOR_DIAGRAMS entry for the same reason it has no canned
           // description keyed by IndicatorKind — it isn't one — so its diagram is named directly.
@@ -488,7 +489,7 @@ export function IndicatorModals({
             ? communityEntry.label
             : typeof codeTarget === "object"
               ? (script?.name ?? "Script")
-              : (INDICATOR_CATALOG.find((entry) => entry.kind === codeTarget)?.label ?? codeTarget);
+              : indicatorKindName(codeTarget as IndicatorCatalogEntry["kind"]);
           const code = communityEntry
             ? (communityEntry.script?.code ?? "")
             : typeof codeTarget === "object"
@@ -665,7 +666,7 @@ export function IndicatorModals({
                       <div className="lq-chart__indicator-picker-group">
                         <div className="lq-chart__indicator-picker-group-label">En sous-panneau</div>
                         {volumeVisible &&
-                          row("Volume", <PaneBadgeIcon size={13} />, "Panneau séparé", () => setVolumeSettingsOpen(true), () => setVolumePaneState("hidden"), "volume")}
+                          row(volumeLabel(), <PaneBadgeIcon size={13} />, "Panneau séparé", () => setVolumeSettingsOpen(true), () => setVolumePaneState("hidden"), "volume")}
                         {own.map((ind) =>
                           row(
                             indicatorLabel(ind),
@@ -749,7 +750,7 @@ export function IndicatorModals({
       setIndicatorDraft(indicatorDefaults(draft));
       if (script) for (const p of params) if (script.paramValues?.[p.name] !== undefined) setScriptParamValue(script.id, p.name, p.defaultValue);
     };
-    const kindLabel = draft.customData ? (script ? "Indicateur scripté" : "Indicateur personnalisé") : (INDICATOR_CATALOG.find((entry) => entry.kind === draft.kind)?.label ?? draft.kind);
+    const kindLabel = draft.customData ? (script ? "Indicateur scripté" : "Indicateur personnalisé") : indicatorKindName(draft.kind);
     const scriptParams =
       script && params.length > 0 ? (
         <SettingsSection title="Paramètres du script">
@@ -845,7 +846,7 @@ export function IndicatorModals({
     const attached = isPrice ? all.filter((i) => !i.sourceId && indicatorCatalogEntry(i).pane === "price") : all.filter((i) => i.sourceId === paneId);
     const symbolLabel = symbol?.trim() || "Prix";
     const mainTab = isVolume
-      ? { id: VOLUME_PANE_ID, label: "Volume" }
+      ? { id: VOLUME_PANE_ID, label: volumeLabel() }
       : isPrice
         ? { id: PRICE_PANE_ID, label: symbolLabel }
         : { id: paneId, label: host ? indicatorLabel(host) : "Panneau" };

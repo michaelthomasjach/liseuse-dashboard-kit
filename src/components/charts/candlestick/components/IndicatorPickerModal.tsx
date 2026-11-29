@@ -5,7 +5,8 @@ import {
   SearchIcon, TrashIcon, InfoIcon, OverlayBadgeIcon, PaneBadgeIcon, CheckIcon, CodeIcon,
   TrendLineIcon, StarIcon, ChevronLeftIcon, ChevronRightIcon,
 } from "../../../icons";
-import { INDICATOR_CATALOG, COMMUNITY_CATEGORY, type IndicatorCatalogEntry } from "../indicatorCatalog";
+import { INDICATOR_CATALOG, COMMUNITY_CATEGORY, localizedIndicatorCatalog, type IndicatorCatalogEntry } from "../indicatorCatalog";
+import { volumeLabel } from "../indicatorLanguage";
 import { INDICATOR_SCRIPT_SOURCES } from "../indicatorScriptSources";
 import { IndicatorHelpButton } from "./IndicatorHelp";
 import { ATTACHABLE_KINDS } from "../attachedIndicators";
@@ -378,11 +379,13 @@ export function IndicatorPickerModal({
             // celles posées sur ce panneau-là (une SMA sur les prix n'est pas la même chose qu'une SMA sur le RSI).
             // Indicateurs « communauté » du catalogue : seulement par l'onglet « Communauté » quand l'application en fournit
             // un (elle décide lesquels proposer) ; sinon dans leur catégorie de repli.
-            const catalog = INDICATOR_CATALOG.filter((entry) => !entry.community || communityIndicators === undefined).map((entry) =>
+            // Noms dans la langue de l'interface ; la recherche trouve aussi le nom de référence (français) du catalogue.
+            const referenceLabel = new Map(INDICATOR_CATALOG.map((entry) => [entry.kind, entry.label]));
+            const catalog = localizedIndicatorCatalog().filter((entry) => !entry.community || communityIndicators === undefined).map((entry) =>
               entry.community && entry.fallbackCategory ? { ...entry, category: entry.fallbackCategory } : entry
             );
             const builtinOptions: PickerOption[] = (onPane ? catalog.filter((entry) => ATTACHABLE_KINDS.some((k) => k.kind === entry.kind)) : catalog).filter(
-              (entry) => entry.label.toLowerCase().includes(query) || entry.shortLabel.toLowerCase().includes(query)
+              (entry) => entry.label.toLowerCase().includes(query) || entry.shortLabel.toLowerCase().includes(query) || (referenceLabel.get(entry.kind) ?? "").toLowerCase().includes(query)
             ).map((entry) =>
               onPane
                 ? {
@@ -431,7 +434,7 @@ export function IndicatorPickerModal({
               ...communityIndicators.flatMap((entry): PickerOption[] => {
                 const matches = (text: string) => text.toLowerCase().includes(query) || (entry.author ?? "").toLowerCase().includes(query);
                 if (entry.kind) {
-                  const catalogEntry = INDICATOR_CATALOG.find((e) => e.kind === entry.kind);
+                  const catalogEntry = localizedIndicatorCatalog().find((e) => e.kind === entry.kind);
                   if (!catalogEntry || !matches(entry.label || catalogEntry.label)) return [];
                   return [{
                     key: `community:${entry.id}`,
@@ -564,14 +567,14 @@ export function IndicatorPickerModal({
                     pane if it was previously collapsed or removed. */}
                 {showVolumeOption && (
                   <div className="lq-chart__indicator-picker-group">
-                    <div className="lq-chart__indicator-picker-group-label">Volume</div>
+                    <div className="lq-chart__indicator-picker-group-label">{volumeLabel()}</div>
                     <div className="lq-chart__indicator-picker-option">
                       <button
                         type="button"
                         className="lq-chart__indicator-picker-select"
                         onClick={() => setVolumePaneState("expanded")}
                       >
-                        <span className="lq-chart__indicator-picker-name">Volume</span>
+                        <span className="lq-chart__indicator-picker-name">{volumeLabel()}</span>
                         <span className="lq-chart__indicators-manager-badge" title="Panneau séparé">
                           <PaneBadgeIcon size={13} />
                         </span>

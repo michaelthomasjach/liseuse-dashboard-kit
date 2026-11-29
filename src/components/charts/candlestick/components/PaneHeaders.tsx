@@ -3,6 +3,7 @@ import type { IndicatorInfoTarget } from "../interfaces/IndicatorInfoTarget.inte
 import { IndicatorHelpButton } from "./IndicatorHelp";
 import { IndicatorLegendMenu, LEGEND_ICON, useIndicatorInfoAction } from "./ChartLegend";
 import { defaultIndicatorColor } from "../indicatorCatalog";
+import { volumeLabel } from "../indicatorLanguage";
 import { scriptIdFromIndicatorId, infoTargetFor } from "../scripting/scriptOutputToCustomIndicatorDef";
 import type { Dispatch, SetStateAction } from "react";
 import type * as React from "react";
@@ -252,7 +253,7 @@ export function PaneHeaders({
               <GripIcon size={12} />
             </button>
             {volumeLegendHidden && !volumeCollapsed ? (
-              legendHandle("Volume", onToggleVolumeLegend)
+              legendHandle(volumeLabel(), onToggleVolumeLegend)
             ) : (
             <>
             {/* The collapse/expand chevron sits right after the grip, before the name — a
@@ -293,7 +294,7 @@ export function PaneHeaders({
               className="lq-chart__pane-header-label"
               onDoubleClick={() => (volumeCollapsed ? setVolumePaneState("expanded") : setVolumeSettingsOpen(true))}
             >
-              Volume
+              {volumeLabel()}
             </span>
             {/* The volume equivalent of the price pane's own OHLC readout — the hovered
                 candle's volume, falling back to the most recent one, same convention. Colored

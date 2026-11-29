@@ -9,7 +9,18 @@ export type CandleMatchType =
   | "eveningStar"
   | "threeInsideUp"
   | "threeInsideDown"
-  | "doji";
+  | "doji"
+  // « Détection de bougies » (candleDetection.ts) en plus :
+  | "dragonflyDoji"
+  | "gravestoneDoji"
+  | "bullishHarami"
+  | "bearishHarami"
+  | "bullishAbandonedBaby"
+  | "bearishAbandonedBaby"
+  | "threeWhiteSoldiers"
+  | "threeBlackCrows"
+  | "piercingLine"
+  | "darkCloudCover";
 
 /** One auto-detected candlestick pattern (see `computeCandleRecognitionValues`'s own doc) — stored
  *  at `index` (the candle it completes on, e.g. the 3rd candle of a morning star) only, null
@@ -24,4 +35,7 @@ export interface IndicatorCandleMatch {
   index: number;
   spanIndex: number;
   direction: "bullish" | "bearish" | "neutral";
+  /** « Détection de bougies » seulement : les autres figures qui se terminent sur la même bougie (un doji libellule
+   *  qui ferme aussi un harami…), dans l'ordre de priorité. */
+  more?: IndicatorCandleMatch[];
 }

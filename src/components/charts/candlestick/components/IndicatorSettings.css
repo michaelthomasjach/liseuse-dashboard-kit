@@ -188,6 +188,12 @@
 .lq-ind-settings__row--check {
   grid-template-columns: minmax(0, 1fr);
 }
+/* Une grille de cases (« Détection de bougies » : une case par figure). */
+.lq-ind-settings__check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lq-space-2) var(--lq-space-4);
+}
 .lq-ind-settings__row--check .lq-ind-settings__hint {
   grid-column: 1;
 }

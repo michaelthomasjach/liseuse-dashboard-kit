@@ -24,6 +24,7 @@ import type { OverlayDataPoint } from "./interfaces/TrendLineDrawing.interface";
 import { isFundamentalKind } from "./indicatorCatalog";
 import { computePatternRecognitionValues } from "./patternRecognition";
 import { computeCandleRecognitionValues } from "./candleRecognition";
+import { computeCandleDetectionValues, candleDetectionSettingsOf } from "./candleDetection";
 import { computeExpectedVolatilityValues, EXPECTED_VOLATILITY_DEFAULTS } from "./expectedVolatility";
 import { computeRangeDetectionValues, rangeDetectionSettingsOf } from "./rangeDetection";
 import { computeSrBounceValues, srBounceSettingsOf } from "./srBounce";
@@ -903,6 +904,8 @@ export function computeIndicatorValues(
       return computePatternRecognitionValues(data, indicator.recognitionDateLimit);
     case "candleRecognition":
       return computeCandleRecognitionValues(data, indicator.recognitionDateLimit);
+    case "candleDetection":
+      return computeCandleDetectionValues(data, candleDetectionSettingsOf(indicator));
     case "expectedVolatility":
       return computeExpectedVolatilityValues(data, {
         atrPeriod: period,

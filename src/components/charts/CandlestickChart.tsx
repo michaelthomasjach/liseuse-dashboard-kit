@@ -138,6 +138,7 @@ import { useIndicatorTemplates } from "./candlestick/hooks/useIndicatorPresets";
 import { dayMonthYearFormat } from "./internal/dateFormat";
 import { axisLabelsAttribute, chartStyleCssVars, chartStyleDateFormatter, DEFAULT_RESET_ZOOM_BARS, effectiveChartStyle, isTranslucentChart, type ChartYAxisGutter } from "./candlestick/chartStyle";
 import { paneValueFormatter } from "./candlestick/indicatorCatalog";
+import { indicatorLanguageOf, setIndicatorLanguage } from "./candlestick/indicatorLanguage";
 import { formatCompactNumber } from "./candlestick/formatting";
 import { DEFAULT_MARGIN, MOBILE_LAYOUT_BREAKPOINT, NARROW_EMBED_BREAKPOINT, PRICE_AXIS_WIDTH_MOBILE, SUB_PANE_COLLAPSED_HEIGHT, TOOLS_RAIL_HEIGHT_MOBILE, TOOLS_RAIL_WIDTH } from "./candlestick/constants";
 import { formatPercentFromReference, computeOhlcReadout, toDayInputValue, candleIndexForDay, formatVolumeValue } from "./candlestick/formatting";
@@ -178,6 +179,9 @@ const noopPointerHandler = () => {};
 let lastUsedChart: object | null = null;
 
 export function CandlestickChart(props: CandlestickChartProps) {
+  // Langue des noms d'indicateurs (légende, liste, réglages, tags de « Détection de bougies ») : posée avant le rendu des
+  // enfants. Un graphique qui ne dit rien (ni langue, ni locale) ne touche pas à celle qu'un autre a posée.
+  if (props.indicatorLanguage || props.locale) setIndicatorLanguage(props.indicatorLanguage ?? indicatorLanguageOf(props.locale));
   // Couleurs récentes et jeux de couleurs, communs à tous les sélecteurs de couleur du graphique (voir `colorPreferences`).
   return (
     <ColorPreferencesProvider value={props.colorPreferences} onChange={props.onColorPreferencesChange}>

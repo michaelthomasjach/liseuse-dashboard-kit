@@ -23,6 +23,7 @@ import { drawIndicatorStyleRules, type StyleRulePane } from "./drawIndicatorStyl
 import { drawPaneSeriesOnPrice, drawVolumeOnPrice } from "./drawPriceOverlaySeries";
 import { drawPatternRecognitionMatches } from "./drawPatternRecognition";
 import { drawCandleRecognitionMatches } from "./drawCandleRecognition";
+import { drawCandleDetectionMatches } from "./drawCandleDetection";
 import { drawIndicatorBoxes, drawIndicatorZones } from "./drawIndicatorZones";
 import { drawExpectedVolatility } from "./drawExpectedVolatility";
 import { drawRangeDetection } from "./drawRangeDetection";
@@ -37,7 +38,7 @@ import type { IndicatorExpectedVolatilityPoint } from "../interfaces/IndicatorEx
 // so they're exempt from the "needs at least 2 points to draw anything" gate below.
 // "patternRecognition"/"candleRecognition" join them for the same reason — a match found (or not)
 // within their own recent window has nothing to do with how many points happen to be visible.
-const POINT_BASED_KINDS = new Set(["gaps", "parabolicSar", "pivotPoints", "supportResistance", "patternRecognition", "candleRecognition", "expectedVolatility", "rangeDetection", "srBounce"]);
+const POINT_BASED_KINDS = new Set(["gaps", "parabolicSar", "pivotPoints", "supportResistance", "patternRecognition", "candleRecognition", "candleDetection", "expectedVolatility", "rangeDetection", "srBounce"]);
 
 // A `CustomIndicatorDef.lineStyle` (script/caller-chosen) mapped to `ctx.setLineDash` — every
 // built-in indicator with a fixed dash style (Ichimoku's chikou span, pivot levels,
@@ -778,6 +779,8 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
         drawPatternRecognitionMatches(ctx, points as { i: number; value: IndicatorPatternMatch }[], params, style, color);
       } else if (indicator.kind === "candleRecognition") {
         drawCandleRecognitionMatches(ctx, points as { i: number; value: IndicatorCandleMatch }[], params, style);
+      } else if (indicator.kind === "candleDetection") {
+        drawCandleDetectionMatches(ctx, points as { i: number; value: IndicatorCandleMatch }[], params, style);
       } else if (indicator.customData?.draw === "histogram") {
         // A custom overlay indicator drawn as bars — the price pane has no meaningful "zero"
         // baseline to bar-chart against the way an own-pane one does (see the own-pane branch's

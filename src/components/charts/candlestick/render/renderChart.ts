@@ -6,6 +6,7 @@ import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlesti
 import { drawSelectedIndicatorMarkers } from "./drawSelectedIndicatorMarkers";
 import { applyChartStyle, readChartCanvasStyle } from "./readChartCanvasStyle";
 import { drawFutureZone, drawPastZone } from "./drawFutureZone";
+import { drawTimeMarker } from "./drawTimeMarker";
 import { drawScriptHeatmaps } from "./drawScriptHeatmaps";
 import { drawPriceCandles } from "./drawPriceCandles";
 import { drawPriceDrawings } from "./drawPriceDrawings";
@@ -79,6 +80,8 @@ export function renderCandlestickChart(canvas: HTMLCanvasElement, wrapper: HTMLE
 
   drawFutureZone(ctx, params, style);
   drawPastZone(ctx, params, style);
+  // Instant marqué (lecture d'un scénario) : un fond sous tout le reste.
+  drawTimeMarker(ctx, params, style);
   // Séparateurs de jours : un fond, sous les bougies.
   drawDaySeparators(ctx, params, style);
   // Grille verticale (réglage « Toile ») : aux dates de l'axe du temps, sur toute la hauteur, sous les bougies.

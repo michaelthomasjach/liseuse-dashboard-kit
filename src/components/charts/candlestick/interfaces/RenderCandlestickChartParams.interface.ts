@@ -129,6 +129,8 @@ export interface RenderCandlestickChartParams {
   futureZoneVisible: boolean;
   /** Mirror of `futureZoneVisible` — see `drawPastZone.ts`'s own doc (in `drawFutureZone.ts`). */
   pastZoneVisible: boolean;
+  /** Voir `CandlestickChartProps.timeMarker` et drawTimeMarker.ts. */
+  timeMarker?: { date: Date; color?: string } | null;
   /** Replay mode — see CandlestickChartProps.replay, useReplayState.ts, and drawReplayMask.ts's
    *  own doc. `replayPreviewIndex` drives the translucent preview while `replayArmed` (choosing
    *  a cutoff); `replayCutoffIndex` drives the opaque cover once `replayActive` (committed). */

@@ -201,6 +201,11 @@ export interface CandlestickChartProps {
    *  (enough history before it for indicators, enough after it to replay) — no cutoff picked by hand, so no
    *  anchoring bias. Default false. */
   replay?: boolean;
+  /** Marque d'un instant passé, comme la lecture d'une idée sur TradingView : une ligne verticale au bord droit de la
+   *  dernière bougie à cette date (ou avant), et un fond teinté de la ligne jusqu'à l'axe des prix, sur toute la
+   *  hauteur du graphique. Sert à montrer « ce qui s'est passé depuis » (scénario posté, puis séances suivantes).
+   *  `color` : couleur CSS de la ligne et du fond (teinté à 12 %), par défaut l'accent du thème. Absent : rien. */
+  timeMarker?: { date: Date; color?: string } | null;
   /** Called whenever the replay cutoff changes — on the click that sets it, on every step (arrow keys, Lecture) and
    *  with `null` when the replay ends — with the date of the last candle still visible. Lets the app recompute
    *  everything it derives from the candles (signals, statistics, panels outside the chart) as of that instant,

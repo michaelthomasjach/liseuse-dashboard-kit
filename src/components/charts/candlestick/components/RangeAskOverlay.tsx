@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent as React
 import type { ScaleLinear } from "d3";
 import { ArrowRightIcon, CloseIcon, SparkleIcon } from "../../../icons";
 import type { Candle } from "../interfaces/Candle.interface";
-import type { ChartRangeAsk, ChartRangeAskKind } from "../interfaces/ChartRangeAsk.interface";
-import { RANGE_ASK_OPTIONS, orderedRange } from "../rangeAsk";
+import type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskLength } from "../interfaces/ChartRangeAsk.interface";
+import { DEFAULT_RANGE_ASK_LENGTH, RANGE_ASK_LENGTHS, RANGE_ASK_OPTIONS, orderedRange } from "../rangeAsk";
+import { SegmentedControl } from "../../../primitives/SegmentedControl";
 import "./RangeAskOverlay.css";
 
 export interface RangeAskOverlayProps {
@@ -23,10 +24,14 @@ export interface RangeAskOverlayProps {
   /** Index de la dernière bougie close (voir `lastClosedCandleIndex`) : les bords ne vont pas au-delà. Défaut : la
    *  dernière bougie. */
   maxIndex?: number;
+  /** Longueur de réponse choisie (« Courte », « Normale », « Longue ») et son changement : le choix part avec la
+   *  question (voir `buildRangeAskRequest`). */
+  length?: ChartRangeAskLength;
+  onLengthChange?: (length: ChartRangeAskLength) => void;
 }
 
 const MENU_WIDTH = 300;
-const MENU_HEIGHT = 230;
+const MENU_HEIGHT = 268;
 const GAP = 12;
 
 /** La zone choisie avec l'outil « Interroger l'IA sur une zone » : un bandeau entre deux lignes verticales, une
@@ -51,6 +56,8 @@ export function RangeAskOverlay({
   height,
   formatDate,
   maxIndex,
+  length = DEFAULT_RANGE_ASK_LENGTH,
+  onLengthChange,
 }: RangeAskOverlayProps) {
   // Bords bornés aux bougies closes : ni futur à droite de la dernière bougie, ni bougie en formation.
   const lastIndex = Math.max(0, Math.min(data.length - 1, maxIndex ?? data.length - 1));
@@ -167,6 +174,15 @@ export function RangeAskOverlay({
             <CloseIcon size={12} />
           </button>
         </div>
+        {onLengthChange && (
+          <SegmentedControl
+            className="lq-chart__range-ask-length"
+            label="Réponse"
+            options={RANGE_ASK_LENGTHS}
+            value={length}
+            onChange={onLengthChange}
+          />
+        )}
         {RANGE_ASK_OPTIONS.map((o) => (
           <button key={o.kind} type="button" className="lq-chart__range-ask-option" onClick={() => onAsk(o.kind)}>
             <SparkleIcon size={13} />

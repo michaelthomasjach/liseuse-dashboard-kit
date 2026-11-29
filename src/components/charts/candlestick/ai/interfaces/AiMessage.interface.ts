@@ -51,7 +51,11 @@ export type AiStreamEvent =
   | { type: "text_delta"; text: string }
   | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> }
   | { type: "done"; stopReason: "end_turn" | "tool_use" | "max_tokens" | "stop" }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  /** Étape en cours côté transport, avant ou entre les morceaux de texte (« Analyse des sources », « Recherche des
+   *  actualités »…) : affichée telle quelle dans le panneau, avec le chrono de la question. Facultative : un transport
+   *  qui n'en émet pas laisse le panneau sur ses propres étapes (envoi, attente de la réponse). */
+  | { type: "progress"; step: string };
 
 /** The one thing this library needs from an AI provider: turn a request into a stream of events.
  *

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Candle } from "./interfaces/Candle.interface";
-import { buildRangeAskRequest, clampRangeToCandles, lastClosedCandleIndex, MAX_RANGE_PROMPT_CHARS, notableMoves, RANGE_METHOD, RANGE_NO_SCRIPT } from "./rangeAsk";
+import { buildRangeAskRequest, clampRangeToCandles, lastClosedCandleIndex, MAX_RANGE_PROMPT_CHARS, notableMoves, RANGE_LENGTH_RULES, RANGE_METHOD, RANGE_NO_SCRIPT, rangeAskLength } from "./rangeAsk";
 
 const HALF_HOUR = 30 * 60_000;
 const start = Date.UTC(2026, 10, 20, 8);
@@ -58,12 +58,26 @@ describe("analyse des causes d'une zone : démarche de corrélation, jamais de s
   it("« Trouver les évènements » suit la démarche (mouvements marquants, séances, publications, autres marchés) sans script", () => {
     const { prompt } = ask("events");
     expect(prompt.startsWith("[ANALYSE_DE_ZONE type=events")).toBe(true);
-    expect(prompt).toContain("symbole=Bitcoin ut=1D]");
+    expect(prompt).toContain("symbole=Bitcoin ut=1D longueur=normale]");
     expect(prompt).toContain(RANGE_METHOD);
     expect(prompt).toContain(RANGE_NO_SCRIPT);
     expect(prompt).toContain("Mouvements marquants à expliquer");
-    expect(prompt).toMatch(/Chronologie — mouvements marquants/);
+    expect(prompt).toMatch(/Causes — classées par poids/);
+    expect(prompt).toMatch(/preuve chiffrée/);
     expect(prompt).toMatch(/degré de confiance/);
+    expect(prompt).not.toMatch(/Chronologie — mouvements marquants/);
+  });
+
+  it("porte la longueur choisie : repère, consigne et résumé ; « normale » par défaut", () => {
+    const normal = ask("events");
+    expect(normal.length).toBe("normale");
+    expect(normal.prompt).toContain("ut=1D longueur=normale]");
+    expect(normal.prompt).toContain(RANGE_LENGTH_RULES.normale);
+    const short = buildRangeAskRequest({ kind: "explain", range, data, formatDate: (d) => d.toISOString(), now: later, length: "courte" });
+    expect(short.prompt).toContain("longueur=courte]");
+    expect(short.prompt).toContain("environ 120 mots");
+    expect(short.summary).toContain("réponse courte");
+    expect(rangeAskLength("bavarde")).toBe("normale");
   });
 
   it("la technique n'a pas la démarche des causes, mais pas de script non plus ; une question libre qui demande un script le peut", () => {

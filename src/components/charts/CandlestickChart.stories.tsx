@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { AAPL_FINANCIALS } from "../../test-data/symbolFinancialsSample";
 import type { ScriptDef } from "./candlestick/interfaces/ScriptDef.interface";
 import type { ChartPaneLayout, ChartTemplate } from "./candlestick/interfaces/ChartTemplate.interface";
+import type { ChartRangeAskLength } from "./candlestick/interfaces/ChartRangeAsk.interface";
 import type { Indicator as DemoIndicator } from "./candlestick/interfaces/Indicator.interface";
 import type { ChartLegendPrefs } from "./candlestick/legendPrefs";
 import type { CandleColorRule } from "./candlestick/interfaces/CandleColorRule.interface";
@@ -726,6 +727,43 @@ const scriptedAssistant: AiSend = async function* (request) {
     }
   };
 
+  // Question sur une zone (outil « Interroger l'IA sur une zone ») : comme un serveur qui suit son travail, les étapes
+  // partent au moment où elles commencent (`progress`), puis la synthèse, à la longueur choisie dans l'infobulle.
+  if (question.includes("[ANALYSE_DE_ZONE")) {
+    const steps: [string, number][] = [
+      ["Analyse des sources", 1800],
+      ["Lecture du graphique et du dossier", 1500],
+      ["Recherche des actualités (2) · comparaison avec les autres marchés", 2200],
+      ["Croisement des données", 1800],
+    ];
+    for (const [step, ms] of steps) {
+      yield { type: "progress", step };
+      await delay(ms);
+    }
+    const length = /longueur=(courte|normale|longue)/.exec(question)?.[1] ?? "normale";
+    yield* say(
+      length === "courte"
+        ? [
+            "Le prix a reculé de 4,2 % en deux séances, surtout après la publication de l'inflation américaine.",
+            "- Principale : inflation au-dessus du consensus (+0,4 % contre +0,2 %), baisse de 2,1 % dans l'heure.",
+            "- Secondaire : dollar en hausse de 0,8 % au même moment.",
+          ].join("\n")
+        : [
+            "## 1. En bref — synthèse",
+            "Le prix a reculé de 4,2 % en deux séances ; l'essentiel de la baisse suit la publication de l'inflation américaine.",
+            "",
+            "## 2. Causes — classées par poids",
+            "- Principale : inflation au-dessus du consensus (+0,4 % contre +0,2 %), baisse de 2,1 % dans l'heure [P1].",
+            "- Secondaire : dollar en hausse de 0,8 % au même moment, indices américains en baisse de 1,1 %.",
+            "",
+            "## 3. Confiance — et zones d'ombre",
+            "Confiance élevée pour la première cause ; le rebond de la fin de zone reste inexpliqué.",
+          ].join("\n")
+    );
+    yield { type: "done", stopReason: "end_turn" };
+    return;
+  }
+
   if (alreadyRan) {
     yield* say("Voilà, c'est fait. Les résultats des outils sont dépliables au-dessus.");
     yield { type: "done", stopReason: "end_turn" };
@@ -1002,6 +1040,10 @@ export const AllFeatures: Story = {
             events={ALL_FEATURES_EVENTS}
             drawingTools
             showVolume
+            // Outil « Interroger l'IA sur une zone » ; la longueur de réponse choisie est retenue comme sur un compte.
+            rangeAsk
+            defaultRangeAskLength={demoRead<ChartRangeAskLength>("range-ask-length", "normale")}
+            onRangeAskLengthChange={(length) => demoWrite("range-ask-length", length)}
             defaultVolumePaneState={demoRead<"expanded" | "collapsed" | "hidden">("volume", "hidden")}
             onVolumePaneStateChange={(v) => demoWrite("volume", v)}
             // Légendes repliées / masquées : retenues comme sur un compte, pour tous les symboles (clés stables).

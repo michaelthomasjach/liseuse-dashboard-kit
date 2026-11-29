@@ -26,8 +26,8 @@ import { useStrategyPanelState } from "./candlestick/hooks/useStrategyPanelState
 import { useAiChartContext } from "./candlestick/ai/useAiChartContext";
 import { useAiAssistant } from "./candlestick/ai/useAiAssistant";
 import { RangeAskOverlay } from "./candlestick/components/RangeAskOverlay";
-import { buildRangeAskRequest, clampRangeToCandles, lastClosedCandleIndex, orderedRange } from "./candlestick/rangeAsk";
-import type { ChartRangeAsk, ChartRangeAskKind } from "./candlestick/interfaces/ChartRangeAsk.interface";
+import { buildRangeAskRequest, clampRangeToCandles, lastClosedCandleIndex, orderedRange, rangeAskLength } from "./candlestick/rangeAsk";
+import type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskLength } from "./candlestick/interfaces/ChartRangeAsk.interface";
 import { AiHost, type AiView } from "./candlestick/ai/components/AiHost";
 import { ChartWatermark } from "./candlestick/components/ChartWatermark";
 import { ChartNavigationButtons } from "./candlestick/components/ChartNavigationButtons";
@@ -314,7 +314,7 @@ function CandlestickChartBody({
   fillHeight = false,
   layout = "auto",
   sidePanel, defaultSidePanelOpen, onSidePanelOpenChange,
-  scripts, onScriptsChange, onScriptAlert, quantData, ai, aiOpen: aiOpenProp, onAiOpenChange, aiPortalTarget, rangeAsk = false, railToggles, onRangeAsk, aiPrompt, onAiPromptHandled, onEditScript: onEditScriptProp, onCreateScript, onDeleteScript, onCreateStrategyFromIndicator, onScriptRunOutput, lastCandleOpen = false,
+  scripts, onScriptsChange, onScriptAlert, quantData, ai, aiOpen: aiOpenProp, onAiOpenChange, aiPortalTarget, rangeAsk = false, railToggles, onRangeAsk, defaultRangeAskLength, onRangeAskLengthChange, aiPrompt, onAiPromptHandled, onEditScript: onEditScriptProp, onCreateScript, onDeleteScript, onCreateStrategyFromIndicator, onScriptRunOutput, lastCandleOpen = false,
   emptyLabel,
   notice,
   margin,
@@ -1685,6 +1685,15 @@ function CandlestickChartBody({
   // Outil « Interroger l'IA sur une zone » : la zone posée en deux clics (voir placeDrawingOnClick), affichée avec ses
   // poignées et l'infobulle des questions tant qu'aucune question n'est partie (voir RangeAskOverlay).
   const [askRange, setAskRange] = useState<ChartRangeAsk | null>(null);
+  /** Longueur de réponse choisie dans l'infobulle de la zone : celle de l'application au montage, puis le dernier choix. */
+  const [askLength, setAskLength] = useState<ChartRangeAskLength>(() => rangeAskLength(defaultRangeAskLength));
+  const changeAskLength = useCallback(
+    (next: ChartRangeAskLength) => {
+      setAskLength(next);
+      onRangeAskLengthChange?.(next);
+    },
+    [onRangeAskLengthChange],
+  );
   const {
     toDataPoint,
     handleOverlayClick,
@@ -2195,7 +2204,7 @@ function CandlestickChartBody({
     if (askRange === null) return;
     // Valeurs des indicateurs affichés (non masqués), jointes à la demande comme données de la zone.
     const indicators = indicatorValues.filter(({ indicator }) => !indicator.hidden).map(({ indicator, values }) => ({ label: indicatorLabel(indicator), values }));
-    const request = buildRangeAskRequest({ kind, question, range: askRange, data, symbol: symbolName ?? symbol, timeframe, formatDate: dFmt, indicators, lastCandleOpen });
+    const request = buildRangeAskRequest({ kind, question, range: askRange, data, symbol: symbolName ?? symbol, timeframe, formatDate: dFmt, indicators, lastCandleOpen, length: askLength });
     if (onRangeAsk) onRangeAsk(request);
     else {
       setAiOpen(true);
@@ -3273,6 +3282,8 @@ function CandlestickChartBody({
             height={plotBoundedHeight}
             formatDate={dFmt}
             maxIndex={lastClosedCandleIndex(data, lastCandleOpen)}
+            length={askLength}
+            onLengthChange={changeAskLength}
           />
         )}
         <CustomToolbarsLayer {...customToolbars.layerProps} plotWidth={dims.boundedWidth} plotLeft={dims.margin.left} plotBottom={dims.margin.bottom} />

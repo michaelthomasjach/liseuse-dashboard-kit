@@ -181,3 +181,27 @@
   color: var(--lq-color-text-muted);
   cursor: default;
 }
+
+/* Longueur de la réponse (« Courte », « Normale », « Longue ») : contrôle segmenté du kit, compact, sur toute la
+   largeur de l'infobulle. */
+.lq-chart__range-ask-length {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 2px 6px;
+}
+
+.lq-chart__range-ask-length .lq-segmented__options {
+  flex: 1;
+  /* Le fond de l'option choisie ne touche pas le bord du groupe : marge intérieure, options arrondies, petit écart
+     au lieu des filets. */
+  gap: 2px;
+  padding: 2px;
+}
+
+.lq-chart__range-ask-length .lq-segmented__option {
+  flex: 1;
+  padding: 4px 6px;
+  border-right: none;
+  border-radius: var(--lq-radius-sm, 4px);
+  font-size: 0.75rem;
+}

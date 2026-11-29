@@ -42,10 +42,30 @@ export interface AiConversationStore {
   onChange: (conversations: AiConversation[], activeId: string | null) => void;
 }
 
-/** Avancement d'une question : début (ms) et étape lisible (« Réflexion (tour 2) », « Écriture du script »…). */
+/** Avancement d'une question : début (ms, le clic) et étape lisible (« Analyse des sources », « Écriture du script »…). */
 export interface AiProgress {
   startedAt: number;
   step: string;
+  /** Étapes déjà franchies pendant cette attente, la plus ancienne d'abord, avec l'instant (ms) où chacune s'est
+   *  terminée : le panneau les coche, avec le chrono à ce moment-là. Les actions sur le graphique n'y figurent pas
+   *  (elles ont leur propre ligne cochée dans la conversation). */
+  trail?: { step: string; endedAt: number }[];
+  /** L'étape en cours ira dans `trail` quand la suivante la remplacera. */
+  record?: boolean;
+}
+
+/** Étapes gardées dans `AiProgress.trail`. */
+const MAX_TRAIL = 6;
+/** Sans aucun évènement du transport après ce délai, l'étape « Envoi… » devient « Attente de la réponse ». */
+const WAITING_AFTER_MS = 2_500;
+
+/** L'avancement après le passage à l'étape `s` : l'étape précédente rejoint la liste des étapes franchies si elle
+ *  devait y figurer. `record` : la nouvelle étape y ira à son tour. */
+export function nextProgress(p: AiProgress | null, s: string, record = true, now: number = Date.now()): AiProgress {
+  if (!p) return { startedAt: now, step: s, trail: [], record };
+  if (p.step === s) return { ...p, record };
+  const trail = p.record ? [...(p.trail ?? []), { step: p.step, endedAt: now }].slice(-MAX_TRAIL) : (p.trail ?? []);
+  return { ...p, step: s, trail, record };
 }
 
 /** Nom lisible d'un outil pour l'étape affichée. */
@@ -260,7 +280,10 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
   const [transcript, setTranscript] = useState<AiTranscriptEntry[]>(() => initialActive?.transcript ?? []);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<AiProgress | null>(null);
-  const step = (s: string) => setProgress((p) => (p ? { ...p, step: s } : { startedAt: Date.now(), step: s }));
+  const step = (s: string, record = true) => setProgress((p) => nextProgress(p, s, record));
+  /** Les étapes franchies repartent de zéro : une action sur le graphique vient de s'afficher dans la conversation, les
+   *  étapes suivantes s'affichent sous elle. */
+  const clearTrail = () => setProgress((p) => (p ? { ...p, trail: [], record: false } : p));
   const storeRef = useRef(store);
   storeRef.current = store;
   /** Une question a été posée depuis le dernier enregistrement (choisir une conversation ne la ré-enregistre pas). */
@@ -411,18 +434,31 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
             serverTools,
           };
 
-          step(round === 0 ? "Réflexion" : `Réflexion (tour ${round + 1})`);
+          // Étapes vraies : la demande part ; sans nouvelle du transport après quelques secondes, on l'attend. Un transport
+          // qui suit son travail (`progress` : sources lues, outils du serveur, modèle) remplace ces étapes par les siennes.
+          step(round === 0 ? "Envoi de la demande" : "Envoi des résultats au modèle");
+          let heard = false;
+          const waiting = setTimeout(() => {
+            if (!heard && !controller.signal.aborted) step("Attente de la réponse");
+          }, WAITING_AFTER_MS);
           const answer: AiContentBlock[] = [];
           const entryId = makeId();
           let streamed = "";
+          /** Une étape du transport s'est affichée depuis le dernier morceau de texte. */
+          let afterProgress = false;
           let stopReason: string = "stop";
           let failed = false;
 
           try {
             for await (const event of send(request, controller.signal)) {
+              heard = true;
               if (controller.signal.aborted) return;
-              if (event.type === "text_delta") {
-                if (!streamed) step("Rédaction de la réponse");
+              if (event.type === "progress") {
+                if (event.step.trim()) step(event.step.trim().slice(0, 120));
+                afterProgress = true;
+              } else if (event.type === "text_delta") {
+                if (!streamed || afterProgress) step("Rédaction de la réponse", false);
+                afterProgress = false;
                 streamed += event.text;
                 // One transcript entry per assistant turn, rewritten as it streams — a new entry per
                 // fragment would make the list re-key on every token.
@@ -432,7 +468,7 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
                   return [...prev, { id: entryId, role: "assistant", text: streamed }];
                 });
               } else if (event.type === "tool_use") {
-                step(`Préparation : ${toolStep(event.name).toLowerCase()}`);
+                step(`Préparation : ${toolStep(event.name).toLowerCase()}`, false);
                 answer.push({ type: "tool_use", id: event.id, name: event.name, input: event.input });
               } else if (event.type === "done") {
                 stopReason = event.stopReason;
@@ -446,6 +482,8 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
             if (controller.signal.aborted) return;
             failed = true;
             fail(`La connexion à l'IA a été coupée${err instanceof Error && err.message ? ` (${err.message})` : ""}.`);
+          } finally {
+            clearTimeout(waiting);
           }
 
           if (failed) return;
@@ -467,8 +505,10 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
           // in one user message — the protocol requires one result per call, and sending them one
           // at a time would leave the others unanswered.
           const results: AiContentBlock[] = [];
+          // Les actions sur le graphique s'affichent chacune en ligne cochée : les étapes d'attente d'avant s'effacent.
+          clearTrail();
           for (const call of calls) {
-            step(toolStep(call.name));
+            step(toolStep(call.name), false);
             // Correction du script qu'il vient de créer : le même onglet, pas un nouveau fichier.
             const createdId = turn.createdId;
             const input: Record<string, unknown> =
@@ -521,7 +561,8 @@ export function useAiAssistant({ chart, send, serverTools, conversations: store,
     const controller = new AbortController();
     abortRef.current = controller;
     setBusy(true);
-    setProgress({ startedAt: Date.now(), step: "Préparation" });
+    // Le chrono part du clic (0 s), avant même le chargement de la consigne.
+    setProgress({ startedAt: Date.now(), step: "Préparation de la demande", trail: [], record: false });
     dirtyRef.current = true;
     return controller;
   }, []);

@@ -13,6 +13,10 @@ export interface ChartRangeAsk {
  *  - `custom` — la question tapée dans le champ de l'infobulle. */
 export type ChartRangeAskKind = "explain" | "events" | "technicals" | "custom";
 
+/** Longueur de réponse demandée depuis l'infobulle d'une zone : `courte` ≈ 120 mots, `normale` ≈ 300 mots (défaut),
+ *  `longue` une analyse détaillée. Elle part dans la demande (consigne et repère `longueur=`). */
+export type ChartRangeAskLength = "courte" | "normale" | "longue";
+
 /** Une question posée sur une zone du graphique, prête à envoyer : `prompt` est la demande complète (symbole,
  *  unité de temps, dates, chiffres de la zone, bougies, puis la question), `candles` les bougies de la zone. */
 export interface ChartRangeAskRequest {
@@ -26,6 +30,8 @@ export interface ChartRangeAskRequest {
   symbol?: string;
   timeframe?: string;
   prompt: string;
+  /** Longueur de réponse demandée (voir `ChartRangeAskLength`). */
+  length: ChartRangeAskLength;
   /** La même demande en deux lignes (question, dates et nombre de bougies), pour l'afficher dans une conversation. */
   summary: string;
 }

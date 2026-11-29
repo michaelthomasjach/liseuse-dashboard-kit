@@ -755,11 +755,16 @@
 .lq-ai__step--error summary {
   color: var(--lq-color-negative, #d64545);
 }
-.lq-ai__step--running {
+.lq-ai__step--running,
+.lq-ai__step--trail {
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--lq-color-text-muted);
+}
+/* Étape d'attente franchie (sources lues, actualités cherchées…) : cochée, en gris, sans détail à déplier. */
+.lq-ai__step--trail .lq-ai__step-mark {
+  background-color: color-mix(in srgb, var(--lq-color-positive, #1f9d55) 70%, var(--lq-color-text-muted));
 }
 .lq-ai__step-spinner {
   flex: none;

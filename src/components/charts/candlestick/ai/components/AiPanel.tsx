@@ -392,6 +392,9 @@ export function AiPanel({
             />
           ),
         )}
+        {/* Demande partie, rien encore de l'assistant : l'étape en cours et son chrono s'affichent tout de suite sous la
+            question (avant, rien ne bougeait jusqu'au premier mot de la réponse, et le site semblait planté). */}
+        {busy && transcript[transcript.length - 1]?.role === "user" && <AiTurn key="pending" entries={[]} running={assistant.progress} />}
         {/* Any report a script has produced, offered here rather than only in the editor: the
             assistant is where one gets asked for, so it is where the answer should be reachable —
             and opening the print window has to happen inside a real click, which a tool call is
@@ -625,15 +628,29 @@ function AiBusy({ progress }: { progress: import("../useAiAssistant").AiProgress
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const seconds = progress ? Math.max(0, Math.floor((now - progress.startedAt) / 1000)) : 0;
+  const since = (t: number) => (progress ? Math.max(0, Math.floor((t - progress.startedAt) / 1000)) : 0);
+  // Un seul chrono, parti du clic : chaque étape franchie garde la valeur qu'il affichait quand elle s'est terminée.
   return (
-    <li className="lq-ai__step lq-ai__step--running" role="status" aria-live="polite">
-      <span className="lq-ai__step-spinner" aria-hidden="true" />
-      <span>
-        {progress?.step ?? "L'assistant travaille"}
-        <span className="lq-ai__busy-time"> · {seconds} s</span>
-      </span>
-    </li>
+    <>
+      {(progress?.trail ?? []).map((t, i) => (
+        <li key={`trail-${i}-${t.step}`} className="lq-ai__step lq-ai__step--trail">
+          <span className="lq-ai__step-mark" aria-hidden="true">
+            <StepCheck />
+          </span>
+          <span>
+            {t.step}
+            <span className="lq-ai__busy-time"> · {since(t.endedAt)} s</span>
+          </span>
+        </li>
+      ))}
+      <li className="lq-ai__step lq-ai__step--running" role="status" aria-live="polite">
+        <span className="lq-ai__step-spinner" aria-hidden="true" />
+        <span>
+          {progress?.step ?? "L'assistant travaille"}
+          <span className="lq-ai__busy-time"> · {since(now)} s</span>
+        </span>
+      </li>
+    </>
   );
 }
 

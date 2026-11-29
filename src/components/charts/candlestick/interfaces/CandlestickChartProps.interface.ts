@@ -24,7 +24,7 @@ import type { ScriptDef } from "./ScriptDef.interface";
 import type { ScriptAlertEvent } from "./ScriptAlertEvent.interface";
 import type { ChartVisibleRange } from "./ChartVisibleRange.interface";
 import type { AiSend, AiServerTool } from "../ai/interfaces/AiMessage.interface";
-import type { ChartRangeAskRequest } from "./ChartRangeAsk.interface";
+import type { ChartRangeAskLength, ChartRangeAskRequest } from "./ChartRangeAsk.interface";
 import type { ScriptRunOutput } from "../scripting/interfaces/ScriptRunOutput.interface";
 
 /** Option « Notifier sur mon téléphone » de la fenêtre d'alerte (voir `CandlestickChartProps.alertPhoneNotification`). */
@@ -790,6 +790,12 @@ export interface CandlestickChartProps {
   railToggles?: ChartRailToggle[];
   /** Reçoit la question posée sur une zone (voir `rangeAsk`) à la place de l'assistant du graphique. */
   onRangeAsk?: (request: ChartRangeAskRequest) => void;
+  /** Longueur de réponse proposée par l'infobulle d'une zone (« Courte », « Normale », « Longue ») au montage — le
+   *  dernier choix de l'utilisateur, gardé par l'application. Défaut : « normale ». */
+  defaultRangeAskLength?: ChartRangeAskLength;
+  /** Appelé quand l'utilisateur change la longueur dans l'infobulle : l'application l'enregistre (et la rend dans
+   *  `defaultRangeAskLength` au prochain montage). Le choix part avec chaque question de zone. */
+  onRangeAskLengthChange?: (length: ChartRangeAskLength) => void;
   /** Question à poser à l'assistant du graphique dès qu'elle arrive (un nouvel `id` la pose) : `ChartWorkspace` y fait
    *  passer les questions de zone des fenêtres qui n'ont pas l'assistant. `onAiPromptHandled` est appelé une fois posée. */
   aiPrompt?: { id: number; text: string; display?: string } | null;

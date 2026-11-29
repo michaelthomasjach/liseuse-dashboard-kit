@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CUT_MARK, pruned, RESUME_MESSAGE, resumableHistory, resumeDelayMs, savedTranscript, type AiTranscriptEntry } from "./useAiAssistant";
+import { CUT_MARK, nextProgress, pruned, RESUME_MESSAGE, resumableHistory, resumeDelayMs, savedTranscript, type AiTranscriptEntry } from "./useAiAssistant";
 import type { AiMessage } from "./interfaces/AiMessage.interface";
 
 describe("conversations enregistrées de l'assistant", () => {
@@ -59,5 +59,28 @@ describe("« Continuer » après une erreur de l'assistant", () => {
     expect(resumeDelayMs("Rate limit exceeded")).toBe(30_000);
     expect(resumeDelayMs("Le modèle est indisponible (HTTP 400).")).toBe(0);
     expect(resumeDelayMs("La connexion à l'IA a été coupée (network error).")).toBe(0);
+  });
+});
+
+describe("étapes d'attente de l'assistant", () => {
+  it("partent du clic et cochent chaque étape franchie avec l'instant où elle s'est terminée", () => {
+    let p = nextProgress(null, "Envoi de la demande", true, 1_000);
+    expect(p).toEqual({ startedAt: 1_000, step: "Envoi de la demande", trail: [], record: true });
+    p = nextProgress(p, "Analyse des sources", true, 1_200);
+    p = nextProgress(p, "Recherche des actualités", true, 7_000);
+    expect(p.step).toBe("Recherche des actualités");
+    expect(p.trail).toEqual([
+      { step: "Envoi de la demande", endedAt: 1_200 },
+      { step: "Analyse des sources", endedAt: 7_000 },
+    ]);
+    expect(p.startedAt).toBe(1_000);
+  });
+
+  it("n'inscrit pas les étapes non gardées (rédaction, actions sur le graphique) ni deux fois la même", () => {
+    let p = nextProgress(null, "Analyse des sources", true, 0);
+    p = nextProgress(p, "Analyse des sources", true, 500);
+    p = nextProgress(p, "Rédaction de la réponse", false, 1_000);
+    p = nextProgress(p, "Croisement des données", true, 4_000);
+    expect(p.trail).toEqual([{ step: "Analyse des sources", endedAt: 1_000 }]);
   });
 });

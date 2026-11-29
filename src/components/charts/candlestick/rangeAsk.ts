@@ -1,5 +1,5 @@
 import type { Candle } from "./interfaces/Candle.interface";
-import type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskRequest } from "./interfaces/ChartRangeAsk.interface";
+import type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskLength, ChartRangeAskRequest } from "./interfaces/ChartRangeAsk.interface";
 
 /** Les trois questions toutes faites de l'infobulle, dans l'ordre affiché. */
 export const RANGE_ASK_OPTIONS: { kind: Exclude<ChartRangeAskKind, "custom">; label: string }[] = [
@@ -9,43 +9,68 @@ export const RANGE_ASK_OPTIONS: { kind: Exclude<ChartRangeAskKind, "custom">; la
 ];
 
 /** Repère en tête de la demande : un serveur qui le reconnaît y joint le dossier de la période (actualités, publications
- *  économiques, résultats). Forme : `[ANALYSE_DE_ZONE type=events du=2026-11-23T09:10:00.000Z au=… symbole=… ut=…]` (symbole et unité de temps facultatifs). */
+ *  économiques, résultats). Forme : `[ANALYSE_DE_ZONE type=events du=2026-11-23T09:10:00.000Z au=… symbole=… ut=… longueur=normale]` (symbole et unité de temps facultatifs ; longueur : courte, normale ou longue). */
 export const RANGE_ASK_TAG = "ANALYSE_DE_ZONE";
 
 const COMMON =
-  "Fais une analyse approfondie, précise et argumentée, pas un résumé des chiffres : chaque affirmation s'appuie sur un chiffre de la zone, un niveau de prix, une date et une heure, ou une source du dossier de la période (cite [n]). Utilise tes outils de lecture pour compléter (actualités, calendrier, cours d'autres marchés, contexte macro, état du graphique : decrire_le_graphique, lire_une_zone). Si une cause n'est pas établie, dis-le et propose les hypothèses les plus probables, classées. Structure la réponse avec des titres courts et des puces ; pas de conclusion vague.";
+  "Fais un vrai travail d'analyste : croise les sources (chiffres et heures de la zone, niveaux de prix, dossier de la période [n], actualités, calendrier, autres marchés) et livre un résumé global, pas un inventaire. Chaque affirmation s'appuie sur une preuve chiffrée : un prix, une variation, une heure, un écart au consensus. Utilise tes outils de lecture pour compléter (decrire_le_graphique, lire_une_zone, actualités, cours d'autres marchés). Si une cause n'est pas établie, dis-le en une phrase et donne l'hypothèse la plus probable. Va à l'essentiel : pas d'introduction, pas de redite des chiffres de la demande, pas de conclusion vague.";
+
+/** Les longueurs proposées dans l'infobulle, dans l'ordre affiché. */
+export const RANGE_ASK_LENGTHS: { value: ChartRangeAskLength; label: string; title: string }[] = [
+  { value: "courte", label: "Courte", title: "Environ 120 mots : l'essentiel en quelques lignes" },
+  { value: "normale", label: "Normale", title: "Environ 300 mots : synthèse et causes principales" },
+  { value: "longue", label: "Longue", title: "Analyse détaillée, section par section" },
+];
+
+/** La longueur par défaut : « Normale ». */
+export const DEFAULT_RANGE_ASK_LENGTH: ChartRangeAskLength = "normale";
+
+/** Consigne de longueur jointe à la demande (le serveur ajuste aussi la limite de jetons d'après le repère `longueur=`). */
+export const RANGE_LENGTH_RULES: Record<ChartRangeAskLength, string> = {
+  courte:
+    "Longueur : COURTE, environ 120 mots au total. Pas de titres : une phrase de synthèse (ce qui a fait bouger le prix et de combien), puis 2 ou 3 puces de causes, chacune avec son poids et sa preuve chiffrée.",
+  normale:
+    "Longueur : NORMALE, environ 300 mots au total. 3 causes au plus, chacune en 1 ou 2 phrases ; une phrase par section suffit quand il n'y a rien de plus à dire.",
+  longue:
+    "Longueur : LONGUE, analyse détaillée (jusqu'à 900 mots environ). Développe chaque cause et chaque phase du mouvement, en restant une synthèse croisée : jamais de liste d'articles un par un.",
+};
+
+/** Lit une longueur, ou rend la longueur par défaut pour une valeur inconnue (réglage ancien, saisie libre). */
+export function rangeAskLength(value: unknown): ChartRangeAskLength {
+  return value === "courte" || value === "normale" || value === "longue" ? value : DEFAULT_RANGE_ASK_LENGTH;
+}
 
 /** Analyse d'une période : jamais de script. Un modèle à qui l'on demande « les évènements derrière ce mouvement »
  *  écrivait un script (lecture du manuel, éditeur ouvert, code en erreur) au lieu de chercher les actualités. */
 export const RANGE_NO_SCRIPT =
   "N'écris aucun script, n'ouvre pas l'éditeur de script et ne lis pas la documentation du scripting : cette analyse se fait avec les outils de lecture (actualités, calendrier économique, résultats d'entreprises, cours et bougies d'autres symboles, comparaison de performances), sauf si la question demande explicitement un script ou un indicateur.";
 
-/** La démarche d'une analyse de période : mettre en corrélation le plus d'évènements possible autour de chaque mouvement
- *  marquant (actualités, heure de départ, publications, autres marchés), puis une chronologie et une conclusion. */
+/** La démarche d'une analyse de période : croiser les évènements autour des mouvements marquants (actualités, heure de
+ *  départ, publications, autres marchés), puis une synthèse courte — quelques causes classées par poids, chacune avec
+ *  sa preuve chiffrée — plutôt qu'une chronologie article par article que personne ne lisait. */
 export const RANGE_METHOD = [
-  "Démarche (mets en corrélation le maximum d'évènements) :",
-  "1. Pars des mouvements marquants listés plus bas (plus fortes bougies, ruptures) : ce sont eux qu'il faut expliquer, du plus fort au plus faible.",
-  "2. Heure de départ de chaque mouvement : situe-la par rapport aux séances (Asie, Europe, États-Unis : ouverture, clôture), aux publications macroéconomiques (calendrier économique : valeur publiée contre consensus) et aux publications d'entreprises (résultats) du même moment. En unité quotidienne, cherche l'heure dans les bougies horaires si l'outil le permet.",
-  "3. Actualités : celles de la période, et surtout celles des minutes ou des heures qui précèdent chaque mouvement (recherche par mots-clés sur le symbole et ses thèmes, actualités du symbole, actualités autour de la date et de l'heure du mouvement).",
-  "4. Autres marchés au même moment : compare les variations, aux mêmes dates et heures, de symboles liés choisis selon la classe d'actif (cryptos : autres cryptos, Nasdaq et S&P 500, dollar DXY, taux, or, actions liées ; action : son indice, son secteur, ses concurrents ; indice : autres indices, VIX, taux, dollar ; devise : DXY, taux des deux pays ; matière première : dollar, autres matières, indices). Un mouvement partagé par tous les actifs risqués n'a pas la même cause qu'un mouvement isolé.",
-  "Réponse attendue :",
-  "- « ## 1. Chronologie — mouvements marquants » : pour chaque mouvement, date et heure (UTC et heure de Paris), ampleur (en points et en %), puis ce qui s'est passé au même moment : actualités (média, heure, lien), séance, publication, mouvements des autres marchés chiffrés ;",
-  "- « ## 2. Conclusion — causes et confiance » : les causes classées, avec pour chacune un degré de confiance (élevé, moyen, faible) justifié par le nombre d'indices concordants, et ce qui reste inexpliqué.",
+  "Démarche (croise les sources avant d'écrire) :",
+  "1. Pars des mouvements marquants listés plus bas (plus fortes bougies, ruptures) : explique d'abord les 2 ou 3 plus forts.",
+  "2. Situe l'heure de départ de chacun par rapport aux séances (Asie, Europe, États-Unis), aux publications macroéconomiques (valeur publiée contre consensus) et aux résultats d'entreprises du même moment.",
+  "3. Actualités : retiens celles des minutes ou des heures qui précèdent chaque mouvement, et seulement celles qui l'expliquent.",
+  "4. Autres marchés au même moment (symboles liés à la classe d'actif : indices, dollar, taux, or, cryptos, concurrents) : un mouvement partagé par tous les actifs risqués n'a pas la même cause qu'un mouvement isolé.",
+  "Réponse attendue — une synthèse, pas un inventaire :",
+  "- « ## 1. En bref — synthèse » : 2 ou 3 phrases, ce qui a fait bouger le prix, de combien (points et %), et la cause dominante ;",
+  "- « ## 2. Causes — classées par poids » : 3 causes au plus, de la plus lourde à la plus légère ; pour chacune son poids (principale, secondaire, mineure, ou part estimée du mouvement), sa preuve chiffrée (heure, variation, écart au consensus, mouvement d'un autre marché) et ses sources regroupées en fin de phrase ([n]) ;",
+  "- « ## 3. Confiance — et zones d'ombre » : le degré de confiance (élevé, moyen, faible) selon le nombre d'indices concordants, et ce qui reste inexpliqué, en une ou deux phrases.",
+  "Pas de chronologie mouvement par mouvement ni de liste d'articles : une actualité n'apparaît que comme preuve d'une cause (média et heure, entre parenthèses).",
 ].join("\n");
 
 const TASKS: Record<Exclude<ChartRangeAskKind, "custom">, string> = {
   explain: [
     "Tâche : EXPLIQUER CE MOUVEMENT DE PRIX.",
-    "Sections attendues :",
-    "1. Le mouvement en phases datées (départ, accélérations, retournements), avec prix et heures.",
-    "2. Les causes, de la plus probable à la moins probable : publications économiques (écart au consensus), banques centrales et taux (anticipations, discours), inflation, actualité géopolitique (guerre, sanctions, élections, droits de douane), résultats d'entreprises, flux techniques (échéances d'options, journée des quatre sorcières, rebalancements, ouverture de Wall Street à 15 h 30 heure de Paris, prises de bénéfices).",
-    "3. Les niveaux qui ont compté : supports et résistances touchés, cassés ou défendus.",
-    "4. Ce que cela implique pour la suite et les niveaux à surveiller.",
+    "Causes possibles à croiser : publications économiques (écart au consensus), banques centrales et taux, inflation, géopolitique (guerre, sanctions, élections, droits de douane), résultats d'entreprises, flux techniques (échéances d'options, rebalancements, ouverture de Wall Street à 15 h 30 heure de Paris, prises de bénéfices).",
+    "Ajoute, après les causes, les niveaux qui ont compté (supports et résistances touchés, cassés ou défendus) et le niveau à surveiller pour la suite, en une phrase chacun.",
   ].join("\n"),
   events: [
     "Tâche : TROUVER LES ÉVÈNEMENTS DERRIÈRE CE MOUVEMENT.",
-    "Recense les évènements de la période (et de la veille) qui ont pu le provoquer, rattachés chacun à un mouvement marquant précis : actualités, publications économiques (valeur publiée contre prévision), décisions et discours de banques centrales, chiffres d'inflation et d'emploi, actualité géopolitique (guerre, sanctions, élections, commerce), résultats des grandes sociétés, échéances d'options, et mouvements simultanés des autres marchés.",
-    "Pour chaque évènement : date et heure, ce qui s'est passé, surprise par rapport aux attentes, et la réaction visible sur le graphique (bougie, variation en points et en %). Dis aussi ce que les évènements n'expliquent pas.",
+    "Cherche les évènements de la période (et de la veille) qui ont pu le provoquer — actualités, publications économiques, banques centrales, inflation et emploi, géopolitique, résultats des grandes sociétés, échéances d'options, mouvements simultanés des autres marchés — puis ne garde que ceux qui expliquent un mouvement marquant, regroupés par cause.",
+    "Pour chaque cause : l'évènement, sa surprise par rapport aux attentes, et la réaction visible sur le graphique (variation en points et en %, heure).",
   ].join("\n"),
   technicals: [
     "Tâche : ANALYSER LA TECHNIQUE DE CETTE ZONE.",
@@ -56,6 +81,7 @@ const TASKS: Record<Exclude<ChartRangeAskKind, "custom">, string> = {
     "4. Indicateurs affichés sur le graphique (lis-les avec decrire_le_graphique) et figures chartistes éventuelles.",
     "5. Échéances d'options proches (journée des quatre sorcières, échéance mensuelle, VIX) et leur effet possible (aimantation vers des prix ronds, volatilité).",
     "6. Scénarios haussier et baissier, chacun avec son déclencheur et son niveau d'invalidation.",
+    "Chaque section en 1 à 3 puces chiffrées ; une section sans rien de notable tient en une phrase ou disparaît.",
   ].join("\n"),
 };
 
@@ -392,22 +418,26 @@ export function buildRangeAskRequest(args: {
   indicators?: { label: string; values: unknown[] }[];
   /** La dernière bougie est encore en formation (voir `clampRangeToCandles`). */
   lastCandleOpen?: boolean;
+  /** Longueur de réponse demandée (défaut : « normale »). */
+  length?: ChartRangeAskLength;
   now?: number;
 }): ChartRangeAskRequest {
   const { kind, data, symbol, timeframe, formatDate } = args;
+  const length = rangeAskLength(args.length);
   // Bornée aux bougies closes : ni futur, ni bougie en formation, ni avant la première bougie chargée.
   const range = clampRangeToCandles(args.range, data, args.lastCandleOpen, args.now) ?? args.range;
   const candles = candlesInRange(data, range);
   const label = kind === "custom" ? (args.question ?? "").trim() : RANGE_ASK_OPTIONS.find((o) => o.kind === kind)!.label;
   const stats = rangeStats(candles);
   const lines: string[] = [
-    `[${RANGE_ASK_TAG} type=${kind} du=${range.from.toISOString()} au=${range.to.toISOString()}${symbol ? ` symbole=${symbol.replace(/\s+/g, "_")}` : ""}${timeframe ? ` ut=${timeframe.replace(/\s+/g, "_")}` : ""}]`,
+    `[${RANGE_ASK_TAG} type=${kind} du=${range.from.toISOString()} au=${range.to.toISOString()}${symbol ? ` symbole=${symbol.replace(/\s+/g, "_")}` : ""}${timeframe ? ` ut=${timeframe.replace(/\s+/g, "_")}` : ""} longueur=${length}]`,
   ];
   lines.push(kind === "custom" ? `Tâche : RÉPONDRE À CETTE QUESTION SUR LA ZONE — « ${label} »` : TASKS[kind], COMMON);
   // Analyse des causes (expliquer, évènements, question libre sur un mouvement) : la démarche de corrélation. Jamais de
   // script, sauf question libre qui en demande un.
   if (kind === "explain" || kind === "events" || (kind === "custom" && CAUSE_WORDS.test(label))) lines.push(RANGE_METHOD);
   if (kind !== "custom" || !SCRIPT_REQUEST.test(label)) lines.push(RANGE_NO_SCRIPT);
+  lines.push(RANGE_LENGTH_RULES[length]);
   lines.push("");
   lines.push(
     `Zone sélectionnée sur le graphique${symbol ? ` de ${symbol}` : ""}${timeframe ? ` (unité de temps ${timeframe})` : ""} : du ${formatDate(range.from)} au ${formatDate(range.to)}, ${candles.length} bougie${candles.length > 1 ? "s" : ""}.`
@@ -440,6 +470,6 @@ export function buildRangeAskRequest(args: {
     }
     lines.push(...kept);
   }
-  const summary = `${label}\n(zone du ${formatDate(range.from)} au ${formatDate(range.to)}, ${candles.length} bougie${candles.length > 1 ? "s" : ""})`;
-  return { kind, question: label, from: range.from, to: range.to, candles, symbol, timeframe, prompt: lines.join("\n"), summary };
+  const summary = `${label}\n(zone du ${formatDate(range.from)} au ${formatDate(range.to)}, ${candles.length} bougie${candles.length > 1 ? "s" : ""}${length === DEFAULT_RANGE_ASK_LENGTH ? "" : `, réponse ${length}`})`;
+  return { kind, question: label, from: range.from, to: range.to, candles, symbol, timeframe, prompt: lines.join("\n"), summary, length };
 }

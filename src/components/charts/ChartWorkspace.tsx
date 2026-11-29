@@ -109,6 +109,10 @@ export interface ChartWorkspaceAppPanel {
   attention?: boolean;
   /** Information affichée à droite du titre, dans l'en-tête du panneau ouvert (« 3 en ligne »…). */
   headerInfo?: import("react").ReactNode;
+  /** Téléphone : le panneau a aussi son onglet dans la barre du bas, juste à gauche de « Paramètres ». */
+  mobileBottomNav?: boolean;
+  /** Libellé court de cet onglet (sinon `label`). */
+  mobileLabel?: string;
 }
 
 export interface ChartWorkspaceProps {
@@ -1757,10 +1761,15 @@ function ChartWorkspaceBody({
           />
           <button
             type="button"
-            className={["lq-chart-workspace__mobile-bottomnav-item", sidePanelState.open && "lq-chart-workspace__mobile-bottomnav-item--active"]
+            className={["lq-chart-workspace__mobile-bottomnav-item", sidePanelState.open && !String(activeTab).startsWith("app:") && "lq-chart-workspace__mobile-bottomnav-item--active"]
               .filter(Boolean)
               .join(" ")}
             onClick={() => {
+              // Depuis un panneau de l'application (discussion…) ouvert par la barre du bas : retour aux listes.
+              if (String(activeTab).startsWith("app:")) {
+                toggleTab(hasWatchlists ? "watchlist" : "alerts");
+                return;
+              }
               // With a symbol's details covering the list, "Listes" was a dead button: the panel
               // was already open, so `commitOpen(true)` changed nothing and the tap did nothing
               // visible. It means "take me back to the list" here, which is the details page's own
@@ -1768,7 +1777,7 @@ function ChartWorkspaceBody({
               if (mobileProfileTicker !== null) profileDrag.requestClose();
               sidePanelState.commitOpen(true);
             }}
-            aria-current={sidePanelState.open ? "page" : undefined}
+            aria-current={sidePanelState.open && !String(activeTab).startsWith("app:") ? "page" : undefined}
           >
             {/* The panel is whatever `activeTab` last named, and a workspace given alerts but no
                 watchlists has only one thing it can ever be — naming it "Listes" there would
@@ -1802,6 +1811,29 @@ function ChartWorkspaceBody({
               puts you back there. It exists on this layout alone because the two gestures that
               normally open that modal (double-clicking the symbol label, right-clicking the plot)
               are both desktop gestures a phone cannot perform. */}
+          {/* Panneaux de l'application marqués `mobileBottomNav` (la discussion…) : leur onglet, juste à gauche de
+              « Paramètres », ouvre le panneau sur cette page. */}
+          {appPanels
+            ?.filter((p) => p.mobileBottomNav)
+            .map((p) => {
+              const on = sidePanelState.open && activeTab === `app:${p.id}`;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={["lq-chart-workspace__mobile-bottomnav-item", on && "lq-chart-workspace__mobile-bottomnav-item--active"].filter(Boolean).join(" ")}
+                  onClick={() => toggleTab(`app:${p.id}`)}
+                  aria-current={on ? "page" : undefined}
+                  aria-label={p.label}
+                >
+                  <span className="lq-chart-workspace__mobile-bottomnav-icon">
+                    {p.icon}
+                    {p.badge ? <span className="lq-chart-workspace__mobile-bottomnav-badge">{p.badge > 99 ? "99+" : p.badge}</span> : null}
+                  </span>
+                  {p.mobileLabel ?? p.label}
+                </button>
+              );
+            })}
           <button
             type="button"
             className="lq-chart-workspace__mobile-bottomnav-item"

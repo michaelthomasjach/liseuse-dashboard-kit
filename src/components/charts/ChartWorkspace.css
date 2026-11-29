@@ -2468,3 +2468,7 @@
   text-align: center;
   pointer-events: none;
 }
+
+/* Onglet d'un panneau de l'application dans la barre du bas (téléphone) : icône avec son nombre de non-lus. */
+.lq-chart-workspace__mobile-bottomnav-icon { position: relative; display: inline-flex; }
+.lq-chart-workspace__mobile-bottomnav-badge { position: absolute; top: -6px; right: -10px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--lq-color-accent, #7c5cff); color: #fff; font-size: 0.6rem; font-weight: 700; line-height: 15px; text-align: center; }

@@ -17,6 +17,8 @@ export type {
   ChartTemplate,
   ChartTemplateSnapshot,
   ChartTemplateScript,
+  ChartTemplateMenuItem,
+  ChartTemplateMenuSection,
   ChartPaneLayout,
   IndicatorKind,
   ChartEvent,

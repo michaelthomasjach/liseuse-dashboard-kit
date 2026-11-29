@@ -103,6 +103,8 @@ export type {
   ChartTemplate,
   ChartTemplateSnapshot,
   ChartTemplateScript,
+  ChartTemplateMenuItem,
+  ChartTemplateMenuSection,
   ChartPaneLayout,
   ChartDisplayMode,
   TimeframeOption,
@@ -226,6 +228,7 @@ function CandlestickChartBody({
   showCustomToolbars = true, defaultCustomToolbars, onCustomToolbarsChange,
   onIndicatorsChange, customIndicators, customTools, overlayDrawings, overlayInteractions, headerActions, futureBars: futureBarsProp,
   showTemplates = false,
+  templateMenuSections,
   defaultTemplates,
   onTemplatesChange,
   defaultActiveTemplateId, onActiveTemplateChange, defaultStartupTemplateId, onStartupTemplateChange, applyStartupTemplate,
@@ -854,7 +857,7 @@ function CandlestickChartBody({
   }, [ai?.send, ai?.apiKey, ai?.model, ai?.baseUrl, ai?.workspaceId]);
   const showHeader =
     fullscreenToggle || zoomable || !!timeframes?.length || showIndicators ||
-    seasonality || replay || showTemplates || linkable || !!sidePanel;
+    seasonality || replay || showTemplates || !!templateMenuSections?.length || linkable || !!sidePanel;
   // `dims.height` is measured off `.lq-chart__plot-column`, already below `.lq-chart__main`'s own
   // header in the flex-column layout (see charts-shared.css's own doc on that element) — no more
   // `- HEADER_HEIGHT` subtraction needed here, the browser already did it via ordinary flex.
@@ -2801,6 +2804,7 @@ function CandlestickChartBody({
           sidePanelOpen={sidePanelState.open}
           onToggleSidePanel={() => sidePanelState.commitOpen(!sidePanelState.open)}
           showTemplates={showTemplates}
+          templateMenuSections={templateMenuSections}
           templates={templates}
           activeTemplateId={activeTemplateId}
           startupTemplateId={startupTemplateId}

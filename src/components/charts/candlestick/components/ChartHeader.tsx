@@ -20,7 +20,7 @@ import {
 } from "../../../icons";
 import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface";
 import type { TimeframeEntry } from "../interfaces/TimeframeEntry.interface";
-import type { ChartTemplate } from "../interfaces/ChartTemplate.interface";
+import type { ChartTemplate, ChartTemplateMenuSection } from "../interfaces/ChartTemplate.interface";
 import { CHART_DISPLAY_MODES, type ChartDisplayModeDef } from "../chartModes";
 import { isTimeframeGroup } from "../timeframes";
 import type { BarRangeOption, BarRangeValue } from "../hooks/useBarRangeSelection";
@@ -94,6 +94,8 @@ export interface ChartHeaderProps {
   sidePanelOpen: boolean;
   onToggleSidePanel: () => void;
   showTemplates: boolean;
+  /** Voir `CandlestickChartProps.templateMenuSections`. */
+  templateMenuSections?: ChartTemplateMenuSection[];
   templates: ChartTemplate[];
   activeTemplateId: string | null;
   startupTemplateId: string | null;
@@ -181,6 +183,7 @@ export function ChartHeader({
   sidePanelOpen,
   onToggleSidePanel,
   showTemplates,
+  templateMenuSections,
   templates,
   activeTemplateId,
   startupTemplateId,
@@ -196,6 +199,8 @@ export function ChartHeader({
   onLinkClick,
   onCapture,
 }: ChartHeaderProps) {
+  // Entrées de l'application dans la liste du dossier (voir `CandlestickChartProps.templateMenuSections`).
+  const hasTemplateMenu = !!templateMenuSections?.some((s) => s.items.length > 0);
   // Menu de l'appareil photo, comme sur TradingView : télécharger, copier, ou ouvrir la capture.
   const [captureMenuOpen, setCaptureMenuOpen] = useState(false);
   const captureAnchorRef = useRef<HTMLButtonElement>(null);
@@ -551,7 +556,7 @@ export function ChartHeader({
           .lq-chart__header-right's own CSS comment — so the link button and TemplateControls
           land flush together at the bar's far right edge instead of each fighting the other for
           the same leftover space. */}
-      {(linkable || showTemplates || onCapture) && (
+      {(linkable || showTemplates || hasTemplateMenu || onCapture) && (
         <div className="lq-chart__header-right">
           {onCapture && (
             <>
@@ -599,8 +604,10 @@ export function ChartHeader({
               <LinkIcon size={14} />
             </button>
           )}
-          {showTemplates && (
+          {(showTemplates || hasTemplateMenu) && (
             <TemplateControls
+              showSaved={showTemplates}
+              menuSections={templateMenuSections}
               templates={templates}
               activeTemplateId={activeTemplateId}
               startupTemplateId={startupTemplateId}

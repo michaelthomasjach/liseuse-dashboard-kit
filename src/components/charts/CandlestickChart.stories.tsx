@@ -815,6 +815,9 @@ export const AllFeatures: Story = {
       paneLayout: demoRead<ChartPaneLayout | null>("pane-layout", null),
     }));
     const [displayMode, setDisplayMode] = useState<ChartDisplayMode>("candle");
+    // Réglages prédéfinis de l'application, listés dans le dossier de l'en-tête (`templateMenuSections`) : ceux qui
+    // lisent les comptes d'une société sont grisés sur un indice, une crypto ou une devise.
+    const [demoSetup, setDemoSetup] = useState<string | null>(null);
     // Same "caller owns the data" stance as `watchlists`/`drawings`/`indicators` — the library
     // only ever hands back a `ChartAlertDraft` (via onCreateAlert/onUpdateAlert), assigning an id
     // and appending/patching/removing it in this array is entirely on this story's own side.
@@ -1047,6 +1050,28 @@ export const AllFeatures: Story = {
             defaultStartupTemplateId={demoRead<string | null>("startup-template", null)}
             onStartupTemplateChange={(id) => demoWrite("startup-template", id)}
             applyStartupTemplate={demoState.indicators === null && demoState.paneLayout === null}
+            templateMenuSections={(() => {
+              const equity = (MOCK_SYMBOL_DB.find((s) => s.ticker === currentSymbol)?.category ?? "stocks") === "stocks";
+              const setup = (id: string, label: string, equityOnly: boolean) => ({
+                id,
+                label,
+                active: demoSetup === id,
+                disabled: equityOnly && !equity,
+                disabledReason: "Réservé aux actions",
+                onSelect: () => setDemoSetup(id),
+              });
+              return [
+                {
+                  id: "setups",
+                  label: "Setups",
+                  items: [
+                    { id: "none", label: "Aucun setup", active: demoSetup === null, onSelect: () => setDemoSetup(null) },
+                    setup("financial", "Analyse financière", true),
+                    setup("valuation", "Valorisation boursière", true),
+                  ],
+                },
+              ];
+            })()}
           />
         </ChartWorkspace>
       </div>

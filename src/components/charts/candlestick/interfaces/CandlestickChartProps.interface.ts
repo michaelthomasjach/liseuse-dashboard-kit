@@ -12,7 +12,7 @@ import type { ChartCustomTool } from "./ChartCustomTool.interface";
 import type { ChartCustomToolbar } from "./ChartCustomToolbar.interface";
 import type { OverlayDrawingInteraction } from "./OverlayDrawingInteraction.interface";
 import type { ChartHeaderAction } from "./ChartHeaderAction.interface";
-import type { ChartPaneLayout, ChartTemplate } from "./ChartTemplate.interface";
+import type { ChartPaneLayout, ChartTemplate, ChartTemplateMenuSection } from "./ChartTemplate.interface";
 import type { TimeframeEntry } from "./TimeframeEntry.interface";
 import type { ChartDisplayMode } from "./ChartDisplayMode.interface";
 import type { ChartEvent } from "./ChartEvent.interface";
@@ -323,6 +323,12 @@ export interface CandlestickChartProps {
    *  current layout has unsaved changes (including never having saved at all) offers to save
    *  first rather than silently discarding it. Default false. */
   showTemplates?: boolean;
+  /** Entrées de l'application dans la liste du bouton « Modèles enregistrés » (le dossier de l'en-tête), sous les
+   *  modèles enregistrés : une rubrique titrée chacune (ex. des réglages prédéfinis du graphique). Chaque entrée a un
+   *  libellé, une coche quand elle est le choix en cours (`active`), peut être grisée avec un motif au survol
+   *  (`disabled`, `disabledReason`), et appelle `onSelect` au clic. Données sans `showTemplates`, seul le dossier
+   *  s'affiche, avec ces rubriques (ni bouton Enregistrer, ni modèles). Absent ou vide : rien de plus. */
+  templateMenuSections?: ChartTemplateMenuSection[];
   /** The resting order book over time, and the executions that printed against it.
    *
    *  **This library ships neither and cannot invent either.** A depth feed is a subscription a host

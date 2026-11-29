@@ -38,6 +38,30 @@ export interface ChartTemplate extends ChartTemplateSnapshot {
   name: string;
 }
 
+/** Une entrée de l'application dans la liste du bouton « Modèles enregistrés » (le dossier de l'en-tête) — voir
+ *  `CandlestickChartProps.templateMenuSections`. La bibliothèque n'en fait rien d'autre que l'afficher et appeler
+ *  `onSelect` : ce que l'entrée applique au graphique reste à l'application. */
+export interface ChartTemplateMenuItem {
+  id: string;
+  label: string;
+  /** Texte d'aide, affiché au survol. */
+  description?: string;
+  /** Le choix en cours : une coche devant le libellé. */
+  active?: boolean;
+  /** Grisée et non cliquable ; `disabledReason` s'affiche au survol (ex. « Réservé aux actions »). */
+  disabled?: boolean;
+  disabledReason?: string;
+  /** Clic sur une entrée non grisée : la liste se ferme, puis `onSelect` est appelé. */
+  onSelect: () => void;
+}
+
+/** Une rubrique d'entrées de l'application, sous les modèles enregistrés, avec son titre. */
+export interface ChartTemplateMenuSection {
+  id: string;
+  label: string;
+  items: ChartTemplateMenuItem[];
+}
+
 /** Ordre et hauteurs des panneaux, tels que `CandlestickChartProps.onPaneLayoutChange` les annonce. */
 export interface ChartPaneLayout {
   /** Voir `ChartTemplateSnapshot.volumePaneOrder`. */

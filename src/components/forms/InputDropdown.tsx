@@ -14,6 +14,8 @@ export interface InputDropdownOption<T extends string = string> {
   /** Options sharing a group are listed under its heading, in the order they appear. */
   group?: string;
   disabled?: boolean;
+  /** Texte affiché au survol de l'option (ex. pourquoi elle est grisée). */
+  title?: string;
 }
 
 interface InputDropdownSingle<T extends string> {
@@ -351,6 +353,7 @@ export function InputDropdown<T extends string = string>(props: InputDropdownPro
                 role="option"
                 aria-selected={isSelected(o.value)}
                 aria-disabled={o.disabled || undefined}
+                title={o.title}
                 className={["lq-select__option", "lq-input-dropdown__option", i === active && "is-active", o.disabled && "is-disabled"].filter(Boolean).join(" ")}
                 // Garde le focus dans le champ : le clic choisit sans fermer le clavier.
                 onMouseDown={(e) => e.preventDefault()}

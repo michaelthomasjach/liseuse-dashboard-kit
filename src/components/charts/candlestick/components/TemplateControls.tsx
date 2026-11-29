@@ -4,9 +4,14 @@ import { Modal } from "../../../primitives/Modal";
 import { DropdownPanel } from "../../../primitives/DropdownPanel";
 import { Input } from "../../../forms/Input";
 import { SaveIcon, PlusIcon, FolderIcon, CheckIcon, TrashIcon, StarIcon } from "../../../icons";
-import type { ChartTemplate } from "../interfaces/ChartTemplate.interface";
+import type { ChartTemplate, ChartTemplateMenuSection } from "../interfaces/ChartTemplate.interface";
 
 export interface TemplateControlsProps {
+  /** Bouton Enregistrer, « Enregistrer sous » et modèles enregistrés (`showTemplates`). Faux : le dossier seul, avec
+   *  les rubriques de l'application (`menuSections`). Défaut true. */
+  showSaved?: boolean;
+  /** Rubriques de l'application sous les modèles (voir `CandlestickChartProps.templateMenuSections`). */
+  menuSections?: ChartTemplateMenuSection[];
   templates: ChartTemplate[];
   activeTemplateId: string | null;
   /** Le « modèle au démarrage », ou `null`. */
@@ -36,7 +41,21 @@ const SAVE_BACK_MS = 260;
  *  into `useChartTemplates` (passed in as the on* props above); this component only owns the
  *  transient UI state — which modal/dropdown is open, the name field, and a pending load id
  *  waiting on a save-or-discard decision. */
-export function TemplateControls({ templates, activeTemplateId, startupTemplateId = null, onToggleStartupTemplate, isDirty, onSave, onSaveAs, onOverwrite, onLoad, onDelete }: TemplateControlsProps) {
+export function TemplateControls({
+  showSaved = true,
+  menuSections,
+  templates,
+  activeTemplateId,
+  startupTemplateId = null,
+  onToggleStartupTemplate,
+  isDirty,
+  onSave,
+  onSaveAs,
+  onOverwrite,
+  onLoad,
+  onDelete,
+}: TemplateControlsProps) {
+  const sections = (menuSections ?? []).filter((s) => s.items.length > 0);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownAnchorRef = useRef<HTMLButtonElement>(null);
   // "name": the header Save button's own first-time-save prompt (submitting overwrites nothing —
@@ -145,6 +164,9 @@ export function TemplateControls({ templates, activeTemplateId, startupTemplateI
   // re-attaching this listener just as often; reading the latest version through a ref that's
   // kept in sync during render lets the listener itself mount exactly once.
   const saveShortcutRef = useRef(() => {});
+  // Sans modèles (dossier des seules rubriques de l'application), Ctrl+S garde son effet habituel.
+  const showSavedRef = useRef(showSaved);
+  showSavedRef.current = showSaved;
   saveShortcutRef.current = () => {
     // La confirmation de remplacement attend une réponse explicite (Entrée, Remplacer ou Annuler) : un second Ctrl+S
     // n'écrase pas un modèle sans que la question ait été lue.
@@ -154,7 +176,7 @@ export function TemplateControls({ templates, activeTemplateId, startupTemplateI
   };
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s") return;
+      if (!showSavedRef.current || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s") return;
       // Defers to the script editor's own Ctrl+S (see ScriptEditorPanel.tsx's own identical
       // check) when that's the window focus is actually in — both this header and a workspace's
       // shared script editor can be open/mounted at the same time, each with its own unscoped
@@ -235,6 +257,8 @@ export function TemplateControls({ templates, activeTemplateId, startupTemplateI
       ? `Modifications non enregistrées dans le modèle « ${activeTemplate.name} »`
       : "Ces indicateurs ne sont enregistrés dans aucun modèle";
   const saveLabel = dirtyText ? `${dirtyText}. ${saveAction}` : saveAction;
+  // Le dossier : les modèles enregistrés, ou seulement les rubriques de l'application.
+  const folderLabel = showSaved ? "Modèles enregistrés" : sections.length === 1 ? (sections[0]?.label ?? "Modèles") : "Modèles";
 
   return (
     <>
@@ -242,6 +266,8 @@ export function TemplateControls({ templates, activeTemplateId, startupTemplateI
           .lq-chart__header-right's job (see ChartHeader), shared with the link button so both
           land flush together instead of each claiming their own leftover space. */}
       <div className="lq-chart__header-templates">
+        {showSaved && (
+        <>
         <button
           type="button"
           className={[
@@ -279,13 +305,15 @@ export function TemplateControls({ templates, activeTemplateId, startupTemplateI
         >
           <PlusIcon size={14} />
         </button>
+        </>
+        )}
         <button
           ref={dropdownAnchorRef}
           type="button"
           className={["lq-chart__icon-button", dropdownOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => setDropdownOpen((o) => !o)}
-          aria-label="Modèles enregistrés"
-          title="Modèles enregistrés"
+          aria-label={folderLabel}
+          title={folderLabel}
         >
           <FolderIcon size={14} />
         </button>
@@ -297,12 +325,12 @@ export function TemplateControls({ templates, activeTemplateId, startupTemplateI
         placement="bottom"
         header={
           <div className="lq-dropdown-panel__header-row">
-            <span>Modèles enregistrés</span>
-            <span className="lq-dropdown-panel__header-count">{templates.length}</span>
+            <span>{folderLabel}</span>
+            {showSaved && <span className="lq-dropdown-panel__header-count">{templates.length}</span>}
           </div>
         }
       >
-        {templates.length === 0 ? (
+        {!showSaved ? null : templates.length === 0 ? (
           <p className="lq-chart__template-empty">Aucun modèle enregistré.</p>
         ) : (
           templates.map((t) => (
@@ -332,7 +360,7 @@ export function TemplateControls({ templates, activeTemplateId, startupTemplateI
             </div>
           ))
         )}
-        {onToggleStartupTemplate && templates.length > 0 && (
+        {showSaved && onToggleStartupTemplate && templates.length > 0 && (
           <p className="lq-chart__template-startup">
             Modèle au démarrage : <strong>{startupTemplate ? startupTemplate.name : "aucun"}</strong>
             <br />
@@ -343,6 +371,41 @@ export function TemplateControls({ templates, activeTemplateId, startupTemplateI
             </span>
           </p>
         )}
+        {/* Rubriques de l'application, sous les modèles : un titre, puis ses entrées (coche sur le choix en cours,
+            entrée grisée avec son motif au survol). */}
+        {sections.map((s) => (
+          <div key={s.id} className="lq-chart__template-section" role="group" aria-label={s.label}>
+            <p className="lq-chart__template-section-title">{s.label}</p>
+            {s.items.map((item) => {
+              const hint = item.disabled ? item.disabledReason : item.description;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={[
+                    "lq-chart__template-menu-item",
+                    item.active && "lq-chart__template-menu-item--active",
+                    item.disabled && "lq-chart__template-menu-item--disabled",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  // Pas l'attribut `disabled` : le motif doit rester lisible au survol.
+                  aria-disabled={item.disabled || undefined}
+                  aria-current={item.active || undefined}
+                  title={hint}
+                  onClick={() => {
+                    if (item.disabled) return;
+                    setDropdownOpen(false);
+                    item.onSelect();
+                  }}
+                >
+                  {item.active && <CheckIcon size={12} />}
+                  <span className="lq-chart__template-menu-label">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </DropdownPanel>
 
       {(modal === "name" || modal === "nameSaveAs") && (

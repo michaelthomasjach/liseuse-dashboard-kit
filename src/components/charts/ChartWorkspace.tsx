@@ -1,3 +1,4 @@
+import { useDockedPanelMotion } from "./workspace/useDockedPanelMotion";
 import { Children, cloneElement, type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { captureChartCanvas, runChartCapture, type ChartCaptureActionKind } from "./candlestick/captureChart";
 import { Spinner } from "../feedback/Spinner";
@@ -535,6 +536,10 @@ function ChartWorkspaceBody({
   const [focusedPanelIndex, setFocusedPanelIndex] = useState<number | null>(null);
   // Colonne pleine hauteur où l'assistant ancré est rendu (voir plus bas).
   const [aiSlot, setAiSlot] = useState<HTMLDivElement | null>(null);
+  // Panneau de droite et assistant ancré : ouverture et fermeture animées, les graphiques se resserrent ou
+  // s'agrandissent du même mouvement (voir useDockedPanelMotion).
+  const dockRowRef = useRef<HTMLDivElement>(null);
+  useDockedPanelMotion(dockRowRef, aiSlot);
   // One shared script list (and one shared editor) for the whole workspace — see
   // ChartWorkspaceProps.scripting's own doc for why this lives here rather than inside any one
   // panel. Uncontrolled at this level (nothing above ChartWorkspace itself needs to drive it).
@@ -1223,7 +1228,7 @@ function ChartWorkspaceBody({
           ))}
         </div>
       )}
-      <div className="lq-chart-workspace__row">
+      <div ref={dockRowRef} className="lq-chart-workspace__row">
       {captureToast !== null && (
         <div className="lq-chart__capture-toast lq-chart-workspace__capture-toast" role="status">
           {captureToast}

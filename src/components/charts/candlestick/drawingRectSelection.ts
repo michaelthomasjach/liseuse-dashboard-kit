@@ -3,6 +3,7 @@ import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 import { allPointsOf, effectiveExtendOf, extendSegmentToEdges, forecastCurvePoints } from "./drawingGeometry";
 import { distanceToDrawing, type HitTestContext } from "./drawingHitTest";
 import { DRAWING_HIT_DISTANCE } from "./constants";
+import { SHAPE_LINE_TYPES, shapeOutline } from "./shapeGeometry";
 
 /** Le rectangle de sélection (Ctrl + glisser), en pixels du graphique, bornes incluses. */
 export interface SelectionRect {
@@ -90,6 +91,9 @@ export function drawingTouchesRect(dr: TrendLineDrawing, r: SelectionRect, ctx: 
     let [left, right] = [Math.min(...xs), Math.max(...xs)];
     if (dr.lineType === "rectangle") [left, right] = rectangleXs(pts[0].x, pts[1].x, dr.extend, dims.boundedWidth);
     if (boxesOverlap(r, left, Math.min(...ys), right, Math.max(...ys))) return true;
+  } else if (SHAPE_LINE_TYPES.has(dr.lineType ?? "") && dr.lineType !== "highlighter") {
+    const outline = shapeOutline(dr.lineType!, pts);
+    if (outline && polylineTouchesRect(r, outline.closed ? [...outline.points, outline.points[0]] : outline.points)) return true;
   } else if (dr.lineType === "forecast") {
     if (polylineTouchesRect(r, forecastCurvePoints(pts[0].x, pts[0].y, pts[1].x, pts[1].y))) return true;
   } else {

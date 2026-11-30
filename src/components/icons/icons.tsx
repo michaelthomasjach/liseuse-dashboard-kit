@@ -924,6 +924,80 @@ export const BrushIcon = (props: AnimatedIconProps) => (
   </IconBase>
 );
 
+/** Onglet « Formes » : un cercle, son centre et un point du bord (les deux clics de l'outil). */
+export const CircleShapeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="grow" {...props}>
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="20" cy="12" r="1.3" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** Rectangle incliné, avec les poignées au milieu de ses deux petits côtés. */
+export const RotatedRectangleIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="grow" {...props}>
+    <path d="M3.5 13.5 15 5.5l5.5 5L9 18.5z" />
+    <circle cx="6.2" cy="16" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="17.8" cy="8" r="1.3" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** Ellipse inclinée, avec les deux bouts de son grand axe. */
+export const EllipseShapeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="grow" {...props}>
+    <ellipse cx="12" cy="12" rx="9" ry="5" transform="rotate(-20 12 12)" />
+    <circle cx="3.6" cy="15.1" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="20.4" cy="8.9" r="1.3" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** Triangle et ses trois sommets. */
+export const TriangleShapeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="grow" {...props}>
+    <path d="M4 19 12 5l8 14z" />
+    <circle cx="4" cy="19" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="5" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="20" cy="19" r="1.3" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** Arc de cercle : départ, arrivée et le point par lequel il passe. */
+export const ArcShapeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="sway" {...props}>
+    <path d="M3 18a9.5 9.5 0 0 1 18 0" />
+    <circle cx="3" cy="18" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="21" cy="18" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="8.6" r="1.3" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** Courbe à trois points : départ, arrivée, et le point de contrôle qui la tire. */
+export const CurveShapeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="sway" {...props}>
+    <path d="M3 19Q8 3 21 15" />
+    <circle cx="3" cy="19" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="21" cy="15" r="1.3" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** Double courbe (en S) à quatre points. */
+export const DoubleCurveShapeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="sway" {...props}>
+    <path d="M3 17C8 1 14 23 21 7" />
+    <circle cx="3" cy="17" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="21" cy="7" r="1.3" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** Surligneur : la pointe biseautée et un trait large. */
+export const HighlighterIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="sway" {...props}>
+    <path d="m14.5 4.5 5 5L11 18H6v-5z" />
+    <path d="M6 13l5 5" />
+    <path d="M3 21h9" strokeWidth="3" opacity="0.5" />
+  </IconBase>
+);
+
 /** Same diagonal segment as TrendLineIcon, but a chevron arrowhead at one end instead of a
  *  second dot — the "line with an arrow" shape distinguishing it from a plain trend line. */
 export const ArrowLineIcon = (props: AnimatedIconProps) => (

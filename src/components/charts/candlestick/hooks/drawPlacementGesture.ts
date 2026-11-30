@@ -5,7 +5,7 @@ import { CLICK_DRAG_THRESHOLD } from "../constants";
 /** Outils posés d'un seul clic, ou au fil des clics sans geste de glisser (texte, flèche coudée, pinceau…). */
 const NO_DRAG_PLACEMENT_TOOLS = new Set<DrawingToolType>([
   "horizontal", "vertical", "ray", "arrowUp", "arrowDown", "pin", "flagMark", "longPosition", "shortPosition",
-  "text", "comment", "signpost", "elbowArrow", "brush",
+  "text", "comment", "signpost", "elbowArrow", "brush", "highlighter",
 ]);
 
 /** Le « glisser pour tracer » (appui, glisser, relâcher = 2 points) vaut-il pour cet outil ?
@@ -16,7 +16,8 @@ const NO_DRAG_PLACEMENT_TOOLS = new Set<DrawingToolType>([
  *  et posait deux points d'un coup, décalant toute la figure d'un cran. Pour eux, un clic pose toujours UN point,
  *  au relâchement (le `click` natif), quel que soit le déplacement pendant l'appui. */
 export function allowsDragPlacement(tool: DrawingToolType): boolean {
-  return !NO_DRAG_PLACEMENT_TOOLS.has(tool) && !MULTI_POINT_TOOLS[tool];
+  // Le cercle n'est listé parmi les outils à points multiples que pour ses libellés (centre, bord) : deux points.
+  return !NO_DRAG_PLACEMENT_TOOLS.has(tool) && (!MULTI_POINT_TOOLS[tool] || tool === "circle");
 }
 
 /** L'appui sur le graphique, outil armé, ouvre-t-il un geste de glisser pour tracer ? Uniquement pour le premier

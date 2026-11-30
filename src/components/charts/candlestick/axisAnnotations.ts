@@ -216,7 +216,7 @@ export function drawingAxisAnnotations(dr: TrendLineDrawing, indexForDate: Index
 
   // A freehand stroke keeps every sampled point, none of them a handle anyone placed. Labelling
   // all of them would be noise; what the stroke actually occupies is its own extent.
-  if (dr.lineType === "brush" && points.length > 2) {
+  if ((dr.lineType === "brush" || dr.lineType === "highlighter") && points.length > 2) {
     const prices = points.map((p) => p.y);
     const indices = points.map((p) => indexForDate(p.x));
     return {

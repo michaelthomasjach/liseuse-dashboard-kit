@@ -3,6 +3,7 @@ import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface"
 import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
 import { toolMetaForType, drawingToolMeta } from "../drawingCatalog";
 import { useFloatingToolbarPosition } from "./useFloatingToolbarPosition";
+import { HIGHLIGHTER_WIDTH } from "../shapeGeometry";
 
 export interface UseFloatingToolbarStateArgs {
   activeTool: DrawingToolType | null;
@@ -68,7 +69,12 @@ export function useFloatingToolbarState({
   const toolbarTextColor = selectedDrawing
     ? (selectedDrawing.textColor ?? selectedDrawing.color ?? defaultDrawingColor)
     : (defaultDrawingStyle.textColor ?? defaultDrawingStyle.color);
-  const toolbarStrokeWidth = selectedDrawing ? (selectedDrawing.strokeWidth ?? 1.5) : defaultDrawingStyle.strokeWidth;
+  // Surligneur : son trait large (14 px par défaut), pas celui des autres dessins.
+  const toolbarStrokeWidth = selectedDrawing
+    ? (selectedDrawing.strokeWidth ?? (selectedDrawing.lineType === "highlighter" ? HIGHLIGHTER_WIDTH : 1.5))
+    : activeTool === "highlighter"
+      ? HIGHLIGHTER_WIDTH
+      : defaultDrawingStyle.strokeWidth;
   const toolbarResetKey = activeTool ? `tool:${activeTool}` : selectedDrawingId ? `drawing:${selectedDrawingId}` : null;
   const {
     style: floatingToolbarStyle,

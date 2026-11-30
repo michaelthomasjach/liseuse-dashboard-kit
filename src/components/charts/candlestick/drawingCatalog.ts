@@ -40,6 +40,14 @@ import {
   SignpostIcon,
   PriceLabelIcon,
   TableIcon,
+  CircleShapeIcon,
+  RotatedRectangleIcon,
+  EllipseShapeIcon,
+  TriangleShapeIcon,
+  ArcShapeIcon,
+  CurveShapeIcon,
+  DoubleCurveShapeIcon,
+  HighlighterIcon,
 } from "../../icons";
 import type { DrawingToolType } from "./interfaces/DrawingToolType.interface";
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
@@ -118,6 +126,16 @@ export const MULTI_POINT_TOOLS: Partial<Record<DrawingToolType, { extraPoints: n
   // like "rectangle", just with these nicer corner names in the edit modal instead of the
   // generic "Point 1"/"Point 2" a bare 2-point line with no catalog entry falls back to.
   table: { extraPoints: 0, labels: ["Coin supérieur gauche", "Coin inférieur droit"] },
+  // Onglet « Formes » (voir shapeGeometry.ts) : rectangle orientable et ellipse sur un axe (deux clics) puis une
+  // épaisseur (3e clic) ; triangle, arc et courbe en trois clics ; double courbe en quatre. Le cercle (deux clics)
+  // passe par la pose générique à deux points, avec ces libellés seulement.
+  circle: { extraPoints: 0, labels: ["Centre", "Bord"] },
+  rotatedRectangle: { extraPoints: 1, labels: ["Milieu du côté gauche", "Milieu du côté droit", "Largeur"] },
+  ellipse: { extraPoints: 1, labels: ["Bout de l'axe 1", "Bout de l'axe 2", "Épaisseur"] },
+  triangle: { extraPoints: 1, labels: ["Sommet 1", "Sommet 2", "Sommet 3"] },
+  arc: { extraPoints: 1, labels: ["Départ", "Arrivée", "Point de passage"] },
+  curve: { extraPoints: 1, labels: ["Départ", "Arrivée", "Contrôle"] },
+  doubleCurve: { extraPoints: 2, labels: ["Départ", "Arrivée", "Contrôle 1", "Contrôle 2"] },
 };
 
 // Short vertex labels drawn directly on the chart next to each point — distinct from
@@ -184,14 +202,29 @@ export const DRAWING_TOOL_CATEGORIES: DrawingToolCategory[] = [
       { type: "modifiedSchiffPitchfork", label: "Modified Schiff Pitchfork", icon: ModifiedSchiffPitchforkIcon, subgroup: "pitchfork" },
       { type: "insidePitchfork", label: "Inside Pitchfork", icon: InsidePitchforkIcon, subgroup: "pitchfork" },
       // subgroup "regions": bounded-area shapes.
-      { type: "rectangle", label: "Rectangle", icon: RectangleShapeIcon, subgroup: "regions" },
       { type: "zones", label: "Zones (positif/neutre/négatif)", icon: ZonesIcon, subgroup: "regions" },
-      // subgroup "markers": arrows and freehand annotation.
+    ],
+  },
+  {
+    // « Formes » : formes géométriques, flèches et tracés à main levée (rectangle, flèches et pinceau venus des
+    // Lignes, plus cercle, rectangle orientable, ellipse, triangle, arc, courbes et surligneur).
+    id: "shapes",
+    label: "Formes",
+    tools: [
+      { type: "rectangle", label: "Rectangle", icon: RectangleShapeIcon, subgroup: "shapes" },
+      { type: "rotatedRectangle", label: "Rectangle orientable", icon: RotatedRectangleIcon, subgroup: "shapes" },
+      { type: "circle", label: "Cercle", icon: CircleShapeIcon, subgroup: "shapes" },
+      { type: "ellipse", label: "Ellipse", icon: EllipseShapeIcon, subgroup: "shapes" },
+      { type: "triangle", label: "Triangle", icon: TriangleShapeIcon, subgroup: "shapes" },
+      { type: "arc", label: "Arc", icon: ArcShapeIcon, subgroup: "curves" },
+      { type: "curve", label: "Courbe", icon: CurveShapeIcon, subgroup: "curves" },
+      { type: "doubleCurve", label: "Double courbe", icon: DoubleCurveShapeIcon, subgroup: "curves" },
       { type: "elbowArrow", label: "Flèche coudée", icon: ElbowArrowIcon, subgroup: "markers" },
-      { type: "brush", label: "Pinceau", icon: BrushIcon, subgroup: "markers" },
+      { type: "arrowLine", label: "Ligne fléchée", icon: ArrowLineIcon, subgroup: "markers" },
       { type: "arrowUp", label: "Flèche haut", icon: ArrowUpIcon, subgroup: "markers" },
       { type: "arrowDown", label: "Flèche bas", icon: ArrowDownIcon, subgroup: "markers" },
-      { type: "arrowLine", label: "Ligne fléchée", icon: ArrowLineIcon, subgroup: "markers" },
+      { type: "brush", label: "Pinceau", icon: BrushIcon, subgroup: "freehand" },
+      { type: "highlighter", label: "Surligneur", icon: HighlighterIcon, subgroup: "freehand" },
     ],
   },
   {
@@ -293,6 +326,7 @@ const DRAWING_NOUNS: Record<string, string> = {
   channel: "le canal", disjointChannel: "le canal",
   pitchfork: "le pitchfork", schiffPitchfork: "le pitchfork", modifiedSchiffPitchfork: "le pitchfork", insidePitchfork: "le pitchfork",
   rectangle: "le rectangle", zones: "la zone",
+  rotatedRectangle: "le rectangle", circle: "le cercle", ellipse: "l'ellipse", triangle: "le triangle", arc: "l'arc", curve: "la courbe", doubleCurve: "la courbe", highlighter: "le surlignage",
   elbowArrow: "la flèche", arrowUp: "la flèche", arrowDown: "la flèche", brush: "le tracé",
   fibonacci: "le Fibonacci", fibonacciExtension: "le Fibonacci",
   elliottImpulse: "la vague", elliottCorrection: "la vague", headShoulders: "la figure", cupHandle: "la figure", doubleBottom: "la figure", tripleBottom: "la figure",

@@ -22,6 +22,8 @@ import {
 } from "../../../icons";
 
 const STROKE_WIDTH_OPTIONS = [1, 2, 3, 4];
+/** Le surligneur se règle en traits larges (le seul dessin dont le trait dépasse 4 px). */
+const HIGHLIGHTER_WIDTH_OPTIONS = [8, 12, 16, 24];
 
 /** Unité de temps abrégée pour un bouton carré (barre verticale) : « 1 jour » → « 1J », « 4 heures » → « 4H »,
  *  « 15 minutes » → « 15m », « 1 semaine » → « 1S », « 1 mois » → « 1M », « 1 an » → « 1A ». */
@@ -98,6 +100,8 @@ export interface FloatingDrawingToolbarProps {
   color: string;
   textColor: string;
   strokeWidth: number;
+  /** Épaisseurs proposées ; par défaut 1 à 4 px. */
+  strokeWidthOptions?: number[];
   onColorChange: (color: string) => void;
   onTextColorChange: (color: string) => void;
   onStrokeWidthChange: (width: number) => void;
@@ -151,6 +155,7 @@ export function FloatingDrawingToolbar({
   color,
   textColor,
   strokeWidth,
+  strokeWidthOptions = strokeWidth > 4 ? HIGHLIGHTER_WIDTH_OPTIONS : STROKE_WIDTH_OPTIONS,
   onColorChange,
   onTextColorChange,
   onStrokeWidthChange,
@@ -252,7 +257,7 @@ export function FloatingDrawingToolbar({
           </button>
           <Popover open={strokeMenuOpen} onClose={() => setStrokeMenuOpen(false)} anchorRef={strokeButtonRef} placement="bottom">
             <div className="lq-chart__tool-menu">
-              {STROKE_WIDTH_OPTIONS.map((w) => (
+              {strokeWidthOptions.map((w) => (
                 <button
                   key={w}
                   type="button"

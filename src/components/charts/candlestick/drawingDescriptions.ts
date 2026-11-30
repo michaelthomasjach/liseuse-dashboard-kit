@@ -276,6 +276,54 @@ Rien n'oblige les segments à former des angles droits. La forme dépend uniquem
 
 Chaque sommet reste déplaçable individuellement après validation.`,
 
+  circle: `**Deux clics : le premier pose le centre, le second un point du cercle**, qui en fixe le rayon.
+
+Le cercle reste rond à l'écran quelle que soit l'échelle des prix : son rayon se mesure en pixels, du centre au point posé.
+
+## Réglages
+
+Deux poignées : le centre déplace le cercle, le point du bord change sa taille. Le contour, son épaisseur et la couleur du remplissage léger se règlent dans la barre du dessin ou sa fenêtre d'édition.`,
+
+  rotatedRectangle: `**Trois clics : le milieu du côté gauche, le milieu du côté droit, puis la largeur.** Les deux premiers points forment l'axe du rectangle, qui peut être incliné dans n'importe quel sens ; le troisième fixe la distance entre l'axe et les grands côtés.
+
+Pratique pour encadrer un canal ou une zone qui monte ou descend, là où un rectangle ordinaire reste horizontal.
+
+## Réglages
+
+Quatre poignées : les deux au milieu des petits côtés changent la longueur et la rotation (la largeur ne bouge pas) ; les deux au milieu des grands côtés changent la largeur, des deux côtés à la fois.`,
+
+  ellipse: `**Trois clics : les deux bouts du grand axe, puis l'épaisseur.** Le premier et le deuxième point donnent la largeur et l'inclinaison de l'ellipse, le troisième sa hauteur (la distance entre l'axe et le bord).
+
+## Réglages
+
+Quatre poignées sur le contour : les points 1 et 2, aux bouts du grand axe, modifient la largeur et la rotation ; les points 3 et 4, sur les côtés, modifient l'épaisseur.`,
+
+  triangle: `**Trois clics posent les trois sommets.** Le triangle se referme et se remplit légèrement de sa couleur.
+
+Utile pour souligner une figure triangulaire (triangle symétrique, ascendant, descendant) ou une zone de compression des prix.
+
+Chaque sommet reste déplaçable.`,
+
+  arc: `**Trois clics : le départ, l'arrivée, puis un point par lequel l'arc doit passer.** L'arc suivi est celui du cercle qui passe exactement par ces trois points.
+
+Il sert à dessiner un arrondi régulier : un creux en forme de soucoupe, le haut d'un dôme. Si les trois points sont alignés, l'arc devient un simple segment.
+
+Les trois points restent déplaçables.`,
+
+  curve: `**Trois clics : le départ, l'arrivée, puis le point de contrôle.** La courbe part du premier point et finit sur le deuxième ; le troisième la tire vers lui, sans qu'elle passe forcément dessus (courbe de Bézier).
+
+Pour annoter une trajectoire attendue ou un mouvement arrondi. Les trois points restent déplaçables.`,
+
+  doubleCurve: `**Quatre clics : le départ, l'arrivée, puis deux points de contrôle.** Chaque contrôle tire une moitié de la courbe : placés de part et d'autre, ils donnent une courbe en S.
+
+Pour annoter un aller-retour, un scénario en deux temps. Les quatre points restent déplaçables.`,
+
+  highlighter: `**Tracé à main levée, comme le pinceau, mais large et translucide** : on maintient le bouton enfoncé et l'on passe sur la zone à mettre en évidence, comme avec un surligneur.
+
+Les bougies restent visibles à travers le trait. Son épaisseur (8 à 24 px) et sa couleur se règlent dans la barre du dessin.
+
+Le tracé se déplace ou se supprime d'un seul bloc.`,
+
   brush: `**Tracé à main levée : on maintient le bouton enfoncé et l'on dessine**, le trait suivant le curseur en échantillonnant sa trajectoire.
 
 C'est le seul outil qui ne se pose pas par clics successifs, mais **par un geste continu** — du point où le bouton est enfoncé à celui où il est relâché.

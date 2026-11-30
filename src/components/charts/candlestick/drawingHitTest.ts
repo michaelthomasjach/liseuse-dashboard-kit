@@ -6,6 +6,7 @@ import { FIBONACCI_LEVELS, FIBONACCI_EXTENSION_LEVELS } from "./drawingCatalog";
 import { allPointsOf, arrowMarkerExtent, distanceToSegment, effectiveExtendOf, extendSegmentToEdges, forecastCurvePoints, isOffsetPriceLabel, priceLabelText } from "./drawingGeometry";
 import { calloutLabelBox } from "./drawingRender";
 import { pitchforkLines } from "./pitchforkGeometry";
+import { SHAPE_LINE_TYPES, distanceToShape } from "./shapeGeometry";
 import type { PitchforkVariant } from "./pitchforkGeometry";
 
 const PITCHFORK_LINE_TYPES = new Set(["pitchfork", "schiffPitchfork", "modifiedSchiffPitchfork", "insidePitchfork"]);
@@ -89,6 +90,11 @@ export function distanceToDrawing(dr: TrendLineDrawing, mouseX: number, mouseY: 
       minSegmentDist = Math.min(minSegmentDist, distanceToSegment(mouseX, mouseY, screenPoints[i - 1].x, screenPoints[i - 1].y, screenPoints[i].x, screenPoints[i].y));
     }
     return minSegmentDist;
+  }
+  // Formes de l'onglet « Formes » : contour à l'écran (intérieur compris pour une forme pleine), voir shapeGeometry.ts.
+  if (SHAPE_LINE_TYPES.has(dr.lineType ?? "")) {
+    const pts = allPointsOf(dr).map((p) => ({ x: zoomedXScale(indexForDate(p.x) + 0.5), y: zoomedPriceScale(p.y) }));
+    return distanceToShape(dr.lineType!, pts, mouseX, mouseY, dr.strokeWidth);
   }
   if (dr.lineType === "rectangle") {
     const [rx1, rx2] = rectangleXs(zoomedXScale(indexForDate(dr.x1) + 0.5), zoomedXScale(indexForDate(dr.x2) + 0.5), dr.extend, dims.boundedWidth);

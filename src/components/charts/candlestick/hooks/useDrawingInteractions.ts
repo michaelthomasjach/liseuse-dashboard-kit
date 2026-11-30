@@ -19,6 +19,7 @@ import { useAxisHandleDrag, type ChannelHandle } from "./useAxisHandleDrag";
 import { PanVelocityTracker, startPanInertia, type PanInertiaHandle } from "../../internal/panInertia";
 import { placeDrawingOnClick, type DrawingPlacementContext } from "./placeDrawingOnClick";
 import { isDragMove, startsDrawPress } from "./drawPlacementGesture";
+import { AXIS_SHAPE_MIRROR_HANDLE_INDEX, AXIS_SHAPE_TYPES, HIGHLIGHTER_WIDTH, thicknessOf, type Pt } from "../shapeGeometry";
 import { DRAWING_HIT_DISTANCE, CLICK_DRAG_THRESHOLD, TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS, TABLE_BORDER_HIT_MARGIN } from "../constants";
 
 /** Distance verticale (px) qu'un glisser dans le corps du graphique doit parcourir — en restant
@@ -579,6 +580,12 @@ export function useDrawingInteractions({
       );
       return;
     }
+    // Rectangle orientable, ellipse : les bouts de l'axe gardent l'épaisseur en pixels ; les deux poignées d'épaisseur
+    // (2 et AXIS_SHAPE_MIRROR_HANDLE_INDEX, de part et d'autre de l'axe) ne changent que l'épaisseur.
+    if (dragged && AXIS_SHAPE_TYPES.has(dragged.lineType ?? "")) {
+      commitDrawings(drawings.map((d) => (d.id === drag.id ? dragAxisShape(d, drag.pointIndex, e) : d)));
+      return;
+    }
     const neighbour = drag.pointIndex === 0 ? pts[1] : pts[drag.pointIndex - 1];
     const point = toDataPoint(e, neighbour ?? null);
     commitDrawings(
@@ -591,6 +598,40 @@ export function useDrawingInteractions({
         return syncPositionDates({ ...d, extraPoints }, drag.pointIndex);
       })
     );
+  }
+
+  /** Pixels d'un point enregistré. */
+  function toPx(p: { x: Date; y: number }): Pt {
+    return { x: zoomedXScale(indexForDate(p.x) + 0.5), y: zoomedPriceScale(p.y) };
+  }
+
+  /** Point (date / prix) qui donne la demi-épaisseur `half` (pixels) à l'axe p1 → p2. Pris à la verticale de p1 (sa
+   *  date exacte, sans arrondi à la bougie) quand l'axe est plutôt horizontal, sinon à l'horizontale de p1. */
+  function thicknessDataPoint(p1: { x: Date; y: number }, p2: { x: Date; y: number }, half: number): { x: Date; y: number } {
+    const a = toPx(p1);
+    const b = toPx(p2);
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const ux = (b.x - a.x) / len;
+    const uy = (b.y - a.y) / len;
+    if (Math.abs(ux) >= 0.3) return { x: p1.x, y: round4(zoomedPriceScale.invert(a.y - half / Math.abs(ux))) };
+    return { x: dateForIndex(zoomedXScale.invert(a.x + half / Math.abs(uy))), y: p1.y };
+  }
+
+  /** Glisser d'une poignée d'un rectangle orientable ou d'une ellipse (voir shapeGeometry.ts). */
+  function dragAxisShape(d: TrendLineDrawing, pointIndex: number, e: { clientX: number; clientY: number; shiftKey?: boolean }): TrendLineDrawing {
+    const w = d.extraPoints?.[0];
+    const p1 = { x: d.x1, y: d.y1 };
+    const p2 = { x: d.x2, y: d.y2 };
+    if (pointIndex === 2 || pointIndex === AXIS_SHAPE_MIRROR_HANDLE_INDEX) {
+      const rect = zoomRef.current!.getBoundingClientRect();
+      const half = thicknessOf(toPx(p1), toPx(p2), { x: e.clientX - rect.left, y: e.clientY - rect.top });
+      return { ...d, extraPoints: [thicknessDataPoint(p1, p2, half), ...(d.extraPoints ?? []).slice(1)] };
+    }
+    const half = w ? thicknessOf(toPx(p1), toPx(p2), toPx(w)) : 0;
+    const point = toDataPoint(e, pointIndex === 0 ? p2 : p1);
+    const n1 = pointIndex === 0 ? point : p1;
+    const n2 = pointIndex === 0 ? p2 : point;
+    return { ...d, x1: n1.x, y1: n1.y, x2: n2.x, y2: n2.y, extraPoints: [thicknessDataPoint(n1, n2, half), ...(d.extraPoints ?? []).slice(1)] };
   }
 
   function handleEndpointPointerUp(e: React.PointerEvent<SVGCircleElement>) {
@@ -1101,7 +1142,7 @@ export function useDrawingInteractions({
     }
     // Brush is the one drawing tool that places points by dragging instead of clicking — starts
     // capturing here instead of falling through to the click-based tools' shared handleOverlayClick.
-    if (activeTool === "brush") {
+    if (activeTool === "brush" || activeTool === "highlighter") {
       e.currentTarget.setPointerCapture(e.pointerId);
       const point = toDataPoint(e);
       brushDrawingRef.current = true;
@@ -1343,7 +1384,8 @@ export function useDrawingInteractions({
             y1: first.y,
             x2: last.x,
             y2: last.y,
-            lineType: "brush",
+            // Le surligneur : même tracé, peint épais et translucide (voir drawShapes.ts).
+            ...(activeTool === "highlighter" ? { lineType: "highlighter" as const, strokeWidth: HIGHLIGHTER_WIDTH } : { lineType: "brush" as const }),
             extraPoints: points.slice(1, -1),
           },
         ]);

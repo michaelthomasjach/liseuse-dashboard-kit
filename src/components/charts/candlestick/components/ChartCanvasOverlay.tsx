@@ -11,6 +11,7 @@ import type { ChannelHandle } from "../hooks/useAxisHandleDrag";
 import type { Candle } from "../interfaces/Candle.interface";
 import { INITIAL_MOVE_HANDLE_INDEX, PATTERN_CONTEXT_TYPES, resolveInitialMove } from "../patternContext";
 import { allPointsOf, isOffsetPriceLabel, snapPixel } from "../drawingGeometry";
+import { AXIS_SHAPE_MIRROR_HANDLE_INDEX, AXIS_SHAPE_TYPES, thicknessHandles, thicknessOf } from "../shapeGeometry";
 import { paneValueFormatter } from "../indicatorCatalog";
 import { compactAxisTickFormat } from "../formatting";
 
@@ -616,7 +617,35 @@ export function ChartCanvasOverlay({
               // (the generic whole-body drag in handlePointerMove already covers that, no
               // per-type code needed there since it shifts every point — extraPoints included —
               // by the same pixel delta regardless of how many there are).
-              if (dr.lineType === "brush") return null;
+              if (dr.lineType === "brush" || dr.lineType === "highlighter") return null;
+              // Rectangle orientable, ellipse : 4 poignées — les deux bouts de l'axe (largeur et rotation) et les deux côtés
+              // (épaisseur), symétriques ; la 4e n'a pas de point enregistré (voir AXIS_SHAPE_MIRROR_HANDLE_INDEX).
+              if (AXIS_SHAPE_TYPES.has(dr.lineType ?? "")) {
+                const a = { x: zoomedXScale(indexForDate(dr.x1) + 0.5), y: zoomedPriceScale(dr.y1) };
+                const b = { x: zoomedXScale(indexForDate(dr.x2) + 0.5), y: zoomedPriceScale(dr.y2) };
+                const w = dr.extraPoints?.[0];
+                const half = w ? thicknessOf(a, b, { x: zoomedXScale(indexForDate(w.x) + 0.5), y: zoomedPriceScale(w.y) }) : 0;
+                const [t1, t2] = thicknessHandles(a, b, half);
+                const handle = (key: string, p: { x: number; y: number }, index: number) => (
+                  <DrawingHandle
+                    color={dr.color}
+                    key={key}
+                    cx={p.x}
+                    cy={p.y}
+                    onPointerDown={handleEndpointPointerDown(dr.id, index)}
+                    onPointerMove={handleEndpointPointerMove}
+                    onPointerUp={handleEndpointPointerUp}
+                  />
+                );
+                return (
+                  <g key={dr.id}>
+                    {handle("a", a, 0)}
+                    {handle("b", b, 1)}
+                    {handle("t1", t1, 2)}
+                    {handle("t2", t2, AXIS_SHAPE_MIRROR_HANDLE_INDEX)}
+                  </g>
+                );
+              }
               // Data-driven (see onAddSymbolOverlay) — x1/y1/x2/y2 aren't real coordinates for
               // it (see its own doc comment), so there's nothing meaningful to drag by point or
               // as a whole (see handlePointerMove's own exclusion). Still hoverable/selectable/

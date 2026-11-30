@@ -39,6 +39,8 @@ import { drawMarkerDrawings } from "./drawMarkers";
 import { drawSignpostDrawings } from "./drawSignpost";
 import { drawPriceLabelDrawings } from "./drawPriceLabel";
 import { drawTableDrawings } from "./drawTable";
+import { drawHighlighterPreview, drawShapeDrawings, drawShapePreview } from "./drawShapes";
+import { SHAPE_LINE_TYPES } from "../shapeGeometry";
 
 const PITCHFORK_LINE_TYPES = new Set(["pitchfork", "schiffPitchfork", "modifiedSchiffPitchfork", "insidePitchfork"]);
 
@@ -122,6 +124,8 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         // down — without this exclusion it also fell through to here and got drawn a second
         // time, as a straight line connecting those two raw (wrongly-scaled) points.
         dr.lineType === "symbolOverlay" ||
+        // Formes de l'onglet « Formes » : dessinées par drawShapeDrawings (voir drawShapes.ts).
+        SHAPE_LINE_TYPES.has(dr.lineType ?? "") ||
         ((dr.lineType === "horizontal" || dr.lineType === "ray") && dr.valueAxis && dr.valueAxis !== "price")
       )
         continue;
@@ -469,6 +473,9 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
       drawDrawingText(ctx, dr, screenPoints[0].x, screenPoints[0].y, brushEnd.x, brushEnd.y, lineColor, fontFamily);
     }
 
+    // Cercle, rectangle orientable, ellipse, triangle, arc, courbes, surligneur.
+    drawShapeDrawings(ctx, params, style);
+
     // "forecast": a curved (not straight) arrow from x1/y1 to x2/y2 — a price-projection
     // annotation, not a support/resistance line — each end labeled with its own price/date, and
     // the end additionally with the price change and elapsed time from the start. Bows via a
@@ -726,6 +733,11 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         });
         ctx.lineTo(zoomedXScale(indexForDate(previewPoint.x) + 0.5), zoomedPriceScale(previewPoint.y));
         ctx.stroke();
+      } else if (
+        SHAPE_LINE_TYPES.has(activeTool) &&
+        drawShapePreview(ctx, params, style, [pendingPoint, pendingSecondPoint, ...pendingExtraPoints].filter((p): p is DataPoint => p !== null), previewPoint)
+      ) {
+        // La forme elle-même suit le pointeur (voir drawShapePreview).
       } else if (MULTI_POINT_TOOLS[activeTool]) {
         // fibonacciExtension/elliottCorrection/elliottImpulse: preview the polyline through
         // whatever points have been placed so far, plus one more segment out to the live cursor
@@ -785,7 +797,9 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
     // Brush's own in-progress stroke — driven by brushPreview state (mirrored from
     // brushPointsRef on every sampled point, see handlePointerMove) rather than
     // pendingPoint/previewPoint, since it's a drag gesture, not a click sequence.
-    if (brushPreview && brushPreview.length >= 2) {
+    if (brushPreview && brushPreview.length >= 2 && activeTool === "highlighter") {
+      drawHighlighterPreview(ctx, params, style, brushPreview);
+    } else if (brushPreview && brushPreview.length >= 2) {
       ctx.save();
       ctx.strokeStyle = colorAccent;
       ctx.globalAlpha = 0.75;

@@ -42,7 +42,7 @@ export function snapAngle(anchor: { x: number; y: number }, p: { x: number; y: n
 }
 
 export function allPointsOf(dr: TrendLineDrawing): DataPoint[] {
-  if (dr.lineType === "brush") return [{ x: dr.x1, y: dr.y1 }, ...(dr.extraPoints ?? []), { x: dr.x2, y: dr.y2 }];
+  if (dr.lineType === "brush" || dr.lineType === "highlighter") return [{ x: dr.x1, y: dr.y1 }, ...(dr.extraPoints ?? []), { x: dr.x2, y: dr.y2 }];
   return [{ x: dr.x1, y: dr.y1 }, { x: dr.x2, y: dr.y2 }, ...(dr.extraPoints ?? [])];
 }
 

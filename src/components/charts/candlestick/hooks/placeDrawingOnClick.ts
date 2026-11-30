@@ -430,7 +430,8 @@ export function placeDrawingOnClick(e: React.MouseEvent<SVGRectElement>, ctx: Dr
     // above, the rest accumulate into pendingExtraPoints until MULTI_POINT_TOOLS' count for this
     // tool is reached, then commit with everything gathered.
     const multiPoint = MULTI_POINT_TOOLS[activeTool];
-    if (multiPoint) {
+    // Un outil listé seulement pour ses libellés (aucun point en plus : cercle…) suit la pose à deux clics plus bas.
+    if (multiPoint && multiPoint.extraPoints > 0) {
       if (!pendingPoint) {
         setPendingPoint(point);
         setPreviewPoint(point);
@@ -459,7 +460,8 @@ export function placeDrawingOnClick(e: React.MouseEvent<SVGRectElement>, ctx: Dr
           // the (wider-keyed) lookup being truthy.
           lineType: activeTool as
             | "fibonacciExtension" | "elliottCorrection" | "elliottImpulse" | "headShoulders" | "cupHandle" | "doubleBottom" | "tripleBottom"
-            | "pitchfork" | "schiffPitchfork" | "modifiedSchiffPitchfork" | "insidePitchfork" | "rangeForecast",
+            | "pitchfork" | "schiffPitchfork" | "modifiedSchiffPitchfork" | "insidePitchfork" | "rangeForecast"
+            | "rotatedRectangle" | "ellipse" | "triangle" | "arc" | "curve" | "doubleCurve",
           extraPoints: nextExtra,
         },
       ]);
@@ -484,7 +486,7 @@ export function placeDrawingOnClick(e: React.MouseEvent<SVGRectElement>, ctx: Dr
       y1: pendingPoint.y,
       x2: point.x,
       y2: point.y,
-      ...(activeTool === "extended" || activeTool === "fibonacci" || activeTool === "rectangle" || activeTool === "zones" || activeTool === "forecast" || activeTool === "priceLabel"
+      ...(activeTool === "extended" || activeTool === "fibonacci" || activeTool === "rectangle" || activeTool === "zones" || activeTool === "forecast" || activeTool === "priceLabel" || activeTool === "circle"
         ? { lineType: activeTool }
         : {}),
       ...(activeTool === "arrowLine" ? { arrowRight: true } : {}),

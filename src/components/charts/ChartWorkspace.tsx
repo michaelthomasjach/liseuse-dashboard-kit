@@ -1,5 +1,5 @@
 import { useDockedPanelMotion } from "./workspace/useDockedPanelMotion";
-import { Children, cloneElement, type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Children, cloneElement, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { captureChartCanvas, runChartCapture, type ChartCaptureActionKind } from "./candlestick/captureChart";
 import { Spinner } from "../feedback/Spinner";
 import type { WorkspaceRailAction } from "./workspace/WorkspaceSideRail";
@@ -761,6 +761,28 @@ function ChartWorkspaceBody({
     onActiveWatchlistChange,
     onVisibleColumnsChange,
   });
+  // Changement d'onglet du panneau de droite (listes, alertes, discussion, symboles…) : le nouveau contenu arrive en
+  // fondu en glissant légèrement, vers le haut pour un onglet placé plus bas dans la barre, vers le bas sinon. Pas à
+  // l'ouverture du panneau (useDockedPanelMotion s'en charge), seulement quand il reste ouvert.
+  const tabMotionRef = useRef<{ tab: string | null; open: boolean }>({ tab: null, open: false });
+  useLayoutEffect(() => {
+    const prev = tabMotionRef.current;
+    const open = hasSidePanel && sidePanelState.open;
+    tabMotionRef.current = { tab: String(activeTab), open };
+    if (!open || !prev.open || prev.tab === null || prev.tab === String(activeTab)) return;
+    const content = sidePanelState.panelRef.current?.querySelector<HTMLElement>(":scope > .lq-chart__side-panel-content");
+    if (!content || typeof content.animate !== "function" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const order = ["watchlist", "alerts", ...(appPanels ?? []).map((p) => `app:${p.id}`)];
+    const down = order.indexOf(String(activeTab)) >= order.indexOf(prev.tab);
+    content.getAnimations().forEach((a) => a.cancel());
+    content.animate(
+      [
+        { opacity: 0, transform: `translateY(${down ? 14 : -14}px)` },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+  }, [activeTab, hasSidePanel, sidePanelState.open, sidePanelState.panelRef, appPanels]);
 
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   // A single template child (see panelElements below) means every clone starts from the very same

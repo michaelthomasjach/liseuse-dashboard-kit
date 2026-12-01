@@ -2516,7 +2516,9 @@ function CandlestickChartBody({
   // The top-left legend's own indicators — price overlays only, `ownPaneIndicators` (RSI/CHOP/
   // MACD) already have their own pane header and don't belong here too.
 
-  const { candle: ohlcCandle, delta: ohlcDelta, deltaPct: ohlcDeltaPct, sign: ohlcSign } = computeOhlcReadout(data, effectiveHoverIndex);
+  // Sur téléphone, la ligne sous le symbole donne toujours le prix actuel (clôture de la bougie en cours) et sa
+  // variation : le réticule y reste posé après un toucher, et la ligne aurait affiché la bougie touchée, pas le cours.
+  const { candle: ohlcCandle, delta: ohlcDelta, deltaPct: ohlcDeltaPct, sign: ohlcSign } = computeOhlcReadout(data, isNarrowLayout ? null : effectiveHoverIndex);
   // Ligne d'état : valeur(s) d'un indicateur à la bougie que montre la légende (réglage « Valeurs des indicateurs »).
   const legendValueIndex = effectiveHoverIndex ?? data.length - 1;
   // Glisser-déposer dans la légende des prix : le nouvel ordre des lignes. Seuls les indicateurs de la liste du graphique

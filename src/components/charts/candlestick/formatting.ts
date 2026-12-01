@@ -1,17 +1,36 @@
 import type { Candle } from "./interfaces/Candle.interface";
 import type { ValueFormat, ValueFormatSpec } from "./interfaces/ValueFormat.interface";
 
+/** Jour civil (heure locale) d'une date, pour comparer deux bougies : même jour ou non. */
+const dayKey = (d: Date) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
+
 /** The live OHLC readout, top-left of the price plot — the hovered candle while hovering, the
- *  most recent one otherwise (so the readout is never blank). % is against the *previous*
- *  candle's close (not this candle's own open), matching how a trading platform's own top-bar
- *  readout reads "change since last close" rather than "change within this bar". */
-export function computeOhlcReadout(data: Candle[], hoverIndex: number | null) {
+ *  most recent one otherwise (so the readout is never blank). La variation est celle depuis la
+ *  clôture de la veille, quel que soit l'intervalle : la clôture de la dernière bougie d'un jour
+ *  antérieur à celui de la bougie lue (sur 1 min comme sur 1 jour). Pour la dernière bougie,
+ *  `previousDayClose` (fourni par l'hôte, la clôture précédente de la cotation) passe avant :
+ *  c'est la seule référence juste pour un intervalle d'une semaine ou plus, ou quand les bougies
+ *  chargées ne remontent pas à la veille. Sans bougie d'un jour antérieur : la bougie précédente,
+ *  ou à défaut l'ouverture de la bougie elle-même. */
+export function computeOhlcReadout(data: Candle[], hoverIndex: number | null, previousDayClose?: number | null) {
   // Borné aux bougies présentes : un index survolé resté d'avant un rechargement plus court ne doit rien casser.
   const index = Math.max(0, Math.min(data.length - 1, hoverIndex !== null ? hoverIndex : data.length - 1));
   const candle = data[index] as Candle | undefined;
   // Aucune bougie (graphique vide avec `emptyLabel`) : rien à lire.
   if (!candle) return { candle, delta: 0, deltaPct: 0, sign: "+" };
-  const prevClose = index > 0 ? data[index - 1].close : candle.open;
+  let prevClose: number | undefined;
+  if (index === data.length - 1 && typeof previousDayClose === "number" && Number.isFinite(previousDayClose) && previousDayClose !== 0) {
+    prevClose = previousDayClose;
+  } else {
+    const day = dayKey(candle.date);
+    for (let j = index - 1; j >= 0; j--) {
+      if (dayKey(data[j].date) !== day) {
+        prevClose = data[j].close;
+        break;
+      }
+    }
+    if (prevClose === undefined) prevClose = index > 0 ? data[index - 1].close : candle.open;
+  }
   const delta = candle.close - prevClose;
   const deltaPct = prevClose !== 0 ? (delta / prevClose) * 100 : 0;
   return { candle, delta, deltaPct, sign: delta >= 0 ? "+" : "" };

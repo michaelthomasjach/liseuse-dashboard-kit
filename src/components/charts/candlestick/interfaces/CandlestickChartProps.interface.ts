@@ -571,6 +571,10 @@ export interface CandlestickChartProps {
    *  actions ») et ne peuvent pas être ajoutés, l'assistant refuse de les ajouter, et un exemplaire déjà présent (layout,
    *  modèle) ne trace rien et dit « Indisponible pour ce symbole ». Non fourni : rien n'est bloqué. */
   symbolIsEquity?: boolean;
+  /** Clôture de la veille du symbole (la clôture précédente de sa cotation) : la variation de la ligne sous le symbole
+   *  pour la bougie en cours se calcule depuis ce prix, quel que soit l'intervalle. Non fourni : la clôture de la
+   *  dernière bougie d'un jour antérieur parmi les bougies chargées. */
+  previousDayClose?: number | null;
   /** Makes `symbol` its own hoverable/clickable zone (background on hover, separate from the
    *  chart-type label right next to it) — clicking it opens a "Symbol search" modal (search
    *  field + category filter pills + a results list you provide). Default false — with

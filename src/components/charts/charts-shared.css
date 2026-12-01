@@ -3382,10 +3382,47 @@ button.lq-chart__legend-item {
   object-fit: cover;
 }
 
+/* Nom limité à une quinzaine de caractères : au-delà il défile, sans déborder sur la place de cotation ni l'étoile. */
 .lq-chart__symbol-search-ticker {
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 15ch;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: 0.85rem;
   font-weight: var(--lq-font-weight-bold, 700);
+}
+
+.lq-chart__symbol-search-ticker-text {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.lq-chart__symbol-search-ticker--scroll {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+}
+
+.lq-chart__symbol-search-ticker--scroll .lq-chart__symbol-search-ticker-text {
+  padding-inline: 6px;
+  animation: lq-symbol-ticker-scroll var(--lq-ticker-duration, 6s) ease-in-out infinite alternate;
+}
+
+@keyframes lq-symbol-ticker-scroll {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  85%,
+  100% {
+    transform: translateX(var(--lq-ticker-shift, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lq-chart__symbol-search-ticker--scroll .lq-chart__symbol-search-ticker-text {
+    animation: none;
+  }
 }
 
 .lq-chart__symbol-search-name {

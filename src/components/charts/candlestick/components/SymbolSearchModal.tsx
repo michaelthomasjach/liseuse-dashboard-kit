@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Modal } from "../../../primitives/Modal";
 import { Input } from "../../../forms/Input";
 import { SearchIcon, CloseIcon, RefreshIcon, CheckIcon, PlusIcon, StarIcon, LayersIcon } from "../../../icons";
@@ -259,9 +259,7 @@ export function SymbolSearchModal({
                   >
                     <SymbolSearchLogo result={result} fallbackColor={result.logoColor ?? defaultSymbolLogoColor(i)} />
                     {/* « CAC 40 - ^FCHI » : le nom d'abord, le ticker ensuite ; le ticker seul quand le nom n'apprend rien. */}
-                    <span className="lq-chart__symbol-search-ticker">
-                      {result.name && result.name !== result.ticker ? `${result.name} - ${result.ticker}` : result.ticker}
-                    </span>
+                    <SymbolSearchTicker text={result.name && result.name !== result.ticker ? `${result.name} - ${result.ticker}` : result.ticker} />
                     {result.onInfo && (
                       <span
                         role="button"
@@ -393,6 +391,44 @@ function SymbolSearchLogo({ result, fallbackColor }: { result: SymbolSearchResul
   return (
     <span className="lq-chart__symbol-search-logo" style={showImage ? undefined : { backgroundColor: fallbackColor }}>
       {showImage ? <img src={result.logoUrl} alt="" loading="lazy" onError={() => setFailed(true)} /> : result.ticker.slice(0, 2).toUpperCase()}
+    </span>
+  );
+}
+
+/** Vitesse du défilement d'un nom trop long, en pixels par seconde. */
+const TICKER_SCROLL_PX_PER_S = 28;
+
+/**
+ * Nom d'une ligne, limité à une quinzaine de caractères pour ne jamais déborder sur la place de cotation et l'étoile des
+ * listes. Un nom plus long défile d'un bout à l'autre, en marquant une pause à chaque extrémité, pour être lu en entier.
+ */
+function SymbolSearchTicker({ text }: { text: string }) {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const inner = textRef.current;
+    if (!box || !inner) return;
+    const measure = () => setShift(Math.max(0, Math.ceil(inner.scrollWidth - box.clientWidth)));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [text]);
+  const scrolls = shift > 1;
+  // Trajet + pauses (30 % de l'aller) : la durée suit la longueur du nom.
+  const seconds = Math.max(3, (shift / TICKER_SCROLL_PX_PER_S) / 0.7);
+  return (
+    <span ref={boxRef} className={["lq-chart__symbol-search-ticker", scrolls && "lq-chart__symbol-search-ticker--scroll"].filter(Boolean).join(" ")} title={scrolls ? text : undefined}>
+      <span
+        ref={textRef}
+        className="lq-chart__symbol-search-ticker-text"
+        style={scrolls ? ({ "--lq-ticker-shift": `-${shift + 12}px`, "--lq-ticker-duration": `${seconds.toFixed(2)}s` } as CSSProperties) : undefined}
+      >
+        {text}
+      </span>
     </span>
   );
 }

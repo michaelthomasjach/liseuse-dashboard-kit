@@ -89,13 +89,15 @@ export function renderCandlestickChart(canvas: HTMLCanvasElement, wrapper: HTMLE
   // Before the candles: a liquidity field is a background the price moves over. Drawn after them
   // it would be a curtain across the very thing it exists to give context to.
   drawScriptHeatmaps(ctx, params);
-  drawPriceCandles(ctx, params, style);
+  // Panneau des prix replié (réduit à sa ligne de titre) : rien à peindre dans sa zone.
+  const priceShown = !params.pricePaneCollapsed;
+  if (priceShown) drawPriceCandles(ctx, params, style);
   // Divergences d'un RSI ou d'un MACD, reportées sur les prix : par-dessus les bougies, sous les dessins.
-  drawPriceDivergences(ctx, params, style);
+  if (priceShown) drawPriceDivergences(ctx, params, style);
   // Replay : les dessins sont peints APRÈS le masque (plus bas), pour rester visibles dans le futur masqué.
-  if (!params.replayActive) drawPriceDrawings(ctx, params, style);
+  if (priceShown && !params.replayActive) drawPriceDrawings(ctx, params, style);
   // Alertes de prix de l'application : au-dessus des bougies et des dessins.
-  drawPriceAlertLines(ctx, params, style);
+  if (priceShown) drawPriceAlertLines(ctx, params, style);
   drawVolumeAndPanes(ctx, params, style);
   // After the panes and the price lines, so a projection is always drawn over the series it
   // continues rather than under it — and before the replay mask, which is allowed to cover it.
@@ -107,7 +109,7 @@ export function renderCandlestickChart(canvas: HTMLCanvasElement, wrapper: HTMLE
   // ce qui ne peut pas exister après l'instant du replay. Les dessins (lignes, canaux, textes, prévisions…), eux,
   // sont repeints par-dessus et restent visibles dans le futur, y compris pendant leur tracé ; seule la ligne du
   // dernier cours réel reste masquée (elle trahirait le futur).
-  if (params.replayActive) drawPriceDrawings(ctx, { ...params, livePrice: false }, style);
+  if (priceShown && params.replayActive) drawPriceDrawings(ctx, { ...params, livePrice: false }, style);
   // Zone « Interroger l'IA » en cours de pose : par-dessus tout, sur toute la hauteur (prix et panneaux).
   drawRangeAskPreview(ctx, params);
   return style;

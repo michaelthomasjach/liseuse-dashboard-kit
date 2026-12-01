@@ -1,3 +1,4 @@
+import type { BarRangeLabels } from "../hooks/useBarRangeSelection";
 import type { DepthSnapshot, TapePrint } from "./MarketDepth.interface";
 import type { SymbolSearchList } from "./SymbolSearchList.interface";
 import type { ReactNode } from "react";
@@ -575,6 +576,10 @@ export interface CandlestickChartProps {
    *  pour la bougie en cours se calcule depuis ce prix, quel que soit l'intervalle. Non fourni : la clôture de la
    *  dernière bougie d'un jour antérieur parmi les bougies chargées. */
   previousDayClose?: number | null;
+  /** Libellés de la liste « Zone visible » (plages, titre, « Custom ») propres à l'application, par-dessus ceux de la
+   *  langue du graphique (`indicatorLanguage` : français, anglais, espagnol). Une langue que le kit ne connaît pas :
+   *  l'application fournit ici tous ses libellés. */
+  rangeLabels?: Partial<BarRangeLabels>;
   /** Makes `symbol` its own hoverable/clickable zone (background on hover, separate from the
    *  chart-type label right next to it) — clicking it opens a "Symbol search" modal (search
    *  field + category filter pills + a results list you provide). Default false — with

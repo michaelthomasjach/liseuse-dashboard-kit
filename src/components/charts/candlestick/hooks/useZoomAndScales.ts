@@ -844,12 +844,19 @@ export function useZoomAndScales({
   }, [viewResetKey, setXTransformSilently]);
   // Lue au moment où la vue initiale s'applique (pas une dépendance : une nouvelle plage enregistrée
   // par l'hôte à chaque geste ne doit pas ramener la vue en arrière).
+  // Largeur à laquelle la transformation en cours a été calculée (voir le maintien de largeur plus bas). Déclarée ici pour
+  // que la vue initiale la mette à jour : les bougies arrivent souvent dans le même rendu qu'un changement de largeur
+  // (l'axe des prix s'élargit pour leurs libellés), et le maintien de largeur, qui passe juste après dans le même commit,
+  // recalculait alors la vue depuis l'ancienne transformation (pas encore rendue : tout l'historique), effaçant la vue
+  // initiale — vue enregistrée par l'hôte comme `initialVisibleCandles`.
+  const prevBoundedWidthRef = useRef(dims.boundedWidth);
   const initialVisibleRangeRef = useRef(initialVisibleRange);
   initialVisibleRangeRef.current = initialVisibleRange;
   useEffect(() => {
     if (initialViewAppliedRef.current) return;
     if (dims.boundedWidth <= 0 || data.length === 0) return;
     initialViewAppliedRef.current = true;
+    prevBoundedWidthRef.current = dims.boundedWidth;
     // Vue enregistrée par l'hôte (rechargement de la page, retour sur ce symbole) : ses dates d'abord.
     const saved = initialVisibleRangeRef.current;
     if (saved) {
@@ -898,7 +905,6 @@ export function useZoomAndScales({
   // width measurement; the `prevWidth === dims.boundedWidth` guard makes every other dependency
   // change (panning/zooming also touches `transform`) a harmless no-op run rather than something
   // that needs excluding from the dependency list.
-  const prevBoundedWidthRef = useRef(dims.boundedWidth);
   useEffect(() => {
     const prevWidth = prevBoundedWidthRef.current;
     prevBoundedWidthRef.current = dims.boundedWidth;
@@ -906,7 +912,11 @@ export function useZoomAndScales({
     if (prevWidth <= 0 || dims.boundedWidth <= 0 || prevWidth === dims.boundedWidth || data.length === 0) return;
 
     const oldXScale = d3.scaleLinear().domain([0, Math.max(1, data.length)]).range([0, prevWidth]);
-    const [i0, i1] = transform.rescaleX(oldXScale).domain();
+    // La dernière transformation appliquée (`lastZoomRef`), pas celle du dernier rendu : la mise à jour d'état de la vue
+    // initiale (vue enregistrée, `initialVisibleCandles`) peut ne pas être encore rendue quand la largeur change — rendu
+    // de moindre priorité, bougies arrivées dans une transition —, et repartir de l'état rendu (tout l'historique)
+    // effaçait cette vue.
+    const [i0, i1] = lastZoomRef.current.rescaleX(oldXScale).domain();
     const x0 = xScale(i0);
     const x1 = xScale(i1);
     if (x1 - x0 <= 0) return;

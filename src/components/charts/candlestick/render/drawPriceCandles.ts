@@ -146,8 +146,8 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
     // drawing it underneath would be dark ink on a dark ground. The map's own trade trail is what
     // stands in for it — see `heatmapReplacesPrice`. Everything else in this pass (gridlines above,
     // indicators and overlays below) still draws: the map replaces the candles, not the chart.
-    if (heatmapReplacesPrice(params)) {
-      // nothing
+    if (params.priceSeriesHidden || heatmapReplacesPrice(params)) {
+      // nothing (prix masqués : les indicateurs et dessins restent)
     } else if (chartDisplayMode === "line") {
       // A plain close-price line, same treatment as the light area fill under an indicator
       // band (globalAlpha 0.08) rather than a fully opaque fill, so gridlines/drawings under it

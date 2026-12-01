@@ -23,7 +23,7 @@ import type { TimeframeEntry } from "../interfaces/TimeframeEntry.interface";
 import type { ChartTemplate, ChartTemplateMenuSection } from "../interfaces/ChartTemplate.interface";
 import { CHART_DISPLAY_MODES, type ChartDisplayModeDef } from "../chartModes";
 import { isTimeframeGroup } from "../timeframes";
-import type { BarRangeOption, BarRangeValue } from "../hooks/useBarRangeSelection";
+import { barRangeLabels as defaultBarRangeLabels, type BarRangeLabels, type BarRangeOption, type BarRangeValue } from "../hooks/useBarRangeSelection";
 import { TemplateControls } from "./TemplateControls";
 
 export interface ChartHeaderProps {
@@ -43,7 +43,11 @@ export interface ChartHeaderProps {
   setTfOpen: Dispatch<SetStateAction<boolean>>;
   tfAnchorRef: RefObject<HTMLButtonElement>;
   currentTimeframeLabel: string | null;
+  /** Libellé court de l'unité de temps fourni par l'application (`TimeframeOption.shortLabel`). */
+  currentTimeframeShortLabel?: string | null;
   barRangeOptions: BarRangeOption[];
+  /** Libellés de la liste « Zone visible » (titre, « Custom », plages) dans la langue en cours. Absent : français. */
+  barRangeLabels?: BarRangeLabels;
   selectedRange: BarRangeValue | null;
   rangeOpen: boolean;
   setRangeOpen: Dispatch<SetStateAction<boolean>>;
@@ -139,7 +143,9 @@ export function ChartHeader({
   setTfOpen,
   tfAnchorRef,
   currentTimeframeLabel,
+  currentTimeframeShortLabel,
   barRangeOptions,
+  barRangeLabels,
   selectedRange,
   rangeOpen,
   setRangeOpen,
@@ -199,6 +205,9 @@ export function ChartHeader({
   onLinkClick,
   onCapture,
 }: ChartHeaderProps) {
+  // Bouton « Zone visible - 1J » : titre et plage choisie dans la langue en cours.
+  const rangeLabels = barRangeLabels ?? defaultBarRangeLabels();
+  const rangeTriggerLabel = `${rangeLabels.title} - ${selectedRange ? rangeLabels[selectedRange] : rangeLabels.custom}`;
   // Entrées de l'application dans la liste du dossier (voir `CandlestickChartProps.templateMenuSections`).
   const hasTemplateMenu = !!templateMenuSections?.some((s) => s.items.length > 0);
   // Menu de l'appareil photo, comme sur TradingView : télécharger, copier, ou ouvrir la capture.
@@ -227,7 +236,7 @@ export function ChartHeader({
         <>
           <button ref={tfAnchorRef} type="button" className="lq-chart__timeframe-trigger" onClick={() => setTfOpen((o) => !o)}>
             <span className="lq-chart__timeframe-trigger-label" title={compact ? (currentTimeframeLabel ?? undefined) : undefined}>
-              {compact && currentTimeframeLabel ? shortTimeframeLabel(currentTimeframeLabel) : (currentTimeframeLabel ?? "Intervalle")}
+              {compact && currentTimeframeLabel ? (currentTimeframeShortLabel ?? shortTimeframeLabel(currentTimeframeLabel)) : (currentTimeframeLabel ?? "Intervalle")}
             </span>
             <ChevronDownIcon size={12} />
           </button>
@@ -276,10 +285,10 @@ export function ChartHeader({
             type="button"
             className="lq-chart__timeframe-trigger"
             onClick={() => setRangeOpen((o) => !o)}
-            aria-label={`Zone visible - ${selectedRange ?? "Custom"}`}
-            title={compact ? `Zone visible - ${selectedRange ?? "Custom"}` : undefined}
+            aria-label={rangeTriggerLabel}
+            title={compact ? rangeTriggerLabel : undefined}
           >
-            {compact ? <VisibleRangeIcon size={15} /> : <span className="lq-chart__timeframe-trigger-label">{`Zone visible - ${selectedRange ?? "Custom"}`}</span>}
+            {compact ? <VisibleRangeIcon size={15} /> : <span className="lq-chart__timeframe-trigger-label">{rangeTriggerLabel}</span>}
             <ChevronDownIcon size={12} />
           </button>
           <Popover open={rangeOpen} onClose={() => setRangeOpen(() => false)} anchorRef={rangeAnchorRef} placement="bottom">

@@ -132,7 +132,7 @@ import { playAlertSound } from "./candlestick/alertSounds";
 import type { ChartCaptureAction } from "./candlestick/components/ChartHeader";
 import { attachedDefaults, VOLUME_PANE_ID } from "./candlestick/attachedIndicators";
 import { CHART_DISPLAY_MODES } from "./candlestick/chartModes";
-import { findTimeframeLabel, flattenTimeframeValues } from "./candlestick/timeframes";
+import { findTimeframeLabel, findTimeframeShortLabel, flattenTimeframeValues } from "./candlestick/timeframes";
 import { sameStyle, styleOf, toolKeyOf, useDrawingStylePresets, withStyle } from "./candlestick/drawingStylePresets";
 import { useIndicatorTemplates } from "./candlestick/hooks/useIndicatorPresets";
 import { dayMonthYearFormat } from "./internal/dateFormat";
@@ -295,6 +295,7 @@ function CandlestickChartBody({
   fundamentals,
   symbolIsEquity,
   previousDayClose,
+  rangeLabels,
   communityIndicators,
   depth,
   tape,
@@ -962,6 +963,7 @@ function CandlestickChartBody({
     indicatorPaneHeights, indicatorPaneTops,
     volumeTop, allPanesOrder, bottomPanesSequence,
     volumeHeight, priceHeight,
+    priceCollapsed, priceCollapsedRequested, setPriceCollapsed, priceHidden, setPriceHidden,
     fullscreenPaneId, togglePaneFullscreen,
     leftPaneIndicators, leftPaneHeights, leftPaneTops, leftPaneStackOrder,
     rightPaneIndicators, rightPaneHeights, rightPaneTops, rightPaneStackOrder,
@@ -1494,7 +1496,7 @@ function CandlestickChartBody({
 
   const { effectiveHoverIndex, effectiveHovered, effectiveHoverY, crosshairIndex, crosshairDate } = useHoverSync({ data, hoverIndex, indexForDate, dateForIndex, syncedHoverDate, onHoverDateChange, hoverY, zoomedPriceScale, clampToPriceAxis, syncedHoverPrice, onHoverPriceChange });
 
-  const barRangeState = useBarRangeSelection({ data, timeframe, setVisibleCandleCount });
+  const barRangeState = useBarRangeSelection({ data, timeframe, setVisibleCandleCount, rangeLabels });
   rangeXZoomRef.current = barRangeState.noteXZoom;
 
   usePaneDragReorder({
@@ -1878,6 +1880,9 @@ function CandlestickChartBody({
     zoomedOwnPaneScales,
     // Volume et séries de panneau affichés sur le graphique des prix ; l'œil de la légende masque le volume (replié).
     volumeOnPrice: volumeOnPrice && volumePaneState !== "collapsed",
+    // Prix masqués ou panneau des prix replié (menu « … » de la ligne du symbole) : pas de série du symbole.
+    priceSeriesHidden: priceHidden || priceCollapsed,
+    pricePaneCollapsed: priceCollapsed,
     priceOverlayIndicators,
     priceOverlayScales,
     indicators: combinedIndicators,
@@ -2505,6 +2510,7 @@ function CandlestickChartBody({
     ...(volumeVisible ? { volumeLegendHidden, toggleVolumeLegend } : {}),
   });
   const currentTimeframeLabel = findTimeframeLabel(timeframes, timeframe);
+  const currentTimeframeShortLabel = findTimeframeShortLabel(timeframes, timeframe);
 
   /** Bouton appareil photo de l'en-tête : le graphique (tracé, axes, légendes) en PNG, avec en bas le symbole,
    *  l'intervalle et l'heure. Copier retombe sur un téléchargement quand le navigateur refuse le presse-papiers. */
@@ -2781,6 +2787,7 @@ function CandlestickChartBody({
           setTfOpen={setTfOpen}
           tfAnchorRef={tfAnchorRef}
           currentTimeframeLabel={currentTimeframeLabel}
+          currentTimeframeShortLabel={currentTimeframeShortLabel}
           {...barRangeState}
           displayModeAnchorRef={displayModeAnchorRef}
           displayModeOpen={displayModeOpen}
@@ -2964,6 +2971,15 @@ function CandlestickChartBody({
         {menuHighlight && <ChartMenuTargetHighlight rect={menuHighlight.rect} path={menuHighlight.path} color={menuHighlight.color} />}
         {/* Fixed to the plot's own top-left corner regardless of priceHeight — without this gate
             it would still render, and overlap, once a pane's own maximize button zeroes it out. */}
+        {/* Panneau des prix replié : sa bande (axe des prix compris) prend un fond plein, par-dessus les marqueurs et les
+            étiquettes de prix restés dans ces quelques pixels ; seule la ligne du symbole reste au-dessus. */}
+        {priceCollapsed && (
+          <div
+            className="lq-chart__price-collapsed-strip"
+            style={{ top: dims.margin.top, left: dims.margin.left, width: dims.boundedWidth + dims.margin.right, height: priceHeight }}
+            aria-hidden="true"
+          />
+        )}
         {priceHeight > 0 && (
           <ChartLegend
             statusLine={appliedStyle}
@@ -2995,6 +3011,19 @@ function CandlestickChartBody({
             onReorderIndicators={reorderLegendIndicators}
             reorderableIndicatorIds={reorderableLegendIds}
             onOpenObjectTree={() => setObjectTreeOpen(true)}
+            // Menu « … » et plein écran du panneau des prix, au bout de la ligne du symbole (comme un panneau d'indicateur).
+            priceMenu={{
+              collapsed: priceCollapsed,
+              canCollapse: ownPaneIndicators.some((ind) => !ind.paneCollapsed) || (volumeVisible && !volumeCollapsed),
+              onToggleCollapsed: () => setPriceCollapsed(!priceCollapsedRequested),
+              hidden: priceHidden,
+              onToggleHidden: () => setPriceHidden(!priceHidden),
+              onSettings: () => setSettingsOpen(true),
+              ...(onCreateAlert ? { onAlert: () => alertFlow.openForIndicator("price", symbol ?? "Prix", data[data.length - 1]?.close), hasAlert: alertFlow.alertedIndicatorIds.has("price") } : {}),
+              onObjectTree: () => setObjectTreeOpen(true),
+              fullscreen: fullscreenPaneId === "price",
+              onToggleFullscreen: () => togglePaneFullscreen("price"),
+            }}
             legendCollapsed={legendCollapsed.price === true}
             onToggleLegendCollapsed={() => toggleLegendCollapsed("price")}
             indicators={combinedIndicators}
@@ -3313,6 +3342,16 @@ function CandlestickChartBody({
             onColorChange={(color) => updateDrawingOrDefaultStyle({ color })}
             onTextColorChange={(textColor) => updateDrawingOrDefaultStyle({ textColor })}
             onStrokeWidthChange={(strokeWidth) => updateDrawingOrDefaultStyle({ strokeWidth })}
+            // Style du trait (plein, tirets, pointillés) : sur le dessin sélectionné seulement.
+            {...(() => {
+              const sel = selectedDrawingId ? drawings.find((d) => d.id === selectedDrawingId) : undefined;
+              if (!sel) return {};
+              const current = sel.lineStyle ?? (sel.dashed ? "dashed" : "solid");
+              return {
+                lineStyle: current === "dashdot" ? "dashed" : current,
+                onLineStyleChange: (lineStyle: "solid" | "dashed" | "dotted") => commitDrawings(drawings.map((d) => (d.id === sel.id ? { ...d, lineStyle } : d))),
+              };
+            })()}
             onOpenAlert={() => alertFlow.openFor(alertTarget)} hasAlert={alertFlow.selectedDrawingHasAlert}
             // Only with a drawing actually selected — the toolbar also shows for an armed tool
             // with nothing drawn yet, where there is nothing to delete. Same commit path the

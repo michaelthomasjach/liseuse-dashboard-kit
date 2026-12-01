@@ -77,4 +77,10 @@ export interface ChartPaneLayout {
   /** Listes d'indicateurs repliées dans les légendes (chevron) : « price » pour la légende en haut à gauche, « volume »
    *  ou l'id de l'indicateur d'un panneau pour celle de ce panneau. Absent : tout déplié. */
   legendCollapsed?: Record<string, boolean>;
+  /** Panneau des prix replié (menu « … » de la ligne du symbole) : réduit à sa ligne de titre, les panneaux du bas se
+   *  partagent la place. Absent : déplié. */
+  priceCollapsed?: boolean;
+  /** Prix masqués (menu « … » de la ligne du symbole) : bougies ou ligne du symbole effacées, les indicateurs restent.
+   *  Absent : affichés. */
+  priceHidden?: boolean;
 }

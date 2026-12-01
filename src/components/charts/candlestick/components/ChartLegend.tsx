@@ -9,7 +9,7 @@ import type { Dispatch, MouseEvent as ReactMouseEvent, PointerEvent as ReactPoin
 import { useLegendIndicatorDrag } from "../hooks/useLegendIndicatorDrag";
 import { useMemo, useRef, useState } from "react";
 import { Popover } from "../../../forms/Popover";
-import { ActivityIcon, CodeIcon, CopyIcon, EyeIcon, EyeOffIcon, TrashIcon, SettingsIcon, AlarmClockIcon, ChevronUpIcon, ChevronDownIcon, CursorArrowIcon, MoreHorizontalIcon, InfoIcon, LayersIcon } from "../../../icons";
+import { ActivityIcon, CodeIcon, CopyIcon, EyeIcon, EyeOffIcon, TrashIcon, SettingsIcon, AlarmClockIcon, ChevronUpIcon, ChevronDownIcon, CursorArrowIcon, MoreHorizontalIcon, InfoIcon, LayersIcon, MaximizeIcon, MinimizeIcon } from "../../../icons";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import type { ChartStyleSettings } from "../chartStyle";
@@ -45,6 +45,8 @@ function overlayQuoteAt(series: OverlayDataPoint[], at: Date) {
 }
 
 export interface ChartLegendProps {
+  /** Menu « … » et plein écran au bout de la ligne du symbole (panneau des prix). Absent : ni l'un ni l'autre. */
+  priceMenu?: PricePaneMenuProps;
   /** Réglages « Ligne d'état » des paramètres (symbole, description, OHLC, variation, volume, valeurs et titres des
    *  indicateurs). Absent : la légende d'avant ces réglages. */
   statusLine?: ChartStyleSettings;
@@ -210,6 +212,7 @@ export function ChartLegend({
   onReorderIndicators,
   reorderableIndicatorIds,
   onOpenObjectTree,
+  priceMenu,
 }: ChartLegendProps) {
   const infoAction = useIndicatorInfoAction(onOpenIndicatorInfo);
   // Glisser-déposer des lignes d'indicateurs, comme les symboles de la liste de surveillance : la ligne saisie suit le
@@ -247,7 +250,7 @@ export function ChartLegend({
   const showIndicatorTitles = statusLine?.legendIndicatorTitles !== false;
   return (
     <div
-      className="lq-chart__plot-topleft"
+      className={["lq-chart__plot-topleft", priceMenu?.collapsed && "lq-chart__plot-topleft--price-collapsed"].filter(Boolean).join(" ")}
       // `--lq-chart-price-height` is what caps the indicator list at half the plot (see
       // .lq-chart__indicator-legend) — passed as a custom property rather than an inline
       // max-height so the "half" lives in the stylesheet with the rest of the rule.
@@ -343,6 +346,7 @@ export function ChartLegend({
           {showVolume && <> V {(vFmt ?? String)(ohlcCandle.volume!)}</>}
         </span>
         )}
+        {priceMenu && <PricePaneActions {...priceMenu} label={symbol ?? "Prix"} />}
       </div>
       {/* Price-overlay indicators (SMA/EMA/WMA/VWAP/Bollinger) only — "own"-pane ones
           (RSI/CHOP/MACD) already get their own pane header with the same
@@ -352,7 +356,7 @@ export function ChartLegend({
           corner overlapping the OHLC readout above them — and made their "eye" button here a
           silent no-op, since an own-pane indicator's visibility reads `paneCollapsed`, not
           `hidden` (see `Indicator.hidden`'s own doc comment). */}
-      {((showIndicators && overlayIndicators.length > 0) || symbolOverlays.length > 0 || volumeOverlay) && (
+      {!priceMenu?.collapsed && ((showIndicators && overlayIndicators.length > 0) || symbolOverlays.length > 0 || volumeOverlay) && (
       <>
       <div className={["lq-chart__indicator-legend", legendFolded && "lq-chart__indicator-legend--folded"].filter(Boolean).join(" ")}>
         {/* Symbol-comparison overlays (see onAddSymbolOverlay) — same legend, same hover-
@@ -722,6 +726,8 @@ export function IndicatorLegendMenu({
   onSettings,
   onInfo,
   onObjectTree,
+  paneCollapsed,
+  onTogglePaneCollapsed,
   className = "lq-chart__indicator-legend-action",
 }: {
   label: string;
@@ -737,6 +743,10 @@ export function IndicatorLegendMenu({
   onInfo?: () => void;
   /** « Object tree » : l'arborescence des objets du graphique (ObjectTreeModal). Absent : pas d'entrée. */
   onObjectTree?: () => void;
+  /** Panneau de l'indicateur replié : l'entrée « Replier le panneau » devient « Déplier le panneau ». */
+  paneCollapsed?: boolean;
+  /** Replier / déplier le panneau (comme le chevron de sa ligne de titre). Absent : pas d'entrée. */
+  onTogglePaneCollapsed?: () => void;
   /** Classe du bouton « … » : celle des boutons voisins. */
   className?: string;
 }) {
@@ -772,6 +782,8 @@ export function IndicatorLegendMenu({
           {canAlert && item("alert", <AlarmClockIcon size={14} />, hasAlert ? `Alertes sur ${label}` : `Ajouter une alerte sur ${label}`, onAlert)}
           {onCopy && item("copy", <CopyIcon size={14} />, "Copier", onCopy, "Ctrl+V pour coller")}
           {item("toggle", hidden ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />, hidden ? "Afficher" : "Masquer", onToggleHidden)}
+          {onTogglePaneCollapsed &&
+            item("collapse", paneCollapsed ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />, paneCollapsed ? "Déplier le panneau" : "Replier le panneau", onTogglePaneCollapsed)}
           {item("remove", <TrashIcon size={14} />, "Supprimer", onRemove)}
           {item("settings", <SettingsIcon size={14} />, "Paramètres", onSettings)}
           {onInfo && item("info", <InfoIcon size={14} />, "Informations", onInfo)}
@@ -780,5 +792,77 @@ export function IndicatorLegendMenu({
         </div>
       </Popover>
     </>
+  );
+}
+
+/** Menu « … » et plein écran du panneau des prix (bout de la ligne du symbole), comme ceux d'un panneau d'indicateur. */
+export interface PricePaneMenuProps {
+  /** Panneau des prix replié : l'entrée devient « Déplier le panneau des prix ». */
+  collapsed: boolean;
+  /** Repli possible (un panneau du bas déplié prendrait la place). Faux et déplié : pas d'entrée « Replier ». */
+  canCollapse: boolean;
+  onToggleCollapsed: () => void;
+  /** Prix masqués : l'entrée devient « Afficher les prix ». */
+  hidden: boolean;
+  onToggleHidden: () => void;
+  onSettings: () => void;
+  /** Alerte sur le prix. Absent : pas d'entrée (l'application ne gère pas d'alertes). */
+  onAlert?: () => void;
+  hasAlert?: boolean;
+  onObjectTree?: () => void;
+  fullscreen: boolean;
+  onToggleFullscreen: () => void;
+}
+
+function PricePaneActions({ label, collapsed, canCollapse, onToggleCollapsed, hidden, onToggleHidden, onSettings, onAlert, hasAlert, onObjectTree, fullscreen, onToggleFullscreen }: PricePaneMenuProps & { label: string }) {
+  const anchorRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const run = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+  const item = (key: string, icon: ReactNode, text: string, action: () => void, hint?: string) => (
+    <button key={key} type="button" role="menuitem" className="lq-chart__indicator-legend-menu-item" onClick={run(action)}>
+      {icon}
+      <span className="lq-chart__indicator-legend-menu-text">{text}</span>
+      {hint && <span className="lq-chart__indicator-legend-menu-hint">{hint}</span>}
+    </button>
+  );
+  return (
+    <span className="lq-chart__price-pane-actions">
+      <button
+        ref={anchorRef}
+        type="button"
+        className={["lq-chart__indicator-legend-action", open && "lq-chart__indicator-legend-action--open"].filter(Boolean).join(" ")}
+        onClick={() => setOpen((o) => !o)}
+        onDoubleClick={(e) => e.stopPropagation()}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Plus d'options pour ${label}`}
+        title="Plus d'options"
+      >
+        <MoreHorizontalIcon size={LEGEND_ICON} />
+      </button>
+      <button
+        type="button"
+        className="lq-chart__indicator-legend-action"
+        onClick={onToggleFullscreen}
+        onDoubleClick={(e) => e.stopPropagation()}
+        aria-label={fullscreen ? `Quitter le plein écran de ${label}` : `Plein écran de ${label}`}
+        title={fullscreen ? "Quitter le plein écran" : "Plein écran du panneau"}
+      >
+        {fullscreen ? <MinimizeIcon size={LEGEND_ICON} /> : <MaximizeIcon size={LEGEND_ICON} />}
+      </button>
+      <Popover open={open} onClose={() => setOpen(false)} anchorRef={anchorRef} placement="bottom" initialFocus>
+        <div className="lq-chart__indicator-legend-menu" role="menu" aria-label={`Options de ${label}`}>
+          {onAlert && item("alert", <AlarmClockIcon size={14} />, hasAlert ? `Alertes sur ${label}` : `Ajouter une alerte sur ${label}`, onAlert)}
+          {item("toggle", hidden ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />, hidden ? "Afficher les prix" : "Masquer les prix", onToggleHidden)}
+          {(collapsed || canCollapse) &&
+            item("collapse", collapsed ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />, collapsed ? "Déplier le panneau" : "Replier le panneau", onToggleCollapsed)}
+          {item("settings", <SettingsIcon size={14} />, "Paramètres", onSettings)}
+          {onObjectTree && item("object-tree", <LayersIcon size={14} />, "Object tree", onObjectTree, "Arborescence")}
+        </div>
+      </Popover>
+    </span>
   );
 }

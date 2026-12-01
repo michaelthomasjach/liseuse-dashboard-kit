@@ -384,25 +384,46 @@ export function ChartHoverBadges({
       ))}
       {hovered && crosshairVisible && crosshairDate && (
         <>
-          {gutter.timeVisible && <div
-            className="lq-chart__axis-value lq-chart__axis-value--x lq-chart__axis-value--cursor"
-            style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight }}
-          >
-            <span className="lq-chart__axis-value-text">{dFmt(crosshairDate)}</span>
-          </div>}
-          {/* A standalone square button (not englobed by the date badge below the plot, since
-              that badge is unreachable — reaching it means leaving the interactive rect
-              entirely). Anchored inside the plot instead, in line with the vertical
-              crosshair. */}
-          <button
-            type="button"
-            className="lq-chart__crosshair-add lq-chart__crosshair-add--x"
-            style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight - CROSSHAIR_ADD_INSET }}
-            onClick={addDateLine}
-            aria-label="Ajouter une ligne de date verticale"
-          >
-            <PlusIcon size={9} />
-          </button>
+          {/* Étiquette de date du réticule : un clic pose la ligne de date verticale (curseur main au survol), et le
+              « + » se range juste à sa droite, sur l'axe du temps — dans le graphique, il cachait le chevron d'un panneau
+              replié en bas. Sans axe du temps affiché : le « + » seul, dans le graphique, comme avant. */}
+          {gutter.timeVisible ? (
+            <div
+              className="lq-chart__axis-value lq-chart__axis-value--x lq-chart__axis-value--cursor lq-chart__axis-value--clickable"
+              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight }}
+              role="button"
+              tabIndex={-1}
+              onClick={(e) => {
+                e.stopPropagation();
+                addDateLine();
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              title="Ajouter une ligne de date verticale"
+            >
+              <span className="lq-chart__axis-value-text">{dFmt(crosshairDate)}</span>
+              <button
+                type="button"
+                className="lq-chart__crosshair-add lq-chart__crosshair-add--beside"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  addDateLine();
+                }}
+                aria-label="Ajouter une ligne de date verticale"
+              >
+                <PlusIcon size={9} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="lq-chart__crosshair-add lq-chart__crosshair-add--x"
+              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight - CROSSHAIR_ADD_INSET }}
+              onClick={addDateLine}
+              aria-label="Ajouter une ligne de date verticale"
+            >
+              <PlusIcon size={9} />
+            </button>
+          )}
         </>
       )}
 

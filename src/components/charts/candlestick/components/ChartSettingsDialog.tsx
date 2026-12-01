@@ -13,7 +13,7 @@ import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface"
 import type { CandleColorRule } from "../interfaces/CandleColorRule.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import type { ChartButtonsVisibility, ChartColorMode, ChartDateFormat, ChartLineStyle, ChartStyleSettings, ChartStyleTemplate, ChartTimeFormat } from "../chartStyle";
-import { CANVAS_STYLE_KEYS, ChartStyleDefaultsContext, DEFAULT_RESET_ZOOM_BARS, MODE_COLOR_KEYS, chartStyleMeta, templateStyle } from "../chartStyle";
+import { CANVAS_STYLE_KEYS, ChartStyleDefaultsContext, DEFAULT_PANE_HEADER_OPACITY, DEFAULT_RESET_ZOOM_BARS, MODE_COLOR_KEYS, chartStyleMeta, templateStyle } from "../chartStyle";
 import { CandleColorRulesEditor } from "./CandleColorRulesEditor";
 import { hasCandleColorOverrides, resetCandleColors } from "../candleColorOverrides";
 import { IllustrationColorsProvider, SettingIllustration, type SettingIllustrationId } from "./settingsIllustrations";
@@ -864,6 +864,20 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
               </Row>
               <Row illus="paneButtons" label="Panneau" hint="Réglages, masquer, fermer des panneaux et indicateurs">
                 {buttonsSelect("paneButtons", "hover", "Boutons des panneaux")}
+              </Row>
+              {/* Fond de la ligne de titre des panneaux : plus il est opaque, mieux elle se distingue des courbes. */}
+              <Row illus="paneButtons" label="Opacité de la barre des panneaux" hint="Fond de la ligne de titre d'un panneau (nom, valeurs, boutons)">
+                <span className="lq-chart-settings__slider">
+                  <Slider
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={chartStyle.paneHeaderOpacity ?? DEFAULT_PANE_HEADER_OPACITY}
+                    onChange={(v) => set({ paneHeaderOpacity: v })}
+                    aria-label="Opacité de la barre des panneaux"
+                  />
+                </span>
+                <span className="lq-chart-settings__slider-value">{chartStyle.paneHeaderOpacity ?? DEFAULT_PANE_HEADER_OPACITY} %</span>
               </Row>
             </Section>
             <Section title="Marges">

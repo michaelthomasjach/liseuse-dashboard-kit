@@ -390,6 +390,9 @@ export function usePaneLayout({
   // « volume », ou l'id de l'indicateur d'un panneau. Gardé avec la disposition des panneaux.
   // `true` replié, `false` déplié par l'utilisateur ; absent : l'état par défaut (voir legendCollapsedView).
   const [legendCollapsed, setLegendCollapsed] = useState<Record<string, boolean>>(defaultPaneLayout?.legendCollapsed ?? {});
+  // Panneau des prix replié / prix masqués (menu « … » de la ligne du symbole), gardés avec la disposition.
+  const [priceCollapsedState, setPriceCollapsed] = useState<boolean>(defaultPaneLayout?.priceCollapsed === true);
+  const [priceHidden, setPriceHidden] = useState<boolean>(defaultPaneLayout?.priceHidden === true);
   const setLegendCollapsedLocal = useCallback((paneId: string, collapsed: boolean) => {
     setLegendCollapsed((prev) => ({ ...prev, [paneId]: collapsed }));
   }, []);
@@ -399,14 +402,14 @@ export function usePaneLayout({
   onPaneLayoutChangeRef.current = onPaneLayoutChange;
   const paneLayoutReportedRef = useRef<string | null>(null);
   useEffect(() => {
-    const key = JSON.stringify([volumePaneOrder, paneHeightFractions, paneOrder, volumeOverlay, legendCollapsed]);
+    const key = JSON.stringify([volumePaneOrder, paneHeightFractions, paneOrder, volumeOverlay, legendCollapsed, priceCollapsedState, priceHidden]);
     if (paneLayoutReportedRef.current === null || paneLayoutReportedRef.current === key) {
       paneLayoutReportedRef.current = key;
       return;
     }
     paneLayoutReportedRef.current = key;
-    onPaneLayoutChangeRef.current?.({ volumePaneOrder, paneHeightFractions, ...(paneOrder.length ? { paneOrder } : {}), ...(volumeOverlay ? { volumeOverlay } : {}), ...(Object.keys(legendCollapsed).length ? { legendCollapsed } : {}) });
-  }, [volumePaneOrder, paneHeightFractions, paneOrder, volumeOverlay, legendCollapsed]);
+    onPaneLayoutChangeRef.current?.({ volumePaneOrder, paneHeightFractions, ...(paneOrder.length ? { paneOrder } : {}), ...(volumeOverlay ? { volumeOverlay } : {}), ...(Object.keys(legendCollapsed).length ? { legendCollapsed } : {}), ...(priceCollapsedState ? { priceCollapsed: true } : {}), ...(priceHidden ? { priceHidden: true } : {}) });
+  }, [volumePaneOrder, paneHeightFractions, paneOrder, volumeOverlay, legendCollapsed, priceCollapsedState, priceHidden]);
   // Whether each *docked* pane is folded, keyed by pane id — deliberately its own UI state rather
   // than the `Indicator.paneCollapsed` field the bottom stack toggles through `commitIndicators`.
   // A docked pane is very often script-produced (`plot.pane(name, { dock })`), and those live in
@@ -882,7 +885,7 @@ export function usePaneLayout({
   // height (see the height computations below) and no visible header left to un-stick it from,
   // since the one button that could exit fullscreen no longer renders either.
   useEffect(() => {
-    if (fullscreenPaneId === null) return;
+    if (fullscreenPaneId === null || fullscreenPaneId === "price") return;
     if (fullscreenPaneId === "volume") {
       if (!volumeVisible) setFullscreenPaneId(null);
       return;
@@ -895,7 +898,9 @@ export function usePaneLayout({
   // The button that calls this only ever renders on an already-expanded pane's header (collapsed,
   // a pane shows just its own re-expand chevron — see PaneHeaders), so there's no "entering
   // fullscreen on a collapsed pane" case to handle here.
+  // « price » : le panneau des prix seul, sans les panneaux du bas (déplié s'il était replié).
   function togglePaneFullscreen(paneId: string) {
+    if (paneId === "price" && priceCollapsedState) setPriceCollapsed(false);
     setFullscreenPaneId((current) => (current === paneId ? null : paneId));
   }
 
@@ -983,8 +988,10 @@ export function usePaneLayout({
   // Shared shrink factor of the expanded bottom panes (volume included): 1 while they fit within
   // MAX_SUB_PANES_TOTAL_FRACTION of the plot, less once they don't, so price keeps at least the
   // rest. Collapsed panes keep their fixed header strip; a fullscreened pane is never shrunk.
-  const subPanesSqueeze = useMemo(() => {
-    if (fullscreenPaneId !== null || plotBoundedHeight <= 0) return 1;
+  // Panneau des prix replié : seulement s'il reste un panneau du bas déplié pour prendre sa place (sinon replier ne
+  // laisserait que du vide), et jamais en plein écran.
+  const { subPanesSqueeze, priceCollapsed } = useMemo(() => {
+    if (fullscreenPaneId !== null || plotBoundedHeight <= 0) return { subPanesSqueeze: 1, priceCollapsed: false };
     let expanded = 0;
     let fixed = 0;
     for (const ind of [...indicators, ...extraIndicators]) {
@@ -996,9 +1003,11 @@ export function usePaneLayout({
       if (volumeCollapsed) fixed += SUB_PANE_COLLAPSED_HEIGHT;
       else expanded += plotBoundedHeight * (paneHeightFractions.volume ?? defaultFraction);
     }
+    // Prix repliés : les panneaux du bas dépliés s'étirent pour occuper toute la place sous sa ligne de titre.
+    if (priceCollapsedState && expanded > 0) return { subPanesSqueeze: Math.max(0, plotBoundedHeight - SUB_PANE_COLLAPSED_HEIGHT - fixed) / expanded, priceCollapsed: true };
     const room = plotBoundedHeight * MAX_SUB_PANES_TOTAL_FRACTION - fixed;
-    return expanded > room && expanded > 0 ? Math.max(0, room) / expanded : 1;
-  }, [indicators, extraIndicators, paneHeightFractions, defaultFraction, plotBoundedHeight, volumeVisible, volumeCollapsed, fullscreenPaneId]);
+    return { subPanesSqueeze: expanded > room && expanded > 0 ? Math.max(0, room) / expanded : 1, priceCollapsed: false };
+  }, [indicators, extraIndicators, paneHeightFractions, defaultFraction, plotBoundedHeight, volumeVisible, volumeCollapsed, fullscreenPaneId, priceCollapsedState]);
 
   const volumeHeight = !volumeVisible
     ? 0
@@ -1118,7 +1127,7 @@ export function usePaneLayout({
     [indicators, extraIndicators]
   );
 
-  const priceHeight = Math.max(0, plotBoundedHeight - volumeHeight - indicatorPanesTotalHeight);
+  const priceHeight = priceCollapsed ? SUB_PANE_COLLAPSED_HEIGHT : Math.max(0, plotBoundedHeight - volumeHeight - indicatorPanesTotalHeight);
 
   // A `plot.pane(name, { dock: "left"|"right" })` script pane's own column — stacked vertically
   // over the *whole* plot height (price+volume+bottom panes together), not just the price
@@ -1228,6 +1237,13 @@ export function usePaneLayout({
     bottomPanesSequence,
     volumeHeight,
     priceHeight,
+    /** Panneau des prix replié pour de bon (voir `priceCollapsedState` : il faut un panneau du bas déplié). */
+    priceCollapsed,
+    /** Repli demandé : de quoi proposer « Déplier » dans le menu même quand le repli n'a pas d'effet. */
+    priceCollapsedRequested: priceCollapsedState,
+    setPriceCollapsed,
+    priceHidden,
+    setPriceHidden,
     fullscreenPaneId,
     togglePaneFullscreen,
     leftPaneIndicators,

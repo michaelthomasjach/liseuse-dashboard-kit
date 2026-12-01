@@ -212,6 +212,8 @@ export type { IndicatorRangeDetectionPoint, IndicatorRangeZone } from "./candles
 export { RANGE_DETECTION_DEFAULTS } from "./candlestick/rangeDetection";
 export { COMMUNITY_CATEGORY } from "./candlestick/indicatorCatalog";
 export type { IndicatorLanguage } from "./candlestick/indicatorLanguage";
+export { BAR_RANGE_LABELS, BAR_RANGE_VALUES, barRangeLabels, barRangeOptions } from "./candlestick/hooks/useBarRangeSelection";
+export type { BarRangeLabels, BarRangeOption, BarRangeValue } from "./candlestick/hooks/useBarRangeSelection";
 // Alertes : la série (prix, volume, indicateur) sur laquelle porte une alerte, calculée comme le graphique la trace,
 // pour que l'application vérifie les alertes qui ne portent pas sur le prix.
 export { alertSeriesValues } from "./candlestick/alertSeries";

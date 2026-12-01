@@ -41,6 +41,10 @@ export interface RenderCandlestickChartParams {
   volumeVisible: boolean;
   /** Volume dessiné sur la zone des prix (barres en bas, sur leur propre échelle) au lieu de son panneau. */
   volumeOnPrice?: boolean;
+  /** Prix masqués (menu « … » de la ligne du symbole) : la série du symbole n'est pas dessinée, le reste oui. */
+  priceSeriesHidden?: boolean;
+  /** Panneau des prix replié : rien n'est dessiné dans sa zone (réduite à sa ligne de titre). */
+  pricePaneCollapsed?: boolean;
   /** Séries de panneau dessinées sur la zone des prix (`Indicator.priceOverlay`), et leur échelle (cachée). */
   priceOverlayIndicators?: Indicator[];
   priceOverlayScales?: Record<string, ScaleLinear<number, number>>;

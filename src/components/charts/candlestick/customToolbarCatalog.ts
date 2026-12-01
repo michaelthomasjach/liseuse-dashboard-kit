@@ -82,7 +82,7 @@ export function buildCustomToolbarCatalog(ctx: CustomToolbarCatalogContext): Cus
     ...(ctx.fullscreenToggle ? [{ id: "action:fullscreen", label: "Plein écran", group: "Actions du graphique", icon: MaximizeIcon }] : []),
   ];
   const timeframes: CustomToolbarToolDef[] = ctx.canChangeTimeframe
-    ? (ctx.timeframes ?? []).flatMap((e) => (isTimeframeGroup(e) ? e.options : [e])).map((o) => ({ id: `tf:${o.value}`, label: `Unité de temps : ${o.label}`, group: "Unités de temps", text: shortTimeframeLabel(o.label) }))
+    ? (ctx.timeframes ?? []).flatMap((e) => (isTimeframeGroup(e) ? e.options : [e])).map((o) => ({ id: `tf:${o.value}`, label: `Unité de temps : ${o.label}`, group: "Unités de temps", text: o.shortLabel ?? shortTimeframeLabel(o.label) }))
     : [];
   const indicatorEntries = INDICATOR_CATALOG.filter((e) => e.pane !== "attached" && e.kind !== "correlation" && !isFundamentalKind(e.kind));
   const toIndicator = (group: string) => (e: (typeof indicatorEntries)[number]): CustomToolbarToolDef => ({ id: `ind:${e.kind}`, label: e.label, group, text: e.shortLabel });

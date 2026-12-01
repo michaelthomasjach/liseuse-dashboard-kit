@@ -105,6 +105,9 @@ export interface FloatingDrawingToolbarProps {
   onColorChange: (color: string) => void;
   onTextColorChange: (color: string) => void;
   onStrokeWidthChange: (width: number) => void;
+  /** Style du trait du dessin sélectionné (plein, tirets, pointillés). Absent : pas de bouton de style. */
+  lineStyle?: DrawingLineStyle;
+  onLineStyleChange?: (style: DrawingLineStyle) => void;
   onOpenAlert: () => void;
   /** Whether the current target (the selected drawing) already has at least one alert — shows
    *  the bell in its active state (see `.lq-chart__icon-button--active`) so it's clear at a
@@ -159,6 +162,8 @@ export function FloatingDrawingToolbar({
   onColorChange,
   onTextColorChange,
   onStrokeWidthChange,
+  lineStyle,
+  onLineStyleChange,
   onOpenAlert,
   hasAlert,
   onDelete,
@@ -176,6 +181,8 @@ export function FloatingDrawingToolbar({
   onCollapsedChange,
 }: FloatingDrawingToolbarProps) {
   const [strokeMenuOpen, setStrokeMenuOpen] = useState(false);
+  const [lineStyleMenuOpen, setLineStyleMenuOpen] = useState(false);
+  const lineStyleButtonRef = useRef<HTMLButtonElement>(null);
   const [collapsedState, setCollapsedState] = useState(false);
   const collapsed = onCollapsedChange ? (collapsedProp ?? false) : collapsedState;
   const toggleCollapsed = () => {
@@ -272,6 +279,41 @@ export function FloatingDrawingToolbar({
               ))}
             </div>
           </Popover>
+          {lineStyle && onLineStyleChange && (
+            <>
+              <button
+                ref={lineStyleButtonRef}
+                type="button"
+                className="lq-chart__icon-button"
+                onClick={() => setLineStyleMenuOpen((o) => !o)}
+                aria-label="Style du trait"
+                aria-pressed={lineStyleMenuOpen}
+                title={`Style du trait : ${LINE_STYLE_LABELS[lineStyle]}`}
+              >
+                <LineStylePreview style={lineStyle} />
+              </button>
+              <Popover open={lineStyleMenuOpen} onClose={() => setLineStyleMenuOpen(false)} anchorRef={lineStyleButtonRef} placement="bottom">
+                <div className="lq-chart__tool-menu" role="menu" aria-label="Style du trait">
+                  {LINE_STYLE_OPTIONS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={s === lineStyle}
+                      className={["lq-chart__tool-menu-option", s === lineStyle && "lq-chart__tool-menu-option--selected"].filter(Boolean).join(" ")}
+                      onClick={() => {
+                        onLineStyleChange(s);
+                        setLineStyleMenuOpen(false);
+                      }}
+                    >
+                      <LineStylePreview style={s} />
+                      {LINE_STYLE_LABELS[s]}
+                    </button>
+                  ))}
+                </div>
+              </Popover>
+            </>
+          )}
           <div className="lq-chart__floating-toolbar-divider" aria-hidden="true" />
         </>
       )}
@@ -377,5 +419,20 @@ export function FloatingDrawingToolbar({
         {compact ? (collapsed ? <ChevronDownIcon size={14} /> : <ChevronUpIcon size={14} />) : collapsed ? <ChevronRightIcon size={14} /> : <ChevronLeftIcon size={14} />}
       </button>
     </div>
+  );
+}
+
+/** Styles de trait proposés par la barre d'un dessin. */
+export type DrawingLineStyle = "solid" | "dashed" | "dotted";
+const LINE_STYLE_OPTIONS: DrawingLineStyle[] = ["solid", "dashed", "dotted"];
+const LINE_STYLE_LABELS: Record<DrawingLineStyle, string> = { solid: "Trait plein", dashed: "Tirets", dotted: "Pointillés rapprochés" };
+const LINE_STYLE_DASH: Record<DrawingLineStyle, string | undefined> = { solid: undefined, dashed: "5 3", dotted: "1.5 2" };
+
+/** Aperçu d'un style de trait : un segment de 22 px. */
+function LineStylePreview({ style }: { style: DrawingLineStyle }) {
+  return (
+    <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true">
+      <line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" strokeWidth="2" strokeDasharray={LINE_STYLE_DASH[style]} strokeLinecap={style === "dotted" ? "round" : "butt"} />
+    </svg>
   );
 }

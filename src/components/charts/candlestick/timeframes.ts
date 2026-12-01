@@ -26,3 +26,14 @@ export function flattenTimeframeValues(entries: TimeframeEntry[] | undefined): s
   if (!entries) return [];
   return entries.flatMap((entry) => (isTimeframeGroup(entry) ? entry.options.map((o) => o.value) : [entry.value]));
 }
+
+/** Libellé court fourni par l'application pour l'unité de temps `value` (`TimeframeOption.shortLabel`), sinon null. */
+export function findTimeframeShortLabel(entries: TimeframeEntry[] | undefined, value: string | undefined): string | null {
+  if (!entries || !value) return null;
+  for (const entry of entries) {
+    const options = isTimeframeGroup(entry) ? entry.options : [entry];
+    const found = options.find((o) => o.value === value);
+    if (found) return found.shortLabel ?? null;
+  }
+  return null;
+}

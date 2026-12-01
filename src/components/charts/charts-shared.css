@@ -1624,6 +1624,18 @@ button.lq-chart__legend-item {
   transform: translateX(-50%);
 }
 
+/* Étiquette de date du réticule cliquable (pose une ligne de date verticale), son « + » juste à droite. */
+.lq-chart__axis-value--clickable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.lq-chart__crosshair-add--beside {
+  top: 50%;
+  left: calc(100% + 4px);
+  transform: translateY(-50%);
+}
+
 /* Anchored via `left` (set inline, at the exact axis boundary) with a `min-width` (also inline,
    the axis gutter's own width) rather than a fixed `width`: normally that's enough to make the
    badge fill the axis exactly, but a price string too long to fit can still grow further right
@@ -2666,6 +2678,19 @@ button.lq-chart__legend-item {
   opacity: 1;
 }
 
+/* Menu « … » et plein écran du panneau des prix, au bout de la ligne du symbole : toujours visibles, comme ceux de la
+   ligne de titre d'un panneau. */
+.lq-chart__price-pane-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: center;
+}
+
+.lq-chart__price-pane-actions .lq-chart__indicator-legend-action {
+  opacity: 0.85;
+}
+
 /* Le « … » dont le menu est ouvert reste visible, même quand le pointeur est parti dans le menu. */
 .lq-chart__indicator-legend-action.lq-chart__indicator-legend-action--open {
   opacity: 1;
@@ -2744,6 +2769,9 @@ button.lq-chart__legend-item {
      dims.boundedWidth wide, same as the plot). */
   padding: 0 22px 0 8px;
   pointer-events: none;
+  /* Fond de la ligne de titre (réglage « Opacité de la barre des panneaux », `--lq-chart-pane-header-opacity`) : elle se
+     détache des courbes qui passent dessous. */
+  background-color: color-mix(in srgb, var(--lq-color-panel) var(--lq-chart-pane-header-opacity, 70%), transparent);
 }
 
 /* Collapsed, the header *is* the whole pane — it gets an opaque background and a top border (in
@@ -5543,4 +5571,17 @@ button.lq-chart__legend-item {
 .lq-chart__template-menu-item--disabled:hover,
 .lq-chart__template-menu-item--disabled:focus-visible {
   background: none;
+}
+
+/* Panneau des prix replié : une bande pleine comme la ligne de titre d'un panneau replié, au-dessus des marqueurs et des
+   étiquettes de prix (jusqu'à 998) ; la ligne du symbole (menu « … », plein écran) passe devant. */
+.lq-chart__price-collapsed-strip {
+  position: absolute;
+  z-index: 999;
+  background-color: var(--lq-color-panel);
+  pointer-events: auto;
+}
+
+.lq-chart__plot-topleft.lq-chart__plot-topleft--price-collapsed {
+  z-index: 1000;
 }

@@ -80,6 +80,9 @@ export interface ChartStyleSettings {
    *  devient translucide et ce qui est derrière le graphique transparaît — un halo animé de la page, par exemple ;
    *  le graphique et son espace de travail laissent alors leur propre fond plein. */
   backgroundOpacity?: number;
+  /** Opacité du fond de la ligne de titre d'un panneau (nom, valeurs, boutons), en % : 0 transparent, 100 plein.
+   *  Défaut : DEFAULT_PANE_HEADER_OPACITY. Un panneau replié garde son fond plein. */
+  paneHeaderOpacity?: number;
   /** Bord à bord : une page qui pose le graphique dans un cadre (marge, coins arrondis) l'étend jusqu'aux bords. Le
    *  graphique n'en fait rien lui-même : il porte la classe `lq-chart--edge`, que la page lit. */
   edgeToEdge?: boolean;
@@ -467,6 +470,9 @@ export interface ChartStyleTemplate {
 
 /** Les champs de la section Toile : retirés du rendu quand la personnalisation avancée n'est pas offerte
  *  (`advancedAppearance` faux). */
+/** Opacité par défaut du fond de la ligne de titre des panneaux (`paneHeaderOpacity`), en %. */
+export const DEFAULT_PANE_HEADER_OPACITY = 70;
+
 /** Bougies affichées par la réinitialisation du zoom quand `resetZoomBars` n'est pas réglé. */
 export const DEFAULT_RESET_ZOOM_BARS = 100;
 
@@ -499,6 +505,7 @@ export const CANVAS_STYLE_KEYS: (keyof ChartStyleSettings)[] = [
   "resetZoomBars",
   "navigationButtons",
   "paneButtons",
+  "paneHeaderOpacity",
   "seriesLabelBg",
   "seriesLabelText",
   "crosshairPriceLabelBg",
@@ -586,6 +593,7 @@ export function chartStyleCssVars(raw: ChartStyleSettings): CSSProperties {
   const vars: Record<string, string> = {};
   // Les couleurs light-dark(…) restées dans le HTML du graphique (légende, étiquettes) suivent ce mode.
   if (raw.resolvedMode) vars.colorScheme = raw.resolvedMode;
+  vars["--lq-chart-pane-header-opacity"] = `${Math.max(0, Math.min(100, style.paneHeaderOpacity ?? DEFAULT_PANE_HEADER_OPACITY))}%`;
   if (style.scaleTextColor) vars["--lq-chart-axis-color"] = style.scaleTextColor;
   if (style.scaleTextSize) vars["--lq-chart-axis-size"] = `${style.scaleTextSize}px`;
   if (style.scaleLineColor) vars["--lq-chart-domain-color"] = style.scaleLineColor;

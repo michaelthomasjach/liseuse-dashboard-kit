@@ -1,31 +1,86 @@
 import { useEffect, useRef, useState } from "react";
 import type { Candle } from "../interfaces/Candle.interface";
+import { getIndicatorLanguage, type IndicatorLanguage } from "../indicatorLanguage";
 
-export type BarRangeValue = "1D" | "5D" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "All";
+export type BarRangeValue = "1D" | "2D" | "5D" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "All";
 
 export interface BarRangeOption {
   value: BarRangeValue;
   label: string;
 }
 
-// Shown as-is, not translated — these are the same universal trading-platform abbreviations
-// (TradingView, Boursorama, Yahoo Finance, ...) used even in their own French UIs.
-export const BAR_RANGE_OPTIONS: BarRangeOption[] = [
-  { value: "1D", label: "1D" },
-  { value: "5D", label: "5D" },
-  { value: "1M", label: "1M" },
-  { value: "3M", label: "3M" },
-  { value: "6M", label: "6M" },
-  { value: "YTD", label: "YTD" },
-  { value: "1Y", label: "1Y" },
-  { value: "5Y", label: "5Y" },
-  { value: "All", label: "All" },
-];
+/** Plages de la liste « Zone visible », dans leur ordre d'affichage. */
+export const BAR_RANGE_VALUES: BarRangeValue[] = ["1D", "2D", "5D", "1M", "3M", "6M", "YTD", "1Y", "5Y", "All"];
+
+/** Libellés de la liste « Zone visible » : chaque plage, le titre du bouton et « Custom » (zone réglée à la main). */
+export type BarRangeLabels = Record<BarRangeValue, string> & { title: string; custom: string };
+
+/** Libellés par langue de l'interface. Une langue de plus : un dictionnaire de plus ici, ou `rangeLabels` fourni par
+ *  l'application (voir `CandlestickChartProps.rangeLabels`), sans rien changer d'autre. */
+export const BAR_RANGE_LABELS: Record<IndicatorLanguage, BarRangeLabels> = {
+  fr: {
+    "1D": "1J",
+    "2D": "2J",
+    "5D": "5J",
+    "1M": "1 mois",
+    "3M": "3 mois",
+    "6M": "6 mois",
+    YTD: "Depuis janv.",
+    "1Y": "1 an",
+    "5Y": "5 ans",
+    All: "Tout",
+    title: "Zone visible",
+    custom: "Personnalisée",
+  },
+  en: {
+    "1D": "1D",
+    "2D": "2D",
+    "5D": "5D",
+    "1M": "1M",
+    "3M": "3M",
+    "6M": "6M",
+    YTD: "YTD",
+    "1Y": "1Y",
+    "5Y": "5Y",
+    All: "All",
+    title: "Visible range",
+    custom: "Custom",
+  },
+  es: {
+    "1D": "1D",
+    "2D": "2D",
+    "5D": "5D",
+    "1M": "1 mes",
+    "3M": "3 meses",
+    "6M": "6 meses",
+    YTD: "Desde enero",
+    "1Y": "1 año",
+    "5Y": "5 años",
+    All: "Todo",
+    title: "Zona visible",
+    custom: "Personalizada",
+  },
+};
+
+/** Libellés de la langue en cours (ceux du graphique, voir `indicatorLanguage`), complétés par `overrides`. */
+export function barRangeLabels(overrides?: Partial<BarRangeLabels>, language: IndicatorLanguage = getIndicatorLanguage()): BarRangeLabels {
+  return { ...BAR_RANGE_LABELS[language], ...overrides };
+}
+
+/** Options de la liste « Zone visible », libellées dans la langue en cours. */
+export function barRangeOptions(overrides?: Partial<BarRangeLabels>, language?: IndicatorLanguage): BarRangeOption[] {
+  const labels = barRangeLabels(overrides, language);
+  return BAR_RANGE_VALUES.map((value) => ({ value, label: labels[value] }));
+}
+
+/** Liste en français, gardée pour compatibilité. */
+export const BAR_RANGE_OPTIONS: BarRangeOption[] = barRangeOptions(undefined, "fr");
 
 // Every range but YTD/All is a fixed day count, matching the simple day-multiple model the user
 // specified directly (1M = 30 days, not a calendar month) rather than calendar-accurate spans.
 const RANGE_DAYS: Partial<Record<BarRangeValue, number>> = {
   "1D": 1,
+  "2D": 2,
   "5D": 5,
   "1M": 30,
   "3M": 90,
@@ -96,6 +151,8 @@ export interface UseBarRangeSelectionArgs {
   data: Candle[];
   timeframe: string | undefined;
   setVisibleCandleCount: (count: number) => void;
+  /** Libellés propres à l'application (autre langue, autre formulation), par-dessus ceux de la langue en cours. */
+  rangeLabels?: Partial<BarRangeLabels>;
 }
 
 /** The header's "1D/5D/1M/.../All" range dropdown — translates a human-scale range into an
@@ -103,7 +160,7 @@ export interface UseBarRangeSelectionArgs {
  *  current `timeframe` to derive bars-per-day (e.g. a 30-minute timeframe means 48 bars/day, so
  *  "1D" shows 48 candles, "5D" shows 5×48, ...). Mirrors `ChartHeader`'s own timeframe-dropdown
  *  state shape (`*Open`/`*AnchorRef`) so it renders the same way. */
-export function useBarRangeSelection({ data, timeframe, setVisibleCandleCount }: UseBarRangeSelectionArgs) {
+export function useBarRangeSelection({ data, timeframe, setVisibleCandleCount, rangeLabels }: UseBarRangeSelectionArgs) {
   const [rangeOpen, setRangeOpen] = useState(false);
   const [selectedRange, setSelectedRange] = useState<BarRangeValue | null>(null);
   const rangeAnchorRef = useRef<HTMLButtonElement>(null);
@@ -154,6 +211,7 @@ export function useBarRangeSelection({ data, timeframe, setVisibleCandleCount }:
     selectedRange,
     applyRange,
     noteXZoom,
-    barRangeOptions: BAR_RANGE_OPTIONS,
+    barRangeOptions: barRangeOptions(rangeLabels),
+    barRangeLabels: barRangeLabels(rangeLabels),
   };
 }

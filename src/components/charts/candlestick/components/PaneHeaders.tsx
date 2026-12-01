@@ -22,7 +22,7 @@ const PANE_ACTION = "lq-chart__pane-header-action lq-chart__pane-header-action--
 
 export interface PaneHeadersProps {
   volumeVisible: boolean;
-  dims: { margin: { top: number; left: number }; boundedWidth: number };
+  dims: { margin: { top: number; left: number; right: number }; boundedWidth: number };
   priceHeight: number;
   volumeTop: number;
   volumeCollapsed: boolean;
@@ -220,7 +220,7 @@ export function PaneHeaders({
           ]
             .filter(Boolean)
             .join(" ")}
-          style={{ top: dims.margin.top + priceHeight + volumeTop, left: dims.margin.left, width: dims.boundedWidth, height: SUB_PANE_COLLAPSED_HEIGHT }}
+          style={{ top: dims.margin.top + priceHeight + volumeTop, left: dims.margin.left, width: volumeCollapsed ? dims.boundedWidth + dims.margin.right : dims.boundedWidth, height: SUB_PANE_COLLAPSED_HEIGHT }}
         >
           {/* Drag-to-resize: a thin strip straddling the divider above this pane, only while
               expanded (collapsed panes are a fixed height, nothing to resize) and not
@@ -380,7 +380,8 @@ export function PaneHeaders({
           style={{
             top: dims.margin.top + priceHeight + indicatorPaneTops[idx],
             left: dims.margin.left,
-            width: dims.boundedWidth,
+            // Replié, la ligne de titre est tout le panneau : elle va jusqu'au bord droit, sous l'axe des prix compris.
+            width: ind.paneCollapsed ? dims.boundedWidth + dims.margin.right : dims.boundedWidth,
             height: SUB_PANE_COLLAPSED_HEIGHT,
           }}
         >
@@ -491,7 +492,7 @@ export function PaneHeaders({
             {/* Moyennes posées sur ce panneau (clic droit) : leur nom, leur valeur au survol ; un clic ouvre leurs
                 réglages, la croix les retire. */}
             {!ind.paneCollapsed && attachedLegend(ind.id)}
-            {!ind.paneCollapsed && (
+            {(
               // Mêmes boutons, même taille et même ordre que la ligne d'un indicateur de la légende du graphique
               // (ChartLegend) : code, aide, corbeille, puis « … » (alerte, masquer, supprimer, paramètres,
               // informations). Le plein écran du panneau, propre aux panneaux, ferme la marche.
@@ -541,11 +542,17 @@ export function PaneHeaders({
                   onSettings={() => openIndicatorSettings(ind.id)}
                   onInfo={infoAction(ind, () => infoTargetFor(ind))}
                   onObjectTree={onOpenObjectTree}
+                  paneCollapsed={ind.paneCollapsed === true}
+                  onTogglePaneCollapsed={() => commitIndicators(indicators.map((i) => (i.id === ind.id ? { ...i, paneCollapsed: !ind.paneCollapsed } : i)))}
                 />
                 <button
                   type="button"
                   className={PANE_ACTION}
-                  onClick={() => onTogglePaneFullscreen(ind.id)}
+                  // Replié : le plein écran le déplie d'abord (un panneau replié n'a que sa ligne de titre).
+                  onClick={() => {
+                    if (ind.paneCollapsed) commitIndicators(indicators.map((i) => (i.id === ind.id ? { ...i, paneCollapsed: false } : i)));
+                    onTogglePaneFullscreen(ind.id);
+                  }}
                   aria-label={
                     fullscreenPaneId === ind.id ? `Quitter le plein écran de ${indicatorLabel(ind)}` : `Plein écran de ${indicatorLabel(ind)}`
                   }

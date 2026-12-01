@@ -80,15 +80,55 @@ function useNavIndicator(activeId: string | undefined) {
   return { navRef, indicatorRef };
 }
 
+/**
+ * Replie le menu dès que la barre ne peut plus tout montrer sur une ligne (logo, rubriques, commandes), quelle que soit
+ * la largeur de la fenêtre : un thème aux rubriques plus larges (pastilles) déborderait sinon avant le seuil de 860 px,
+ * et la page gagnerait une barre de défilement horizontale. La largeur utile est mesurée barre dépliée
+ * (`--measuring`, le temps d'une lecture), puis comparée à la largeur disponible à chaque redimensionnement.
+ */
+function useAutoCollapse(enabled: boolean) {
+  const barRef = useRef<HTMLElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar || !enabled) {
+      setCollapsed(false);
+      return;
+    }
+    // Largeur relevée menu déplié : un thème peut habiller la barre autrement une fois repliée (marges, encoches), la
+    // mesure repliée seule pourrait alors faire osciller le menu d'un état à l'autre.
+    let expandedNeed = 0;
+    const check = () => {
+      const available = bar.clientWidth;
+      const isCollapsed = bar.parentElement?.classList.contains("lq-header-layout--collapsed") ?? false;
+      bar.classList.add("lq-header-layout__bar--measuring");
+      const measured = bar.scrollWidth;
+      bar.classList.remove("lq-header-layout__bar--measuring");
+      if (!isCollapsed) expandedNeed = measured;
+      const needed = isCollapsed ? Math.max(measured, expandedNeed) : measured;
+      setCollapsed(needed > available + 1);
+    };
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(check);
+    ro.observe(bar);
+    // Police chargée après coup : les rubriques s'élargissent.
+    void document.fonts?.ready.then(check);
+    return () => ro.disconnect();
+  }, [enabled]);
+  return { barRef, collapsed };
+}
+
 /** App shell with a sticky horizontal top nav; collapses into a hamburger drawer on narrow screens.
  *  L'entrée `active` porte `aria-current="page"`. */
 export function HeaderLayout({ logo, navItems = [], actions, children, fullHeight = true, className }: HeaderLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { navRef, indicatorRef } = useNavIndicator(navItems.find((item) => item.active)?.id);
+  const { barRef, collapsed } = useAutoCollapse(navItems.length > 0);
 
   return (
-    <div className={["lq-header-layout", !fullHeight && "lq-header-layout--contained", className].filter(Boolean).join(" ")}>
-      <header className="lq-header-layout__bar">
+    <div className={["lq-header-layout", !fullHeight && "lq-header-layout--contained", collapsed && "lq-header-layout--collapsed", className].filter(Boolean).join(" ")}>
+      <header ref={barRef} className="lq-header-layout__bar">
         <div className="lq-header-layout__logo">{logo}</div>
 
         <nav ref={navRef} className="lq-header-layout__nav lq-header-layout__nav--desktop">

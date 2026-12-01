@@ -213,3 +213,47 @@
     padding-right: var(--lq-space-4);
   }
 }
+
+/* Menu replié parce qu'il ne tient plus sur la ligne (mesuré par HeaderLayout), à toute largeur de fenêtre. */
+.lq-header-layout--collapsed .lq-header-layout__nav--desktop {
+  display: none;
+}
+
+.lq-header-layout--collapsed .lq-header-layout__menu-button {
+  display: inline-flex;
+}
+
+.lq-header-layout--collapsed .lq-header-layout__nav--mobile {
+  display: flex;
+  flex-direction: column;
+  padding: var(--lq-space-2) var(--lq-space-4) var(--lq-space-4);
+  background-color: var(--lq-color-panel);
+  border-bottom: 1px solid var(--lq-color-border-subtle);
+}
+
+.lq-header-layout--collapsed .lq-header-layout__nav--mobile .lq-header-layout__nav-item {
+  padding: var(--lq-space-2) 0;
+}
+
+/* Lecture de la largeur utile : barre dépliée, à sa largeur naturelle, rien ne se rétrécit ni ne passe à la ligne. */
+.lq-header-layout__bar--measuring {
+  width: max-content !important;
+  max-width: none !important;
+}
+
+.lq-header-layout__bar--measuring > * {
+  flex-shrink: 0 !important;
+}
+
+.lq-header-layout__bar--measuring .lq-header-layout__nav--desktop {
+  display: flex !important;
+  flex: none !important;
+}
+
+.lq-header-layout__bar--measuring .lq-header-layout__menu-button {
+  display: none !important;
+}
+
+.lq-header-layout__bar--measuring :is(.lq-header-layout__logo, .lq-header-layout__nav-item) {
+  white-space: nowrap;
+}

@@ -459,7 +459,7 @@ export function placeDrawingOnClick(e: React.MouseEvent<SVGRectElement>, ctx: Dr
           // own doc), guaranteed by `multiPoint` above — narrower than what TS can infer just from
           // the (wider-keyed) lookup being truthy.
           lineType: activeTool as
-            | "fibonacciExtension" | "elliottCorrection" | "elliottImpulse" | "headShoulders" | "cupHandle" | "doubleBottom" | "tripleBottom"
+            | "flatTopBottom" | "fibonacciExtension" | "elliottCorrection" | "elliottImpulse" | "headShoulders" | "cupHandle" | "doubleBottom" | "tripleBottom"
             | "pitchfork" | "schiffPitchfork" | "modifiedSchiffPitchfork" | "insidePitchfork" | "rangeForecast"
             | "rotatedRectangle" | "ellipse" | "triangle" | "arc" | "curve" | "doubleCurve",
           extraPoints: nextExtra,
@@ -486,7 +486,7 @@ export function placeDrawingOnClick(e: React.MouseEvent<SVGRectElement>, ctx: Dr
       y1: pendingPoint.y,
       x2: point.x,
       y2: point.y,
-      ...(activeTool === "extended" || activeTool === "fibonacci" || activeTool === "rectangle" || activeTool === "zones" || activeTool === "forecast" || activeTool === "priceLabel" || activeTool === "circle"
+      ...(activeTool === "extended" || activeTool === "fibonacci" || activeTool === "rectangle" || activeTool === "zones" || activeTool === "forecast" || activeTool === "priceLabel" || activeTool === "circle" || activeTool === "regressionTrend"
         ? { lineType: activeTool }
         : {}),
       ...(activeTool === "arrowLine" ? { arrowRight: true } : {}),

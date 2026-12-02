@@ -694,6 +694,29 @@ export const DisjointChannelIcon = (props: AnimatedIconProps) => (
   </IconBase>
 );
 
+/** Un bord en pente et un bord plat (horizontal), chacun avec ses deux points : l'outil « Flat top/bottom ». */
+export const FlatTopBottomIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="sway" {...props}>
+    <path d="M3 13 21 5" />
+    <path d="M3 19h18" />
+    <circle cx="3" cy="13" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="21" cy="5" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="3" cy="19" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="21" cy="19" r="1.3" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** Une bande en pente et sa droite centrale : l'outil « Régression linéaire » (droite de base et canal d'écarts types). */
+export const RegressionTrendIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="sway" {...props}>
+    <path d="M3 14 21 4" />
+    <path d="M3 20 21 10" />
+    <path d="M3 17 21 7" strokeDasharray="2 2" />
+    <circle cx="3" cy="17" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="21" cy="7" r="1.3" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
 /** Horizontal rungs fanning out then back in — evokes stacked retracement levels rather than
  *  any one specific ratio (the levels themselves are fixed constants, not part of the icon). */
 export const FibonacciIcon = (props: AnimatedIconProps) => (

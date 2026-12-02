@@ -82,6 +82,18 @@ Le troisième clic est libre, et c'est sa faiblesse : **on peut faire entrer à 
 
 Le test honnête est de le tracer sur les oscillations passées et de vérifier que le prix a réellement touché les deux bords — pas de l'élargir jusqu'à ce qu'il contienne tout.`,
 
+  flatTopBottom: `**Un canal dont un bord est plat.** Les deux premiers clics tracent le bord en pente (une suite de sommets ou de creux), le troisième ne donne qu'un prix : celui du bord horizontal, un support ou une résistance qui ne bouge pas.
+
+C'est la forme des **triangles ascendants et descendants** : des creux de plus en plus hauts sous un plafond plat (flat top), ou des sommets de plus en plus bas au-dessus d'un plancher plat (flat bottom). La cassure du bord plat est le signal que l'on guette.
+
+Comme les autres canaux, il peut afficher sa médiane et une marge d'erreur sur ses bords.`,
+
+  regressionTrend: `**La droite qui colle au mieux aux cours entre deux dates, et son canal d'écarts types.** On choisit le début et la fin (seules les dates comptent) ; l'outil calcule la régression linéaire des clôtures (ou d'un autre prix) sur les bougies entre les deux.
+
+Le canal haut et le canal bas sont placés à **± 2 écarts types** par défaut : la plupart des cours tiennent dedans, et un passage au-delà signale un excès. Le **R de Pearson** dit à quel point la tendance est nette : proche de 1 (ou de -1), les cours suivent la droite ; proche de 0, il n'y a pas de tendance.
+
+La droite est recalculée avec les bougies affichées : elle change un peu d'une unité de temps à l'autre, et se prolonge à droite si on le demande.`,
+
   disjointChannel: `**Trois clics, comme le canal parallèle — mais la seconde ligne n'est pas une copie décalée.** L'écart demandé sert à construire une ligne dont la pente est *inversée* par rapport à la première.
 
 Concrètement : son extrémité éloignée est placée à l'écart demandé, son extrémité proche est reflétée de l'autre côté. Les deux lignes **convergent ou divergent** au lieu de rester parallèles.

@@ -85,6 +85,8 @@ export {
   ExtendedLineIcon,
   ChannelIcon,
   DisjointChannelIcon,
+  FlatTopBottomIcon,
+  RegressionTrendIcon,
   FibonacciIcon,
   FibonacciExtensionIcon,
   ElliottWaveIcon,

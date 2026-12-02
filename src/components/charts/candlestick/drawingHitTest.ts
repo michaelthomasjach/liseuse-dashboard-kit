@@ -294,6 +294,19 @@ export function distanceToDrawing(dr: TrendLineDrawing, mouseX: number, mouseY: 
     }
     return Math.min(...distances);
   }
+  if (dr.lineType === "flatTopBottom") {
+    const fx1 = zoomedXScale(indexForDate(dr.x1) + 0.5);
+    const fx2 = zoomedXScale(indexForDate(dr.x2) + 0.5);
+    const distances = [distanceToSegment(mouseX, mouseY, fx1, zoomedPriceScale(dr.y1), fx2, zoomedPriceScale(dr.y2))];
+    const level = dr.extraPoints?.[0];
+    if (level) {
+      const fy = zoomedPriceScale(level.y);
+      distances.push(distanceToSegment(mouseX, mouseY, fx1, fy, fx2, fy));
+      // Le 3e point (sa poignée) peut être posé hors de la durée du canal : il reste attrapable.
+      distances.push(Math.hypot(mouseX - zoomedXScale(indexForDate(level.x) + 0.5), mouseY - fy));
+    }
+    return Math.min(...distances);
+  }
   if (dr.lineType === "disjointChannel") {
     const jx1 = zoomedXScale(indexForDate(dr.x1) + 0.5);
     const jy1 = zoomedPriceScale(dr.y1);

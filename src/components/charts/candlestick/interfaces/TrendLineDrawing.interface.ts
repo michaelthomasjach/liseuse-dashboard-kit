@@ -111,6 +111,24 @@ export interface TrendLineDrawing {
   /** "channel"/"disjointChannel" only — the dashed median line halfway between the two lines.
    *  Unset (default) draws it; `false` hides it. */
   channelMedian?: boolean;
+  /** "channel"/"disjointChannel" : marge d'erreur, une bande de tolérance de part et d'autre de chacun des deux bords,
+   *  où le prix peut déborder avant de rebondir (voir channelMargin.ts). Absent : éteinte. */
+  channelMargin?: boolean;
+  /** Largeur de cette marge, en % du prix du bord à chaque point (0,1 à 10 ; défaut DEFAULT_CHANNEL_MARGIN_PCT). */
+  channelMarginPct?: number;
+  /** "regressionTrend" : prix pris pour la régression (voir regressionTrend.ts). Absent : la clôture. */
+  regressionSource?: "close" | "open" | "high" | "low" | "hl2" | "hlc3" | "ohlc4";
+  /** "regressionTrend" : écart du canal haut et du canal bas, en écarts types (défauts 2 et -2). */
+  regressionUpperDev?: number;
+  regressionLowerDev?: number;
+  /** "regressionTrend" : canal haut / bas affiché. Absent : affiché. */
+  regressionUseUpper?: boolean;
+  regressionUseLower?: boolean;
+  /** "regressionTrend" : couleurs du canal haut et du canal bas (trait et remplissage). Absentes : celle du dessin. */
+  regressionUpColor?: string;
+  regressionDownColor?: string;
+  /** "regressionTrend" : affiche le R de Pearson près du début de la droite. Absent : affiché. */
+  regressionPearson?: boolean;
   /** Figures chartistes (ETE, tasse avec anse, vagues d'Elliott, double / triple bottom) : projette l'objectif
    *  théorique tiré de la hauteur de la figure (voir patternTargets.ts). Absent : la valeur par défaut de la figure
    *  (`targetProjectionOn` : affichée pour le double / triple creux ou sommet, masquée pour les autres). */
@@ -271,6 +289,8 @@ export interface TrendLineDrawing {
     | "extended"
     | "channel"
     | "disjointChannel"
+    | "flatTopBottom"
+    | "regressionTrend"
     | "fibonacci"
     | "fibonacciExtension"
     | "elliottImpulse"

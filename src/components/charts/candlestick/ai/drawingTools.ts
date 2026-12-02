@@ -1,4 +1,5 @@
 import type { AiTool } from "./aiTools";
+import { clampChannelMarginPct } from "../channelMargin";
 import type { AiChartContext } from "./interfaces/AiChartContext.interface";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import { drawingLabel } from "../drawingCatalog";
@@ -25,6 +26,8 @@ const SHAPES: Record<string, { type: LineType; points: [number, number]; doc: st
   ligne_verticale: { type: "vertical", points: [1, 1], doc: "1 point (date)" },
   canal: { type: "channel", points: [2, 3], doc: "2 points de la première ligne, puis un 3e point (ou « decalage » en prix) qui place la parallèle" },
   canal_disjoint: { type: "disjointChannel", points: [4, 4], doc: "4 points : ligne 1 (p1, p2), puis p3 (à la date de p2) et p4 (à la date de p1)" },
+  canal_flat: { type: "flatTopBottom", points: [3, 3], doc: "3 points : le bord en pente (p1, p2), puis p3 dont seul le prix compte : le bord plat (horizontal) du canal (flat top / flat bottom)" },
+  regression_lineaire: { type: "regressionTrend", points: [2, 2], doc: "2 points dont seules les dates comptent : début et fin de la régression linéaire des clôtures, avec ses canaux à ± N écarts types (« ecart_haut », « ecart_bas »)" },
   fourchette: { type: "pitchfork", points: [3, 3], doc: "3 points A, B, C (Andrews)" },
   fourchette_schiff: { type: "schiffPitchfork", points: [3, 3], doc: "3 points" },
   fourchette_schiff_modifiee: { type: "modifiedSchiffPitchfork", points: [3, 3], doc: "3 points" },
@@ -89,6 +92,9 @@ const STYLE_PROPS = {
   couleur_de_remplissage: { type: "string", description: "Fond d'un rectangle, d'un canal, d'une zone (CSS, transparence acceptée)." },
   verrouille: { type: "boolean", description: "Verrouillé : ne peut plus être déplacé à la souris." },
   masque: { type: "boolean", description: "Masqué (gardé mais pas dessiné)." },
+  ecart_haut: { type: "number", minimum: 0, maximum: 10, description: "Régression linéaire : écart du canal haut, en écarts types (défaut 2) ; 0 le retire." },
+  ecart_bas: { type: "number", minimum: -10, maximum: 0, description: "Régression linéaire : écart du canal bas, en écarts types (défaut -2) ; 0 le retire." },
+  marge_d_erreur: { type: "number", minimum: 0, maximum: 10, description: "Canal seulement : marge d'erreur (bande de tolérance) de part et d'autre de ses deux bords, en % du prix du bord (0,1 à 10) ; 0 la retire." },
 } as const;
 
 /** Les réglages de style communs aux deux outils, lus depuis l'entrée. */
@@ -121,6 +127,21 @@ function stylePatch(input: Record<string, unknown>): { patch: Partial<TrendLineD
   if (locked !== undefined) patch.locked = locked;
   const hidden = bool(input, "masque");
   if (hidden !== undefined) patch.hidden = hidden;
+  const upDev = num(input, "ecart_haut");
+  if (upDev !== undefined) {
+    patch.regressionUseUpper = upDev !== 0;
+    if (upDev !== 0) patch.regressionUpperDev = Math.abs(upDev);
+  }
+  const downDev = num(input, "ecart_bas");
+  if (downDev !== undefined) {
+    patch.regressionUseLower = downDev !== 0;
+    if (downDev !== 0) patch.regressionLowerDev = -Math.abs(downDev);
+  }
+  const margin = num(input, "marge_d_erreur");
+  if (margin !== undefined) {
+    patch.channelMargin = margin > 0;
+    if (margin > 0) patch.channelMarginPct = clampChannelMarginPct(margin);
+  }
   return { patch };
 }
 

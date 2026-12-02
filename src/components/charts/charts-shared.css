@@ -5585,3 +5585,50 @@ button.lq-chart__legend-item {
 .lq-chart__plot-topleft.lq-chart__plot-topleft--price-collapsed {
   z-index: 1000;
 }
+
+/* Marge d'erreur d'un canal dans la barre du dessin : le bouton, puis sa petite case de % quand elle est allumée. */
+.lq-chart__channel-margin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lq-chart__channel-margin-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--lq-radius-sm);
+  background-color: var(--lq-color-hover);
+  color: var(--lq-color-text-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+.lq-chart__channel-margin-input {
+  width: 3.2ch;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--lq-color-text);
+  font: inherit;
+  text-align: right;
+  outline: none;
+}
+
+.lq-chart__channel-margin-field:focus-within {
+  background-color: color-mix(in srgb, var(--lq-color-accent) 14%, var(--lq-color-hover));
+}
+
+/* Titre d'une section d'un menu d'outils (« Canaux »), sous le filet qui la sépare de la précédente. */
+.lq-chart__tool-menu-section,
+.lq-chart__tool-sheet-section {
+  padding: 2px var(--lq-space-2) 4px;
+  font-size: 0.68rem;
+  font-weight: var(--lq-font-weight-bold, 700);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--lq-color-text-muted);
+}

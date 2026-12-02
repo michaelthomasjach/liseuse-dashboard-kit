@@ -6,6 +6,8 @@ export type DrawingToolType =
   | "extended"
   | "channel"
   | "disjointChannel"
+  | "flatTopBottom"
+  | "regressionTrend"
   | "fibonacci"
   | "fibonacciExtension"
   | "elliottImpulse"

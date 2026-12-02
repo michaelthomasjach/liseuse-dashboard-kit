@@ -23,6 +23,8 @@ import {
 } from "../drawingGeometry";
 import { lineDashArray, drawDrawingText, drawArrowhead } from "../drawingRender";
 import { formatCompactNumber, formatPlainNumber } from "../formatting";
+import { channelEdges, channelMarginPctOf, marginBand } from "../channelMargin";
+import { drawRegressionTrend } from "./drawRegressionTrend";
 import { FILL_ALPHA, PALE_GREEN, PALE_NEUTRAL, PALE_RED, rectangleXs } from "../drawingFills";
 import { defaultIndicatorColor } from "../indicatorCatalog";
 import { drawPitchforkDrawings } from "./drawPitchfork";
@@ -81,6 +83,11 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
     // own-pane indicator are drawn within that pane's own clipped section instead, "vertical"
     // ones are drawn full-height further down, outside any clip).
     for (const dr of visibleDrawings) {
+      // « Régression linéaire » : sa droite et son canal sont calculés sur les bougies, pas tirés de x1/y1–x2/y2.
+      if (dr.lineType === "regressionTrend") {
+        drawRegressionTrend(ctx, dr, params, style);
+        continue;
+      }
       // "rectangle"/"zones"/"elbowArrow"/"brush"/"arrowUp"/"arrowDown"/"forecast"/every pitchfork
       // variant/"rangeForecast"/"longPosition"/"shortPosition"/"headShoulders" have their own
       // geometry entirely unlike the "diagonal x1/y1–x2/y2, optionally extended, plus per-lineType
@@ -206,6 +213,28 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         if (dr.channelMedian !== false) strokeMedian(ctx, x1, y1 + offsetPx / 2, x2, y2 + offsetPx / 2);
       }
 
+      // « Flat top/bottom » : le bord en pente (x1/y1–x2/y2, déjà tracé plus haut) et un bord plat, horizontal au prix
+      // du 3e point, sur la même durée ; l'espace entre les deux est rempli comme celui des autres canaux.
+      if (dr.lineType === "flatTopBottom" && dr.extraPoints?.length) {
+        const fy = zoomedPriceScale(dr.extraPoints[0].y);
+        ctx.save();
+        ctx.globalAlpha = FILL_ALPHA;
+        ctx.fillStyle = dr.fillColor ?? lineColor;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x2, fy);
+        ctx.lineTo(x1, fy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(x1, fy);
+        ctx.lineTo(x2, fy);
+        ctx.stroke();
+        if (dr.channelMedian !== false) strokeMedian(ctx, x1, (y1 + fy) / 2, x2, (y2 + fy) / 2);
+      }
+
       // "disjointChannel"'s line 2 is just its own two stored, independently-draggable points
       // (extraPoints[0]/[1]) — no offset/mirror math needed here, that only happens once, at
       // placement time (see handleOverlayClick).
@@ -234,6 +263,40 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         ctx.stroke();
         // Median: through the middles of each end (x1/y1 with p4, x2/y2 with p3).
         if (dr.channelMedian !== false) strokeMedian(ctx, (x1 + p4x) / 2, (y1 + p4y) / 2, (x2 + p3x) / 2, (y2 + p3y) / 2);
+      }
+
+      // Marge d'erreur d'un canal : de part et d'autre de chaque bord, une bande translucide de la couleur du canal
+      // (± x % du prix du bord), bordée de deux traits fins en pointillés. Elle dit « le prix peut déborder jusqu'ici
+      // avant de rebondir » sans se lire comme une troisième ligne : moins appuyée que le remplissage du canal.
+      const marginPct = channelMarginPctOf(dr);
+      if (marginPct !== null) {
+        const toPx = (p: { x: Date; y: number }) => ({ x: zoomedXScale(indexForDate(p.x) + 0.5), y: zoomedPriceScale(p.y) });
+        for (const edge of channelEdges(dr)) {
+          const band = marginBand(edge, marginPct);
+          const [u1, u2] = band.upper.map(toPx);
+          const [l1, l2] = band.lower.map(toPx);
+          ctx.save();
+          ctx.globalAlpha = FILL_ALPHA * 0.9;
+          ctx.fillStyle = dr.fillColor ?? lineColor;
+          ctx.beginPath();
+          ctx.moveTo(u1.x, u1.y);
+          ctx.lineTo(u2.x, u2.y);
+          ctx.lineTo(l2.x, l2.y);
+          ctx.lineTo(l1.x, l1.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 0.55;
+          ctx.strokeStyle = lineColor;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(u1.x, u1.y);
+          ctx.lineTo(u2.x, u2.y);
+          ctx.moveTo(l1.x, l1.y);
+          ctx.lineTo(l2.x, l2.y);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       // "fibonacci" slices y2 (0%, the move's end) to y1 (100%, its start) into the standard retracement ratios, each its

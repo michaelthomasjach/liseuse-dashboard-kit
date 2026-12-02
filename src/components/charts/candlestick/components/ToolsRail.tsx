@@ -8,7 +8,7 @@ import { ChevronRightIcon, MagnetIcon, EyeIcon, EyeOffIcon, TimeframeLayersIcon,
 import { ToolCategorySheet } from "./ToolCategorySheet";
 import { RailScrollThumb } from "./RailScrollThumb";
 import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
-import { DRAWING_TOOL_CATEGORIES } from "../drawingCatalog";
+import { DRAWING_TOOL_CATEGORIES, DRAWING_TOOL_SUBGROUP_LABELS } from "../drawingCatalog";
 import { drawingToolSummary } from "../drawingDescriptions";
 import { capitalize } from "../formatting";
 import { TOOLS_RAIL_HEIGHT_MOBILE } from "../constants";
@@ -304,6 +304,9 @@ export function ToolsRail({
                         return (
                           <Fragment key={opt.type}>
                             {showDivider && <div className="lq-chart__tool-menu-divider" aria-hidden="true" />}
+                            {showDivider && opt.subgroup && DRAWING_TOOL_SUBGROUP_LABELS[opt.subgroup] && (
+                              <div className="lq-chart__tool-menu-section">{DRAWING_TOOL_SUBGROUP_LABELS[opt.subgroup]}</div>
+                            )}
                             <div className="lq-chart__tool-menu-row">
                               <button
                                 type="button"

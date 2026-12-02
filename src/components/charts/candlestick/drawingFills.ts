@@ -23,6 +23,7 @@ export const FILL_ALPHA = 0.16;
 const SHAPE_FILL_TOOLS = new Set([
   "channel",
   "disjointChannel",
+  "flatTopBottom",
   "pitchfork",
   "schiffPitchfork",
   "modifiedSchiffPitchfork",

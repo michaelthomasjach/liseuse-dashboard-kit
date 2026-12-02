@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, RefObject } from "react";
 import { Popover } from "../../../forms/Popover";
 import { ColorPicker } from "../../../forms/ColorPicker";
+import { clampChannelMarginPct } from "../channelMargin";
 import { DrawingStylesMenu, type DrawingStylesMenuProps } from "./DrawingStylesMenu";
 import {
   GripIcon,
@@ -108,6 +109,9 @@ export interface FloatingDrawingToolbarProps {
   /** Style du trait du dessin sélectionné (plein, tirets, pointillés). Absent : pas de bouton de style. */
   lineStyle?: DrawingLineStyle;
   onLineStyleChange?: (style: DrawingLineStyle) => void;
+  /** Canal sélectionné : sa marge d'erreur (bande de tolérance sur les bords). Absent : pas de bouton. */
+  channelMargin?: { enabled: boolean; pct: number };
+  onChannelMarginChange?: (patch: { enabled?: boolean; pct?: number }) => void;
   onOpenAlert: () => void;
   /** Whether the current target (the selected drawing) already has at least one alert — shows
    *  the bell in its active state (see `.lq-chart__icon-button--active`) so it's clear at a
@@ -164,6 +168,8 @@ export function FloatingDrawingToolbar({
   onStrokeWidthChange,
   lineStyle,
   onLineStyleChange,
+  channelMargin,
+  onChannelMarginChange,
   onOpenAlert,
   hasAlert,
   onDelete,
@@ -314,6 +320,9 @@ export function FloatingDrawingToolbar({
               </Popover>
             </>
           )}
+          {channelMargin && onChannelMarginChange && (
+            <ChannelMarginControl {...channelMargin} onChange={onChannelMarginChange} />
+          )}
           <div className="lq-chart__floating-toolbar-divider" aria-hidden="true" />
         </>
       )}
@@ -433,6 +442,80 @@ function LineStylePreview({ style }: { style: DrawingLineStyle }) {
   return (
     <svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true">
       <line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" strokeWidth="2" strokeDasharray={LINE_STYLE_DASH[style]} strokeLinecap={style === "dotted" ? "round" : "butt"} />
+    </svg>
+  );
+}
+
+/** Marge d'erreur d'un canal dans la barre du dessin : un bouton l'allume ou l'éteint ; allumée, une petite case à sa
+ *  droite règle sa largeur en % du prix (validée à chaque saisie valable, bornée à la sortie du champ). */
+function ChannelMarginControl({ enabled, pct, onChange }: { enabled: boolean; pct: number; onChange: (patch: { enabled?: boolean; pct?: number }) => void }) {
+  const [text, setText] = useState(String(pct).replace(".", ","));
+  const [focused, setFocused] = useState(false);
+  const shown = focused ? text : String(pct).replace(".", ",");
+  const commit = (raw: string) => {
+    const v = Number(raw.replace(",", "."));
+    if (raw.trim() !== "" && Number.isFinite(v) && v > 0) onChange({ pct: clampChannelMarginPct(v) });
+  };
+  return (
+    <span className="lq-chart__channel-margin">
+      <button
+        type="button"
+        className={["lq-chart__icon-button", enabled && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+        onClick={() => onChange({ enabled: !enabled })}
+        aria-pressed={enabled}
+        aria-label={enabled ? "Masquer la marge d'erreur du canal" : "Afficher la marge d'erreur du canal"}
+        title={enabled ? `Marge d'erreur : ± ${String(pct).replace(".", ",")} % du prix (cliquer pour la masquer)` : "Marge d'erreur sur les bords du canal"}
+      >
+        <ChannelMarginIcon />
+      </button>
+      {enabled && (
+        <label className="lq-chart__channel-margin-field" title="Marge d'erreur, en % du prix du bord">
+          <span className="lq-chart__channel-margin-sign" aria-hidden="true">±</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            className="lq-chart__channel-margin-input"
+            aria-label="Marge d'erreur du canal, en % du prix"
+            value={shown}
+            onFocus={(e) => {
+              setText(String(pct).replace(".", ","));
+              setFocused(true);
+              e.currentTarget.select();
+            }}
+            onChange={(e) => {
+              setText(e.target.value);
+              commit(e.target.value);
+            }}
+            onBlur={() => {
+              setFocused(false);
+              commit(text);
+            }}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Enter") e.currentTarget.blur();
+              if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                e.preventDefault();
+                const next = clampChannelMarginPct(pct + (e.key === "ArrowUp" ? 0.1 : -0.1));
+                setText(String(next).replace(".", ","));
+                onChange({ pct: next });
+              }
+            }}
+          />
+          <span className="lq-chart__channel-margin-unit" aria-hidden="true">%</span>
+        </label>
+      )}
+    </span>
+  );
+}
+
+/** Un bord de canal et sa bande de tolérance. */
+function ChannelMarginIcon() {
+  return (
+    <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true">
+      <path d="M1 7 L15 1 L15 7 L1 13 Z" fill="currentColor" opacity="0.2" />
+      <line x1="1" y1="7" x2="15" y2="1" stroke="currentColor" strokeWidth="1" strokeDasharray="1.5 2" />
+      <line x1="1" y1="13" x2="15" y2="7" stroke="currentColor" strokeWidth="1" strokeDasharray="1.5 2" />
+      <line x1="1" y1="10" x2="15" y2="4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }

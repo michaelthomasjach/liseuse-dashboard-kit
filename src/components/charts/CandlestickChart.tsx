@@ -1,4 +1,6 @@
 import { ThemedColorContext } from "../forms/themedColor";
+import { resolveRegressionDrawings } from "./candlestick/regressionTrend";
+import { CHANNEL_MARGIN_TYPES, clampChannelMarginPct } from "./candlestick/channelMargin";
 import { ChartStyleDefaultsContext } from "./candlestick/chartStyle";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ChartTemplateSnapshot } from "./candlestick/interfaces/ChartTemplate.interface";
@@ -375,7 +377,7 @@ function CandlestickChartBody({
     setDrawingsHidden,
     drawingsLocked,
     setDrawingsLocked,
-    visibleDrawings,
+    visibleDrawings: visibleDrawingsRaw,
     measurePoints,
     setMeasurePoints,
     quickMeasureRef,
@@ -451,6 +453,8 @@ function CandlestickChartBody({
       layoutRedo.current = [];
     },
   });
+  // « Régression linéaire » posée sur sa droite de base calculée (poignées, survol, glisser), qui suit les bougies.
+  const visibleDrawings = useMemo(() => resolveRegressionDrawings(visibleDrawingsRaw, data), [visibleDrawingsRaw, data]);
   // Masquage des dessins piloté par l'application (prop `drawingsHidden`), sinon par le bouton œil seul.
   useEffect(() => {
     if (drawingsHiddenProp !== undefined) setDrawingsHidden(drawingsHiddenProp);
@@ -3350,6 +3354,20 @@ function CandlestickChartBody({
               return {
                 lineStyle: current === "dashdot" ? "dashed" : current,
                 onLineStyleChange: (lineStyle: "solid" | "dashed" | "dotted") => commitDrawings(drawings.map((d) => (d.id === sel.id ? { ...d, lineStyle } : d))),
+                // Canal : marge d'erreur sur ses bords (bouton + % à sa droite).
+                ...(CHANNEL_MARGIN_TYPES.has(sel.lineType ?? "")
+                  ? {
+                      channelMargin: { enabled: sel.channelMargin === true, pct: clampChannelMarginPct(sel.channelMarginPct) },
+                      onChannelMarginChange: (patch: { enabled?: boolean; pct?: number }) =>
+                        commitDrawings(
+                          drawings.map((d) =>
+                            d.id === sel.id
+                              ? { ...d, ...(patch.enabled !== undefined ? { channelMargin: patch.enabled } : {}), channelMarginPct: patch.pct ?? clampChannelMarginPct(d.channelMarginPct) }
+                              : d
+                          )
+                        ),
+                    }
+                  : {}),
               };
             })()}
             onOpenAlert={() => alertFlow.openFor(alertTarget)} hasAlert={alertFlow.selectedDrawingHasAlert}

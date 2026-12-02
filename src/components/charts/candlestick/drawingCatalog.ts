@@ -3,6 +3,8 @@ import {
   ExtendedLineIcon,
   ChannelIcon,
   DisjointChannelIcon,
+  FlatTopBottomIcon,
+  RegressionTrendIcon,
   HorizontalLineIcon,
   HorizontalRayIcon,
   VerticalLineIcon,
@@ -78,6 +80,10 @@ export const MULTI_POINT_TOOLS: Partial<Record<DrawingToolType, { extraPoints: n
   elliottCorrection: { extraPoints: 2, labels: ["Point 0", "Point A", "Point B", "Point C"] },
   elliottImpulse: { extraPoints: 4, labels: ["Point 0", "Point 1", "Point 2", "Point 3", "Point 4", "Point 5"] },
   disjointChannel: { extraPoints: 2, labels: ["Point 1", "Point 2", "Point 3", "Point 4"] },
+  // Bord en pente (points 1 et 2), puis le niveau du bord plat (3e clic : seul son prix compte).
+  flatTopBottom: { extraPoints: 1, labels: ["Point 1", "Point 2", "Niveau plat"] },
+  // Deux clics comme une ligne : seules leurs dates comptent, la droite est calculée sur les bougies entre elles.
+  regressionTrend: { extraPoints: 0, labels: ["Début", "Fin"] },
   // The pattern's own 7 vertices in path order — 1 (the low right before the left shoulder), 2
   // (Épaule gauche), 3 (the trough between the two peaks), 4 (Tête), 5 (the trough after it,
   // paired with point 1 to derive the neckline — see drawHeadShoulders.ts), 6 (Épaule droite), 7
@@ -163,6 +169,10 @@ export interface DrawingToolDef {
   subgroup?: string;
 }
 
+/** Titres des sections d'un menu d'outils (voir `DrawingToolDef.subgroup`) : affichés au-dessus de la première ligne de
+ *  la section. Une section sans titre n'a que le filet qui la sépare de la précédente. */
+export const DRAWING_TOOL_SUBGROUP_LABELS: Record<string, string> = { channels: "Canaux" };
+
 export interface DrawingToolCategory {
   /** Stable key — also what tracks each category's own "last picked tool" and open/closed
    *  dropdown state, so it has to stay unique and never change once shipped. */
@@ -191,11 +201,14 @@ export const DRAWING_TOOL_CATEGORIES: DrawingToolCategory[] = [
       // subgroup "trend": the original free/constrained trend-line family.
       { type: "trendline", label: "Ligne de tendance", icon: TrendLineIcon, subgroup: "trend" },
       { type: "extended", label: "Ligne étendue", icon: ExtendedLineIcon, subgroup: "trend" },
-      { type: "channel", label: "Canal", icon: ChannelIcon, subgroup: "trend" },
-      { type: "disjointChannel", label: "Canal disjoint", icon: DisjointChannelIcon, subgroup: "trend" },
       { type: "horizontal", label: "Ligne horizontale", icon: HorizontalLineIcon, subgroup: "trend" },
       { type: "ray", label: "Ligne horizontale (à partir d'une date)", icon: HorizontalRayIcon, subgroup: "trend" },
       { type: "vertical", label: "Ligne verticale", icon: VerticalLineIcon, subgroup: "trend" },
+      // subgroup "channels" (section « Canaux ») : les canaux, parallèle, disjoint, à bord plat et de régression.
+      { type: "channel", label: "Canal parallèle", icon: ChannelIcon, subgroup: "channels" },
+      { type: "disjointChannel", label: "Canal disjoint", icon: DisjointChannelIcon, subgroup: "channels" },
+      { type: "flatTopBottom", label: "Flat top/bottom", icon: FlatTopBottomIcon, subgroup: "channels" },
+      { type: "regressionTrend", label: "Régression linéaire", icon: RegressionTrendIcon, subgroup: "channels" },
       // subgroup "pitchfork": the 4 Andrews' Pitchfork variants.
       { type: "pitchfork", label: "Pitchfork", icon: PitchforkIcon, subgroup: "pitchfork" },
       { type: "schiffPitchfork", label: "Schiff Pitchfork", icon: SchiffPitchforkIcon, subgroup: "pitchfork" },
@@ -323,7 +336,7 @@ export function drawingLabel(dr: TrendLineDrawing): string {
 /** Nom court d'un dessin avec son article, pour les libellés (« Supprimer la ligne », « Paramètres du rectangle »). */
 const DRAWING_NOUNS: Record<string, string> = {
   trendline: "la ligne", extended: "la ligne", horizontal: "la ligne", ray: "la ligne", vertical: "la ligne", arrowLine: "la ligne",
-  channel: "le canal", disjointChannel: "le canal",
+  channel: "le canal", disjointChannel: "le canal", flatTopBottom: "le canal", regressionTrend: "la régression",
   pitchfork: "le pitchfork", schiffPitchfork: "le pitchfork", modifiedSchiffPitchfork: "le pitchfork", insidePitchfork: "le pitchfork",
   rectangle: "le rectangle", zones: "la zone",
   rotatedRectangle: "le rectangle", circle: "le cercle", ellipse: "l'ellipse", triangle: "le triangle", arc: "l'arc", curve: "la courbe", doubleCurve: "la courbe", highlighter: "le surlignage",

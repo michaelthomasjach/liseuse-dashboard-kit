@@ -1,4 +1,6 @@
 import { ColorPicker } from "../../../forms/ColorPicker";
+import { DEFAULT_REGRESSION_LOWER_DEV, DEFAULT_REGRESSION_UPPER_DEV, REGRESSION_SOURCES, type RegressionSource } from "../regressionTrend";
+import { CHANNEL_MARGIN_TYPES, DEFAULT_CHANNEL_MARGIN_PCT, MAX_CHANNEL_MARGIN_PCT, MIN_CHANNEL_MARGIN_PCT, clampChannelMarginPct } from "../channelMargin";
 import { Modal } from "../../../primitives/Modal";
 import { Tabs } from "../../../primitives/Tabs";
 import { Input } from "../../../forms/Input";
@@ -272,6 +274,66 @@ export function DrawingEditModal({
               label="Ligne médiane"
             />
           )}
+          {/* Marge d'erreur : une bande de tolérance de part et d'autre de chaque bord (± x % du prix du bord). */}
+          {CHANNEL_MARGIN_TYPES.has(draft.lineType ?? "") && (
+            <Checkbox
+              checked={draft.channelMargin === true}
+              onChange={(on) => setDraft({ ...draft, channelMargin: on, channelMarginPct: clampChannelMarginPct(draft.channelMarginPct) })}
+              label="Marge d'erreur sur les bords"
+            />
+          )}
+          {CHANNEL_MARGIN_TYPES.has(draft.lineType ?? "") && draft.channelMargin === true && (
+            <InputNumber
+              label="Marge d'erreur (% du prix)"
+              min={MIN_CHANNEL_MARGIN_PCT}
+              max={MAX_CHANNEL_MARGIN_PCT}
+              step={0.1}
+              suffix="%"
+              value={draft.channelMarginPct ?? DEFAULT_CHANNEL_MARGIN_PCT}
+              onChange={(v) => setDraft({ ...draft, channelMarginPct: v === "" ? draft.channelMarginPct : clampChannelMarginPct(v) })}
+            />
+          )}
+          {/* Régression linéaire : prix pris, puis écart du canal haut et du canal bas (en écarts types), chacun activable. */}
+          {draft.lineType === "regressionTrend" && (
+            <>
+              <Select
+                label="Source"
+                value={draft.regressionSource ?? "close"}
+                options={REGRESSION_SOURCES}
+                onChange={(v) => setDraft({ ...draft, regressionSource: v as RegressionSource })}
+              />
+              <div className="lq-chart__edit-drawing-row">
+                <Checkbox
+                  checked={draft.regressionUseUpper !== false}
+                  onChange={(on) => setDraft({ ...draft, regressionUseUpper: on })}
+                  label="Écart haut"
+                />
+                <InputNumber
+                  label="Écart haut (écarts types)"
+                  step={0.1}
+                  min={0}
+                  max={10}
+                  value={draft.regressionUpperDev ?? DEFAULT_REGRESSION_UPPER_DEV}
+                  onChange={(v) => setDraft({ ...draft, regressionUpperDev: v === "" ? DEFAULT_REGRESSION_UPPER_DEV : v })}
+                />
+              </div>
+              <div className="lq-chart__edit-drawing-row">
+                <Checkbox
+                  checked={draft.regressionUseLower !== false}
+                  onChange={(on) => setDraft({ ...draft, regressionUseLower: on })}
+                  label="Écart bas"
+                />
+                <InputNumber
+                  label="Écart bas (écarts types)"
+                  step={0.1}
+                  min={-10}
+                  max={0}
+                  value={draft.regressionLowerDev ?? DEFAULT_REGRESSION_LOWER_DEV}
+                  onChange={(v) => setDraft({ ...draft, regressionLowerDev: v === "" ? DEFAULT_REGRESSION_LOWER_DEV : v })}
+                />
+              </div>
+            </>
+          )}
           {/* "disjointChannel"/"fibonacciExtension"/"elliottCorrection"/"elliottImpulse" — a
               date+price row per point (x1/y1, x2/y2, then extraPoints), generic over however
               many that tool needs instead of a fixed "Début"/"Fin" pair. */}
@@ -483,6 +545,41 @@ export function DrawingEditModal({
               />
             </div>
           </div>
+          {/* Régression linéaire : couleurs du canal haut et du canal bas, prolongement à droite, R de Pearson. */}
+          {draft.lineType === "regressionTrend" && (
+            <>
+              <div className="lq-chart__edit-drawing-row">
+                <div className="lq-field">
+                  <label className="lq-field__label">Canal haut</label>
+                  <ColorPicker
+                    className="lq-chart__color-input"
+                    value={draft.regressionUpColor ?? draft.color ?? defaultColor}
+                    onChange={(regressionUpColor) => setDraft({ ...draft, regressionUpColor })}
+                    onReset={() => setDraft(withoutKey(draft, "regressionUpColor"))}
+                  />
+                </div>
+                <div className="lq-field">
+                  <label className="lq-field__label">Canal bas</label>
+                  <ColorPicker
+                    className="lq-chart__color-input"
+                    value={draft.regressionDownColor ?? draft.color ?? defaultColor}
+                    onChange={(regressionDownColor) => setDraft({ ...draft, regressionDownColor })}
+                    onReset={() => setDraft(withoutKey(draft, "regressionDownColor"))}
+                  />
+                </div>
+              </div>
+              <Checkbox
+                checked={draft.extend === "right" || draft.extend === "both"}
+                onChange={(on) => setDraft(on ? { ...draft, extend: "right" } : withoutKey(draft, "extend"))}
+                label="Prolonger les lignes à droite"
+              />
+              <Checkbox
+                checked={draft.regressionPearson !== false}
+                onChange={(on) => setDraft({ ...draft, regressionPearson: on })}
+                label="R de Pearson"
+              />
+            </>
+          )}
           {/* A compared symbol only strokes its own close line in "Ligne de clôture" mode (or when it
               has no OHLC to draw anything else) — in candles/bars/Heikin Ashi/Renko/Line Break the
               line style changes nothing (see drawPriceDrawings.ts's symbolOverlay branches), so the

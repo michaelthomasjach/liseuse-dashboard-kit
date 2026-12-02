@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { LqThemeProvider, useLqTheme } from "../../../../theme";
 import { InfoIcon } from "../../../icons";
-import type { DrawingToolCategory } from "../drawingCatalog";
+import { DRAWING_TOOL_SUBGROUP_LABELS, type DrawingToolCategory } from "../drawingCatalog";
 import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
 import "./ToolCategorySheet.css";
 
@@ -96,6 +96,9 @@ export function ToolCategorySheet({ category, selectedType, onSelect, onClose, o
               return (
                 <Fragment key={opt.type}>
                   {showDivider && <div className="lq-chart__tool-sheet-divider" aria-hidden="true" />}
+                            {showDivider && opt.subgroup && DRAWING_TOOL_SUBGROUP_LABELS[opt.subgroup] && (
+                              <div className="lq-chart__tool-sheet-section">{DRAWING_TOOL_SUBGROUP_LABELS[opt.subgroup]}</div>
+                            )}
                   <div className="lq-chart__tool-sheet-row">
                     <button
                       type="button"

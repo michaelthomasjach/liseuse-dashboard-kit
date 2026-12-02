@@ -1,3 +1,4 @@
+import { sessionExtrapolation } from "../sessionExtrapolation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import type { RefObject } from "react";
@@ -272,6 +273,11 @@ export function useZoomAndScales({
     return gaps[Math.floor(gaps.length / 2)];
   }, [data]);
 
+  // Hors des bougies, au rythme des séances (nuits et week-ends sans bougie ne comptent pas, comme dans les bougies) :
+  // sinon un dessin ancré avant l'historique chargé change de pente d'une unité de temps à l'autre (voir
+  // sessionExtrapolation).
+  const sessions = useMemo(() => sessionExtrapolation(data, extrapolationSpacingMs), [data, extrapolationSpacingMs]);
+
   const indexForDate = useCallback(
     (date: Date): number => {
       if (data.length === 0) return 0;
@@ -280,17 +286,16 @@ export function useZoomAndScales({
       if (data.length > 1 && (date.getTime() < first.getTime() || date.getTime() > last.getTime())) {
         // Typical spacing across the *whole* dataset (see extrapolationSpacingMs), not just the two
         // edge candles — an irregular gap right at one edge (e.g. a holiday) shouldn't skew the rate.
-        const avgSpacingMs = extrapolationSpacingMs;
-        if (avgSpacingMs > 0) {
+        if (extrapolationSpacingMs > 0) {
           return date.getTime() < first.getTime()
-            ? (date.getTime() - first.getTime()) / avgSpacingMs
-            : data.length - 1 + (date.getTime() - last.getTime()) / avgSpacingMs;
+            ? sessions.barsBetween(first.getTime(), date.getTime())
+            : data.length - 1 + sessions.barsBetween(last.getTime(), date.getTime());
         }
       }
       const idx = d3.bisector<Candle, Date>((d) => d.date).left(data, date);
       return Math.min(data.length - 1, Math.max(0, idx));
     },
-    [data, extrapolationSpacingMs]
+    [data, extrapolationSpacingMs, sessions]
   );
 
   // The exact inverse of indexForDate's own extrapolation above — same reasoning, same
@@ -310,16 +315,15 @@ export function useZoomAndScales({
       if (data.length > 1 && (rawEdgeIndex < 0 || rawEdgeIndex > data.length - 1)) {
         const first = data[0].date;
         const last = data[data.length - 1].date;
-        const avgSpacingMs = extrapolationSpacingMs;
-        if (avgSpacingMs > 0) {
-          const ms = rawEdgeIndex < 0 ? first.getTime() + rawEdgeIndex * avgSpacingMs : last.getTime() + (rawEdgeIndex - (data.length - 1)) * avgSpacingMs;
+        if (extrapolationSpacingMs > 0) {
+          const ms = rawEdgeIndex < 0 ? sessions.dateAfter(first.getTime(), rawEdgeIndex) : sessions.dateAfter(last.getTime(), rawEdgeIndex - (data.length - 1));
           return new Date(ms);
         }
       }
       const clamped = Math.min(data.length - 1, Math.max(0, Math.round(rawEdgeIndex)));
       return data[clamped].date;
     },
-    [data, extrapolationSpacingMs]
+    [data, extrapolationSpacingMs, sessions]
   );
 
   // Precise (unpadded) index range of candles actually inside the zoomed domain — used to size

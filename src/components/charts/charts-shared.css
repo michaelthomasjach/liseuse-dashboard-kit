@@ -1630,10 +1630,16 @@ button.lq-chart__legend-item {
   cursor: pointer;
 }
 
+/* Accolé à l'étiquette, à sa droite, et de la même hauteur : un carré de la hauteur de l'étiquette. */
 .lq-chart__crosshair-add--beside {
-  top: 50%;
-  left: calc(100% + 4px);
-  transform: translateY(-50%);
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: auto;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 0;
+  background-color: color-mix(in srgb, var(--lq-color-accent) 88%, var(--lq-color-accent-contrast) 12%);
 }
 
 /* Anchored via `left` (set inline, at the exact axis boundary) with a `min-width` (also inline,

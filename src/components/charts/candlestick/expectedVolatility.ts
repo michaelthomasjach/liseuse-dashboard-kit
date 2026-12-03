@@ -122,6 +122,52 @@ function zonedDay(time: number, timeZone: string): { key: string; midnight: numb
   return { key: `${parts.year}-${parts.month}-${parts.day}`, midnight: time - sinceMidnight };
 }
 
+/** Clé de la semaine (lundi → dimanche) d'un jour « 2026-11-15 » : « w2026-11-09 », la date de son lundi. */
+function weekKeyOfDay(dayKey: string): string {
+  const [y, m, d] = dayKey.split("-").map(Number);
+  const sinceMonday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+  return `w${new Date(Date.UTC(y, m - 1, d - sinceMonday)).toISOString().slice(0, 10)}`;
+}
+
+/** Clé de la semaine d'un instant dans `timeZone`. */
+function currentWeekKeyOf(time: number, timeZone: string): string {
+  return weekKeyOfDay(zonedDay(time, timeZone).key);
+}
+
+interface HistoryBucket {
+  key: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+}
+
+/** Les périodes (jours, ou semaines avec `weekMode`) formées par les bougies journalières antérieures au premier jour
+ *  du graphique, dans l'ordre. Le jour d'une bougie journalière est sa date UTC : les sources la datent de minuit UTC
+ *  ou de l'ouverture de la séance, toutes deux dans le bon jour, alors qu'un fuseau à l'ouest d'UTC la ferait reculer
+ *  d'un jour. */
+function historyBuckets(daily: Candle[], firstChartTime: number, timeZone: string, weekMode: boolean): HistoryBucket[] {
+  const firstDay = zonedDay(firstChartTime, timeZone).key;
+  const sorted = daily
+    .filter((c) => [c.date.getTime(), c.open, c.high, c.low, c.close].every(Number.isFinite))
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  const out: HistoryBucket[] = [];
+  for (const c of sorted) {
+    const day = c.date.toISOString().slice(0, 10);
+    if (day >= firstDay) break;
+    const key = weekMode ? weekKeyOfDay(day) : day;
+    const last = out[out.length - 1];
+    if (last && last.key === key) {
+      last.high = Math.max(last.high, c.high);
+      last.low = Math.min(last.low, c.low);
+      last.close = c.close;
+    } else {
+      out.push({ key, open: c.open, high: c.high, low: c.low, close: c.close });
+    }
+  }
+  return out;
+}
+
 /** Écart le plus courant entre deux bougies (médiane des écarts) : l'unité de temps du graphique. */
 export function chartIntervalMs(data: Candle[]): number {
   const diffs: number[] = [];
@@ -167,6 +213,11 @@ export interface ExpectedVolatilitySettings {
   timeframe: ExpectedVolatilityTimeframe;
   timeZone: string;
   sessions: number;
+  /** Bougies journalières du symbole (prop `dailyCandles` du graphique), facultatives. En échelle « 1 jour » ou
+   *  « 1 semaine » sur un graphique intraday, les jours qu'elles couvrent avant la première bougie du graphique
+   *  complètent l'historique : en 5 minutes ou moins, les bougies chargées ne couvrent que quelques jours, trop peu pour
+   *  un ATR 9 (il en faut 10). Ignorées dans les autres cas. */
+  dailyHistory?: Candle[];
 }
 
 interface Bucket {
@@ -242,9 +293,26 @@ export function computeExpectedVolatilityValues(data: Candle[], settings: Expect
     }
   }
 
+  // 1 bis. Jours ou semaines antérieurs au graphique, tirés des bougies journalières fournies : placés avant les
+  //        bougies du graphique pour le seul calcul de l'ATR (aucun niveau n'est tracé sur eux).
+  const history = dayMode && settings.dailyHistory?.length ? historyBuckets(settings.dailyHistory, data[0].date.getTime(), settings.timeZone, weekMode) : [];
+  if (history.length > 0 && weekMode && buckets.length > 0 && history[history.length - 1].key === currentWeekKeyOf(data[0].date.getTime(), settings.timeZone)) {
+    // Semaine commencée avant la première bougie du graphique : ses premiers jours viennent des bougies journalières.
+    const head = history.pop()!;
+    const first = buckets[0];
+    first.open = head.open;
+    first.high = Math.max(first.high, head.high);
+    first.low = Math.min(first.low, head.low);
+  }
+  const atrBars = history.length > 0 ? [...history, ...buckets] : buckets;
+
   // 2. ATR et SMA sur ces bougies, lus à la bougie précédente (la dernière clôturée).
-  const atr = computeWilderATR(buckets, settings.atrPeriod);
-  const sma = computeSimpleAverage(atr, settings.smaPeriod);
+  const atrAll = computeWilderATR(atrBars, settings.atrPeriod);
+  const smaAll = computeSimpleAverage(atrAll, settings.smaPeriod);
+  // ATR et SMA de `buckets[k]` ; `k = -1` : la dernière période antérieure, lue par la première période du graphique.
+  const offset = history.length;
+  const atrAt = (k: number): number | null => atrAll[k + offset] ?? null;
+  const smaAt = (k: number): number | null => smaAll[k + offset] ?? null;
 
   // 3. Fin de la période en cours : autant de bougies que les périodes complètes en comptent le plus souvent (une
   //    séance d'actions s'arrête à la clôture, pas à minuit), sinon jusqu'à sa fin prévue dans le temps.
@@ -263,7 +331,7 @@ export function computeExpectedVolatilityValues(data: Candle[], settings: Expect
   }
 
   const withValue: number[] = [];
-  for (let k = 1; k < buckets.length; k++) if (atr[k - 1] !== null) withValue.push(k);
+  for (let k = 0; k < buckets.length; k++) if (atrAt(k - 1) !== null) withValue.push(k);
   const sessions = Math.max(1, Math.round(settings.sessions));
   const drawnFrom = withValue.length > sessions ? withValue[withValue.length - sessions] : 0;
   const decimals = priceDecimals(data);
@@ -281,8 +349,8 @@ export function computeExpectedVolatilityValues(data: Candle[], settings: Expect
       periodStart: b.first,
       periodEnd,
       open: b.open,
-      atr: atr[k - 1]!,
-      sma: sma[k - 1],
+      atr: atrAt(k - 1)!,
+      sma: smaAt(k - 1),
       drawn: k >= drawnFrom,
       latest: k === lastBucket,
       dayMode,

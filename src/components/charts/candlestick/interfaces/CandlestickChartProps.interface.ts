@@ -567,6 +567,12 @@ export interface CandlestickChartProps {
    *  like RSI/CHOP/MACD once added. The library doesn't fetch or compute any of this itself
    *  (same stance as `timeframes`/`symbolSearchResults`) — it's the app's own data, just plotted. */
   fundamentals?: FundamentalDataPoint[];
+  /** Bougies journalières du symbole affiché, plus anciennes d'abord, facultatives. Sur un graphique intraday,
+   *  l'indicateur « Vol. jour ATR » en échelle « 1 jour » ou « 1 semaine » forme ses jours à partir des bougies du
+   *  graphique : en 5 minutes ou moins, elles couvrent trop peu de jours pour son ATR (il en faut 10 pour un ATR 9). Les
+   *  jours antérieurs à la première bougie du graphique sont alors pris ici. La bibliothèque ne les charge pas
+   *  elle-même (même principe que `data`). */
+  dailyCandles?: Candle[];
   /** Le symbole affiché est une action (une entreprise). `false` (indice, ETF, devise, crypto, symbole personnalisé…) :
    *  les fondamentaux et les indicateurs `CustomIndicatorDef.equityOnly` sont grisés dans le catalogue (« Réservé aux
    *  actions ») et ne peuvent pas être ajoutés, l'assistant refuse de les ajouter, et un exemplaire déjà présent (layout,

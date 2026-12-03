@@ -852,7 +852,10 @@ export function computeIchimokuValues(
 export function computeIndicatorValues(
   data: Candle[],
   indicator: Indicator,
-  fundamentals: FundamentalDataPoint[] | undefined
+  fundamentals: FundamentalDataPoint[] | undefined,
+  /** Bougies journalières du symbole (prop `dailyCandles`) : l'historique de « Vol. jour ATR » en échelle 1 jour ou
+   *  1 semaine quand celui du graphique intraday est trop court. */
+  dailyCandles?: Candle[]
 ): (IndicatorValue | null)[] {
   if (indicator.customData) return computeCustomIndicatorValues(data, indicator.customData);
   const period = Math.max(1, Math.round(indicator.period));
@@ -913,6 +916,7 @@ export function computeIndicatorValues(
         timeframe: indicator.expVolTimeframe ?? EXPECTED_VOLATILITY_DEFAULTS.timeframe,
         timeZone: indicator.expVolTimeZone || EXPECTED_VOLATILITY_DEFAULTS.timeZone,
         sessions: indicator.expVolSessions ?? EXPECTED_VOLATILITY_DEFAULTS.sessions,
+        dailyHistory: dailyCandles,
       });
     case "rangeDetection":
       return computeRangeDetectionValues(data, rangeDetectionSettingsOf({ ...indicator, period }), computeCHOPValues);

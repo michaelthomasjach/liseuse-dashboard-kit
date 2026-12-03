@@ -295,6 +295,7 @@ function CandlestickChartBody({
   onAiContext,
   events,
   fundamentals,
+  dailyCandles,
   symbolIsEquity,
   previousDayClose,
   rangeLabels,
@@ -1563,6 +1564,7 @@ function CandlestickChartBody({
   } = useIndicatorPaneScales({
     data,
     fundamentals,
+    dailyCandles,
     symbolIsEquity,
     indicators: combinedIndicators,
     ownPaneIndicators,

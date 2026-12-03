@@ -26,7 +26,7 @@ describe("interrupteur « Tags » de la barre du dessin", () => {
 
   it("allumé tant qu'un seul des tags reste affiché (case cochée dans la fenêtre)", () => {
     expect(patternTagsShown(dr("headShoulders", { patternLabelsHidden: true, exitOddsHidden: false }))).toBe(true);
-    expect(patternTagsShown(dr("headShoulders", { patternLabelsHidden: true, exitOddsHidden: true }))).toBe(false);
+    expect(patternTagsShown(dr("headShoulders", { patternLabelsHidden: true, exitOddsHidden: true, targetProjection: false }))).toBe(false);
   });
 
   it("laisse intacts les champs d'un tag que le dessin ne porte pas", () => {
@@ -36,5 +36,13 @@ describe("interrupteur « Tags » de la barre du dessin", () => {
     const wave = withPatternTags(dr("elliottImpulse", { targetProjection: true }), false);
     expect(wave.exitOddsHidden).toBeUndefined();
     expect(wave.targetProjection).toBe(false);
+  });
+});
+
+describe("objectif théorique projeté par défaut", () => {
+  it("ETE comme double / triple bottom et tasse : activé sans réglage, désactivable", () => {
+    for (const t of ["headShoulders", "doubleBottom", "tripleBottom", "cupHandle"]) expect(targetProjectionOn(dr(t))).toBe(true);
+    expect(targetProjectionOn(dr("headShoulders", { targetProjection: false }))).toBe(false);
+    expect(targetProjectionOn(dr("elliottImpulse"))).toBe(false);
   });
 });

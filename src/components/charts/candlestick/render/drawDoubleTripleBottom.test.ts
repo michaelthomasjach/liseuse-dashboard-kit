@@ -207,8 +207,8 @@ describe("objectif théorique affiché par défaut sur le double / triple creux 
     expect(targetProjectionOn({ lineType: "doubleBottom" })).toBe(true);
     expect(targetProjectionOn({ lineType: "tripleBottom" })).toBe(true);
     expect(targetProjectionOn({ lineType: "doubleBottom", targetProjection: false })).toBe(false);
-    expect(targetProjectionOn({ lineType: "headShoulders" })).toBe(false);
-    expect(targetProjectionOn({ lineType: "headShoulders", targetProjection: true })).toBe(true);
+    expect(targetProjectionOn({ lineType: "headShoulders" })).toBe(true);
+    expect(targetProjectionOn({ lineType: "headShoulders", targetProjection: false })).toBe(false);
   });
 });
 

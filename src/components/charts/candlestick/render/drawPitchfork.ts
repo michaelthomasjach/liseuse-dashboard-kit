@@ -4,6 +4,7 @@ import { pitchforkLines, pitchforkExtraPoints } from "../pitchforkGeometry";
 import type { PitchforkVariant } from "../pitchforkGeometry";
 import { FILL_ALPHA } from "../drawingFills";
 import { lineDashArray, drawDrawingText } from "../drawingRender";
+import { textPx } from "./canvasTextScale";
 
 const PITCHFORK_TYPES = new Set(["pitchfork", "schiffPitchfork", "modifiedSchiffPitchfork", "insidePitchfork"]);
 
@@ -96,7 +97,7 @@ export function drawPitchforkDrawings(ctx: CanvasRenderingContext2D, params: Ren
     // pitchforkExtraPoints, still drawn as hollow dots above) stay unlabeled — only the 3 points
     // the user actually clicked get a letter.
     ctx.save();
-    ctx.font = `700 11px ${fontFamily}`;
+    ctx.font = `700 ${textPx(11)}px ${fontFamily}`;
     ctx.fillStyle = lineColor;
     ctx.textAlign = "left";
     ctx.textBaseline = "bottom";

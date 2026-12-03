@@ -367,6 +367,7 @@ export function ChartCanvasOverlay({
               degenerate zero-height scale, bunching every price label at the very top. */}
           {priceHeight > 0 && gutter.priceVisible && (
             <ChartAxis
+              fontKey={gutter.fontKey}
               scale={zoomedPriceScale}
               // Remonté au changement de côté : d3-axis ne pose l'ancrage du texte qu'à la création du groupe.
               key={yAxisOrientation}
@@ -385,6 +386,7 @@ export function ChartCanvasOverlay({
               {!volumeCollapsed && (
                 <g transform={`translate(0, ${priceHeight + volumeTop})`}>
                   {gutter.panesVisible && <ChartAxis
+                    fontKey={gutter.fontKey}
                     scale={zoomedVolumeScale}
                     key={yAxisOrientation}
                     orientation={yAxisOrientation}
@@ -442,6 +444,7 @@ export function ChartCanvasOverlay({
                 {!ind.paneCollapsed && (
                   <g transform={`translate(0, ${paneTop})`}>
                     {gutter.panesVisible && <ChartAxis
+                      fontKey={gutter.fontKey}
                       scale={scale}
                       key={yAxisOrientation}
                       orientation={yAxisOrientation}
@@ -489,6 +492,7 @@ export function ChartCanvasOverlay({
             />
           )}
           {gutter.timeVisible && <ChartAxis
+            fontKey={gutter.fontKey}
             scale={zoomedXScale}
             orientation="bottom"
             transform={`translate(0, ${plotBoundedHeight})`}

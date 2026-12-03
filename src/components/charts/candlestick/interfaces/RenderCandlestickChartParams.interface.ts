@@ -145,6 +145,8 @@ export interface RenderCandlestickChartParams {
   /** Réglages de la fenêtre des paramètres (grilles, réticule, mèches, ligne du dernier prix…) — voir
    *  `ChartStyleSettings`. Absent : rendu par défaut. */
   chartStyle?: ChartStyleSettings;
+  /** Facteur de taille des textes dessinés sur le canvas (« Textes dans le graphique » de l'appareil). Absent : 1. */
+  textScale?: number;
   /** Alertes à signaler d'une cloche contre l'axe des prix : dessins qui en portent une, et niveaux des alertes de prix
    *  posées sans dessin (voir drawAlertMarkers.ts). */
   alertMarkers?: { drawingIds: string[]; priceLevels: number[] };

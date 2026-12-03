@@ -4,6 +4,7 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorBounceZone } from "../interfaces/IndicatorBounceZone.interface";
 import { SR_BOUNCE_DEFAULTS, srBounceLabel } from "../srBounce";
 import { drawPriceBoxes, type PriceBox } from "./drawPriceBoxes";
+import { textPx } from "./canvasTextScale";
 
 /** « Probabilité de rebond » : chaque zone en rectangle, de son premier pivot au bord droit du graphique (un niveau se
  *  projette vers l'avenir), en vert sous le prix (support) et en rouge au-dessus (résistance), d'autant plus opaque que
@@ -62,14 +63,14 @@ export function drawSrBounce(
     const baseline = Math.max(yTop - 3, blockBottom + LABEL_H);
     const color = colorOf(z);
     ctx.fillStyle = color;
-    ctx.font = `600 11px ${style.fontFamily}`;
+    ctx.font = `600 ${textPx(11)}px ${style.fontFamily}`;
     ctx.textBaseline = "bottom";
     write(srBounceLabel(z), dims.boundedWidth - 8, baseline);
     blockBottom = baseline + 1;
     if (showFactors) {
       const top = [...z.factors].filter((f) => f.effect !== 0).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect)).slice(0, 3);
       if (top.length > 0) {
-        ctx.font = `500 10px ${style.fontFamily}`;
+        ctx.font = `500 ${textPx(10)}px ${style.fontFamily}`;
         ctx.textBaseline = "top";
         write(top.map((f) => `${f.label} ${f.effect > 0 ? "+" : "−"}${Math.abs(f.effect)}`).join(" · "), dims.boundedWidth - 8, baseline + 3);
         blockBottom = baseline + 3 + FACTORS_H;

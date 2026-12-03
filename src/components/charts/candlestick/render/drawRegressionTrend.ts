@@ -4,6 +4,7 @@ import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface"
 import { regressionChannel } from "../regressionTrend";
 import { FILL_ALPHA } from "../drawingFills";
 import { lineDashArray } from "../drawingRender";
+import { textPx } from "./canvasTextScale";
 
 /** « Régression linéaire » : droite des moindres carrés sur les bougies entre les deux dates du dessin, canal haut et
  *  canal bas à N écarts types, chacun rempli de sa teinte, prolongés à droite si demandé (`extend`), et le R de Pearson
@@ -67,7 +68,7 @@ export function drawRegressionTrend(ctx: CanvasRenderingContext2D, dr: TrendLine
     const lowestDev = useLower ? Math.min(0, reg.lowerDev) : 0;
     const ly = yAt(iStart, lowestDev) + 14;
     ctx.save();
-    ctx.font = `600 10px ${style.fontFamily}`;
+    ctx.font = `600 ${textPx(10)}px ${style.fontFamily}`;
     ctx.fillStyle = baseColor;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";

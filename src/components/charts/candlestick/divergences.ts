@@ -4,6 +4,7 @@ import type { Indicator } from "./interfaces/Indicator.interface";
 import type { IndicatorValue } from "./interfaces/IndicatorValue.interface";
 import type { IndicatorMACD } from "./interfaces/IndicatorMACD.interface";
 import { isRsiKind } from "./rsiZones";
+import { textPx } from "./render/canvasTextScale";
 
 /*
  * Divergences entre un oscillateur (RSI, ligne MACD) et le prix — option « Divergences » de ces deux indicateurs.
@@ -157,7 +158,7 @@ export function drawDivergenceSegments(
   const lineWidth = indicator.divergenceLineWidth ?? DIVERGENCE_DEFAULTS.lineWidth;
   const labels = indicator.divergenceShowLabels ?? DIVERGENCE_DEFAULTS.showLabels;
   ctx.save();
-  ctx.font = `600 10px ${style.fontFamily}`;
+  ctx.font = `600 ${textPx(10)}px ${style.fontFamily}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const d of divergences) {

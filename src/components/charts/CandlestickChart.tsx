@@ -14,6 +14,8 @@ import { scriptPaneRemoval } from "./candlestick/scriptPaneRemoval";
 import * as d3 from "d3";
 import { useChartDimensions } from "./internal/useChartDimensions";
 import { useViewportWidth } from "./internal/useViewportWidth";
+import { useChartFontDevice } from "./candlestick/hooks/useChartFontDevice";
+import { AXIS_FONT_PX, NO_FONT_SCALE, fontScaleCssVars, resolveFontScales } from "./candlestick/chartFontScales";
 import type { ChartMargin, ChartDimensions } from "./internal/useChartDimensions";
 import { useFullscreen } from "./internal/useFullscreen";
 import { useSymbolSearchState } from "./candlestick/hooks/useSymbolSearchState";
@@ -269,6 +271,7 @@ function CandlestickChartBody({
   onLegendPrefsChange,
   symbolName,
   advancedAppearance = true,
+  fontSizeSettings = true,
   hostColorScheme,
   onOpenIndicatorHelp,
   timeframes,
@@ -308,6 +311,7 @@ function CandlestickChartBody({
   recentSymbols,
   onAddToSymbolList,
   onRemoveFromSymbolList,
+  onCreateSymbolList,
   onSymbolSearchChange,
   onSymbolSelect,
   onAddSymbolOverlay,
@@ -512,6 +516,13 @@ function CandlestickChartBody({
   // Réglages avancés appliqués (sans la personnalisation avancée de l'offre, ceux de la Toile sont ignorés).
   const appliedStyle = useMemo(() => effectiveChartStyle(chartStyle, advancedAppearance), [chartStyle, advancedAppearance]);
   const themedColorContext = useMemo(() => ({ mode: chartStyle.resolvedMode ?? ("light" as const) }), [chartStyle.resolvedMode]);
+  // Taille du texte (Toile → Taille du texte) : celle de l'appareil courant, téléphone ou ordinateur.
+  const fontDevice = useChartFontDevice();
+  const fontScales = useMemo(
+    () => (fontSizeSettings ? resolveFontScales(chartStyle.fontScales, fontDevice) : NO_FONT_SCALE),
+    [fontSizeSettings, chartStyle.fontScales, fontDevice],
+  );
+  const fontVars = useMemo(() => fontScaleCssVars(fontScales), [fontScales]);
   // Swaps the whole chart body for SeasonalityView — its own flag, not folded into
   // `chartDisplayMode`: its x-axis shares no meaningful relationship with candle/line/Renko's.
   const [seasonalityOpen, setSeasonalityOpen] = useState(false);
@@ -585,7 +596,18 @@ function CandlestickChartBody({
     if (!Number.isFinite(high)) return 0;
     return Math.max(fmt(high).length, fmt(low).length);
   }, [data, formatPrice]);
-  const narrowAxisRight = Math.min(rawDims.margin.right, Math.max(PRICE_AXIS_WIDTH_MOBILE, Math.ceil(widestPriceLabel * 6.5 + 10)));
+  const narrowAxisRight0 = Math.min(rawDims.margin.right, Math.max(PRICE_AXIS_WIDTH_MOBILE, Math.ceil(widestPriceLabel * 6.5 + 10)));
+  // Texte agrandi (Toile → Taille du texte, ou taille du texte des échelles au-dessus de 0.7rem) : la colonne des prix
+  // s'élargit pour le prix le plus long, à la taille de l'axe ou des pastilles (dernier prix, réticule), la plus grande.
+  const axisYFontFactor = fontScales.axisY * (appliedStyle.scaleTextSize ? appliedStyle.scaleTextSize / AXIS_FONT_PX : 1);
+  const yTextGrow = Math.max(axisYFontFactor, fontScales.chartText);
+  const grownAxisRight = (right: number) => (yTextGrow > 1 ? Math.max(right, Math.ceil(widestPriceLabel * 6.5 * yTextGrow + 12)) : right);
+  const narrowAxisRight = grownAxisRight(narrowAxisRight0);
+  // Hauteur de l'axe du temps : graduation et écart (9 px), la ligne de texte, un peu d'air ; et la pastille de date du
+  // réticule. Ne grandit que si le texte dépasse ce que la marge du bas prévoit déjà.
+  const timeAxisRoom = Math.ceil(Math.max(9 + (appliedStyle.scaleTextSize ?? AXIS_FONT_PX) * fontScales.axisX + 3, AXIS_FONT_PX * fontScales.chartText * 1.3 + 4));
+  const timeTextGrown = fontScales.axisX > 1 || fontScales.chartText > 1 || (appliedStyle.scaleTextSize ?? 0) > AXIS_FONT_PX;
+  const timeAxisExtra = timeTextGrown ? Math.max(0, timeAxisRoom - (baseMargin.bottom ?? DEFAULT_MARGIN.bottom ?? 0)) : 0;
   // `null` (not `false`) until the wrapper has actually been measured — see usePaneLayout's own
   // `dockedPanesStartFolded` doc, which reads that as "decide nothing yet" rather than "this is a
   // desktop", so a pane present at width 0 isn't permanently written off as already handled.
@@ -606,7 +628,9 @@ function CandlestickChartBody({
       }
     : isNarrowLayout
       ? { ...rawDims.margin, right: narrowAxisRight }
-      : rawDims.margin;
+      : yTextGrow > 1
+        ? { ...rawDims.margin, right: grownAxisRight(rawDims.margin.right) }
+        : rawDims.margin;
   // Gated on `isNarrowLayout`, not `isMobileRail`: the price axis narrows on this layout whether or
   // not there are drawing tools, so a drawing-tools-less phone chart needs the recomputation too.
   // Memoized on the numbers it is made of: `dims` is a dependency of most memos and of the canvas
@@ -621,8 +645,9 @@ function CandlestickChartBody({
   const yAxisOnLeft = yAxisWidth > 0 && appliedStyle.priceAxisSide === "left";
   const rmRight = yAxisOnLeft ? 0 : yAxisWidth;
   const rmLeft = rmLeft0 + (yAxisOnLeft ? yAxisWidth : 0);
-  const rmBottom = timeAxisShown ? rmBottom0 : Math.max(0, rmBottom0 - (baseMargin.bottom ?? DEFAULT_MARGIN.bottom ?? 0));
-  const styledLayout = isNarrowLayout || rmRight !== rmRight0 || rmLeft !== rmLeft0 || rmBottom !== rmBottom0;
+  const rmBottom = timeAxisShown ? rmBottom0 + timeAxisExtra : Math.max(0, rmBottom0 - (baseMargin.bottom ?? DEFAULT_MARGIN.bottom ?? 0));
+  // Comparé à la marge mesurée : un texte agrandi change la marge même sur ordinateur.
+  const styledLayout = isNarrowLayout || rmRight !== rawDims.margin.right || rmLeft !== rawDims.margin.left || rmBottom !== rawDims.margin.bottom;
   const dims: ChartDimensions = useMemo(
     () =>
       !styledLayout
@@ -644,8 +669,10 @@ function CandlestickChartBody({
       panesVisible: paneAxesShown,
       timeVisible: timeAxisShown,
       separator: appliedStyle.priceAxisSeparatorVisible === true,
+      textScale: fontScales.chartText,
+      fontKey: `${fontScales.axisY}/${fontScales.axisX}/${appliedStyle.scaleTextSize ?? ""}`,
     }),
-    [yAxisOnLeft, yAxisWidth, dims.boundedWidth, priceAxisShown, paneAxesShown, timeAxisShown, appliedStyle.priceAxisSeparatorVisible],
+    [yAxisOnLeft, yAxisWidth, dims.boundedWidth, priceAxisShown, paneAxesShown, timeAxisShown, appliedStyle.priceAxisSeparatorVisible, fontScales.chartText, fontScales.axisY, fontScales.axisX, appliedStyle.scaleTextSize],
   );
   // Le rail d'outils garde sa largeur quand l'échelle des prix passe à gauche (elle se loge entre lui et le tracé).
   const railDims: ChartDimensions = useMemo(
@@ -1455,6 +1482,7 @@ function CandlestickChartBody({
     replayFollowSuspended,
   } = useZoomAndScales({
     data,
+    dateLabelScale: fontScales.axisX * (appliedStyle.scaleTextSize ? appliedStyle.scaleTextSize / AXIS_FONT_PX : 1),
     dims,
     // Marge droite de la Toile (en bougies), à la place de celle de l'application quand elle est réglée.
     futureBars: Math.max(projectionRoom, (() => {
@@ -1850,6 +1878,7 @@ function CandlestickChartBody({
     crosshairCanvasRef,
     wrapperRef: ref,
     themeTick,
+    textScale: fontScales.chartText,
     selectedDrawingIds: renderSelectedDrawingIds,
     selectedIndicatorId,
     daySeparators,
@@ -2774,7 +2803,8 @@ function CandlestickChartBody({
       className={["lq-chart", isFullscreen && "lq-chart--fullscreen", placementActive && "lq-chart--placing", symbolSearchOpen && "lq-chart--symbol-search", isTranslucentChart(appliedStyle) && "lq-chart--translucent", appliedStyle.edgeToEdge && "lq-chart--edge", className].filter(Boolean).join(" ")}
       // Jamais le menu du navigateur sur le graphique, ses modales et ses menus compris (voir chartContextMenu).
       onContextMenuCapture={claimChartContextMenu}
-      style={{ width: isFullscreen ? undefined : width }}
+      // Taille du texte de l'appareil (variables lues par ChartAxis.css et charts-shared.css), colonnes ancrées comprises.
+      style={{ width: isFullscreen ? undefined : width, ...fontVars }}
     >
       {/* Boutons « ? » des indicateurs : page d'aide de l'application, sinon fenêtre intégrée. */}
       {/* Sélecteurs de couleur du graphique : choix « Identique / Jour et nuit / Auto », mode affiché connu. */}
@@ -3612,7 +3642,7 @@ function CandlestickChartBody({
         showPaneOverlay={showPaneOverlay}
         chartStyle={chartStyle} setChartStyle={setChartStyle}
         styleTemplates={styleTemplates} setStyleTemplates={setStyleTemplates}
-        advancedAppearance={advancedAppearance} livePrice={livePrice}
+        advancedAppearance={advancedAppearance} fontSizeSettings={fontSizeSettings} livePrice={livePrice}
         mobileLayout={isNarrowLayout} layoutOverride={layoutOverride} setLayoutOverride={setLayoutOverride}
         chartDisplayMode={chartDisplayMode} setChartDisplayMode={setChartDisplayMode} onChartDisplayModeChange={onChartDisplayModeChange}
         closePulseVisible={closePulseVisible} setClosePulseVisible={setClosePulseVisible}
@@ -3651,6 +3681,7 @@ function CandlestickChartBody({
         recentSymbols={recentSymbols}
         onAddToSymbolList={onAddToSymbolList}
         onRemoveFromSymbolList={onRemoveFromSymbolList}
+        onCreateSymbolList={onCreateSymbolList}
         favoriteSymbolIds={favoriteSymbolIds}
         toggleFavoriteSymbol={toggleFavoriteSymbol}
         onSymbolSelect={onSymbolSelect}

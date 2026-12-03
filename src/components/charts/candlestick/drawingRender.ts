@@ -1,6 +1,7 @@
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 import { contrastingTextColor } from "./formatting";
 import { pillPalette } from "./pillPalette";
+import { textPx } from "./render/canvasTextScale";
 
 // `lineStyle` supersedes the older `dashed` boolean (kept for drawings saved before it existed —
 // see its own doc on TrendLineDrawing).
@@ -85,7 +86,7 @@ export function drawDrawingText(
       anchorY = by;
     }
   }
-  const size = dr.textSize ?? 11;
+  const size = textPx(dr.textSize ?? 11);
   const weight = dr.textBold === false ? 400 : 600;
   const style = dr.textItalic ? "italic" : "normal";
   const offset = 6;
@@ -175,6 +176,8 @@ export function drawSpeechBubble(
 ) {
   const weight = bold ? 600 : 400;
   const fontStyle = italic ? "italic" : "normal";
+  // Taille du texte du graphique : la bulle grandit avec son texte.
+  size = textPx(size);
   ctx.save();
   ctx.font = `${fontStyle} ${weight} ${size}px ${fontFamily}`;
   const textWidth = ctx.measureText(text).width;
@@ -207,8 +210,9 @@ export function drawSpeechBubble(
 /** Box of a two-click "priceLabel" label, centred on its point (see `drawCalloutLabel`): estimated from the
  *  character count where no canvas is at hand (hit-testing), measured when drawing. */
 export function calloutLabelBox(x: number, y: number, text: string, size: number, measuredWidth?: number) {
-  const width = (measuredWidth ?? text.length * size * 0.55) + BUBBLE_PAD_X * 2;
-  const height = size + BUBBLE_PAD_Y * 2;
+  const px = textPx(size);
+  const width = (measuredWidth ?? text.length * px * 0.55) + BUBBLE_PAD_X * 2;
+  const height = px + BUBBLE_PAD_Y * 2;
   return { left: x - width / 2, top: y - height / 2, width, height };
 }
 
@@ -227,7 +231,7 @@ export function drawCalloutLabel(
   italic: boolean
 ) {
   ctx.save();
-  ctx.font = `${italic ? "italic" : "normal"} ${bold ? 600 : 400} ${size}px ${fontFamily}`;
+  ctx.font = `${italic ? "italic" : "normal"} ${bold ? 600 : 400} ${textPx(size)}px ${fontFamily}`;
   const box = calloutLabelBox(x, y, text, size, ctx.measureText(text).width);
   ctx.fillStyle = bg;
   ctx.beginPath();
@@ -261,10 +265,10 @@ export function drawPillLabel(
 ) {
   const palette = pillPalette(bg, chartBg, fg);
   ctx.save();
-  ctx.font = `700 10px ${fontFamily}`;
+  ctx.font = `700 ${textPx(10)}px ${fontFamily}`;
   const width = ctx.measureText(text).width;
   const paddingX = 7;
-  const height = 17;
+  const height = textPx(17);
   const boxWidth = width + paddingX * 2;
   const gap = 8;
   const x = side === "right" ? anchorX + gap : side === "left" ? anchorX - gap - boxWidth : anchorX - boxWidth / 2;

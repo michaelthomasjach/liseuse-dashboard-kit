@@ -3,6 +3,7 @@ import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlesti
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS } from "../constants";
 import { tableCellRect } from "../drawingGeometry";
+import { textPx } from "./canvasTextScale";
 
 const CELL_TEXT_PAD = 6;
 
@@ -55,7 +56,7 @@ export function drawTableDrawings(ctx: CanvasRenderingContext2D, params: RenderC
     const cells = dr.tableCells ?? [];
     if (cells.length > 0) {
       ctx.save();
-      ctx.font = `400 11px ${fontFamily}`;
+      ctx.font = `400 ${textPx(11)}px ${fontFamily}`;
       ctx.fillStyle = dr.textColor ?? colorText;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";

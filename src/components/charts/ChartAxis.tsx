@@ -24,6 +24,9 @@ export interface ChartAxisProps<Domain extends d3.AxisDomain = d3.AxisDomain> {
   gridLength?: number;
   /** Extra class on the axis group (e.g. `lq-chart__axis--hidden`: grid lines only, no labels or axis line). */
   className?: string;
+  /** Change quand la taille du texte des étiquettes change sans que `className` change (une variable CSS posée plus
+   *  haut, comme la taille du texte du graphique) : l'axe relit alors la police de ses étiquettes. */
+  fontKey?: string | number;
 }
 
 /** Bumped once web fonts finish loading: label widths change then, so an axis whose ticks did not
@@ -92,6 +95,7 @@ export function ChartAxis<Domain extends d3.AxisDomain = d3.AxisDomain>({
   grid = false,
   gridLength = 0,
   className,
+  fontKey,
 }: ChartAxisProps<Domain>) {
   const ref = useRef<SVGGElement>(null);
   const drawnRef = useRef<string | null>(null);
@@ -119,6 +123,7 @@ export function ChartAxis<Domain extends d3.AxisDomain = d3.AxisDomain>({
       domainExtent ? domainExtent.join(",") : "",
       (scale.range() as unknown as number[]).join(","),
       fontsGeneration,
+      fontKey ?? "",
       values.map((v, i) => `${scale(v) ?? ""}:${fmt(v, i)}`).join("|"),
     ].join(";");
     if (drawnRef.current === signature && g.childNodes.length > 0) return;
@@ -172,7 +177,7 @@ export function ChartAxis<Domain extends d3.AxisDomain = d3.AxisDomain>({
     const labels = selection.selectAll<SVGTextElement, Domain>(".tick text");
     const first = labels.node();
     if (!first) return;
-    const styleKey = [orientation, className ?? "", fontsGeneration].join(";");
+    const styleKey = [orientation, className ?? "", fontsGeneration, fontKey ?? ""].join(";");
     if (labelStyleRef.current?.key !== styleKey) labelStyleRef.current = { key: styleKey, ...readLabelStyle(first) };
     const style = labelStyleRef.current;
     const horizontal = orientation === "bottom";
@@ -195,5 +200,5 @@ export function ChartAxis<Domain extends d3.AxisDomain = d3.AxisDomain>({
     });
   });
 
-  return <g ref={ref} className={["lq-chart-axis", className].filter(Boolean).join(" ")} transform={transform} />;
+  return <g ref={ref} className={["lq-chart-axis", `lq-chart-axis--${orientation}`, className].filter(Boolean).join(" ")} transform={transform} />;
 }

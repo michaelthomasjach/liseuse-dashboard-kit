@@ -508,6 +508,10 @@ export interface CandlestickChartProps {
    *  section et le menu n'apparaissent pas, et les réglages de la Toile enregistrés ne s'appliquent pas (rendu du
    *  thème) — une fonctionnalité hors de l'offre du compte, par exemple. Les autres sections restent. Défaut vrai. */
   advancedAppearance?: boolean;
+  /** Taille du texte (paramètres système, Toile → « Taille du texte ») : axe des prix, axe du temps et textes dans le
+   *  graphique, en %, réglés à part sur téléphone et sur ordinateur (`ChartStyleSettings.fontScales`). Faux : la
+   *  rubrique n'apparaît pas et les tailles enregistrées ne s'appliquent pas. Défaut vrai. */
+  fontSizeSettings?: boolean;
   /** Thème jour / nuit du site qui affiche le graphique. Le choix « Suivre le thème du site » des paramètres système
    *  (section Toile, « Mode ») le suit, et les couleurs choisies sont enregistrées à part pour le jour et pour la nuit.
    *  Absent : la surface du thème du kit (`data-lq-surface` de LqThemeProvider). */
@@ -612,6 +616,9 @@ export interface CandlestickChartProps {
    *  au graphique. `ChartWorkspace` les relie à ses `onAddWatchlistSymbol` / `onRemoveWatchlistSymbol`. */
   onAddToSymbolList?: (listId: string, result: SymbolSearchResult) => void;
   onRemoveFromSymbolList?: (listId: string, result: SymbolSearchResult) => void;
+  /** Crée une liste depuis la recherche de symbole (« Nouvelle liste » sous « Mes listes », et dans le choix de la
+   *  liste de l'étoile, où `result` est le symbole à y ranger). Absent : pas de bouton de création. */
+  onCreateSymbolList?: (name: string, result?: SymbolSearchResult) => void;
   /** Fires whenever the search modal's query text or category pill changes (including once,
    *  right when the modal opens, with the query/category at their defaults) so the caller can
    *  fetch/filter and update `symbolSearchResults` accordingly. `category: "favorites"` asks

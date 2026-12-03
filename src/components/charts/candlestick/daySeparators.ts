@@ -1,5 +1,6 @@
 import type { RenderCandlestickChartParams } from "./interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "./interfaces/ChartCanvasStyle.interface";
+import { textPx } from "./render/canvasTextScale";
 
 /**
  * Séparateurs de jours (outil du rail de gauche) : un trait vertical à chaque changement de jour et, entre deux traits,
@@ -86,7 +87,7 @@ export function drawDaySeparators(ctx: CanvasRenderingContext2D, params: RenderC
 
   // Noms des jours, entre deux traits, s'ils y tiennent.
   ctx.fillStyle = s.textColor || style.colorMuted;
-  ctx.font = `600 ${Math.max(8, s.fontSize)}px ${style.fontFamily ?? "system-ui, sans-serif"}`;
+  ctx.font = `600 ${textPx(Math.max(8, s.fontSize))}px ${style.fontFamily ?? "system-ui, sans-serif"}`;
   ctx.textBaseline = s.vAlign === "top" ? "top" : s.vAlign === "bottom" ? "bottom" : "middle";
   const y = s.vAlign === "top" ? 8 : s.vAlign === "bottom" ? priceHeight - 8 : priceHeight / 2;
   for (let k = 0; k < starts.length; k++) {

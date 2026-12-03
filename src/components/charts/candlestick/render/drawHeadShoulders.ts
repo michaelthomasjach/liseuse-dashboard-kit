@@ -9,6 +9,7 @@ import type { Rect } from "../tagPlacement";
 import { HEAD_SHOULDERS_PILL_OFFSET, headShouldersPointLabel } from "../patternLabels";
 import { patternBreakoutDirection } from "../patternContext";
 import { applyStrokeHalo } from "../pillPalette";
+import { textPx } from "./canvasTextScale";
 
 // Which of the pattern's own 7 vertices get a named pill badge: see patternLabels.ts (shared with
 // the live preview while the pattern is being placed).
@@ -113,7 +114,7 @@ export function drawHeadShouldersDrawings(ctx: CanvasRenderingContext2D, params:
     // shape) plus a small persistent dot, then the three peaks additionally named with their own
     // pill badge, floating clear above their own number.
     ctx.save();
-    ctx.font = `700 10px ${fontFamily}`;
+    ctx.font = `700 ${textPx(10)}px ${fontFamily}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
     ctx.fillStyle = colorDown;

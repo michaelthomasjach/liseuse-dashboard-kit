@@ -541,3 +541,13 @@
 
 /* Chiffre sous une pile d'évènements : lisible sur le fond réellement affiché. */
 .lq-chart__plot[data-lq-custom-bg] .lq-chart__event-marker-count { fill: var(--lq-chart-on-bg-muted, var(--lq-color-text-muted)); }
+
+/* « Taille du texte » (ChartFontSizeSettings) : la phrase qui dit sur quel appareil le réglage vaut. */
+.lq-chart-settings__font-note { margin: 0 0 var(--lq-space-2); }
+
+/* Sur écran étroit, chaque réglage de taille passe sur deux lignes : le libellé, puis le curseur sur toute la largeur.
+   Côte à côte, le libellé se réduisait à un mot par ligne. */
+.lq-chart-settings--mobile .lq-chart-settings__row--font { flex-wrap: wrap; row-gap: 4px; }
+.lq-chart-settings--mobile .lq-chart-settings__row--font .lq-chart-settings__label,
+.lq-chart-settings--mobile .lq-chart-settings__row--font .lq-chart-settings__control { flex: 1 1 100%; }
+.lq-chart-settings--mobile .lq-chart-settings__row--font .lq-chart-settings__slider { flex: 1; width: auto; }

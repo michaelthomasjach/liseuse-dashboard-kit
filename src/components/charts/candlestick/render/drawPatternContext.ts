@@ -5,6 +5,7 @@ import { drawPillLabel } from "../drawingRender";
 import { pillRectAt, placeTag, type Rect } from "../tagPlacement";
 import { timeframeLabelBoxes } from "./timeframeLabelBoxes";
 import { applyStrokeHalo } from "../pillPalette";
+import { textPx } from "./canvasTextScale";
 
 type S = { x: number; y: number };
 
@@ -17,7 +18,7 @@ const ODDS_OFFSET_OTHER_SIDE = 40;
 /** Rectangle d'un tag de `text` centré en (cx, cy), mesuré dans la police des tags. */
 export function pillRect(ctx: CanvasRenderingContext2D, cx: number, cy: number, text: string, fontFamily: string): Rect {
   ctx.save();
-  ctx.font = `700 10px ${fontFamily}`;
+  ctx.font = `700 ${textPx(10)}px ${fontFamily}`;
   const width = ctx.measureText(text).width;
   ctx.restore();
   return pillRectAt(cx, cy, width);

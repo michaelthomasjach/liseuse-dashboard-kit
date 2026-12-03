@@ -21,7 +21,9 @@ const GRID_STEP = 8;
 /** Rectangle d'un tag centré en (cx, cy), pour un texte de largeur `textWidth`. */
 export function pillRectAt(cx: number, cy: number, textWidth: number): Rect {
   const w = textWidth + PILL_PADDING_X * 2;
-  return { x: cx - w / 2, y: cy - PILL_HEIGHT / 2, w, h: PILL_HEIGHT };
+  // Hauteur à la taille du texte du graphique, comme le tag peint par drawPillLabel.
+  const h = textPx(PILL_HEIGHT);
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
 
 const inside = (r: Rect, width: number, height: number, m: number) => r.x >= m && r.y >= m && r.x + r.w <= width - m && r.y + r.h <= height - m;
@@ -77,3 +79,4 @@ export function placeTag(
   // Panneau trop petit pour un emplacement libre : entier dans le panneau, quitte à toucher un autre tag.
   return best ?? clampTagCenter(last.x, last.y, w, h, width, height);
 }
+import { textPx } from "./render/canvasTextScale";

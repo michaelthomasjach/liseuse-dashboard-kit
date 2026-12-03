@@ -8,6 +8,7 @@ import { calloutLabelBox } from "./drawingRender";
 import { pitchforkLines } from "./pitchforkGeometry";
 import { SHAPE_LINE_TYPES, distanceToShape } from "./shapeGeometry";
 import type { PitchforkVariant } from "./pitchforkGeometry";
+import { textPx } from "./render/canvasTextScale";
 
 const PITCHFORK_LINE_TYPES = new Set(["pitchfork", "schiffPitchfork", "modifiedSchiffPitchfork", "insidePitchfork"]);
 
@@ -182,7 +183,7 @@ export function distanceToDrawing(dr: TrendLineDrawing, mouseX: number, mouseY: 
     const idx = Math.min(data.length - 1, Math.max(0, Math.round(indexForDate(dr.x1) - 0.5)));
     const closeY = zoomedPriceScale(data[idx].close);
     const lineDist = distanceToSegment(mouseX, mouseY, x, labelY, x, closeY);
-    const size = dr.textSize ?? 11;
+    const size = textPx(dr.textSize ?? 11);
     const boxWidth = dr.text.length * size * 0.55 + 20;
     const bottom = labelY - 6;
     const top = bottom - size - 4;
@@ -206,7 +207,7 @@ export function distanceToDrawing(dr: TrendLineDrawing, mouseX: number, mouseY: 
     // shown string's length (see priceLabelText: the price, unless the drawing carries a text).
     const x = zoomedXScale(indexForDate(dr.x1) + 0.5);
     const y = zoomedPriceScale(dr.y1);
-    const size = dr.textSize ?? 11;
+    const size = textPx(dr.textSize ?? 11);
     const boxWidth = priceLabelText(dr).length * size * 0.55 + 20;
     const top = y - 8 - size - 14;
     const bottom = y - 8;
@@ -223,7 +224,7 @@ export function distanceToDrawing(dr: TrendLineDrawing, mouseX: number, mouseY: 
     const x = zoomedXScale(indexForDate(dr.x1) + 0.5);
     const y = zoomedPriceScale(dr.y1);
     if (!dr.text) return Math.hypot(mouseX - x, mouseY - y);
-    const size = dr.textSize ?? 11;
+    const size = textPx(dr.textSize ?? 11);
     const estWidth = dr.text.length * size * 0.55;
     const boxWidth = estWidth + 20;
     // Both start exactly at the anchor and grow right — "comment"'s bubble always does (its own
@@ -251,7 +252,7 @@ export function distanceToDrawing(dr: TrendLineDrawing, mouseX: number, mouseY: 
     const y2 = zoomedPriceScale(dr.y2);
     const lineDist = distanceToSegment(mouseX, mouseY, x1, y1, x2, y2);
     if (!dr.text) return lineDist;
-    const size = dr.textSize ?? 11;
+    const size = textPx(dr.textSize ?? 11);
     const pricePadding = dr.lineType === "priceNote" ? 9 * size * 0.55 : 0;
     const boxWidth = dr.text.length * size * 0.55 + pricePadding + 20;
     // Grows upward from y2 (textVerticalAlign: "top", set at creation — see commitTextEntry).

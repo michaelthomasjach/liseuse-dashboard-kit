@@ -32,6 +32,7 @@ import { drawSrBounce } from "./drawSrBounce";
 import type { IndicatorBounceZone } from "../interfaces/IndicatorBounceZone.interface";
 import type { IndicatorRangeDetectionPoint } from "../interfaces/IndicatorRangeDetectionPoint.interface";
 import type { IndicatorExpectedVolatilityPoint } from "../interfaces/IndicatorExpectedVolatilityPoint.interface";
+import { textPx } from "./canvasTextScale";
 
 // "gaps"/"parabolicSar"/"pivotPoints" are point-based (a rectangle, a dot, or a single flat
 // segment all render fine on their own) rather than line-shaped like every other indicator here,
@@ -413,7 +414,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
         ctx.save();
         ctx.setLineDash([4, 3]);
         ctx.lineWidth = 1;
-        ctx.font = `600 9px ${fontFamily}`;
+        ctx.font = `600 ${textPx(9)}px ${fontFamily}`;
         ctx.textAlign = "left";
         ctx.textBaseline = "bottom";
         const levels: [number, string][] = [
@@ -480,7 +481,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
         ctx.stroke();
 
         if (indicator.zigzagShowLabels ?? true) {
-          ctx.font = `600 10px ${fontFamily}`;
+          ctx.font = `600 ${textPx(10)}px ${fontFamily}`;
           ctx.textAlign = "center";
           ctx.fillStyle = color;
           for (const p of zzPoints) {
@@ -699,7 +700,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
         ctx.save();
         ctx.setLineDash([4, 3]);
         ctx.lineWidth = 1;
-        ctx.font = `600 10px ${fontFamily}`;
+        ctx.font = `600 ${textPx(10)}px ${fontFamily}`;
         ctx.textAlign = "left";
         ctx.textBaseline = "bottom";
         let groupStart = 0;
@@ -753,7 +754,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
         ctx.save();
         ctx.setLineDash([4, 3]);
         ctx.lineWidth = 1;
-        ctx.font = `600 10px ${fontFamily}`;
+        ctx.font = `600 ${textPx(10)}px ${fontFamily}`;
         ctx.textAlign = "left";
         ctx.textBaseline = "bottom";
         for (const level of levels) {

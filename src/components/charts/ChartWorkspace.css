@@ -1879,6 +1879,16 @@
   font-size: 0.56rem;
 }
 
+/* Taille du texte réglée dans le graphique (Toile → Taille du texte) : la même base, multipliée par son facteur. */
+.lq-chart-workspace--mobile .lq-chart-axis--left .lq-chart-axis__label,
+.lq-chart-workspace--mobile .lq-chart-axis--right .lq-chart-axis__label {
+  font-size: calc(0.56rem * var(--lq-chart-font-scale-y, 1));
+}
+
+.lq-chart-workspace--mobile .lq-chart-axis--bottom .lq-chart-axis__label {
+  font-size: calc(0.56rem * var(--lq-chart-font-scale-x, 1));
+}
+
 /* The badges a hover or a touch pins to the axes — the price on the Y axis, the date on the X —
    follow the tick labels down to the same 0.56rem (0.7 × 0.8), so a badge reads as one of the
    axis' own figures highlighted rather than a larger label sitting on top of smaller ones. The
@@ -1886,7 +1896,7 @@
    that no longer fills it. `.lq-chart__live-countdown` is deliberately untouched — a secondary
    readout beside the axis, not a value on it. */
 .lq-chart-workspace--mobile .lq-chart__axis-value {
-  font-size: 0.56rem;
+  font-size: calc(0.56rem * var(--lq-chart-font-scale-text, 1));
 }
 
 .lq-chart-workspace--mobile .lq-chart__axis-value-text {

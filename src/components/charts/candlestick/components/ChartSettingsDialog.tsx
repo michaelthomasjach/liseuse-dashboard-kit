@@ -15,6 +15,7 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import type { ChartButtonsVisibility, ChartColorMode, ChartDateFormat, ChartLineStyle, ChartStyleSettings, ChartStyleTemplate, ChartTimeFormat } from "../chartStyle";
 import { CANVAS_STYLE_KEYS, ChartStyleDefaultsContext, DEFAULT_PANE_HEADER_OPACITY, DEFAULT_RESET_ZOOM_BARS, MODE_COLOR_KEYS, chartStyleMeta, templateStyle } from "../chartStyle";
 import { CandleColorRulesEditor } from "./CandleColorRulesEditor";
+import { ChartFontSizeSettings } from "./ChartFontSizeSettings";
 import { hasCandleColorOverrides, resetCandleColors } from "../candleColorOverrides";
 import { IllustrationColorsProvider, SettingIllustration, type SettingIllustrationId } from "./settingsIllustrations";
 import "./ChartSettingsDialog.css";
@@ -140,6 +141,8 @@ export interface ChartSettingsDialogProps {
   setStyleTemplates: (templates: ChartStyleTemplate[]) => void;
   /** Section Toile avancée et menu « Modèle » (voir `CandlestickChartProps.advancedAppearance`). */
   advancedAppearance: boolean;
+  /** Rubrique « Taille du texte » de la Toile (voir `CandlestickChartProps.fontSizeSettings`). Défaut vrai. */
+  fontSizeSettings?: boolean;
   /** Prix en direct : le compte à rebours et la ligne du dernier prix par défaut en dépendent. */
   livePrice: boolean;
 }
@@ -840,6 +843,8 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
             </>
           )}
         </Section>
+        {/* Taille du texte : réglée pour l'appareil courant (téléphone ou ordinateur), même sans apparence avancée. */}
+        {p.fontSizeSettings !== false && <ChartFontSizeSettings chartStyle={chartStyle} set={set} />}
         {advancedAppearance && (
           <>
             <Section title="Échelles">
@@ -1390,7 +1395,7 @@ function TemplateMenu(p: ChartSettingsDialogProps & { themeUp: string; themeDown
   };
   const apply = (t: ChartStyleTemplate | null) => {
     // Le mode jour / nuit choisi reste : un modèle porte l'apparence, appliquée au mode affiché.
-    p.setChartStyle({ ...templateStyle(t?.style ?? {}), colorMode: p.chartStyle.colorMode });
+    p.setChartStyle({ ...templateStyle(t?.style ?? {}), colorMode: p.chartStyle.colorMode, fontScales: p.chartStyle.fontScales });
     p.setUpColorOverride(t?.upColor);
     p.setDownColorOverride(t?.downColor);
     setOpen(false);

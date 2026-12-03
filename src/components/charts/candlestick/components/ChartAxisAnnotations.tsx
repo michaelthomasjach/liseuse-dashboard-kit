@@ -89,7 +89,8 @@ export function ChartAxisAnnotations({
   const yVisible = resolveAxisLabelCollisions(
     annotations.y,
     yPos.map((y, i) => (yInPane[i] ? y : NaN)),
-    annotations.y.map(() => AXIS_LABEL_HEIGHT),
+    // Pastilles agrandies (taille du texte du graphique) : plus hautes et plus larges d'autant.
+    annotations.y.map(() => AXIS_LABEL_HEIGHT * (gutter.textScale ?? 1)),
   );
 
   const xPos = annotations.x.map((l) => {
@@ -101,7 +102,7 @@ export function ChartAxisAnnotations({
   const xVisible = resolveAxisLabelCollisions(
     annotations.x,
     xPos.map((x, i) => (xInPlot[i] ? x : NaN)),
-    xTexts.map(estimatedLabelWidth),
+    xTexts.map((t) => estimatedLabelWidth(t) * (gutter.textScale ?? 1)),
   );
 
   // Bands come from every label the selection has, including ones a collision or the pane's own

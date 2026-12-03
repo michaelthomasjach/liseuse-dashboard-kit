@@ -1,5 +1,6 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
+import { textPx } from "./canvasTextScale";
 
 /** Une alerte de prix tenue par l'application (ex. surveillée par un serveur), montrée sur le graphique. */
 export interface PriceAlertLine {
@@ -24,7 +25,7 @@ export function drawPriceAlertLines(ctx: CanvasRenderingContext2D, params: Rende
   ctx.beginPath();
   ctx.rect(0, 0, dims.boundedWidth, priceHeight);
   ctx.clip();
-  ctx.font = `600 10px ${style.fontFamily}`;
+  ctx.font = `600 ${textPx(10)}px ${style.fontFamily}`;
   ctx.textBaseline = "middle";
   for (const line of lines) {
     const y = Math.round(zoomedPriceScale(line.price)) + 0.5;
@@ -43,7 +44,7 @@ export function drawPriceAlertLines(ctx: CanvasRenderingContext2D, params: Rende
       const x = dims.boundedWidth - w - 4;
       ctx.fillStyle = color;
       ctx.globalAlpha = 0.9;
-      ctx.fillRect(x, y - 8, w, 16);
+      ctx.fillRect(x, y - textPx(8), w, textPx(16));
       ctx.globalAlpha = 1;
       ctx.fillStyle = "#fff";
       ctx.textAlign = "left";

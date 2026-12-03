@@ -54,6 +54,214 @@
   right: var(--lq-space-5);
 }
 
+/* ---------------------------------------------------------------- */
+/* Pile d'un coin (NotificationProvider) : la plus récente devant, les */
+/* suivantes derrière, décalées et réduites, seuls leurs bords visibles. */
+/* La pile a la hauteur de la première carte ; les autres s'y calent.  */
+/* ---------------------------------------------------------------- */
+
+.lq-notification-stack {
+  width: min(360px, calc(100vw - 32px));
+}
+
+.lq-notification-pile {
+  position: relative;
+  width: 100%;
+}
+
+.lq-notification-pile[data-count]:not([data-count="1"]) {
+  cursor: pointer;
+}
+
+.lq-notification-pile__item {
+  position: relative;
+  transform-origin: top center;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 240ms ease;
+}
+
+.lq-notification-pile__item:not([data-depth="0"]) {
+  position: absolute;
+  inset: 0;
+}
+
+.lq-notification-pile__item:not([data-depth="0"]) > .lq-notification-card {
+  height: 100%;
+}
+
+/* Derrière, seul le fond de la carte compte : son contenu n'est ni lu ni cliquable. */
+.lq-notification-pile__item:not([data-depth="0"]) > .lq-notification-card > * {
+  visibility: hidden;
+}
+
+/* Coins du bas : la pile monte, les cartes de derrière dépassent au-dessus. */
+.lq-notification-pile__item[data-depth="1"] { transform: translateY(-10px) scale(0.95); }
+.lq-notification-pile__item[data-depth="2"] { transform: translateY(-20px) scale(0.9); }
+.lq-notification-pile__item[data-depth="3"] { transform: translateY(-20px) scale(0.9); opacity: 0; pointer-events: none; }
+
+/* Coins du haut : elles dépassent en dessous. */
+.lq-notification-stack--top-left .lq-notification-pile__item,
+.lq-notification-stack--top-right .lq-notification-pile__item {
+  transform-origin: bottom center;
+}
+.lq-notification-stack--top-left .lq-notification-pile__item[data-depth="1"],
+.lq-notification-stack--top-right .lq-notification-pile__item[data-depth="1"] { transform: translateY(10px) scale(0.95); }
+.lq-notification-stack--top-left .lq-notification-pile__item[data-depth="2"],
+.lq-notification-stack--top-right .lq-notification-pile__item[data-depth="2"],
+.lq-notification-stack--top-left .lq-notification-pile__item[data-depth="3"],
+.lq-notification-stack--top-right .lq-notification-pile__item[data-depth="3"] { transform: translateY(20px) scale(0.9); }
+
+/* Les cartes de derrière s'assombrissent un peu pour se détacher de celle de devant. */
+.lq-notification-pile__item[data-depth="1"] > .lq-notification-card {
+  background-color: color-mix(in srgb, var(--lq-color-text) 4%, var(--lq-color-panel));
+}
+.lq-notification-pile__item[data-depth="2"] > .lq-notification-card {
+  background-color: color-mix(in srgb, var(--lq-color-text) 8%, var(--lq-color-panel));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lq-notification-pile__item {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* Modale « toutes les notifications » de la pile.                    */
+/* ---------------------------------------------------------------- */
+
+.lq-notification-list-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  max-height: min(70vh, 640px);
+  background-color: var(--lq-color-panel);
+  border: 1px solid var(--lq-color-border);
+  border-radius: var(--lq-radius-lg, var(--lq-radius-md));
+  box-shadow: var(--lq-shadow-modal);
+  color: var(--lq-color-text);
+  overflow: hidden;
+}
+
+.lq-notification-list-modal__header {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-space-2);
+  padding: var(--lq-space-3) var(--lq-space-3) var(--lq-space-1) var(--lq-space-4);
+}
+
+.lq-notification-list-modal__title {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-space-2);
+  font-family: var(--lq-heading-font, inherit);
+  font-size: 0.95rem;
+}
+
+.lq-notification-list-modal__count {
+  min-width: 20px;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  line-height: 18px;
+  text-align: center;
+  color: var(--lq-color-text-muted);
+  background-color: color-mix(in srgb, var(--lq-color-text) 8%, transparent);
+  border-radius: var(--lq-radius-pill);
+}
+
+.lq-notification-list-modal__clear {
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--lq-color-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--lq-radius-md);
+  cursor: pointer;
+}
+
+.lq-notification-list-modal__clear:hover {
+  color: var(--lq-color-text);
+  background-color: color-mix(in srgb, var(--lq-color-text) 7%, transparent);
+}
+
+.lq-notification-list-modal .lq-notification-card__close {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--lq-radius-md);
+}
+
+.lq-notification-list-modal .lq-notification-card__close:hover {
+  background-color: color-mix(in srgb, var(--lq-color-text) 7%, transparent);
+}
+
+/* Liste : marge intérieure, éléments arrondis séparés de 2 px — le fond survolé ne touche jamais les bords. */
+.lq-notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: var(--lq-space-2);
+  list-style: none;
+  overflow-y: auto;
+}
+
+.lq-notification-list__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lq-space-1);
+  padding: 2px;
+  border-radius: var(--lq-radius-md);
+}
+
+.lq-notification-list__item--success { background-color: color-mix(in srgb, var(--lq-color-up) 10%, transparent); }
+.lq-notification-list__item--error { background-color: color-mix(in srgb, var(--lq-color-down) 10%, transparent); }
+.lq-notification-list__item--warning { background-color: color-mix(in srgb, var(--lq-color-warning) 10%, transparent); }
+.lq-notification-list__item--info { background-color: color-mix(in srgb, var(--lq-color-info) 8%, transparent); }
+
+.lq-notification-list__item:hover {
+  background-color: color-mix(in srgb, var(--lq-color-text) 6%, transparent);
+}
+.lq-notification-list__item--success:hover { background-color: color-mix(in srgb, var(--lq-color-up) 16%, transparent); }
+.lq-notification-list__item--error:hover { background-color: color-mix(in srgb, var(--lq-color-down) 16%, transparent); }
+.lq-notification-list__item--warning:hover { background-color: color-mix(in srgb, var(--lq-color-warning) 16%, transparent); }
+.lq-notification-list__item--info:hover { background-color: color-mix(in srgb, var(--lq-color-info) 14%, transparent); }
+
+.lq-notification-list__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lq-space-3);
+  padding: var(--lq-space-2) var(--lq-space-2) var(--lq-space-2) var(--lq-space-3);
+  border-radius: var(--lq-radius-md);
+}
+
+.lq-notification-list__main[data-clickable] {
+  cursor: pointer;
+}
+
+.lq-notification-list__main[data-clickable]:focus-visible {
+  outline: 2px solid var(--lq-color-text);
+  outline-offset: -2px;
+}
+
+.lq-notification-list__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--lq-color-text);
+}
+
+.lq-notification-list__item .lq-notification-card__close {
+  margin-top: var(--lq-space-1);
+}
+
+.lq-root[data-lq-palette="eink"] .lq-notification-list-modal {
+  border-radius: 0;
+}
+
 .lq-notification-bar-anchor {
   position: fixed;
   left: 0;

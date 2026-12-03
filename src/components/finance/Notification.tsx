@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import { CloseIcon, CheckIcon, ErrorIcon, AlertTriangleIcon, InfoIcon } from "../icons";
 import { LqThemeProvider, useLqTheme } from "../../theme";
 import { useFocusTrap } from "../../internal/useFocusTrap";
+import { createDismissTimers, stackDepth, stackOrder, type DismissTimers } from "./notificationStack";
 import "./Notification.css";
 
 export type NotificationVariant = "corner" | "bar" | "modal";
@@ -155,9 +156,34 @@ function NotificationCard({
   bar = false,
   inDialog = false,
   className,
-}: NotificationCardConfig & { onClose: () => void; bar?: boolean; inDialog?: boolean; className?: string }) {
-  const { paused, generation, durationAtStart, pause, resume } = useAutoDismiss(autoDismissMs, onClose);
+  heldByStack,
+  onActivate,
+  behind = false,
+}: NotificationCardConfig & {
+  /** Carte derrière la première d'une pile : seuls ses bords se voient, elle ne prend pas le focus. */
+  behind?: boolean;
+  onClose: () => void;
+  bar?: boolean;
+  inDialog?: boolean;
+  className?: string;
+  /** Carte d'une pile : son minuteur est tenu par la pile (`createDismissTimers`), qui dit ici s'il est en pause. */
+  heldByStack?: boolean;
+  /** Remplace l'action du clic sur la carte (ouvrir la modale de la pile) ; la carte ne se ferme pas. */
+  onActivate?: () => void;
+}) {
+  const managed = heldByStack !== undefined;
+  const auto = useAutoDismiss(managed ? undefined : autoDismissMs, onClose);
+  const paused = managed ? heldByStack : auto.paused;
+  const progressMs = managed ? autoDismissMs ?? 0 : auto.durationAtStart;
   const resolvedIcon = icon ?? TONE_ICON[tone];
+  const activate = onActivate
+    ? onActivate
+    : onClick
+      ? () => {
+          onClick();
+          onClose();
+        }
+      : undefined;
 
   return (
     <div
@@ -166,22 +192,18 @@ function NotificationCard({
         .join(" ")}
       // Dans une modale, c'est le dialogue qui porte le rôle ; une région « status » imbriquée y
       // ferait annoncer le contenu deux fois.
-      role={inDialog ? undefined : "status"}
-      onPointerEnter={pause}
-      onPointerLeave={resume}
-      {...(onClick
+      role={inDialog || behind ? undefined : "status"}
+      {...(managed ? {} : { onPointerEnter: auto.pause, onPointerLeave: auto.resume })}
+      {...(activate
         ? {
             "data-clickable": "",
-            tabIndex: 0,
-            onClick: () => {
-              onClick();
-              onClose();
-            },
+            tabIndex: behind ? -1 : 0,
+            onClick: activate,
             onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+              if (e.target !== e.currentTarget) return;
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                onClick();
-                onClose();
+                activate();
               }
             },
           }
@@ -221,9 +243,9 @@ function NotificationCard({
       {/* `!!` : avec `autoDismissMs: 0`, un simple `&&` rendrait le « 0 » lui-même. */}
       {!!autoDismissMs && showProgress && (
         <span
-          key={generation}
+          key={auto.generation}
           className="lq-notification-card__progress"
-          style={{ animationDuration: `${durationAtStart}ms`, animationPlayState: paused ? "paused" : "running" }}
+          style={{ animationDuration: `${progressMs}ms`, animationPlayState: paused ? "paused" : "running" }}
         />
       )}
     </div>
@@ -309,26 +331,249 @@ const NotificationContext = createContext<NotificationContextValue | null>(null)
 const CORNERS: NotificationCorner[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
 const BAR_POSITIONS: NotificationBarPosition[] = ["top", "bottom"];
 
-/** Wrap your app (or a layout) once; call `useNotification().notify(...)` anywhere below it. Stacks
- *  multiple corner/bar notifications correctly (unlike rendering several standalone `<Notification>`s). */
+export interface NotificationPileProps {
+  corner: NotificationCorner;
+  /** Notifications du coin, dans l'ordre d'arrivée (la plus récente en dernier). */
+  items: readonly (NotificationCardConfig & { id: string })[];
+  /** Minuteurs de la pile en pause (survol, modale ouverte). */
+  held: boolean;
+  onDismiss: (id: string) => void;
+  /** Ouvre la modale qui liste toute la pile (clic sur la pile dès qu'elle compte deux cartes). */
+  onOpenList: () => void;
+  /** Le pointeur entre dans la pile (`true`) ou la quitte (`false`). */
+  onHoverChange: (hovered: boolean) => void;
+}
+
+/**
+ * Pile de notifications d'un coin : la plus récente devant, les suivantes derrière, décalées et
+ * réduites, dont seuls les bords dépassent. Survoler la pile met en pause les minuteurs de toutes ses
+ * cartes ; dès deux cartes, un clic ouvre la liste complète. Fermer la première fait passer la
+ * suivante devant.
+ */
+export function NotificationPile({ corner, items, held, onDismiss, onOpenList, onHoverChange }: NotificationPileProps) {
+  const ordered = stackOrder(items);
+  const stacked = ordered.length > 1;
+  const onHoverChangeRef = useRef(onHoverChange);
+  onHoverChangeRef.current = onHoverChange;
+  // Pile vidée sous le pointeur : aucun « pointerleave » ne viendra lever la pause.
+  useEffect(() => () => onHoverChangeRef.current(false), []);
+
+  return (
+    <div className={`lq-notification-stack lq-notification-stack--${corner}`}>
+      <div
+        className="lq-notification-pile"
+        data-count={ordered.length}
+        onPointerEnter={() => onHoverChange(true)}
+        onPointerLeave={() => onHoverChange(false)}
+        onClick={stacked ? onOpenList : undefined}
+      >
+        {ordered.map((n, i) => {
+          const behind = i > 0;
+          return (
+            <div
+              key={n.id}
+              className="lq-notification-pile__item"
+              data-depth={stackDepth(i)}
+              style={{ zIndex: ordered.length - i }}
+              aria-hidden={behind || undefined}
+            >
+              <NotificationCard
+                {...n}
+                heldByStack={held}
+                behind={behind}
+                onActivate={stacked ? onOpenList : undefined}
+                onClose={() => onDismiss(n.id)}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export interface NotificationListModalProps {
+  /** Notifications de la pile, dans l'ordre d'arrivée (la plus récente en dernier) ; la liste montre la plus récente en haut. */
+  items: readonly (NotificationCardConfig & { id: string })[];
+  onDismiss: (id: string) => void;
+  onDismissAll: () => void;
+  onClose: () => void;
+}
+
+/** Modale qui liste toutes les notifications d'une pile : chacune s'ouvre (son `onClick`) ou se ferme à la croix. */
+export function NotificationListModal({ items, onDismiss, onDismissAll, onClose }: NotificationListModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+  const ordered = stackOrder(items);
+
+  return (
+    <div className="lq-notification-modal-overlay" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        className="lq-notification-modal lq-notification-list-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Notifications"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="lq-notification-list-modal__header">
+          <strong className="lq-notification-list-modal__title">
+            Notifications <span className="lq-notification-list-modal__count">{ordered.length}</span>
+          </strong>
+          <button type="button" className="lq-notification-list-modal__clear" onClick={onDismissAll} data-lq-initial-focus="skip">
+            Tout effacer
+          </button>
+          <button type="button" className="lq-notification-card__close" onClick={onClose} aria-label="Fermer" data-lq-initial-focus="skip">
+            <CloseIcon size={14} />
+          </button>
+        </div>
+        <ul className="lq-notification-list">
+          {ordered.map((n) => {
+            const tone = n.tone ?? "neutral";
+            const icon = n.icon ?? TONE_ICON[tone];
+            const open = n.onClick
+              ? () => {
+                  n.onClick?.();
+                  onDismiss(n.id);
+                  onClose();
+                }
+              : undefined;
+            return (
+              <li key={n.id} className={`lq-notification-list__item lq-notification-list__item--${tone}`}>
+                <div
+                  className="lq-notification-list__main"
+                  {...(open
+                    ? {
+                        "data-clickable": "",
+                        role: "button",
+                        tabIndex: 0,
+                        onClick: open,
+                        onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+                          if (e.target !== e.currentTarget) return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            open();
+                          }
+                        },
+                      }
+                    : {})}
+                >
+                  {icon && <span className="lq-notification-list__icon">{icon}</span>}
+                  <div className="lq-notification-card__body">
+                    {n.title && <strong className="lq-notification-card__title">{n.title}</strong>}
+                    {n.description && <div className="lq-notification-card__description">{n.description}</div>}
+                    {(n.actions || n.meta) && (
+                      <div className="lq-notification-card__footer">
+                        {n.actions && (
+                          <div className="lq-notification-card__actions" onClick={(e) => e.stopPropagation()}>
+                            {n.actions}
+                          </div>
+                        )}
+                        {n.meta && <span className="lq-notification-card__meta">{n.meta}</span>}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <button type="button" className="lq-notification-card__close" onClick={() => onDismiss(n.id)} aria-label="Fermer la notification">
+                  <CloseIcon size={14} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** Wrap your app (or a layout) once; call `useNotification().notify(...)` anywhere below it. Corner
+ *  notifications pile up (newest in front, the others' edges peeking out behind it): hovering the pile
+ *  pauses every timer in it, clicking it opens the full list, closing the front card brings the next
+ *  one forward. Bar notifications stack in a column. */
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<NotificationItem[]>([]);
+  const [held, setHeld] = useState<Partial<Record<NotificationCorner, boolean>>>({});
+  const [listCorner, setListCorner] = useState<NotificationCorner | null>(null);
   const theme = useLqTheme();
+  const timersRef = useRef(new Map<NotificationCorner, DismissTimers>());
 
-  const dismiss = useCallback((id: string) => {
+  const remove = useCallback((id: string) => {
     setItems((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
-  const notify = useCallback((options: NotificationOptions) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    setItems((prev) => [
-      ...prev,
-      { id, variant: "corner", corner: "bottom-right", barPosition: "top", tone: "neutral", autoDismissMs: 4000, ...options },
-    ]);
-    return id;
+  const timersFor = useCallback(
+    (corner: NotificationCorner) => {
+      let timers = timersRef.current.get(corner);
+      if (!timers) {
+        timers = createDismissTimers(remove);
+        timersRef.current.set(corner, timers);
+      }
+      return timers;
+    },
+    [remove]
+  );
+
+  useEffect(() => {
+    const all = timersRef.current;
+    return () => {
+      all.forEach((t) => t.dispose());
+      all.clear();
+    };
   }, []);
 
+  const setHold = useCallback(
+    (corner: NotificationCorner, reason: string, on: boolean) => {
+      const timers = timersFor(corner);
+      if (on) timers.hold(reason);
+      else timers.release(reason);
+      const isHeld = timers.isHeld();
+      setHeld((prev) => (!!prev[corner] === isHeld ? prev : { ...prev, [corner]: isHeld }));
+    },
+    [timersFor]
+  );
+
+  const dismiss = useCallback(
+    (id: string) => {
+      timersRef.current.forEach((t) => t.remove(id));
+      remove(id);
+    },
+    [remove]
+  );
+
+  const notify = useCallback(
+    (options: NotificationOptions) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const item: NotificationItem = { id, variant: "corner", corner: "bottom-right", barPosition: "top", tone: "neutral", autoDismissMs: 4000, ...options };
+      // Les cartes d'un coin ont le minuteur de leur pile (pause commune) ; barres et modales gardent le leur.
+      if (item.variant !== "modal" && item.variant !== "bar" && item.corner) timersFor(item.corner).add(id, item.autoDismissMs);
+      setItems((prev) => [...prev, item]);
+      return id;
+    },
+    [timersFor]
+  );
+
   const modals = items.filter((n) => n.variant === "modal");
+  const cornerGroup = (c: NotificationCorner) => items.filter((n) => n.variant !== "modal" && n.variant !== "bar" && n.corner === c);
+  const listItems = listCorner ? cornerGroup(listCorner) : [];
+  const closeList = useCallback(() => {
+    if (listCorner) setHold(listCorner, "list", false);
+    setListCorner(null);
+  }, [listCorner, setHold]);
+
+  // Liste vidée (toutes fermées, ou échues avant l'ouverture) : la modale se referme d'elle-même.
+  useEffect(() => {
+    if (listCorner && listItems.length === 0) closeList();
+  }, [listCorner, listItems.length, closeList]);
 
   return (
     <NotificationContext.Provider value={{ notify, dismiss }}>
@@ -336,16 +581,36 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       {createPortal(
         <LqThemeProvider palette={theme.palette} surface={theme.surface} font={theme.font} style={{ display: "contents" }}>
           {CORNERS.map((c) => {
-            const group = items.filter((n) => n.variant !== "modal" && n.variant !== "bar" && n.corner === c);
+            const group = cornerGroup(c);
             if (group.length === 0) return null;
             return (
-              <div key={c} className={`lq-notification-stack lq-notification-stack--${c}`}>
-                {group.map((n) => (
-                  <NotificationCard key={n.id} {...n} onClose={() => dismiss(n.id)} />
-                ))}
-              </div>
+              <NotificationPile
+                key={c}
+                corner={c}
+                items={group}
+                held={!!held[c]}
+                onDismiss={dismiss}
+                onOpenList={() => {
+                  if (listCorner) return;
+                  setHold(c, "list", true);
+                  setListCorner(c);
+                }}
+                onHoverChange={(hovered) => setHold(c, "hover", hovered)}
+              />
             );
           })}
+
+          {listCorner && listItems.length > 0 && (
+            <NotificationListModal
+              items={listItems}
+              onDismiss={dismiss}
+              onDismissAll={() => {
+                listItems.forEach((n) => dismiss(n.id));
+                closeList();
+              }}
+              onClose={closeList}
+            />
+          )}
 
           {BAR_POSITIONS.map((p) => {
             const group = items.filter((n) => n.variant === "bar" && n.barPosition === p);

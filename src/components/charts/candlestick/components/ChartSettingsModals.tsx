@@ -68,6 +68,8 @@ export interface ChartSettingsModalsProps {
   setStyleTemplates: (templates: ChartStyleTemplate[]) => void;
   /** Voir `CandlestickChartProps.advancedAppearance`. */
   advancedAppearance: boolean;
+  /** Voir `CandlestickChartProps.fontSizeSettings`. */
+  fontSizeSettings?: boolean;
   /** Prix en direct (compte à rebours, ligne du dernier prix par défaut). */
   livePrice: boolean;
 }
@@ -118,6 +120,7 @@ export function ChartSettingsModals({
   styleTemplates,
   setStyleTemplates,
   advancedAppearance,
+  fontSizeSettings,
   livePrice,
 }: ChartSettingsModalsProps) {
   // What "no override" actually renders as, read fresh off the live theme rather than hardcoded
@@ -194,6 +197,7 @@ export function ChartSettingsModals({
           styleTemplates={styleTemplates}
           setStyleTemplates={setStyleTemplates}
           advancedAppearance={advancedAppearance}
+          fontSizeSettings={fontSizeSettings}
           livePrice={livePrice}
         />
       )}

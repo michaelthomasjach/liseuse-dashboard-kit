@@ -43,6 +43,7 @@ import { drawPriceLabelDrawings } from "./drawPriceLabel";
 import { drawTableDrawings } from "./drawTable";
 import { drawHighlighterPreview, drawShapeDrawings, drawShapePreview } from "./drawShapes";
 import { SHAPE_LINE_TYPES } from "../shapeGeometry";
+import { textPx } from "./canvasTextScale";
 
 const PITCHFORK_LINE_TYPES = new Set(["pitchfork", "schiffPitchfork", "modifiedSchiffPitchfork", "insidePitchfork"]);
 
@@ -308,7 +309,7 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
       if (dr.lineType === "fibonacci") {
         ctx.save();
         ctx.setLineDash(lineDashArray(dr));
-        ctx.font = `600 10px ${fontFamily}`;
+        ctx.font = `600 ${textPx(10)}px ${fontFamily}`;
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
         for (const ratio of FIBONACCI_LEVELS) {
@@ -338,7 +339,7 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         const allScreen = [{ x: x1, y: y1 }, { x: x2, y: y2 }, ...restScreen];
         ctx.save();
         ctx.setLineDash([]);
-        ctx.font = `700 10px ${fontFamily}`;
+        ctx.font = `700 ${textPx(10)}px ${fontFamily}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
         ctx.fillStyle = lineColor;
@@ -360,7 +361,7 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
 
         ctx.save();
         ctx.setLineDash(lineDashArray(dr));
-        ctx.font = `600 10px ${fontFamily}`;
+        ctx.font = `600 ${textPx(10)}px ${fontFamily}`;
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
         const legDelta = dr.y2 - dr.y1;
@@ -385,7 +386,7 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
       if (dr.lineType === "horizontal" || dr.lineType === "ray") {
         if (dr.text) {
           ctx.save();
-          ctx.font = `${dr.textBold === false ? 400 : 600} ${dr.textSize ?? 11}px ${fontFamily}`;
+          ctx.font = `${dr.textBold === false ? 400 : 600} ${textPx(dr.textSize ?? 11)}px ${fontFamily}`;
           ctx.textAlign = "right";
           ctx.textBaseline = "bottom";
           ctx.fillStyle = dr.color ?? lineColor;
@@ -589,16 +590,16 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
       ctx.textAlign = "left";
       ctx.textBaseline = "bottom";
       ctx.fillStyle = textColor;
-      ctx.font = `600 11px ${fontFamily}`;
+      ctx.font = `600 ${textPx(11)}px ${fontFamily}`;
       ctx.fillText(dr.y1.toFixed(2), ax + 6, ay - 4);
-      ctx.font = `400 10px ${fontFamily}`;
+      ctx.font = `400 ${textPx(10)}px ${fontFamily}`;
       ctx.fillText(fmtDate(dr.x1), ax + 6, ay + 12);
 
       ctx.fillStyle = pctChange >= 0 ? colorUp : colorDown;
-      ctx.font = `600 11px ${fontFamily}`;
+      ctx.font = `600 ${textPx(11)}px ${fontFamily}`;
       ctx.fillText(`${sign}${(dr.y2 - dr.y1).toFixed(2)} (${sign}${pctChange.toFixed(2)}%) en ${days}j`, bx + 6, by - 12);
       ctx.fillStyle = textColor;
-      ctx.font = `400 10px ${fontFamily}`;
+      ctx.font = `400 ${textPx(10)}px ${fontFamily}`;
       ctx.fillText(`${dr.y2.toFixed(2)} · ${fmtDate(dr.x2)}`, bx + 6, by + 4);
       ctx.restore();
 
@@ -633,7 +634,7 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
       drawArrowhead(ctx, ax, tailY, ax, headY, lineColor, headSize);
       if (dr.text) {
         ctx.save();
-        ctx.font = `${dr.textBold === false ? 400 : 600} ${dr.textSize ?? 11}px ${fontFamily}`;
+        ctx.font = `${dr.textBold === false ? 400 : 600} ${textPx(dr.textSize ?? 11)}px ${fontFamily}`;
         ctx.textAlign = "center";
         ctx.textBaseline = dr.lineType === "arrowUp" ? "top" : "bottom";
         ctx.fillStyle = dr.color ?? lineColor;
@@ -928,7 +929,7 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         `${signed(priceText, priceDelta)} point${Math.abs(priceDelta) >= 2 ? "s" : ""}`,
       ];
       ctx.setLineDash([]);
-      ctx.font = `600 11px ${fontFamily}`;
+      ctx.font = `600 ${textPx(11)}px ${fontFamily}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       const padding = 6;
@@ -1109,7 +1110,7 @@ function drawTimeframeLabels(
   if (boxes.length === 0) return;
   ctx.save();
   ctx.setLineDash([]);
-  ctx.font = `600 10px ${style.fontFamily}`;
+  ctx.font = `600 ${textPx(10)}px ${style.fontFamily}`;
   ctx.textBaseline = "middle";
   // Tag aux bords arrondis, même arrondi que les tags « Épaule gauche » / « Tête » (drawPillLabel : rayon = moitié
   // de la hauteur), avec la marge horizontale qui garde le texte hors des arrondis.

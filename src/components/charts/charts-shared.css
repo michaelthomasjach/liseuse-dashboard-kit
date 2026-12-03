@@ -1555,7 +1555,8 @@ button.lq-chart__legend-item {
   z-index: 6;
   display: flex;
   align-items: stretch;
-  font-size: 0.7rem;
+  /* Facteur « Textes dans le graphique » (Toile → Taille du texte), posé sur la racine du graphique. */
+  font-size: calc(0.7rem * var(--lq-chart-font-scale-text, 1));
   font-weight: var(--lq-font-weight-semibold, 600);
   font-variant-numeric: tabular-nums;
   color: var(--lq-color-accent-contrast);
@@ -1683,7 +1684,7 @@ button.lq-chart__legend-item {
   z-index: 997;
   transform: translateY(-50%);
   padding: 1px 6px;
-  font-size: 0.65rem;
+  font-size: calc(0.65rem * var(--lq-chart-font-scale-text, 1));
   font-weight: var(--lq-font-weight-semibold, 600);
   font-variant-numeric: tabular-nums;
   color: var(--lq-color-text-muted);
@@ -2120,6 +2121,12 @@ button.lq-chart__legend-item {
   pointer-events: none;
 }
 
+/* Taille du texte (Toile → Taille du texte, « Textes dans le graphique ») : la légende entière grandit d'un bloc,
+   texte, pastilles et boutons ensemble. Sur ses enfants, pas sur elle : son `top` / `left` restent ceux du tracé. */
+.lq-chart__plot-topleft > * {
+  zoom: var(--lq-chart-font-scale-text, 1);
+}
+
 /* The small floating toolbar a selected drawing/active tool shows (see FloatingDrawingToolbar) —
    its own bordered pill, positioned via plain `left`/`top` (set inline from
    useFloatingToolbarPosition's own tracked {x, y}) rather than a fixed corner the way
@@ -2446,7 +2453,8 @@ button.lq-chart__legend-item {
      `--lq-chart-price-height` is set inline by CandlestickChart from its own measured price plot;
      the 50vh fallback only matters in the odd host that renders this legend outside a chart (see
      SeasonalityView). */
-  max-height: calc(var(--lq-chart-price-height, 50vh) * 0.5);
+  /* Divisé par le zoom de la légende (taille du texte, voir .lq-chart__plot-topleft > *) : toujours la moitié à l'écran. */
+  max-height: calc(var(--lq-chart-price-height, 50vh) * 0.5 / var(--lq-chart-font-scale-text, 1));
   overflow-y: auto;
   overflow-x: hidden;
   /* The rows opt back into pointer events themselves; the column has to as well or the scroll
@@ -2789,7 +2797,7 @@ button.lq-chart__legend-item {
 }
 
 .lq-chart__pane-header-label {
-  font-size: 0.7rem;
+  font-size: calc(0.7rem * var(--lq-chart-font-scale-text, 1));
   font-weight: var(--lq-font-weight-bold, 700);
   color: var(--lq-color-text-muted);
   /* The header itself is pointer-events: none (see .lq-chart__pane-header above) so it never
@@ -3418,9 +3426,9 @@ button.lq-chart__legend-item {
 
 /* Nom limité à une quinzaine de caractères : au-delà il défile, sans déborder sur la place de cotation ni l'étoile. */
 .lq-chart__symbol-search-ticker {
+  /* Le nom prend la place libre de la ligne : la place de cotation à droite cède la sienne d'abord. */
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 15ch;
   overflow: hidden;
   white-space: nowrap;
   font-size: 0.85rem;
@@ -3470,9 +3478,22 @@ button.lq-chart__legend-item {
 }
 
 .lq-chart__symbol-search-source {
-  flex-shrink: 0;
+  /* Rétrécit bien avant le nom (facteur élevé), coupée par des points de suspension ; masquée sur un écran étroit,
+     où le nom du symbole a besoin de toute la ligne. */
+  flex: 0 1000 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.7rem;
   color: var(--lq-color-text-muted);
+}
+
+@media (max-width: 640px) {
+  .lq-chart__symbol-search-source:not(:has(.lq-chart__symbol-search-overlay-spinner)) {
+    display: none;
+  }
 }
 
 /* Invisible until the row is hovered/focused — same reveal-on-hover convention as the
@@ -5498,9 +5519,9 @@ button.lq-chart__legend-item {
   .lq-chart .lq-chart__symbol-info-sep { font-size: 0.6rem; }
   .lq-chart .lq-chart__indicator-legend-item,
   .lq-chart .lq-chart__indicator-legend-fold { font-size: 0.64rem; }
-  .lq-chart .lq-chart__pane-header-label { font-size: 0.6rem; }
-  .lq-chart .lq-chart__axis-value { font-size: 0.6rem; }
-  .lq-chart .lq-chart__live-countdown { font-size: 0.56rem; }
+  .lq-chart .lq-chart__pane-header-label { font-size: calc(0.6rem * var(--lq-chart-font-scale-text, 1)); }
+  .lq-chart .lq-chart__axis-value { font-size: calc(0.6rem * var(--lq-chart-font-scale-text, 1)); }
+  .lq-chart .lq-chart__live-countdown { font-size: calc(0.56rem * var(--lq-chart-font-scale-text, 1)); }
   .lq-chart .lq-chart__external-fill-badge { font-size: 0.56rem; }
   .lq-chart .lq-chart__header-action { font-size: 10px; }
 }
@@ -5637,4 +5658,70 @@ button.lq-chart__legend-item {
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--lq-color-text-muted);
+}
+
+/* « Nouvelle liste » de la recherche de symbole : bouton discret sous « Mes listes » (et sous le choix de la liste de
+   l'étoile), puis un champ pour son nom avec Annuler / Créer. */
+.lq-chart__symbol-list-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lq-color-text-muted);
+}
+.lq-chart__symbol-list-new-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0;
+}
+.lq-chart__symbol-list-new-hint {
+  font-size: 0.75rem;
+  color: var(--lq-color-text-muted);
+}
+.lq-chart__symbol-list-new-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.lq-chart__symbol-list-new-actions .lq-chart__symbol-search-category {
+  width: auto;
+}
+
+.lq-chart__symbol-search-lists .lq-chart__symbol-list-new {
+  justify-content: flex-start;
+}
+
+/* Recherche de symbole sur téléphone : la colonne des catégories et des listes passe au-dessus, en bandes qu'on fait
+   défiler du doigt, pour laisser toute la largeur aux résultats (sinon le nom du symbole n'avait qu'une lettre). */
+@media (max-width: 640px) {
+  .lq-chart__symbol-search-split {
+    flex-direction: column;
+  }
+  .lq-chart__symbol-search-split .lq-chart__modal-split-sidebar {
+    flex: 0 0 auto;
+    width: auto;
+    overflow-y: visible;
+    padding-right: 0;
+    padding-bottom: var(--lq-space-2);
+    border-right: none;
+    border-bottom: 1px solid var(--lq-color-border-subtle);
+  }
+  .lq-chart__symbol-search-split .lq-chart__modal-filter-list--vertical {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .lq-chart__symbol-search-split .lq-chart__modal-filter-list--vertical::-webkit-scrollbar {
+    display: none;
+  }
+  .lq-chart__symbol-search-split .lq-chart__modal-filter-list--vertical > * {
+    flex-shrink: 0;
+  }
+  .lq-chart__symbol-search-split .lq-chart__symbol-search-lists-title {
+    display: none;
+  }
 }

@@ -1,5 +1,6 @@
 import { createContext, type CSSProperties } from "react";
 import { blendColors, resolveThemedColor, resolveThemedDeep, surfaceModeOf, type ThemedColorMode } from "../../forms/themedColor";
+import type { ChartFontDevice, ChartFontScales } from "./chartFontScales";
 
 /** Style d'un trait réglable (grille, réticule, ligne du dernier prix). */
 export type ChartLineStyle = "solid" | "dashed" | "dotted";
@@ -110,6 +111,9 @@ export interface ChartStyleSettings {
   /** Texte des échelles : couleur et taille (px). */
   scaleTextColor?: string;
   scaleTextSize?: number;
+  /** Taille du texte (axe des prix, axe du temps, textes dans le graphique), en %, réglée à part sur téléphone et sur
+   *  ordinateur : chaque appareil n'applique que la sienne. Voir `ChartFontScales`. */
+  fontScales?: Partial<Record<ChartFontDevice, ChartFontScales>>;
   /** Lignes des échelles (trait d'axe et graduations). */
   scaleLineColor?: string;
   /** Marges au-dessus du plus haut et sous le plus bas, en % de l'amplitude affichée. Défaut 8. */
@@ -453,6 +457,8 @@ export function templateStyle(style: ChartStyleSettings): ChartStyleSettings {
   const out: ChartStyleSettings = { ...style };
   delete out.colorMode;
   delete out.modeColors;
+  // La taille du texte dépend de l'appareil de chacun : elle ne voyage pas avec un modèle.
+  delete out.fontScales;
   delete out.surfaceTokens;
   delete out.resolvedMode;
   return out;
@@ -698,6 +704,10 @@ export interface ChartYAxisGutter {
   timeVisible: boolean;
   /** Trait vertical entre le tracé et cette colonne (réglage `priceAxisSeparatorVisible`). */
   separator?: boolean;
+  /** Facteur de taille des pastilles posées sur la colonne (réglage « Textes dans le graphique »). Absent : 1. */
+  textScale?: number;
+  /** Signature des tailles du texte des axes : ChartAxis relit la police de ses étiquettes quand elle change. */
+  fontKey?: string;
 }
 
 /** La colonne d'avant ces réglages (à droite, toute la marge droite), pour un appelant qui n'en passe pas. */

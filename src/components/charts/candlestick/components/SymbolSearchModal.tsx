@@ -34,6 +34,9 @@ export interface SymbolSearchModalProps {
   /** Voir `CandlestickChartProps.onAddToSymbolList` : l'étoile ouvre alors le choix de la liste. */
   onAddToSymbolList?: (listId: string, result: SymbolSearchResult) => void;
   onRemoveFromSymbolList?: (listId: string, result: SymbolSearchResult) => void;
+  /** Voir `CandlestickChartProps.onCreateSymbolList` : « Nouvelle liste » sous « Mes listes » et dans le choix de la
+   *  liste de l'étoile. */
+  onCreateSymbolList?: (name: string, result?: SymbolSearchResult) => void;
   /** The hover-revealed (always-visible once favorited) star button — omitted entirely, on both
    *  props at once, for a reuse of this modal with no favorites concept of its own. */
   favoriteSymbolIds?: string[];
@@ -68,6 +71,7 @@ export function SymbolSearchModal({
   recentSymbols,
   onAddToSymbolList,
   onRemoveFromSymbolList,
+  onCreateSymbolList,
   favoriteSymbolIds,
   toggleFavoriteSymbol,
   onSymbolSelect,
@@ -132,7 +136,7 @@ export function SymbolSearchModal({
     >
       {/* Left/right split (see .lq-chart__modal-split's own doc) — search + category filters on
           the left, results on the right, each scrolling on its own. */}
-      <div className="lq-chart__modal-split">
+      <div className="lq-chart__modal-split lq-chart__symbol-search-split">
         <div className="lq-chart__modal-split-sidebar">
           <Input
             placeholder="Rechercher un symbole…"
@@ -180,10 +184,10 @@ export function SymbolSearchModal({
           </div>
           {/* Listes de l'utilisateur (favoris, surveillance…) : une liste choisie remplace les
               résultats par ses propres symboles, filtrés par le texte saisi. */}
-          {symbolLists && symbolLists.length > 0 && (
+          {((symbolLists && symbolLists.length > 0) || onCreateSymbolList) && (
             <div className="lq-chart__symbol-search-categories lq-chart__modal-filter-list--vertical lq-chart__symbol-search-lists" role="group" aria-label="Mes listes">
               <span className="lq-chart__symbol-search-lists-title">Mes listes</span>
-              {symbolLists.map((list) => (
+              {(symbolLists ?? []).map((list) => (
                 <button
                   key={list.id}
                   type="button"
@@ -195,6 +199,7 @@ export function SymbolSearchModal({
                   <span className="lq-chart__symbol-search-list-count">{list.symbols.length}</span>
                 </button>
               ))}
+              {onCreateSymbolList && <NewSymbolListForm onCreate={(name) => onCreateSymbolList(name)} />}
             </div>
           )}
         </div>
@@ -375,10 +380,75 @@ export function SymbolSearchModal({
                 </button>
               );
             })}
+            {onCreateSymbolList && (
+              <NewSymbolListForm
+                hint={`${listPickerFor.ticker} y sera ajouté.`}
+                onCreate={(name) => {
+                  onCreateSymbolList(name, listPickerFor);
+                  setListPickerFor(null);
+                }}
+              />
+            )}
           </div>
         </Modal>
       )}
     </Modal>
+  );
+}
+
+/** « Nouvelle liste » : un bouton, puis un champ pour son nom (Entrée crée la liste, Échap annule). */
+function NewSymbolListForm({ onCreate, hint }: { onCreate: (name: string) => void; hint?: string }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  if (!editing) {
+    return (
+      <button type="button" className="lq-chart__symbol-search-category lq-chart__symbol-list-new" onClick={() => setEditing(true)}>
+        <PlusIcon size={12} />
+        Nouvelle liste
+      </button>
+    );
+  }
+  const submit = () => {
+    const n = name.trim();
+    if (!n) return;
+    onCreate(n);
+    setName("");
+    setEditing(false);
+  };
+  return (
+    <form
+      className="lq-chart__symbol-list-new-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <Input
+        size="small"
+        aria-label="Nom de la nouvelle liste"
+        placeholder="Nom de la liste"
+        value={name}
+        maxLength={40}
+        autoFocus
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            setEditing(false);
+            setName("");
+          }
+        }}
+      />
+      {hint && <span className="lq-chart__symbol-list-new-hint">{hint}</span>}
+      <span className="lq-chart__symbol-list-new-actions">
+        <button type="button" className="lq-chart__symbol-search-category" onClick={() => { setEditing(false); setName(""); }}>
+          Annuler
+        </button>
+        <button type="submit" className="lq-chart__symbol-search-category lq-chart__symbol-search-category--active" disabled={!name.trim()}>
+          Créer
+        </button>
+      </span>
+    </form>
   );
 }
 

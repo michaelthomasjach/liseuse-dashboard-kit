@@ -5,6 +5,7 @@ import type { IndicatorExpectedVolatilityPoint } from "../interfaces/IndicatorEx
 import { EXPECTED_VOLATILITY_DEFAULTS } from "../expectedVolatility";
 import { withAlpha } from "../../../forms/colorUtils";
 import { snapPixel } from "../drawingGeometry";
+import { textPx } from "./canvasTextScale";
 
 const PREFIX = "Volatilité attendue - ";
 
@@ -28,10 +29,10 @@ function dashFor(style: LineStyle, width: number): number[] {
  *  le texte à sa droite ; fond de la couleur de la ligne à 80 % de transparence, texte de la couleur de la ligne. */
 function drawLabel(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, fontFamily: string) {
   ctx.save();
-  ctx.font = `600 10px ${fontFamily}`;
+  ctx.font = `600 ${textPx(10)}px ${fontFamily}`;
   const width = ctx.measureText(text).width;
   const pad = 5;
-  const height = 16;
+  const height = textPx(16);
   const arrow = 5;
   ctx.setLineDash([]);
   ctx.fillStyle = withAlpha(color, 0.2);

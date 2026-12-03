@@ -68,6 +68,8 @@ export function computeDateTickValues(zoomedXScale: d3.ScaleLinear<number, numbe
 }
 
 export interface UseZoomAndScalesArgs {
+  /** Facteur de taille des dates de l'axe du temps (1 : taille d'origine) : espace les graduations d'autant. */
+  dateLabelScale?: number;
   data: Candle[];
   dims: ChartDimensions;
   plotBoundedHeight: number;
@@ -193,6 +195,7 @@ export function useZoomAndScales({
   onXZoom,
   resetSubPaneYAxes,
   pricePadding,
+  dateLabelScale = 1,
 }: UseZoomAndScalesArgs) {
   const [transform, setTransform] = useState<d3.ZoomTransform>(d3.zoomIdentity);
   // Mirrors `transform` for the replay auto-follow effect below, which deliberately does NOT list
@@ -1142,8 +1145,9 @@ export function useZoomAndScales({
   // the pixels it actually maps to via zoomedXScale — and only *then* drop whichever land outside
   // real data, rather than narrowing the range first and evenly spacing what's left of it.
   const dateTickValues = useMemo(
-    () => computeDateTickValues(zoomedXScale, data.length, dims.boundedWidth),
-    [zoomedXScale, data.length, dims.boundedWidth]
+    // Dates agrandies (taille du texte de l'axe du temps) : moins de graduations, pour qu'elles ne se chevauchent pas.
+    () => computeDateTickValues(zoomedXScale, data.length, dims.boundedWidth / Math.max(1, dateLabelScale)),
+    [zoomedXScale, data.length, dims.boundedWidth, dateLabelScale]
   );
 
   return {

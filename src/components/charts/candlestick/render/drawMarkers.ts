@@ -3,6 +3,7 @@ import { drawSpeechBubble } from "../drawingRender";
 import { contrastingTextColor } from "../formatting";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { drawMarkerIcon } from "./drawMarkerIcon";
+import { textPx } from "./canvasTextScale";
 
 /** Taille d'une icône repère posée par un script à la place de l'épingle (`TrendLineDrawing.icon`). */
 const PIN_ICON_SIZE = 18;
@@ -110,7 +111,7 @@ export function drawMarkerDrawings(ctx: CanvasRenderingContext2D, params: Render
           );
         } else {
           ctx.fillStyle = color;
-          ctx.font = `600 ${dr.textSize ?? 10}px ${fontFamily}`;
+          ctx.font = `600 ${textPx(dr.textSize ?? 10)}px ${fontFamily}`;
           ctx.textAlign = "left";
           ctx.textBaseline = "middle";
           ctx.fillText(dr.text, x + PIN_CIRCLE_RADIUS + 4, cy);

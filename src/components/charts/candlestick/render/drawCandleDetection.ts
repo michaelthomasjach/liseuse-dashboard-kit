@@ -1,3 +1,4 @@
+import { textPx } from "./canvasTextScale";
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import type { IndicatorCandleMatch } from "../interfaces/IndicatorCandleMatch.interface";
@@ -48,7 +49,7 @@ export function drawCandleDetectionMatches(
         ctx.restore();
         continue;
       }
-      const offset = FIRST_GAP + PILL_HEIGHT / 2 + rank * (PILL_HEIGHT + STACK_GAP);
+      const offset = FIRST_GAP + textPx(PILL_HEIGHT) / 2 + rank * (textPx(PILL_HEIGHT) + STACK_GAP);
       drawPillLabel(ctx, x, edge + (under ? offset : -offset), candleDetectionTag(match.type, language), color, colorBg, fontFamily, "center", colorBg);
     }
   }

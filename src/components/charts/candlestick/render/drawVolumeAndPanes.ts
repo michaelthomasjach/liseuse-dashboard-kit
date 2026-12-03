@@ -7,6 +7,7 @@ import { drawAttachedLines } from "./drawPriceOverlaySeries";
 import { drawIndicatorStyleRules, type StyleRulePane } from "./drawIndicatorStyleRules";
 import { VOLUME_PANE_ID } from "../attachedIndicators";
 import { candleDensity, contextPixelRatio, drawDenseVolume } from "./denseCandles";
+import { textPx } from "./canvasTextScale";
 
 /** Phase 3 of `renderCandlestickChart`, painted outside the price section's own clip: the volume
  *  pane's bars and any "horizontal"/"ray" drawing anchored to it, each "own"-pane indicator's
@@ -138,7 +139,7 @@ export function drawVolumeAndPanes(ctx: CanvasRenderingContext2D, params: Render
           ctx.stroke();
           if (dr.text) {
             ctx.save();
-            ctx.font = `${dr.textBold === false ? 400 : 600} ${dr.textSize ?? 11}px ${fontFamily}`;
+            ctx.font = `${dr.textBold === false ? 400 : 600} ${textPx(dr.textSize ?? 11)}px ${fontFamily}`;
             ctx.textAlign = "right";
             ctx.textBaseline = "bottom";
             ctx.fillStyle = dr.color ?? lineColor;
@@ -234,7 +235,7 @@ export function drawVolumeAndPanes(ctx: CanvasRenderingContext2D, params: Render
         ctx.stroke();
         if (dr.text) {
           ctx.save();
-          ctx.font = `${dr.textBold === false ? 400 : 600} ${dr.textSize ?? 11}px ${fontFamily}`;
+          ctx.font = `${dr.textBold === false ? 400 : 600} ${textPx(dr.textSize ?? 11)}px ${fontFamily}`;
           ctx.textAlign = "right";
           ctx.textBaseline = "bottom";
           ctx.fillStyle = dr.color ?? lineColor;

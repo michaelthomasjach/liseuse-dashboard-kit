@@ -2,6 +2,7 @@ import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlesti
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import { allPointsOf } from "../drawingGeometry";
 import { showsTimeframeLabel } from "../drawingTimeframeLabel";
+import { textPx } from "./canvasTextScale";
 
 export interface TimeframeLabelBox {
   dr: TrendLineDrawing;
@@ -30,7 +31,7 @@ export function timeframeLabelBoxes(ctx: CanvasRenderingContext2D, params: Rende
   const selected = params.selectedDrawingIds ?? [];
   const boxes: TimeframeLabelBox[] = [];
   ctx.save();
-  ctx.font = `600 10px ${fontFamily}`;
+  ctx.font = `600 ${textPx(10)}px ${fontFamily}`;
   for (const dr of labelled) {
     if (!dr.timeframe) continue;
     let x: number;
@@ -54,7 +55,7 @@ export function timeframeLabelBoxes(ctx: CanvasRenderingContext2D, params: Rende
     if (!inView && !selected.includes(dr.id)) continue;
     const text = drawingTimeframeLabel(dr.timeframe);
     const w = ctx.measureText(text).width + TIMEFRAME_LABEL_PADDING_X * 2;
-    const h = TIMEFRAME_LABEL_HEIGHT;
+    const h = textPx(TIMEFRAME_LABEL_HEIGHT);
     // Au-dessus et à gauche du point d'ancrage, le bas de l'étiquette posé sur la ligne (moitié de son épaisseur
     // au-dessus du centre du trait), gardé dans le panneau.
     const bx = Math.max(0, Math.min(dims.boundedWidth - w, x - w - 4));

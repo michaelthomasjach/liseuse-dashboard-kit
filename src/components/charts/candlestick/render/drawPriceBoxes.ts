@@ -1,5 +1,6 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
+import { textPx } from "./canvasTextScale";
 
 /** Un rectangle tracé par un indicateur sur le graphique des prix : de la bougie `fromIndex` à la bougie `toIndex`
  *  (indices fractionnaires : -0,5 = bord gauche de la bougie, `toIndex` exclusif comme une fin de zone), entre deux
@@ -56,7 +57,7 @@ export function drawPriceBoxes(ctx: CanvasRenderingContext2D, boxes: PriceBox[],
     }
     ctx.setLineDash([]);
     if (box.label && width > 30) {
-      ctx.font = `600 11px ${style.fontFamily}`;
+      ctx.font = `600 ${textPx(11)}px ${style.fontFamily}`;
       ctx.textBaseline = "bottom";
       ctx.textAlign = "left";
       ctx.fillStyle = box.color;

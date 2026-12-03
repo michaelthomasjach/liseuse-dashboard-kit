@@ -264,7 +264,7 @@ export interface ChartWorkspaceProps {
    *  appending a new entry (and picking its own `id`) is entirely up to whatever this does.
    *  Omitting this hides the "Nouvelle liste" button entirely rather than showing one that
    *  silently does nothing. */
-  onCreateWatchlist?: (name: string) => void;
+  onCreateWatchlist?: (name: string, firstSymbol?: SymbolSearchResult) => void;
   /** Fires from a list's own "Nouvelle section" button once a name is entered — same "caller owns
    *  the data, this only reports the chosen name" shape as `onCreateWatchlist`. Omitting this
    *  hides the button. */
@@ -1341,6 +1341,9 @@ function ChartWorkspaceBody({
             symbolLists: child.props.symbolLists ?? workspaceSymbolLists,
             // L'étoile de la recherche range le symbole dans une liste du panneau de droite.
             onAddToSymbolList: child.props.onAddToSymbolList ?? (onAddWatchlistSymbol ? (listId: string, result: SymbolSearchResult) => onAddWatchlistSymbol(listId, result) : undefined),
+            // « Nouvelle liste » de la recherche : la même création que le bouton du panneau de droite (avec, depuis
+            // l'étoile, le symbole à y ranger d'emblée).
+            onCreateSymbolList: child.props.onCreateSymbolList ?? onCreateWatchlist,
             onRemoveFromSymbolList:
               child.props.onRemoveFromSymbolList ??
               (onRemoveWatchlistSymbol

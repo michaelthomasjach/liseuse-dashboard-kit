@@ -5,6 +5,7 @@ import { patternBreakoutDirection } from "../patternContext";
 import { applyStrokeHalo } from "../pillPalette";
 import type { Rect } from "../tagPlacement";
 import { drawPatternContext } from "./drawPatternContext";
+import { textPx } from "./canvasTextScale";
 
 /** "cupHandle" (see TrendLineDrawing.lineType's own doc): the pattern's own 5 vertices (A start of
  *  cup, B bottom of cup, C end of cup / start of handle, D bottom of handle, E end of handle)
@@ -73,7 +74,7 @@ export function drawCupHandleDrawings(ctx: CanvasRenderingContext2D, params: Ren
     // line color, same convention drawHeadShoulders.ts uses for its own numbers) plus a small
     // persistent dot.
     ctx.save();
-    ctx.font = `700 10px ${fontFamily}`;
+    ctx.font = `700 ${textPx(10)}px ${fontFamily}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
     ctx.fillStyle = colorDown;

@@ -3,6 +3,7 @@ import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface"
 import type { Indicator } from "../interfaces/Indicator.interface";
 import { defaultIndicatorColor } from "../indicatorCatalog";
 import { drawPriceBoxes, type PriceBox } from "./drawPriceBoxes";
+import { textPx } from "./canvasTextScale";
 
 const HOUR_MS = 3_600_000;
 
@@ -56,14 +57,14 @@ export function drawIndicatorZones(ctx: CanvasRenderingContext2D, params: Render
       ctx.setLineDash([2, 3]);
       ctx.strokeRect(Math.round(left) + 0.5, 0.5, Math.max(1, Math.round(width) - 1), priceHeight - 1);
       ctx.setLineDash([]);
-      ctx.font = `600 11px ${style.fontFamily}`;
+      ctx.font = `600 ${textPx(11)}px ${style.fontFamily}`;
       ctx.textBaseline = "top";
       ctx.textAlign = "left";
       ctx.fillStyle = color;
       let labelY = 6;
       if (showLabels && zone.label) {
         ctx.fillText(zone.label, left + 5, labelY);
-        labelY += 16;
+        labelY += textPx(16);
       }
       const markerTime = toTime(zone.marker?.date);
       if (showMarkers && zone.marker && markerTime !== null) {

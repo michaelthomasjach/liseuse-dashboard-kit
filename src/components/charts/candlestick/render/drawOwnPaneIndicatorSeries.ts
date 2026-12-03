@@ -14,6 +14,7 @@ import { drawDivergenceSegments } from "../divergences";
 import { formatCompactNumber, formatPlainNumber, valueFormatter } from "../formatting";
 import type { IndicatorPaneExtras } from "../interfaces/IndicatorPaneExtras.interface";
 import type { IndicatorLineStyle } from "../interfaces/IndicatorLineStyle.interface";
+import { textPx } from "./canvasTextScale";
 
 /** One "own"-pane indicator's own series (RSI/CHOP/MACD/ADX/correlation/a fundamental/a
  *  `plot.pane`-produced custom line/area/histogram/band/multi pane), drawn into whatever clipped
@@ -510,7 +511,7 @@ function drawZoneLines(
   format: (value: number) => string
 ) {
   ctx.save();
-  ctx.font = `600 10px ${style.fontFamily}`;
+  ctx.font = `600 ${textPx(10)}px ${style.fontFamily}`;
   // Les libellés déjà écrits : un libellé qui en chevaucherait un (deux lignes très proches) se décale à sa gauche.
   const placed: { left: number; right: number; top: number; bottom: number }[] = [];
   for (const { value, line, label, outside } of lines) {
@@ -531,14 +532,15 @@ function drawZoneLines(
     // et de la moyenne de survente, en dessous des deux autres : les deux libellés d'une zone ne se recouvrent pas.
     // Pas la place au bord du panneau (ligne collée en haut ou en bas) : de l'autre côté de la ligne.
     const [r0, r1] = scale.range();
-    const above = outside ? y - 14 >= Math.min(r0, r1) : y + 14 > Math.max(r0, r1);
+    const lineH = textPx(14);
+    const above = outside ? y - lineH >= Math.min(r0, r1) : y + lineH > Math.max(r0, r1);
     ctx.textBaseline = above ? "bottom" : "top";
     ctx.textAlign = "right";
     ctx.fillStyle = color;
     const text = `${label} ${format(value)}`;
     const textWidth = ctx.measureText(text).width;
-    const top = above ? y - 14 : y + 2;
-    const bottom = top + 12;
+    const top = above ? y - lineH : y + 2;
+    const bottom = top + textPx(12);
     let right = width - 6;
     for (let guard = 0; guard < placed.length; guard++) {
       const hit = placed.find((b) => top < b.bottom && bottom > b.top && right - textWidth < b.right && right > b.left);

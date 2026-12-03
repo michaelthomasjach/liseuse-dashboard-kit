@@ -33,3 +33,14 @@
   letter-spacing: var(--lq-chart-axis-tracking, inherit);
   text-transform: var(--lq-chart-axis-transform, inherit);
 }
+
+/* Taille du texte d'un graphique (CandlestickChart : Toile → Taille du texte) : facteurs posés sur sa racine, 1 ailleurs.
+   Axes verticaux (prix, volume, panneaux) d'un côté, axe du temps de l'autre. */
+.lq-chart-axis--left .lq-chart-axis__label,
+.lq-chart-axis--right .lq-chart-axis__label {
+  font-size: calc(var(--lq-chart-axis-size, 0.7rem) * var(--lq-chart-font-scale-y, 1));
+}
+
+.lq-chart-axis--bottom .lq-chart-axis__label {
+  font-size: calc(var(--lq-chart-axis-size, 0.7rem) * var(--lq-chart-font-scale-x, 1));
+}

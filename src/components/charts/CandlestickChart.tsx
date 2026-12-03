@@ -297,6 +297,8 @@ function CandlestickChartBody({
   aiWorkspace,
   onAiContext,
   events,
+  renderEventPreview,
+  onEventOpen,
   fundamentals,
   dailyCandles,
   symbolIsEquity,
@@ -3344,6 +3346,8 @@ function CandlestickChartBody({
           now={now}
           activeEventStack={activeEventStack}
           eventModalOpen={eventModalOpen}
+          renderEventPreview={renderEventPreview}
+          onEventOpen={onEventOpen}
         />
         {rangeAskEnabled && askRange !== null && (
           <RangeAskOverlay

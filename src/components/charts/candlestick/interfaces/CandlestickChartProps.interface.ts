@@ -565,6 +565,14 @@ export interface CandlestickChartProps {
    *  presentational: positions are derived from `date` via the same index-based X scale
    *  everything else uses, so they pan/zoom with the candles. */
   events?: ChartEvent[];
+  /** Extra content shown inside an event card of the marker popover while the pointer is over it
+   *  (the opening lines of a news article, say). Called only for the hovered card and unmounted
+   *  as soon as the pointer leaves it, so the app can load it lazily. Return null for nothing. */
+  renderEventPreview?: (event: ChartEvent) => ReactNode;
+  /** Click on an event card of the marker popover. Return `true` when the app handled it (opened
+   *  its own reader, say): the popover closes and the chart's own events modal does not open.
+   *  Anything else keeps the default behaviour (the modal listing every event of the marker). */
+  onEventOpen?: (event: ChartEvent, events: ChartEvent[]) => boolean | void;
   /** Reported-period fundamentals (free cash flow, net income, margins, P/E…) — see
    *  `FundamentalDataPoint`. Each metric present here shows up as its own entry (category
    *  "Fondamentaux") in the "Ajouter un indicateur" picker, rendering in its own pane exactly

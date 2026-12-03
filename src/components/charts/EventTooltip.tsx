@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CloseIcon } from "../icons";
 import type { ChartEvent } from "./CandlestickChart";
 import "./EventTooltip.css";
@@ -13,6 +13,13 @@ export interface ChartEventTooltipProps {
   /** Makes each event card clickable (hover overlay + click opens the modal) when set — omit to
    *  render them inert. Ignored in "modal" mode. */
   onExpand?: () => void;
+  /** Popover mode only: click on one card. Return `true` when it was handled (the app opened its
+   *  own reader, say) — `onExpand` is then skipped; anything else falls through to `onExpand`. Any
+   *  card is clickable once this is set. */
+  onEventClick?: (event: ChartEvent) => boolean | void;
+  /** Popover mode only: extra content shown inside a card while the pointer is over it (or the
+   *  card has keyboard focus) — mounted on hover, unmounted on leave, so it can load lazily. */
+  renderPreview?: (event: ChartEvent) => ReactNode;
   /** Popover mode only: its left edge, in px, relative to its positioned ancestor. */
   left?: number;
   /** Popover mode only: distance from its positioned ancestor's bottom edge, in px — its bottom
@@ -34,9 +41,17 @@ export interface ChartEventTooltipProps {
  * (`left`/`bottom`) and mode-switching are the caller's job, same division of labor as
  * `Popover`: this component only renders what it's told and reports interaction back up.
  */
-export function ChartEventTooltip({ events, mode, onClose, onExpand, left = 0, bottom = 0, width = 320, formatDate, className }: ChartEventTooltipProps) {
+export function ChartEventTooltip({ events, mode, onClose, onExpand, onEventClick, renderPreview, left = 0, bottom = 0, width = 320, formatDate, className }: ChartEventTooltipProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const dFmt = formatDate ?? ((d: Date) => d.toLocaleDateString());
+  // Card under the pointer (or focused), whose preview is shown — popover only.
+  const [previewed, setPreviewed] = useState<number | null>(null);
+  const popover = mode === "popover";
+  const clickable = popover && Boolean(onExpand || onEventClick);
+  const open = (event: ChartEvent) => {
+    if (onEventClick?.(event) === true) return;
+    onExpand?.();
+  };
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
@@ -56,24 +71,42 @@ export function ChartEventTooltip({ events, mode, onClose, onExpand, left = 0, b
 
   const list = (
     <div className="lq-chart-event-tooltip__list">
-      {events.map((event, i) => (
-        <article
-          key={i}
-          className={["lq-chart-event-tooltip__card", onExpand && "lq-chart-event-tooltip__card--clickable"].filter(Boolean).join(" ")}
-          style={event.color ? ({ "--lq-event-color": event.color } as React.CSSProperties) : undefined}
-          onClick={onExpand}
-        >
-          <h4 className="lq-chart-event-tooltip__title">{event.label}</h4>
-          {event.details && event.details.length > 0 && (
-            <ul className="lq-chart-event-tooltip__details">
-              {event.details.map((line, j) => (
-                <li key={j}>{line}</li>
-              ))}
-            </ul>
-          )}
-          <div className="lq-chart-event-tooltip__date">{dFmt(event.date)}</div>
-        </article>
-      ))}
+      {events.map((event, i) => {
+        const preview = popover && renderPreview && previewed === i ? renderPreview(event) : null;
+        return (
+          <article
+            key={i}
+            className={["lq-chart-event-tooltip__card", clickable && "lq-chart-event-tooltip__card--clickable"].filter(Boolean).join(" ")}
+            style={event.color ? ({ "--lq-event-color": event.color } as React.CSSProperties) : undefined}
+            onClick={clickable ? () => open(event) : undefined}
+            onKeyDown={
+              clickable
+                ? (e) => {
+                    if (e.key !== "Enter" && e.key !== " ") return;
+                    e.preventDefault();
+                    open(event);
+                  }
+                : undefined
+            }
+            onPointerEnter={popover && renderPreview ? () => setPreviewed(i) : undefined}
+            onPointerLeave={popover && renderPreview ? () => setPreviewed((p) => (p === i ? null : p)) : undefined}
+            onFocus={popover && renderPreview ? () => setPreviewed(i) : undefined}
+            onBlur={popover && renderPreview ? () => setPreviewed((p) => (p === i ? null : p)) : undefined}
+            {...(clickable ? { role: "button", tabIndex: 0 } : {})}
+          >
+            <h4 className="lq-chart-event-tooltip__title">{event.label}</h4>
+            {event.details && event.details.length > 0 && (
+              <ul className="lq-chart-event-tooltip__details">
+                {event.details.map((line, j) => (
+                  <li key={j}>{line}</li>
+                ))}
+              </ul>
+            )}
+            {preview != null && preview !== false && <div className="lq-chart-event-tooltip__preview">{preview}</div>}
+            <div className="lq-chart-event-tooltip__date">{dFmt(event.date)}</div>
+          </article>
+        );
+      })}
     </div>
   );
 

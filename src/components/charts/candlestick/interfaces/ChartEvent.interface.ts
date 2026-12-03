@@ -14,4 +14,7 @@ export interface ChartEvent {
   /** 1-2 characters drawn inside the badge instead of `kind`'s own first letter. */
   symbol?: string;
   color?: string;
+  /** Free-form app identifier, handed back untouched to `renderEventPreview` / `onEventOpen` so
+   *  the app can tell which of its own records the card stands for (a news article's URL…). */
+  id?: string;
 }

@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type * as d3 from "d3";
 import { PlusIcon } from "../../../icons";
 import { ChartEventTooltip } from "../../EventTooltip";
@@ -81,6 +81,10 @@ export interface ChartHoverBadgesProps {
   indexForDate: (date: Date) => number;
   activeEventStack: { i: number; events: ChartEvent[] } | null;
   eventModalOpen: boolean;
+  /** See `CandlestickChartProps.renderEventPreview`. */
+  renderEventPreview?: (event: ChartEvent) => ReactNode;
+  /** See `CandlestickChartProps.onEventOpen`. */
+  onEventOpen?: (event: ChartEvent, events: ChartEvent[]) => boolean | void;
   plotHeight: number;
   setEventModalOpen: Dispatch<SetStateAction<boolean>>;
   setActiveEventStack: Dispatch<SetStateAction<{ i: number; events: ChartEvent[] } | null>>;
@@ -147,6 +151,8 @@ export function ChartHoverBadges({
   indexForDate,
   activeEventStack,
   eventModalOpen,
+  renderEventPreview,
+  onEventOpen,
   plotHeight,
   setEventModalOpen,
   setActiveEventStack,
@@ -566,6 +572,17 @@ export function ChartHoverBadges({
               width={tooltipWidth}
               formatDate={dFmt}
               onExpand={() => setEventModalOpen(true)}
+              renderPreview={renderEventPreview}
+              // The app's own reader takes over: the popover closes and the chart's modal stays shut.
+              onEventClick={
+                onEventOpen
+                  ? (event) => {
+                      if (onEventOpen(event, activeEventStack.events) !== true) return false;
+                      setActiveEventStack(null);
+                      return true;
+                    }
+                  : undefined
+              }
               onClose={() => setActiveEventStack(null)}
             />
           );

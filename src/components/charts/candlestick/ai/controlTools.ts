@@ -468,7 +468,7 @@ const BOOLEAN_FIELDS = new Set([
   "rangeShowProbable", "rangeShowLabels", "rangeShowMidline", "srbShowLabels", "srbShowFactors", "rsiZonesEnabled",
   "macdZonesEnabled", "divergences", "divergenceHidden", "divergenceOnPrice", "divergenceShowLabels",
 ]);
-const OBJECT_FIELDS = new Set(["seriesColors", "watermark", "valueFormat", "seriesCross", "rsiZoneLines", "macdZoneLines", "donchianLines", "donchianBackground", "cdlPatterns"]);
+const OBJECT_FIELDS = new Set(["seriesColors", "watermark", "valueFormat", "seriesCross", "rsiZoneLines", "macdZoneLines", "levelLines", "donchianLines", "donchianBackground", "cdlPatterns"]);
 const ARRAY_FIELDS = new Set(["fills", "styleRules", "areaFills"]);
 const NUMBER_FIELDS = new Set([
   "period", "stdDev", "fastPeriod", "slowPeriod", "signalPeriod", "macdSignalWidth", "zigzagDeviation", "supertrendMultiplier", "sarStep", "sarMax", "gapsMinPercent",

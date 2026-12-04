@@ -11,6 +11,7 @@ import type { RsiZoneLineKey, RsiZoneLineStyle } from "./RsiZoneLine.interface";
 import type { MacdZoneLineKey } from "./MacdZoneLine.interface";
 import type { DonchianBackground, DonchianLineKey, IndicatorLineStyle } from "./IndicatorLineStyle.interface";
 import type { CandleDetectionPattern } from "../candleDetection";
+import type { PaneLevelLineKey } from "../paneLevelLines";
 
 export interface Indicator {
   id: string;
@@ -216,6 +217,12 @@ export interface Indicator {
   /** "rsi" only — ligne médiane (50) : `false` la masque ; sa couleur (opacité comprise). Défaut : affichée, gris à 40 %. */
   rsiShowMiddle?: boolean;
   rsiMiddleColor?: string;
+  /** Lignes de niveau fixes du panneau d'un oscillateur (seuils et médiane du RSI, seuils du CHOP, seuil de l'ADX, ligne
+   *  neutre 0 du MACD, ligne neutre et seuils de la corrélation) : affichée, couleur, épaisseur, style (`show`, `color`,
+   *  `width`, `lineStyle` ; `opacity` n'est pas lu, la couleur porte son opacité). Chaque champ absent garde le rendu
+   *  d'avant (1 px, pointillés rapprochés, gris). Les couleurs et la médiane du RSI restent dans `rsiUpperColor`,
+   *  `rsiLowerColor`, `rsiMiddleColor` et `rsiShowMiddle`. Voir paneLevelLines.ts. */
+  levelLines?: Partial<Record<PaneLevelLineKey, IndicatorLineStyle>>;
   /** "rsiZones" only — nombre de bougies, jusqu'à la dernière affichée, sur lesquelles sont relevées les valeurs du RSI
    *  passées en survente (sous `rsiOversold`) et en surachat (au-dessus de `rsiOverbought`). Défaut : 100. */
   rsiZonesLookback?: number;

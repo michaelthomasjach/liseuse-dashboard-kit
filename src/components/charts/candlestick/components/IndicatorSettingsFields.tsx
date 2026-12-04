@@ -20,7 +20,9 @@ import type { MacdZoneLineKey } from "../interfaces/MacdZoneLine.interface";
 import { DIVERGENCE_DEFAULTS as DIV, divergencesActive, supportsDivergences } from "../divergences";
 import { Select, type SelectOption } from "../../../forms/Select";
 import type { Indicator } from "../interfaces/Indicator.interface";
-import { indicatorCatalogEntry, indicatorLabel, isFundamentalKind, defaultIndicatorColor, RSI_LEVEL_COLOR, RSI_MIDDLE_COLOR } from "../indicatorCatalog";
+import { indicatorCatalogEntry, indicatorLabel, isFundamentalKind, defaultIndicatorColor } from "../indicatorCatalog";
+import { PANE_LEVEL_LINE_THEME_SWATCH, paneLevelLines, patchPaneLevelLine, resolvePaneLevelLine } from "../paneLevelLines";
+import { LineStylePicker, LineWidthPicker, type DrawingLineStyle } from "./LineStrokePickers";
 import { toDateInputValue, fromDateInputValue, normalizeValueFormat, formatWithValueFormat } from "../formatting";
 import type { ValueFormat } from "../interfaces/ValueFormat.interface";
 import { supportsProjection, DEFAULT_PROJECTION, type IndicatorProjectionMethod } from "../indicatorProjection";
@@ -620,10 +622,12 @@ interface TraceRowProps {
   colors: { label?: string; value: string; onChange: (color: string) => void; onReset?: () => void; thickness?: number; onThicknessChange?: (width: number) => void }[];
   /** Une ligne secondaire, en retrait (un réglage propre à cet élément : croisement…). */
   sub?: boolean;
+  /** Épaisseur et style du trait (lignes de niveau) : deux boutons à menu avant la couleur, comme la barre d'un dessin. */
+  stroke?: { width: number; onWidthChange: (width: number) => void; lineStyle: DrawingLineStyle; onLineStyleChange: (style: DrawingLineStyle) => void };
   children?: ReactNode;
 }
 
-function TraceRow({ name, visible, colors, sub = false, children }: TraceRowProps) {
+function TraceRow({ name, visible, colors, sub = false, stroke, children }: TraceRowProps) {
   const text = typeof name === "string" ? name : "l'élément";
   return (
     <div className={["lq-ind-settings__trace-row", sub && "lq-ind-settings__trace-row--sub"].filter(Boolean).join(" ")} role="row">
@@ -635,6 +639,12 @@ function TraceRow({ name, visible, colors, sub = false, children }: TraceRowProp
       </span>
       <span className="lq-ind-settings__trace-colors" role="cell">
         {children}
+        {stroke && (
+          <span className="lq-ind-settings__stroke">
+            <LineWidthPicker value={stroke.width} onChange={stroke.onWidthChange} ariaLabel={`Épaisseur de ${text}`} />
+            <LineStylePicker value={stroke.lineStyle} onChange={stroke.onLineStyleChange} ariaLabel={`Style du trait de ${text}`} />
+          </span>
+        )}
         {colors.map((c, i) => (
           <span className="lq-ind-settings__swatch" key={i}>
             {c.label && <span className="lq-ind-settings__swatch-label">{c.label}</span>}
@@ -833,24 +843,18 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
       />
     );
   }
-  if (isRsiKind(d.kind)) {
-    // Lignes de seuil et ligne médiane : couleur et opacité (curseur « Opacité » du sélecteur), médiane à afficher.
+  // Lignes de niveau fixes du panneau (seuils et médiane du RSI, seuils du CHOP et de l'ADX, ligne neutre du MACD et de
+  // la corrélation) : affichée, épaisseur, style, couleur (opacité comprise). Voir paneLevelLines.ts.
+  for (const { key, name } of paneLevelLines(d)) {
+    const line = resolvePaneLevelLine(d, key);
+    const patch = (p: IndicatorLineStyle) => set(patchPaneLevelLine(d, key, p));
     trace.push(
       <TraceRow
-        key="rsi-upper"
-        name={`Seuil de surachat (${d.rsiOverbought ?? 70})`}
-        colors={[{ value: d.rsiUpperColor ?? RSI_LEVEL_COLOR, onChange: (c) => set({ rsiUpperColor: c }), onReset: () => set({ rsiUpperColor: undefined }) }]}
-      />,
-      <TraceRow
-        key="rsi-lower"
-        name={`Seuil de survente (${d.rsiOversold ?? 30})`}
-        colors={[{ value: d.rsiLowerColor ?? RSI_LEVEL_COLOR, onChange: (c) => set({ rsiLowerColor: c }), onReset: () => set({ rsiLowerColor: undefined }) }]}
-      />,
-      <TraceRow
-        key="rsi-middle"
-        name="Ligne médiane (50)"
-        visible={{ checked: d.rsiShowMiddle !== false, onChange: (checked) => set({ rsiShowMiddle: checked ? undefined : false }) }}
-        colors={[{ value: d.rsiMiddleColor ?? RSI_MIDDLE_COLOR, onChange: (c) => set({ rsiMiddleColor: c }), onReset: () => set({ rsiMiddleColor: undefined }) }]}
+        key={`lvl-${key}`}
+        name={name}
+        visible={{ checked: line.show, onChange: (checked) => patch({ show: checked ? undefined : false }) }}
+        stroke={{ width: line.width, onWidthChange: (w) => patch({ width: w }), lineStyle: line.lineStyle, onLineStyleChange: (v) => patch({ lineStyle: v }) }}
+        colors={[{ value: line.color ?? PANE_LEVEL_LINE_THEME_SWATCH, onChange: (c) => patch({ color: c }), onReset: () => patch({ color: undefined }) }]}
       />
     );
   }
@@ -1069,10 +1073,10 @@ function LevelLinesSection<K extends string>({
               <TraceRow
                 name={name}
                 visible={{ checked: line.show, onChange: (checked) => patch(key, { show: checked }) }}
-                colors={[{ value: line.color, onChange: (c) => patch(key, { color: c }), thickness: line.width, onThicknessChange: (w) => patch(key, { width: w }) }]}
+                stroke={{ width: line.width, onWidthChange: (w) => patch(key, { width: w }), lineStyle: line.lineStyle, onLineStyleChange: (v) => patch(key, { lineStyle: v }) }}
+                colors={[{ value: line.color, onChange: (c) => patch(key, { color: c }) }]}
               />
             </div>
-            <SelectSetting label="Style de la ligne" value={line.lineStyle} options={LINE_STYLE_OPTIONS} onChange={(v) => patch(key, { lineStyle: v })} />
             <NumberSetting label="Opacité de la ligne" suffix="%" min={0} max={100} value={line.opacity} def={defaultOpacity(key)} onSet={(v) => patch(key, { opacity: v })} />
           </Fragment>
         );

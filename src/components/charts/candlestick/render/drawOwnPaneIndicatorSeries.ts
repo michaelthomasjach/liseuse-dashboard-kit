@@ -5,7 +5,8 @@ import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
 import type { IndicatorMACD } from "../interfaces/IndicatorMACD.interface";
 import type { IndicatorADXPoint } from "../interfaces/IndicatorADXPoint.interface";
 import type { IndicatorBand } from "../interfaces/IndicatorBand.interface";
-import { defaultIndicatorColor, isFundamentalKind, RSI_LEVEL_COLOR, RSI_MIDDLE_COLOR } from "../indicatorCatalog";
+import { defaultIndicatorColor, isFundamentalKind } from "../indicatorCatalog";
+import { paneLevelLineDash, paneLevelLines, resolvePaneLevelLine } from "../paneLevelLines";
 import { applyLineStyle } from "./drawPriceCandles";
 import { strokeCrossColoredLine } from "./strokeCrossColoredLine";
 import { isRsiKind, resolveRsiZoneLine, RSI_ZONE_LINE_KEYS, RSI_ZONE_LINE_LABELS, type RsiZoneLevels } from "../rsiZones";
@@ -64,41 +65,15 @@ function drawOwnPaneSeries(
   extras: IndicatorPaneExtras | null | undefined
 ) {
   const rsiZoneLevels = extras?.rsiZoneLevels;
-  const { colorUp, colorDown, colorText, colorGrid, isEink } = style;
+  const { colorUp, colorDown, colorText, isEink } = style;
   const color = ind.color ?? defaultIndicatorColor(indicators.indexOf(ind));
   // Les couleurs conditionnelles (onglet Style) sont peintes par l'appelant, qui connaît aussi les indicateurs posés sur
   // ce panneau (voir drawIndicatorStyleRules).
 
   if (isRsiKind(ind.kind) || ind.kind === "chop") {
-    // Reference levels are user-adjustable (rsiOverbought/rsiOversold, chopUpperThreshold/
-    // chopLowerThreshold — see their own docs on Indicator) but default to exactly the
-    // levels this block always drew before those settings existed.
-    // RSI : couleur (opacité comprise) de chaque seuil, et ligne médiane 50 à afficher (onglet Style). En e-ink, la
-    // couleur de la grille.
-    const levelColor = (c: string | undefined, def: string) => (isEink ? colorGrid : (c ?? def));
-    const levels: { value: number; color: string }[] =
-      isRsiKind(ind.kind)
-        ? [
-            { value: ind.rsiOversold ?? 30, color: levelColor(ind.rsiLowerColor, RSI_LEVEL_COLOR) },
-            { value: ind.rsiOverbought ?? 70, color: levelColor(ind.rsiUpperColor, RSI_LEVEL_COLOR) },
-            ...(ind.rsiShowMiddle !== false ? [{ value: 50, color: levelColor(ind.rsiMiddleColor, RSI_MIDDLE_COLOR) }] : []),
-          ]
-        : [
-            { value: ind.chopLowerThreshold ?? 38.2, color: colorGrid },
-            { value: ind.chopUpperThreshold ?? 61.8, color: colorGrid },
-          ];
-    ctx.save();
-    ctx.setLineDash([2, 3]);
-    ctx.lineWidth = 1;
-    for (const { value: level, color: lc } of levels) {
-      ctx.strokeStyle = lc;
-      const y = scale(level);
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
-    ctx.restore();
+    // Seuils (rsiOverbought/rsiOversold, chopUpperThreshold/chopLowerThreshold) et médiane 50 du RSI : couleur,
+    // épaisseur, style et visibilité réglables (onglet Style, voir paneLevelLines.ts), sous la courbe.
+    drawPaneLevelLines(ctx, ind, scale, width, style);
     if (rsiZoneLevels) drawRsiZoneLines(ctx, ind, rsiZoneLevels, scale, width, style);
 
     ctx.strokeStyle = color;
@@ -113,22 +88,8 @@ function drawOwnPaneSeries(
     });
     ctx.stroke();
   } else if (ind.kind === "correlation") {
-    // Zero line unconditionally (same role MACD's own zero line plays just below), plus the
-    // user-adjustable "strongly correlated" reference pair (correlationStrongThreshold — see
-    // its own doc on Indicator) at +/- that value.
-    ctx.save();
-    ctx.strokeStyle = colorGrid;
-    ctx.setLineDash([2, 3]);
-    ctx.lineWidth = 1;
-    const threshold = ind.correlationStrongThreshold ?? 0.7;
-    for (const level of [0, threshold, -threshold]) {
-      const y = scale(level);
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
-    ctx.restore();
+    // Ligne neutre 0 et seuils « fortement corrélé » à +/- correlationStrongThreshold (voir paneLevelLines.ts).
+    drawPaneLevelLines(ctx, ind, scale, width, style);
 
     ctx.strokeStyle = color;
     ctx.lineWidth = ind.lineWidth ?? 1.5;
@@ -145,15 +106,8 @@ function drawOwnPaneSeries(
     const macdPoints = points as { i: number; value: IndicatorMACD }[];
     const zeroY = scale(0);
 
-    ctx.save();
-    ctx.strokeStyle = colorGrid;
-    ctx.setLineDash([2, 3]);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, zeroY);
-    ctx.lineTo(width, zeroY);
-    ctx.stroke();
-    ctx.restore();
+    // Ligne neutre (0) : sous l'histogramme et les courbes, réglable et masquable (onglet Style, paneLevelLines.ts).
+    drawPaneLevelLines(ctx, ind, scale, width, style);
 
     if (ind.macdShowHistogram !== false) {
       const histUpColor = ind.macdHistogramUpColor ?? colorUp;
@@ -240,16 +194,7 @@ function drawOwnPaneSeries(
     // unset reproduces the exact prior behavior" convention as Supertrend/Parabolic SAR/
     // Chandelier Exit's own directional-color pairs — plus the user-adjustable "strong trend"
     // reference level (adxThreshold — see its own doc on Indicator).
-    ctx.save();
-    ctx.strokeStyle = colorGrid;
-    ctx.setLineDash([2, 3]);
-    ctx.lineWidth = 1;
-    const thresholdY = scale(ind.adxThreshold ?? 25);
-    ctx.beginPath();
-    ctx.moveTo(0, thresholdY);
-    ctx.lineTo(width, thresholdY);
-    ctx.stroke();
-    ctx.restore();
+    drawPaneLevelLines(ctx, ind, scale, width, style);
 
     const adxPoints = points as { i: number; value: IndicatorADXPoint }[];
     const strokeField = (get: (v: IndicatorADXPoint) => number, lineColor: string, lineWidth: number) => {
@@ -476,6 +421,26 @@ function drawOwnPaneSeries(
 
 /** Les quatre lignes d'un « rsiZones » (moyenne et extrême de la survente et du surachat), chacune avec sa couleur, son
  *  style, son opacité et son épaisseur, et son libellé avec la valeur. En e-ink, la couleur du texte. */
+/** Les lignes de niveau fixes du panneau (voir paneLevelLines.ts) : couleur réglée, sinon la grille du thème ; en e-ink,
+ *  toujours la grille. */
+function drawPaneLevelLines(ctx: CanvasRenderingContext2D, ind: Indicator, scale: ScaleLinear<number, number>, width: number, style: ChartCanvasStyle) {
+  ctx.save();
+  for (const { key, value } of paneLevelLines(ind)) {
+    const line = resolvePaneLevelLine(ind, key);
+    if (!line.show) continue;
+    const y = scale(value);
+    if (!Number.isFinite(y)) continue;
+    ctx.strokeStyle = style.isEink ? style.colorGrid : (line.color ?? style.colorGrid);
+    ctx.lineWidth = line.width;
+    ctx.setLineDash(paneLevelLineDash(line.lineStyle));
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawRsiZoneLines(
   ctx: CanvasRenderingContext2D,
   ind: Indicator,

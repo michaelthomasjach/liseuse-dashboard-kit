@@ -352,6 +352,15 @@
   align-items: center;
   gap: 6px;
 }
+/* Épaisseur et style du trait d'une ligne de niveau : deux boutons à menu, avant la couleur. */
+.lq-ind-settings__stroke {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lq-ind-settings__stroke .lq-chart__line-width-button {
+  min-width: 40px;
+}
 .lq-ind-settings__swatch-label {
   font-size: var(--lq-text-xs, 0.72rem);
   color: var(--lq-color-text-muted);

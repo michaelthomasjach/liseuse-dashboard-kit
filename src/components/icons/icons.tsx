@@ -1197,6 +1197,26 @@ export const TextIcon = (props: AnimatedIconProps) => (
   </IconBase>
 );
 
+/** A round smiling face — the « Émojis » drawing tool's own icon (opens the emoji picker). Our own
+ *  line drawing, not an emoji glyph: the rail stays in the theme's one-ink icon family. */
+export const EmojiIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="bob" {...props}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M8.5 14a4.2 4.2 0 0 0 7 0" />
+    <circle cx="9.3" cy="9.8" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="14.7" cy="9.8" r="0.9" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** A rounded text box whose pointer runs down to a dot — « Bulle légende »'s own icon, matching the
+ *  box-with-a-pointer-to-its-anchor shape drawCallout.ts draws. */
+export const CalloutIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="tilt" {...props}>
+    <path d="M9 4h10.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H12l-5.5 6 1.5-6H9a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 9 4Z" />
+    <path d="M11 7.5h7M11 10h4.5" />
+  </IconBase>
+);
+
 /** A rounded speech bubble with a small tail at its bottom-left — the "Commentaire" drawing
  *  tool's own icon, matching the tail-pointing-at-the-anchor bubble it actually draws on the
  *  chart (see drawTextAndComment.ts). */

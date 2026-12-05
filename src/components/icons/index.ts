@@ -134,6 +134,8 @@ export {
   InsidePitchforkIcon,
   PencilIcon,
   TextIcon,
+  EmojiIcon,
+  CalloutIcon,
   CommentIcon,
   NoteIcon,
   PriceNoteIcon,

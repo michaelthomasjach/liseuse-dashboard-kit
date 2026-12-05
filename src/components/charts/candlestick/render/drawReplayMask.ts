@@ -72,10 +72,16 @@ export function drawReplayMask(ctx: CanvasRenderingContext2D, params: RenderCand
     ctx.rect(maskLeft, 0, dims.boundedWidth - maskLeft, plotBoundedHeight);
     ctx.clip();
 
-    ctx.fillStyle = colorBg;
-    ctx.globalAlpha = replayActive ? 1 : 0.55;
-    ctx.fillRect(maskLeft, 0, dims.boundedWidth - maskLeft, plotBoundedHeight);
-    ctx.globalAlpha = 1;
+    if (replayActive) {
+      // Le canevas du graphique est transparent (le fond est celui de la page) : la zone cachée est EFFACÉE, pas
+      // recouverte. Un fond translucide (thème Liquid, verre dépoli) laissait sinon voir le futur à travers le cache.
+      ctx.clearRect(maskLeft, 0, dims.boundedWidth - maskLeft, plotBoundedHeight);
+    } else {
+      ctx.fillStyle = colorBg;
+      ctx.globalAlpha = 0.55;
+      ctx.fillRect(maskLeft, 0, dims.boundedWidth - maskLeft, plotBoundedHeight);
+      ctx.globalAlpha = 1;
+    }
 
     if (replayActive && futureZoneVisible) drawHatchLines(ctx, dims.boundedWidth, plotBoundedHeight, style);
 

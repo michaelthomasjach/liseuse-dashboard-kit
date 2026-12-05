@@ -8,6 +8,7 @@ import type { ScriptRunOutput } from "../../scripting/interfaces/ScriptRunOutput
 import type { FundamentalDataPoint } from "../../interfaces/FundamentalDataPoint.interface";
 import type { OverlayDataPoint } from "../../interfaces/TrendLineDrawing.interface";
 import type { AiWorkspaceControls } from "./AiWorkspaceControls.interface";
+import type { ChartCustomWatermark } from "../../interfaces/ChartCustomWatermark.interface";
 
 /** Everything the assistant can read from, and every lever it can pull.
  *
@@ -75,6 +76,9 @@ export interface AiChartContext {
   /** Filigrane du symbole (taille en % de la taille par défaut, opacité de 0 à 1). */
   watermark?: () => { visible: boolean; opacity: number; size: number };
   setWatermark?: (patch: Partial<{ visible: boolean; opacity: number; size: number }>) => void;
+  /** Filigrane personnalisé (texte et / ou image, Paramètres système → Filigrane). */
+  customWatermark?: () => ChartCustomWatermark;
+  setCustomWatermark?: (patch: Partial<ChartCustomWatermark>) => void;
 
   /** Bougies d'un autre symbole, dans l'unité de temps de ce graphique, demandées à l'application
    *  (`loadSymbolCandles`, à défaut `onAddSymbolOverlay`). Absent : aucun moyen d'en obtenir — la bibliothèque n'a

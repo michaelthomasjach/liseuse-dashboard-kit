@@ -155,6 +155,8 @@ export interface UseDrawingInteractionsArgs {
   maxXZoom: number;
   setXTransformAnimated: (t: d3.ZoomTransform, duration?: number) => void;
   setTextEntry: (v: TextEntryState | null) => void;
+  /** Outil « Émojis » : l'émoji que le prochain clic pose (voir placeDrawingOnClick). */
+  activeEmoji?: string | null;
   setEditingCell: (v: EditingCellState | null) => void;
 }
 
@@ -256,6 +258,7 @@ export function useDrawingInteractions({
   setXTransformAnimated,
   setTextEntry,
   setEditingCell,
+  activeEmoji,
 }: UseDrawingInteractionsArgs) {
   // See the hover pass in updateHoverState for why this is a ref and not state.
   const hoveredIndicatorIdRef = useRef<string | null>(null);
@@ -448,6 +451,7 @@ export function useDrawingInteractions({
       maxXZoom,
       setXTransformAnimated,
       setTextEntry,
+      activeEmoji,
       hoveredIndicatorIdRef,
       toDataPoint,
       onRangePicked,

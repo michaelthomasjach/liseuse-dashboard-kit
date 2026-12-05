@@ -34,6 +34,9 @@ import { buildRangeAskRequest, clampRangeToCandles, lastClosedCandleIndex, order
 import type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskLength } from "./candlestick/interfaces/ChartRangeAsk.interface";
 import { AiHost, type AiView } from "./candlestick/ai/components/AiHost";
 import { ChartWatermark } from "./candlestick/components/ChartWatermark";
+import { ChartCustomWatermark } from "./candlestick/components/ChartCustomWatermark";
+import { customWatermarkShown, resetCustomWatermarkPosition } from "./candlestick/customWatermark";
+import type { ChartCustomWatermark as ChartCustomWatermarkValue } from "./candlestick/interfaces/ChartCustomWatermark.interface";
 import { ChartNavigationButtons } from "./candlestick/components/ChartNavigationButtons";
 import { IndicatorHelpProvider } from "./candlestick/components/IndicatorHelp";
 import { strategyAiRequest, type StrategyAiPrompt } from "./candlestick/strategy/strategyAiPrompts";
@@ -255,6 +258,9 @@ function CandlestickChartBody({
   onAppearanceChange,
   defaultDrawingStyles,
   onDrawingStylesChange,
+  recentEmojis: recentEmojisProp,
+  onRecentEmojisChange,
+  emojiTool = true,
   defaultDrawingStylePresets,
   onDrawingStylePresetsChange,
   defaultIndicatorSettings,
@@ -284,6 +290,9 @@ function CandlestickChartBody({
   captureButton = true,
   defaultWatermark,
   onWatermarkChange,
+  defaultCustomWatermark,
+  onCustomWatermarkChange,
+  customWatermarkSettings = true,
   defaultSymbolInfoHidden = false,
   onSymbolInfoHiddenChange,
   defaultVolumeLegendHidden = false,
@@ -332,7 +341,7 @@ function CandlestickChartBody({
   fillHeight = false,
   layout = "auto",
   sidePanel, defaultSidePanelOpen, onSidePanelOpenChange,
-  scripts, onScriptsChange, onScriptAlert, quantData, ai, aiOpen: aiOpenProp, onAiOpenChange, aiPortalTarget, rangeAsk = false, railToggles, onRangeAsk, defaultRangeAskLength, onRangeAskLengthChange, aiPrompt, onAiPromptHandled, onEditScript: onEditScriptProp, onCreateScript, onDeleteScript, onCreateStrategyFromIndicator, onScriptRunOutput, lastCandleOpen = false,
+  scripts, onScriptsChange, onScriptAlert, quantData, ai, aiOpen: aiOpenProp, onAiOpenChange, aiPortalTarget, rangeAsk = false, railToggles, railBottomToggles, contextMenuActions, onRangeAsk, defaultRangeAskLength, onRangeAskLengthChange, aiPrompt, onAiPromptHandled, onEditScript: onEditScriptProp, onCreateScript, onDeleteScript, onCreateStrategyFromIndicator, onScriptRunOutput, lastCandleOpen = false,
   emptyLabel,
   notice,
   margin,
@@ -435,6 +444,9 @@ function CandlestickChartBody({
     finalizeElbowArrow,
     handleToolClick,
     handleSelectToolType,
+    activeEmoji,
+    recentEmojis,
+    pickEmoji,
     magnetSnapPrice,
     closeEditModal,
     saveEditModal,
@@ -453,6 +465,8 @@ function CandlestickChartBody({
     styleForNew: drawingStyles.activeStyleFor,
     defaultDrawingStyles,
     onDrawingStylesChange,
+    recentEmojis: recentEmojisProp,
+    onRecentEmojisChange,
     onUndoStep: () => {
       undoOrder.current.push("drawings");
       if (undoOrder.current.length > 200) undoOrder.current.shift();
@@ -740,6 +754,16 @@ function CandlestickChartBody({
     setWatermarkState(full);
     onWatermarkChange?.(full);
   };
+  // Filigrane personnalisé (texte et / ou image, Paramètres système → Filigrane) et son mode de placement à la souris.
+  const [customWatermark, setCustomWatermarkState] = useState<ChartCustomWatermarkValue>(() => defaultCustomWatermark ?? {});
+  const setCustomWatermark = (next: ChartCustomWatermarkValue) => {
+    setCustomWatermarkState(next);
+    onCustomWatermarkChange?.(next);
+  };
+  const [customWatermarkPositioning, setCustomWatermarkPositioning] = useState(false);
+  // Pour l'assistant (outil regler_le_filigrane) : la valeur et le réglage du dernier rendu.
+  const customWatermarkApiRef = useRef({ value: customWatermark, set: setCustomWatermark });
+  customWatermarkApiRef.current = { value: customWatermark, set: setCustomWatermark };
   const [symbolInfoHidden, setSymbolInfoHiddenState] = useState(defaultSymbolInfoHidden);
   // Légende du panneau Volume masquée (celle d'un indicateur est un champ de l'indicateur, `legendHidden`).
   const [volumeLegendHiddenLocal, setVolumeLegendHiddenState] = useState(defaultVolumeLegendHidden);
@@ -1850,6 +1874,7 @@ function CandlestickChartBody({
     xScale,
     maxXZoom,
     setXTransformAnimated, setTextEntry, setEditingCell,
+    activeEmoji,
   });
   // An armed custom tool takes the next plot click (instead of the drawing tools), reports it, then disarms. A
   // two-click tool keeps the first point (shown as a dashed guide) and reports both on the second click.
@@ -2140,6 +2165,15 @@ function CandlestickChartBody({
           }
         : {}),
       watermark: () => aiExtrasRef.current.watermark,
+      ...(customWatermarkSettings
+        ? {
+            customWatermark: () => customWatermarkApiRef.current.value,
+            setCustomWatermark: (patch: Partial<ChartCustomWatermarkValue>) => {
+              const x = customWatermarkApiRef.current;
+              x.set({ ...x.value, ...patch });
+            },
+          }
+        : {}),
       setWatermark: (patch: Partial<{ visible: boolean; opacity: number; size: number }>) => {
         const x = aiExtrasRef.current;
         x.setWatermark({ ...x.watermark, ...patch });
@@ -2542,6 +2576,7 @@ function CandlestickChartBody({
     symbolInfoHidden,
     toggleSymbolInfo: () => setSymbolInfoHidden(!symbolInfoHidden),
     customToolbarItems: customToolbars.menuItems,
+    appActions: contextMenuActions,
     toggleIndicatorLegend,
     openVolumeSettings: () => setVolumeSettingsOpen(true),
     ...(volumeVisible ? { volumeLegendHidden, toggleVolumeLegend } : {}),
@@ -2794,9 +2829,20 @@ function CandlestickChartBody({
       setAiOpen={ai && !aiControlled ? setAiOpen : undefined}
       rangeAsk={rangeAskEnabled}
       railToggles={railToggles}
+      railBottomToggles={railBottomToggles}
       onOpenToolInfo={setInfoTool}
       workspaceFullscreen={workspaceFullscreen}
       onToggleWorkspaceFullscreen={isMobileRail ? onToggleWorkspaceFullscreen : undefined}
+      recentEmojis={recentEmojis}
+      activeEmoji={activeEmoji}
+      onPickEmoji={
+        emojiTool
+          ? (emoji) => {
+              setActiveCustomToolId(null);
+              pickEmoji(emoji);
+            }
+          : undefined
+      }
     />
   );
 
@@ -2975,6 +3021,23 @@ function CandlestickChartBody({
             height={priceHeight}
             opacity={watermark.opacity}
             size={watermark.size}
+          />
+        )}
+        {/* Filigrane personnalisé (texte, image) : au fond comme celui du symbole ; au-dessus du graphique pendant son placement. */}
+        {customWatermarkSettings && priceHeight > 0 && (customWatermarkPositioning || customWatermarkShown(customWatermark)) && (
+          <ChartCustomWatermark
+            watermark={customWatermark}
+            left={dims.margin.left}
+            top={dims.margin.top}
+            width={dims.boundedWidth}
+            height={priceHeight}
+            positioning={customWatermarkPositioning}
+            onMove={(part, x, y) => setCustomWatermark(part === "text" ? { ...customWatermark, textX: x, textY: y } : { ...customWatermark, imageX: x, imageY: y })}
+            onResetPosition={() => setCustomWatermark(resetCustomWatermarkPosition(customWatermark))}
+            onDone={() => {
+              setCustomWatermarkPositioning(false);
+              openSettingsAt("filigrane");
+            }}
           />
         )}
         {priceHeight > 0 && (
@@ -3638,6 +3701,7 @@ function CandlestickChartBody({
         volumeOverlay={volumeOverlay} setVolumeOverlay={setVolumeOverlay}
         priceSettingsOpen={priceSettingsOpen} setPriceSettingsOpen={setPriceSettingsOpen}
         watermark={watermark} setWatermark={setWatermark} watermarkAvailable={Boolean(symbol)}
+        {...(customWatermarkSettings ? { customWatermark, setCustomWatermark, onPositionCustomWatermark: () => setCustomWatermarkPositioning(true) } : {})}
         timeframeLabelOf={drawingTimeframeLabel}
         symbolInfoHidden={symbolInfoHidden} setSymbolInfoHidden={setSymbolInfoHidden}
         candleColorRules={candleColorRules} setCandleColorRules={setCandleColorRules}

@@ -5,6 +5,7 @@ import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface"
 import { drawingLabel } from "../drawingCatalog";
 import { DATE_DOC, barIndexOf, bool, fail, fmtNum, isoDay, num, ok, parseDate, str } from "./toolHelpers";
 import { findPane } from "./controlTools";
+import { EMOJI_DEFAULT_SIZE } from "../constants";
 
 /**
  * Dessins en coordonnées date / prix : `dessiner` crée n'importe quel outil de la barre de gauche (lignes, canaux,
@@ -67,6 +68,8 @@ const SHAPES: Record<string, { type: LineType; points: [number, number]; doc: st
   drapeau: { type: "flagMark", points: [1, 1], doc: "1 point" },
   etiquette_de_prix: { type: "priceLabel", points: [2, 2], doc: "2 points (prix visé, étiquette)" },
   tableau: { type: "table", points: [2, 2], doc: "2 coins + « lignes », « colonnes », « cellules »" },
+  bulle_legende: { type: "callout", points: [2, 2], doc: "2 points (point désigné, coin bas gauche de la bulle) + « texte »" },
+  emoji: { type: "emoji", points: [1, 1], doc: "1 point + « texte » = un seul émoji Unicode (ex. « 🚀 »), « taille_du_texte » = sa taille" },
 };
 
 const LINE_STYLES: Record<string, TrendLineDrawing["lineStyle"]> = { plein: "solid", tirets: "dashed", pointilles: "dotted", tiret_point: "dashdot" };
@@ -189,7 +192,7 @@ const DRAW_TOOL: AiTool = {
   definition: {
     name: "dessiner",
     description:
-      "Trace un dessin en coordonnées date / prix, comme les outils de la barre de gauche : lignes (tendance, étendue, demi-droite, fléchée, horizontale, rayon horizontal, verticale), canaux (parallèle, disjoint), fourchettes, rectangle, zones, flèches, pinceau, Fibonacci (retracement, extension), vagues d'Elliott, tête et épaules, tasse avec anse, projections, positions longue / courte, texte, commentaire, notes, épingle, drapeau, étiquette de prix, tableau. Rend l'id du dessin (pour gerer_les_dessins). Points attendus par type : " +
+      "Trace un dessin en coordonnées date / prix, comme les outils de la barre de gauche (types ci-dessous). Rend l'id du dessin (pour gerer_les_dessins). Points attendus par type : " +
       Object.entries(SHAPES)
         .map(([k, s]) => `${k} (${s.doc})`)
         .join(" ; ") +
@@ -227,7 +230,7 @@ const DRAW_TOOL: AiTool = {
     const style = stylePatch(input);
     if (style.error) return fail(style.error);
     const text = str(input, "texte");
-    if (["text", "comment", "signpost", "note", "priceNote"].includes(type) && !text) return fail(`${key} : passez « texte ».`);
+    if (["text", "comment", "signpost", "note", "priceNote", "callout", "emoji"].includes(type) && !text) return fail(`${key} : passez « texte ».`);
     const [p1, p2 = p1, ...rest] = points;
     const id = chart.nextDrawingId();
     const base: TrendLineDrawing = { id, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
@@ -270,7 +273,11 @@ const DRAW_TOOL: AiTool = {
         break;
       case "note":
       case "priceNote":
+      case "callout":
         drawing = { ...base, lineType: type, textHorizontalAlign: "left", textVerticalAlign: "top" };
+        break;
+      case "emoji":
+        drawing = { id, x1: p1.x, y1: p1.y, x2: p1.x, y2: p1.y, lineType: "emoji", textSize: EMOJI_DEFAULT_SIZE };
         break;
       case "channel":
         drawing = { ...base, lineType: "channel", channelOffset: offsetInput ?? channelOffset(chart, p1, p2, points[2]) };

@@ -4,7 +4,8 @@ import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 import type { Candle } from "./interfaces/Candle.interface";
 import { FIBONACCI_LEVELS, FIBONACCI_EXTENSION_LEVELS } from "./drawingCatalog";
 import { allPointsOf, arrowMarkerExtent, distanceToSegment, effectiveExtendOf, extendSegmentToEdges, forecastCurvePoints, isOffsetPriceLabel, priceLabelText } from "./drawingGeometry";
-import { calloutLabelBox } from "./drawingRender";
+import { calloutBox, calloutLabelBox } from "./drawingRender";
+import { EMOJI_DEFAULT_SIZE } from "./constants";
 import { pitchforkLines } from "./pitchforkGeometry";
 import { SHAPE_LINE_TYPES, distanceToShape } from "./shapeGeometry";
 import type { PitchforkVariant } from "./pitchforkGeometry";
@@ -159,6 +160,27 @@ export function distanceToDrawing(dr: TrendLineDrawing, mouseX: number, mouseY: 
     const clampedX = Math.min(Math.max(mouseX, x - halfWidth), x + halfWidth);
     const clampedY = Math.min(Math.max(mouseY, top), bottom);
     return Math.hypot(mouseX - clampedX, mouseY - clampedY);
+  }
+  if (dr.lineType === "emoji") {
+    // Centré sur son point (voir drawEmoji.ts) : une boîte carrée de la taille de l'émoji.
+    const x = zoomedXScale(indexForDate(dr.x1) + 0.5);
+    const y = zoomedPriceScale(dr.y1);
+    const half = (dr.textSize ?? EMOJI_DEFAULT_SIZE) / 2;
+    const clampedX = Math.min(Math.max(mouseX, x - half), x + half);
+    const clampedY = Math.min(Math.max(mouseY, y - half), y + half);
+    return Math.hypot(mouseX - clampedX, mouseY - clampedY);
+  }
+  if (dr.lineType === "callout") {
+    // La bulle (coin bas gauche en x2/y2, voir drawCallout.ts) ou sa pointe jusqu'à l'ancre.
+    const ax = zoomedXScale(indexForDate(dr.x1) + 0.5);
+    const ay = zoomedPriceScale(dr.y1);
+    const bx = zoomedXScale(indexForDate(dr.x2) + 0.5);
+    const by = zoomedPriceScale(dr.y2);
+    const box = calloutBox(bx, by, dr.text ?? "", dr.textSize ?? 12);
+    const clampedX = Math.min(Math.max(mouseX, box.left), box.left + box.width);
+    const clampedY = Math.min(Math.max(mouseY, box.top), box.top + box.height);
+    const tail = distanceToSegment(mouseX, mouseY, ax, ay, box.left + box.width / 2, box.top + box.height / 2);
+    return Math.min(Math.hypot(mouseX - clampedX, mouseY - clampedY), tail);
   }
   if (dr.lineType === "pin" || dr.lineType === "flagMark") {
     // Both markers draw entirely *above* their own anchor (see drawMarkers.ts) — a plain distance

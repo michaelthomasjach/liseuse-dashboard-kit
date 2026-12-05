@@ -104,7 +104,7 @@ export function useAxisHandleDrag({
       commitDrawings(drawings.map((d) => (d.id === drag.id ? { ...d, x1: dateValue, x2: dateValue } : d)));
     } else if (
       dr.lineType === "ray" ||
-      (["arrowUp", "arrowDown", "pin", "flagMark", "text", "comment", "signpost", "priceLabel"].includes(dr.lineType ?? "") && !isOffsetPriceLabel(dr))
+      (["arrowUp", "arrowDown", "pin", "flagMark", "text", "comment", "signpost", "priceLabel", "emoji"].includes(dr.lineType ?? "") && !isOffsetPriceLabel(dr))
     ) {
       // Both a ray's anchor and every single-point marker above have both degrees of freedom,
       // unlike horizontal/vertical's single axis — none of them are ever one of the pane-aware

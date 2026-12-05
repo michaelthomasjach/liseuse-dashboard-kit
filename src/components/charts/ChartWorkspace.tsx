@@ -214,6 +214,8 @@ export interface ChartWorkspaceProps {
   onToolBridge?: (bridge: import("./candlestick/ai/chartToolBridge").ChartToolBridge | null) => void;
   /** Boutons de l'application dans le rail de droite, juste au-dessus de l'aide (ex. une connexion MCP). */
   railActions?: WorkspaceRailAction[];
+  /** Boutons de l'application dans le rail de droite, juste sous l'appareil photo (ex. graphique collaboratif). */
+  railCaptureActions?: WorkspaceRailAction[];
   /** Panneaux de l'application dans le panneau de droite (ex. une discussion en direct) : un bouton chacun dans le rail,
    *  juste au-dessus de l'appareil photo (sur téléphone, dans la barre du haut du panneau). `content` est rendu sous
    *  un en-tête portant `label` ; `badge` : un nombre sur le bouton (messages non lus…). */
@@ -433,6 +435,7 @@ function ChartWorkspaceBody({
   loadingLabel,
   onToolBridge,
   railActions,
+  railCaptureActions,
   appPanels,
   railBottomActions,
   onExit,
@@ -1762,6 +1765,7 @@ function ChartWorkspaceBody({
           showFullscreenButton={fullscreenButton}
           onCapture={(action) => void captureFrontPanel(action)}
           actions={railActions}
+          captureActions={railCaptureActions}
           appPanels={appPanels?.map(({ id, label, icon, badge, live, attention }) => ({ id, label, icon, ...(badge !== undefined ? { badge } : {}), ...(live ? { live } : {}), ...(attention ? { attention } : {}) }))}
           bottomActions={railBottomActions}
           onOpenHelp={() => {

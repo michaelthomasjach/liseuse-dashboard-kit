@@ -97,6 +97,8 @@ export interface BuildChartContextMenuArgs {
   /** Barres d'outils personnalisées (« Ajouter une toolbar personnalisée », sous-menu des barres enregistrées) :
    *  proposées sur la zone des prix seulement. */
   customToolbarItems?: ChartContextMenuItem[];
+  /** Entrées de l'application (`CandlestickChartProps.contextMenuActions`), sur la zone des prix seulement. */
+  appActions?: { id: string; label: string; onSelect: () => void; hint?: string }[];
   /** Ouvre les paramètres du panneau Volume (clic droit sur le volume). */
   openVolumeSettings?: () => void;
   /** Masque / réaffiche la légende d'un indicateur (`Indicator.legendHidden`) ; entrées absentes sans elle. */
@@ -148,6 +150,7 @@ export function buildChartContextMenu({
   symbolInfoHidden,
   toggleSymbolInfo,
   customToolbarItems,
+  appActions,
   toggleIndicatorLegend,
   openVolumeSettings,
   volumeLegendHidden,
@@ -270,6 +273,9 @@ export function buildChartContextMenu({
     ...(!inSubPane && openAddSymbol ? [{ label: `Ajouter un symbole sur ${symbolTarget}…`, onSelect: openAddSymbol, target: onPrice }] : []),
     ...(!inSubPane ? [{ label: `Ajouter un indicateur sur ${symbolTarget}…`, onSelect: () => openIndicatorPicker(), target: onPrice }] : []),
     ...(!inSubPane && customToolbarItems?.length ? [{ separator: true } as ChartContextMenuItem, ...customToolbarItems] : []),
+    ...(!inSubPane && appActions?.length
+      ? [{ separator: true } as ChartContextMenuItem, ...appActions.map((a) => ({ label: a.label, onSelect: a.onSelect, target: onChart, ...(a.hint ? { hint: a.hint } : {}) }))]
+      : []),
     // Sur un panneau (indicateur, script, volume) : d'abord ses paramètres, où que l'on clique dans le panneau.
     ...(anchor.paneId && openIndicatorSettings
       ? ([

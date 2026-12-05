@@ -39,6 +39,8 @@ export interface WorkspaceSideRailProps {
   onCapture?: (action: ChartCaptureActionKind) => void;
   /** Boutons de l'application, juste au-dessus de l'aide. */
   actions?: WorkspaceRailAction[];
+  /** Boutons de l'application juste sous l'appareil photo (ex. graphique collaboratif). */
+  captureActions?: WorkspaceRailAction[];
   /** Panneaux de l'application (ex. discussion) : un bouton chacun, juste au-dessus de l'appareil photo. */
   appPanels?: { id: string; label: string; icon: ReactNode; badge?: number; live?: boolean; attention?: boolean }[];
   /** Boutons de l'application tout en bas du rail, sous l'aide (ex. fermer le graphique). */
@@ -68,6 +70,7 @@ export function WorkspaceSideRail({
   showFullscreenButton = true,
   onCapture,
   actions,
+  captureActions,
   appPanels,
   bottomActions,
   onOpenHelp,
@@ -216,6 +219,18 @@ export function WorkspaceSideRail({
           </Popover>
         </>
       )}
+      {captureActions?.map((a) => (
+        <button
+          key={a.id}
+          type="button"
+          className={["lq-chart__icon-button", a.active && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+          onClick={a.onClick}
+          aria-label={a.label}
+          title={a.label}
+        >
+          {a.icon}
+        </button>
+      ))}
       {/* Pinned to the rail's own bottom edge (`margin-top: auto` inside a column flex that
           already stretches to the workspace's full height, see .lq-chart-workspace__side-rail)
           rather than just sitting last after whichever of the buttons above happened to render,

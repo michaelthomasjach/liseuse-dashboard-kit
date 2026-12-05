@@ -7,6 +7,7 @@ import { Checkbox } from "../../../forms/Checkbox";
 import { ChevronRightIcon, MagnetIcon, EyeIcon, EyeOffIcon, TimeframeLayersIcon, DaySeparatorsIcon, LockIcon, BellIcon, LayersIcon, ZoomInIcon, ZoomOutIcon, InfoIcon, GaugeIcon, MaximizeIcon, MinimizeIcon, RangeAskIcon } from "../../../icons";
 import { ToolCategorySheet } from "./ToolCategorySheet";
 import { RailScrollThumb } from "./RailScrollThumb";
+import { EmojiPicker } from "./EmojiPicker";
 import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
 import { DRAWING_TOOL_CATEGORIES, DRAWING_TOOL_SUBGROUP_LABELS } from "../drawingCatalog";
 import { drawingToolSummary } from "../drawingDescriptions";
@@ -73,6 +74,8 @@ export interface ToolsRailProps {
   rangeAsk?: boolean;
   /** Voir `CandlestickChartProps.railToggles`. */
   railToggles?: ChartRailToggle[];
+  /** Voir `CandlestickChartProps.railBottomToggles`. */
+  railBottomToggles?: ChartRailToggle[];
   setMarketStateOpen: Dispatch<SetStateAction<boolean>>;
   onOpenToolInfo: (tool: DrawingToolType) => void;
   /** See `CandlestickChartProps.workspaceFullscreen`. */
@@ -80,6 +83,11 @@ export interface ToolsRailProps {
   /** Only on the horizontal (mobile) row inside a workspace — see
    *  `CandlestickChartProps.onToggleWorkspaceFullscreen`. Undefined: no button. */
   onToggleWorkspaceFullscreen?: () => void;
+  /** Outil « Émojis » : émojis récents (le plus récent en tête), émoji armé, et le choix d'un émoji dans le
+   *  sélecteur (qui arme l'outil : le prochain clic sur le graphique le pose). */
+  recentEmojis?: readonly string[];
+  activeEmoji?: string | null;
+  onPickEmoji?: (emoji: string) => void;
 }
 
 /** The drawing-tools rail (`drawingTools` prop), left-docked and vertical by default or
@@ -140,16 +148,20 @@ export function ToolsRail({
   setAiOpen,
   rangeAsk = false,
   railToggles,
+  railBottomToggles,
   setMarketStateOpen,
   onOpenToolInfo,
   workspaceFullscreen = false,
   onToggleWorkspaceFullscreen,
+  recentEmojis = [],
+  activeEmoji = null,
+  onPickEmoji,
 }: ToolsRailProps) {
   // Which trailing button carries the auto margin that pins the trailing group apart from the
   // tools: only the first one may, or two auto margins would split the free space between them.
   // Le premier bouton du groupe du bas porte la marge qui pousse tout le groupe en bas du rail ; le réglage
   // « par unité de temps », quand il existe, ouvre ce groupe (son trait de séparation porte alors la marge).
-  const trailingLead = onToggleTimeframeScoped ? "scope" : onToggleWorkspaceFullscreen ? "fullscreen" : eventKinds.length > 0 ? "events" : "layers";
+  const trailingLead = onToggleTimeframeScoped ? "scope" : onToggleWorkspaceFullscreen ? "fullscreen" : railBottomToggles?.length ? "app" : eventKinds.length > 0 ? "events" : "layers";
   const [eventsMenuOpen, setEventsMenuOpen] = useState(false);
 
   /** The tool the pointer has been resting on, and where its button is.
@@ -182,6 +194,7 @@ export function ToolsRail({
     }, TOOL_HINT_DELAY_MS);
   }
   const eventsMenuAnchorRef = useRef<HTMLButtonElement>(null);
+  const emojiAnchorRef = useRef<HTMLButtonElement>(null);
 
   if (!drawingTools) return null;
   const railStyle = horizontal
@@ -207,7 +220,8 @@ export function ToolsRail({
   // once. Null on the vertical rail regardless of what's open there, which is what keeps the
   // sheet from mounting on top of a Popover showing the very same list.
   const itemsRef = useRef<HTMLDivElement>(null);
-  const sheetCategory = horizontal ? (DRAWING_TOOL_CATEGORIES.find((c) => c.id === openToolMenu) ?? null) : null;
+  // « Émojis » n'a pas de feuille : son bouton ouvre le sélecteur (Popover) dans les deux dispositions.
+  const sheetCategory = horizontal ? (DRAWING_TOOL_CATEGORIES.find((c) => c.id === openToolMenu && c.id !== "emoji") ?? null) : null;
   return (
     <div
       className={["lq-chart__tools-rail", horizontal && "lq-chart__tools-rail--horizontal"].filter(Boolean).join(" ")}
@@ -230,6 +244,37 @@ export function ToolsRail({
           const selectedInCategory = category.tools.find((t) => t.type === selectedType) ?? category.tools[0];
           const CategoryIcon = selectedInCategory.icon;
           const menuOpen = openToolMenu === category.id;
+          if (category.id === "emoji") {
+            // Juste sous « Texte et notes » : le bouton ouvre le sélecteur d'émojis ; choisir un émoji arme l'outil
+            // (voir onPickEmoji). Outil déjà armé : un clic le désarme, comme tout autre outil.
+            if (!onPickEmoji) return null;
+            const emojiActive = activeTool === "emoji";
+            return (
+              <div key={category.id} className="lq-chart__tool-group">
+                <button
+                  ref={emojiAnchorRef}
+                  type="button"
+                  className={["lq-chart__icon-button", (emojiActive || menuOpen) && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+                  onClick={() => {
+                    cancelHint();
+                    if (emojiActive) handleToolClick("emoji");
+                    else setOpenToolMenu((o) => (o === "emoji" ? null : "emoji"));
+                  }}
+                  onPointerEnter={(e) => armHint("emoji", selectedInCategory.label, e)}
+                  onPointerLeave={cancelHint}
+                  aria-label={emojiActive && activeEmoji ? `${selectedInCategory.label} — ${activeEmoji}` : selectedInCategory.label}
+                  aria-pressed={emojiActive}
+                  aria-haspopup="dialog"
+                  aria-expanded={menuOpen}
+                >
+                  <CategoryIcon size={14} />
+                </button>
+                <Popover open={menuOpen} onClose={() => setOpenToolMenu(null)} anchorRef={emojiAnchorRef} placement="bottom">
+                  <EmojiPicker recent={recentEmojis} selected={emojiActive ? activeEmoji : null} onPick={onPickEmoji} />
+                </Popover>
+              </div>
+            );
+          }
           return (
             <Fragment key={category.id}>
               <div className="lq-chart__tool-group">
@@ -561,6 +606,20 @@ export function ToolsRail({
             {workspaceFullscreen ? <MinimizeIcon size={14} /> : <MaximizeIcon size={14} />}
           </button>
         )}
+        {/* Boutons de l'application (ex. « Historique ») : en bas du rail, juste au-dessus de la cloche des évènements. */}
+        {railBottomToggles?.map((tg, i) => (
+          <button
+            key={tg.id}
+            type="button"
+            className={["lq-chart__icon-button", i === 0 && trailingLead === "app" && "lq-chart__tools-rail-bottom-button", tg.active && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+            onClick={tg.onToggle}
+            aria-pressed={tg.active}
+            aria-label={tg.label}
+            title={tg.label}
+          >
+            {tg.icon}
+          </button>
+        ))}
         {eventKinds.length > 0 && (
           <>
             <button

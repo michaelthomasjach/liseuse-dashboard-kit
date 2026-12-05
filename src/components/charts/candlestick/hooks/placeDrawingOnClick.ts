@@ -7,7 +7,7 @@ import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
 import type { TextEntryState } from "../interfaces/TextEntryState.interface";
 import { MULTI_POINT_TOOLS } from "../drawingCatalog";
 import { round4, channelOffsetFromClick, rangeForecastMaxMin, longShortPositionDefaults } from "../drawingGeometry";
-import { POSITION_TOOL_DEFAULT_BARS, TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS } from "../constants";
+import { POSITION_TOOL_DEFAULT_BARS, TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS, EMOJI_DEFAULT_SIZE } from "../constants";
 
 /** Plain mutable ref shape — see the identical note in useDrawingInteractions on why React's own
  *  `RefObject<T>` will not do for a ref merely passed through as a parameter. */
@@ -50,6 +50,8 @@ export interface DrawingPlacementContext {
   maxXZoom: number;
   setXTransformAnimated: (t: d3.ZoomTransform, duration?: number) => void;
   setTextEntry: (v: TextEntryState | null) => void;
+  /** Outil « Émojis » : l'émoji choisi dans le sélecteur, posé au prochain clic. */
+  activeEmoji?: string | null;
   /** Which indicator the pointer is over, if any — read when a click lands on empty space, so a
    *  click that misses every drawing can still select the line underneath. */
   hoveredIndicatorIdRef: MutableRef<string | null>;
@@ -99,6 +101,7 @@ export function placeDrawingOnClick(e: React.MouseEvent<SVGRectElement>, ctx: Dr
     maxXZoom,
     setXTransformAnimated,
     setTextEntry,
+    activeEmoji,
     hoveredIndicatorIdRef,
     toDataPoint,
   } = ctx;
@@ -171,6 +174,18 @@ export function placeDrawingOnClick(e: React.MouseEvent<SVGRectElement>, ctx: Dr
         ...drawings,
         { id: `drawing-${drawingIdRef.current++}`, ...defaultDrawingStyle, x1: point.x, y1: point.y, x2: point.x, y2: point.y, lineType: activeTool },
       ]);
+      cancelDrawingTool();
+      return;
+    }
+    // « Émojis » : un seul clic pose l'émoji choisi dans le sélecteur (un caractère Unicode natif dans `text`),
+    // centré sur le point, comme une épingle. Sans émoji choisi (outil armé autrement), rien n'est posé.
+    if (activeTool === "emoji") {
+      if (activeEmoji) {
+        commitDrawings([
+          ...drawings,
+          { id: `drawing-${drawingIdRef.current++}`, ...defaultDrawingStyle, x1: point.x, y1: point.y, x2: point.x, y2: point.y, lineType: "emoji", text: activeEmoji, textSize: EMOJI_DEFAULT_SIZE },
+        ]);
+      }
       cancelDrawingTool();
       return;
     }
@@ -390,7 +405,8 @@ export function placeDrawingOnClick(e: React.MouseEvent<SVGRectElement>, ctx: Dr
     // "note"/"priceNote": same live entry as above, reached after a 2nd click — the anchor comes
     // first, same pendingPoint/previewPoint staging every 2-click tool uses for its own preview
     // line (drawn by drawPriceDrawings.ts's plain fallback branch, no dedicated case needed).
-    if (activeTool === "note" || activeTool === "priceNote") {
+    // "callout" (« Bulle légende ») : même pose en deux clics (le point désigné, puis la bulle).
+    if (activeTool === "note" || activeTool === "priceNote" || activeTool === "callout") {
       if (!pendingPoint) {
         setPendingPoint(point);
         setPreviewPoint(point);

@@ -70,7 +70,7 @@ export interface DrawingStylePresetsState {
 type PresetsState = DrawingStylePresetsState;
 
 /** Outils dont le texte est le contenu même (pas une étiquette) : le style n'emporte pas leur texte. */
-const TEXT_CONTENT_TOOLS = new Set(["text", "comment", "note", "priceNote", "signpost", "priceLabel", "table"]);
+const TEXT_CONTENT_TOOLS = new Set(["text", "comment", "note", "priceNote", "signpost", "priceLabel", "table", "callout", "emoji"]);
 
 export const toolKeyOf = (dr: Pick<TrendLineDrawing, "lineType">): string => dr.lineType ?? "trendline";
 

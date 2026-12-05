@@ -42,7 +42,7 @@ const SHAPE_FILL_TOOLS = new Set([
 ]);
 
 /** The tools that fill a label rather than a shape. */
-const LABEL_FILL_TOOLS = new Set(["comment", "note", "priceNote", "signpost", "priceLabel", "text"]);
+const LABEL_FILL_TOOLS = new Set(["comment", "note", "priceNote", "signpost", "priceLabel", "text", "callout"]);
 
 /** Which field a "Couleur de fond" control should write for this drawing — or `null` where the
  *  tool has no background at all (a bare trend line, an arrow marker), in which case the modal

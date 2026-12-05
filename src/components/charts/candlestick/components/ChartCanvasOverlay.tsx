@@ -40,6 +40,7 @@ const TEXT_ENTRY_PLACEHOLDERS: Record<TextEntryState["tool"], string> = {
   note: "Ajouter une note",
   priceNote: "Ajouter une note",
   signpost: "Ajouter un signpost",
+  callout: "Texte de la bulle",
 };
 
 interface AxisDragHandlers {
@@ -707,7 +708,7 @@ export function ChartCanvasOverlay({
               // falling through to the generic per-point loop below, which would otherwise draw
               // two overlapping handles at the same pixel (x1/y1 and x2/y2 both resolve to the
               // same point).
-              if (["arrowUp", "arrowDown", "text", "comment", "pin", "flagMark", "signpost", "priceLabel"].includes(dr.lineType ?? "") && !isOffsetPriceLabel(dr)) {
+              if (["arrowUp", "arrowDown", "text", "comment", "pin", "flagMark", "signpost", "priceLabel", "emoji"].includes(dr.lineType ?? "") && !isOffsetPriceLabel(dr)) {
                 return (
                   <DrawingHandle
                     color={dr.color}

@@ -34,6 +34,8 @@ import {
   ModifiedSchiffPitchforkIcon,
   InsidePitchforkIcon,
   TextIcon,
+  EmojiIcon,
+  CalloutIcon,
   CommentIcon,
   NoteIcon,
   PriceNoteIcon,
@@ -128,6 +130,7 @@ export const MULTI_POINT_TOOLS: Partial<Record<DrawingToolType, { extraPoints: n
   // of the generic "Point 1"/"Point 2" a bare 2-point line with no catalog entry falls back to.
   note: { extraPoints: 0, labels: ["Ancre", "Note"] },
   priceNote: { extraPoints: 0, labels: ["Ancre", "Note"] },
+  callout: { extraPoints: 0, labels: ["Ancre", "Bulle"] },
   // Same "labels only" reasoning as "note"/"priceNote" above — "table" is a plain 2-point box
   // like "rectangle", just with these nicer corner names in the edit modal instead of the
   // generic "Point 1"/"Point 2" a bare 2-point line with no catalog entry falls back to.
@@ -279,6 +282,7 @@ export const DRAWING_TOOL_CATEGORIES: DrawingToolCategory[] = [
     label: "Texte et notes",
     tools: [
       { type: "text", label: "Texte", icon: TextIcon },
+      { type: "callout", label: "Bulle légende", icon: CalloutIcon },
       { type: "comment", label: "Commentaire", icon: CommentIcon },
       { type: "note", label: "Note", icon: NoteIcon },
       { type: "priceNote", label: "Note de prix", icon: PriceNoteIcon },
@@ -288,6 +292,13 @@ export const DRAWING_TOOL_CATEGORIES: DrawingToolCategory[] = [
       { type: "priceLabel", label: "Étiquette de prix", icon: PriceLabelIcon },
       { type: "table", label: "Tableau", icon: TableIcon },
     ],
+  },
+  {
+    // Its own rail button, right under « Texte et notes » — ToolsRail renders it specially: the
+    // button opens the emoji picker (EmojiPicker), and choosing an emoji is what arms the tool.
+    id: "emoji",
+    label: "Émojis",
+    tools: [{ type: "emoji", label: "Émojis", icon: EmojiIcon }],
   },
   {
     id: "measure",
@@ -345,7 +356,7 @@ const DRAWING_NOUNS: Record<string, string> = {
   elliottImpulse: "la vague", elliottCorrection: "la vague", headShoulders: "la figure", cupHandle: "la figure", doubleBottom: "la figure", tripleBottom: "la figure",
   forecast: "la projection", rangeForecast: "la projection", longPosition: "la position", shortPosition: "la position",
   text: "le texte", comment: "le commentaire", note: "la note", priceNote: "la note", pin: "l'épingle", flagMark: "la marque",
-  signpost: "le panneau", priceLabel: "l'étiquette", table: "le tableau", symbolOverlay: "le symbole",
+  signpost: "le panneau", priceLabel: "l'étiquette", table: "le tableau", callout: "la bulle", emoji: "l'émoji", symbolOverlay: "le symbole",
 };
 
 export interface DrawingNoun {

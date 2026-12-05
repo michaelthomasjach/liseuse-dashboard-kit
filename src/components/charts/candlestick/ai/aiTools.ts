@@ -17,6 +17,7 @@ import { WORKSPACE_TOOLS, workspaceToolAvailable } from "./workspaceTools";
 import { nextFrame as waitFrame } from "./uiControl";
 import type { ScriptDef } from "../interfaces/ScriptDef.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
+import type { ChartCustomWatermark } from "../interfaces/ChartCustomWatermark.interface";
 import { indicatorNameKey, placementProblem, plotPlacementOf, type IndicatorPlacement } from "../scripting/indicatorNameGuard";
 
 /** What running one tool produced: text handed straight back to the model. Plain prose rather than
@@ -551,29 +552,79 @@ export const AI_TOOLS: AiTool[] = [
     definition: {
       name: "regler_le_filigrane",
       description:
-        "Affiche ou masque le nom du symbole en fond du graphique (filigrane), et règle sa taille et son opacité. Un nom trop long est réduit automatiquement pour tenir dans le graphique.",
+        "Filigranes en fond du graphique. 1) Le nom du symbole (afficher, taille, opacite) ; un nom trop long est réduit automatiquement pour tenir dans le graphique. 2) Le filigrane personnalisé, à part et cumulable avec le premier : un texte libre (texte_personnalise, taille_texte, couleur_texte, opacite_texte, gras), placé où l'on veut (position_x, position_y), affiché ou masqué (afficher_personnalise). L'image du filigrane personnalisé s'envoie dans Paramètres système → Filigrane.",
       inputSchema: {
         type: "object",
         properties: {
-          afficher: { type: "boolean" },
-          taille: { type: "number", description: "En % de la taille par défaut, de 30 à 150." },
-          opacite: { type: "number", description: "En %, de 2 à 40." },
+          afficher: { type: "boolean", description: "Filigrane du symbole affiché ou masqué." },
+          taille: { type: "number", description: "Filigrane du symbole : en % de la taille par défaut, de 30 à 150." },
+          opacite: { type: "number", description: "Filigrane du symbole : en %, de 2 à 40." },
+          afficher_personnalise: { type: "boolean", description: "Filigrane personnalisé (texte, image) affiché ou masqué." },
+          texte_personnalise: { type: "string", description: "Texte du filigrane personnalisé (80 caractères au plus) ; chaîne vide : le retirer." },
+          taille_texte: { type: "number", description: "Taille du texte personnalisé, en pixels (10 à 200)." },
+          couleur_texte: { type: "string", description: "Couleur du texte personnalisé, #rrggbb ; chaîne vide : celle du thème." },
+          opacite_texte: { type: "number", description: "Opacité du texte personnalisé, en % (0 à 100)." },
+          gras: { type: "boolean", description: "Texte personnalisé en gras." },
+          position_x: { type: "number", description: "Centre du texte personnalisé, en % de la largeur du panneau des prix (0 : bord gauche, 100 : bord droit)." },
+          position_y: { type: "number", description: "Centre du texte personnalisé, en % de la hauteur du panneau des prix (0 : en haut, 100 : en bas)." },
         },
         additionalProperties: false,
       },
     },
     run: (input, chart) => {
-      if (!chart.setWatermark || !chart.watermark) return { content: "Filigrane indisponible.", isError: true };
-      const size = num(input, "taille");
-      const opacity = num(input, "opacite");
-      const patch: Partial<{ visible: boolean; opacity: number; size: number }> = {};
-      if (typeof input.afficher === "boolean") patch.visible = input.afficher;
-      if (size !== undefined) patch.size = Math.min(150, Math.max(30, Math.round(size)));
-      if (opacity !== undefined) patch.opacity = Math.min(40, Math.max(2, opacity)) / 100;
-      if ((patch.size !== undefined || patch.opacity !== undefined) && patch.visible === undefined) patch.visible = true;
-      chart.setWatermark(patch);
-      const w = { ...chart.watermark(), ...patch };
-      return { content: w.visible ? `Filigrane affiché : taille ${w.size} %, opacité ${Math.round(w.opacity * 100)} %.` : "Filigrane masqué." };
+      const out: string[] = [];
+      const symbolKeys = ["afficher", "taille", "opacite"].some((k) => input[k] !== undefined);
+      const customKeys = ["afficher_personnalise", "texte_personnalise", "taille_texte", "couleur_texte", "opacite_texte", "gras", "position_x", "position_y"].some((k) => input[k] !== undefined);
+      if (symbolKeys || !customKeys) {
+        if (!chart.setWatermark || !chart.watermark) {
+          if (symbolKeys) return { content: "Filigrane du symbole indisponible.", isError: true };
+        } else {
+          const size = num(input, "taille");
+          const opacity = num(input, "opacite");
+          const patch: Partial<{ visible: boolean; opacity: number; size: number }> = {};
+          if (typeof input.afficher === "boolean") patch.visible = input.afficher;
+          if (size !== undefined) patch.size = Math.min(150, Math.max(30, Math.round(size)));
+          if (opacity !== undefined) patch.opacity = Math.min(40, Math.max(2, opacity)) / 100;
+          if ((patch.size !== undefined || patch.opacity !== undefined) && patch.visible === undefined) patch.visible = true;
+          chart.setWatermark(patch);
+          const w = { ...chart.watermark(), ...patch };
+          out.push(w.visible ? `Filigrane du symbole affiché : taille ${w.size} %, opacité ${Math.round(w.opacity * 100)} %.` : "Filigrane du symbole masqué.");
+        }
+      }
+      if (customKeys) {
+        if (!chart.setCustomWatermark || !chart.customWatermark) return { content: [...out, "Filigrane personnalisé indisponible."].join(" "), isError: true };
+        const cur = chart.customWatermark();
+        const patch: Partial<ChartCustomWatermark> = {};
+        const text = typeof input.texte_personnalise === "string" ? input.texte_personnalise.slice(0, 80) : undefined;
+        if (text !== undefined) patch.text = text || undefined;
+        const ts = num(input, "taille_texte");
+        if (ts !== undefined) patch.textSize = Math.min(200, Math.max(10, Math.round(ts)));
+        if (typeof input.couleur_texte === "string") {
+          const c = input.couleur_texte.trim();
+          if (c && !/^#[0-9a-f]{6}$/i.test(c)) return { content: [...out, "Couleur du texte attendue au format #rrggbb."].join(" "), isError: true };
+          patch.textColor = c || undefined;
+        }
+        const to = num(input, "opacite_texte");
+        if (to !== undefined) patch.textOpacity = Math.min(100, Math.max(0, to)) / 100;
+        if (typeof input.gras === "boolean") patch.textBold = input.gras;
+        const px = num(input, "position_x");
+        const py = num(input, "position_y");
+        if (px !== undefined) patch.textX = Math.min(100, Math.max(0, px)) / 100;
+        if (py !== undefined) patch.textY = Math.min(100, Math.max(0, py)) / 100;
+        if (typeof input.afficher_personnalise === "boolean") patch.visible = input.afficher_personnalise;
+        else if (text) patch.visible = true;
+        chart.setCustomWatermark(patch);
+        const w = { ...cur, ...patch };
+        const hasText = Boolean(w.text?.trim());
+        out.push(
+          !w.visible
+            ? "Filigrane personnalisé masqué."
+            : hasText || w.image
+              ? `Filigrane personnalisé affiché${hasText ? ` : « ${w.text} », ${w.textSize ?? 48} px, opacité ${Math.round((w.textOpacity ?? 0.15) * 100)} %${w.textBold === false ? "" : ", gras"}` : ""}${w.image ? (hasText ? ", avec son image" : " : image seule") : ""}.`
+              : "Filigrane personnalisé activé, mais sans texte ni image : rien n'apparaît.",
+        );
+      }
+      return { content: out.join(" ") };
     },
   },
   {
@@ -921,7 +972,7 @@ export function availableAiTools(chartIn: AiChartContext): AiTool[] {
     if (tool.definition.name === "changer_de_symbole") return chart.setSymbol !== undefined;
     if (tool.definition.name === "lire_les_donnees_fondamentales") return (chart.fundamentals?.length ?? 0) > 0;
     if (tool.definition.name === "lancer_le_replay" || tool.definition.name === "quitter_le_replay") return chart.startReplay !== undefined;
-    if (tool.definition.name === "regler_le_filigrane") return chart.setWatermark !== undefined && chart.symbol !== undefined;
+    if (tool.definition.name === "regler_le_filigrane") return (chart.setWatermark !== undefined && chart.symbol !== undefined) || chart.setCustomWatermark !== undefined;
     if (tool.definition.name === "ouvrir_un_script") return chart.openScript !== undefined;
     if (tool.definition.name === CAPTURE_TOOL) return chart.capture !== undefined;
     return true;

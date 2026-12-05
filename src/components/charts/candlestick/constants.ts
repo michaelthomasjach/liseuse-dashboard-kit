@@ -107,6 +107,8 @@ export const POSITION_TOOL_DEFAULT_BARS = 20;
 /** "table"'s own default grid size at creation — freely reconfigurable afterward from the edit
  *  modal's Style tab (see TrendLineDrawing.tableRows/tableCols's own doc). */
 export const TABLE_DEFAULT_ROWS = 3;
+/** "emoji"'s own default size (px) at creation — changed afterward from its settings (« Taille »). */
+export const EMOJI_DEFAULT_SIZE = 28;
 export const TABLE_DEFAULT_COLS = 3;
 /** How close (px) to a "table"'s own outer edge a double-click needs to land to open its full
  *  edit modal (rows/cols/color/stroke) instead of a cell — see useDrawingInteractions' own

@@ -1,0 +1,117 @@
+/* Sélecteur de l'outil « Émojis » (EmojiPicker.tsx), dans le Popover de la barre d'outils.
+   Règles de style du projet : le fond d'une case ou d'un onglet survolé / choisi ne touche jamais les bords du
+   panneau (marge intérieure du conteneur, coins arrondis, `gap: 2px`) ; l'onglet actif est un fond teinté arrondi,
+   jamais un soulignement ni une barre sur un bord ; aucun contour décoratif. */
+.lq-emoji-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 300px;
+  padding: var(--lq-space-2, 8px);
+  box-sizing: border-box;
+}
+
+.lq-emoji-picker__tabs {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+}
+
+.lq-emoji-picker__tab,
+.lq-emoji-picker__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: none;
+  border-radius: var(--lq-radius-md, 8px);
+  cursor: pointer;
+  /* Police d'émojis du système : couleur native, quel que soit le thème. */
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
+  line-height: 1;
+  color: var(--lq-color-text);
+}
+
+.lq-emoji-picker__tab {
+  height: 28px;
+  font-size: 16px;
+  opacity: 0.6;
+}
+
+.lq-emoji-picker__tab:hover {
+  opacity: 1;
+  background-color: var(--lq-color-hover);
+}
+
+.lq-emoji-picker__tab--active,
+.lq-emoji-picker__tab--active:hover {
+  opacity: 1;
+  background-color: color-mix(in srgb, var(--lq-color-accent) 18%, transparent);
+}
+
+.lq-emoji-picker__label {
+  padding: 4px 4px 0;
+  font-size: var(--lq-label-size, 0.68rem);
+  font-weight: var(--lq-label-weight, 700);
+  letter-spacing: var(--lq-label-tracking, 0.04em);
+  font-family: var(--lq-label-font, inherit);
+  text-transform: uppercase;
+  color: var(--lq-color-text-muted);
+}
+
+.lq-emoji-picker__section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* La grille défile ; sa propre marge intérieure garde le fond d'une case loin du bord, barre de défilement comprise. */
+.lq-emoji-picker__scroll {
+  height: 216px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  margin: 0 -4px;
+}
+
+.lq-emoji-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+}
+
+.lq-emoji-picker__grid--recent {
+  grid-template-columns: repeat(9, 1fr);
+  padding: 0 4px;
+  margin: 0 -4px;
+}
+
+.lq-emoji-picker__cell {
+  aspect-ratio: 1;
+  font-size: 20px;
+}
+
+.lq-emoji-picker__cell:hover,
+.lq-emoji-picker__cell:focus-visible {
+  outline: none;
+  background-color: var(--lq-color-hover);
+}
+
+.lq-emoji-picker__cell--selected,
+.lq-emoji-picker__cell--selected:hover {
+  background-color: color-mix(in srgb, var(--lq-color-accent) 22%, transparent);
+}
+
+.lq-emoji-picker__empty,
+.lq-emoji-picker__hint {
+  margin: 0;
+  padding: 2px 4px;
+  font-size: 0.72rem;
+  color: var(--lq-color-text-muted);
+}
+
+.lq-emoji-picker__hint {
+  padding-top: 4px;
+}

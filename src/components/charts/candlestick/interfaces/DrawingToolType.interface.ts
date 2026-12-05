@@ -50,4 +50,6 @@ export type DrawingToolType =
   | "flagMark"
   | "signpost"
   | "priceLabel"
-  | "table";
+  | "table"
+  | "callout"
+  | "emoji";

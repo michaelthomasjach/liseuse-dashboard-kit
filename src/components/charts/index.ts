@@ -6,7 +6,7 @@ export type { BarChartProps, BarDatum } from "./BarChart";
 
 export { CandlestickChart } from "./CandlestickChart";
 // Case « Notifier sur mon téléphone » de la fenêtre d'alerte (prop `alertPhoneNotification`).
-export type { AlertPhoneNotificationOption, ChartRailToggle } from "./candlestick/interfaces/CandlestickChartProps.interface";
+export type { AlertPhoneNotificationOption, ChartAppMenuAction, ChartRailToggle } from "./candlestick/interfaces/CandlestickChartProps.interface";
 export type {
   CandlestickChartProps,
   Candle,
@@ -144,6 +144,8 @@ export type { SankeyChartProps, SankeyNodeDatum, SankeyLinkDatum } from "./Sanke
 export type { ChartCustomTool } from "./candlestick/interfaces/ChartCustomTool.interface";
 export type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskLength, ChartRangeAskRequest } from "./candlestick/interfaces/ChartRangeAsk.interface";
 export type { ChartCustomToolbar } from "./candlestick/interfaces/ChartCustomToolbar.interface";
+// Filigrane personnalisé (texte et / ou image) : props `defaultCustomWatermark` / `onCustomWatermarkChange`.
+export type { ChartCustomWatermark } from "./candlestick/interfaces/ChartCustomWatermark.interface";
 export type { OverlayDrawingInteraction } from "./candlestick/interfaces/OverlayDrawingInteraction.interface";
 export type { ChartHeaderAction } from "./candlestick/interfaces/ChartHeaderAction.interface";
 

@@ -7,6 +7,7 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import { ChartSettingsDialog } from "./ChartSettingsDialog";
 import type { ChartStyleSettings, ChartStyleTemplate } from "../chartStyle";
 import type { ChartSettingsTarget } from "../hooks/useChartAppearance";
+import type { ChartCustomWatermark } from "../interfaces/ChartCustomWatermark.interface";
 import "./IndicatorSettings.css";
 
 export interface ChartSettingsModalsProps {
@@ -51,6 +52,10 @@ export interface ChartSettingsModalsProps {
   watermark: { visible: boolean; opacity: number; size?: number };
   setWatermark: (next: { visible: boolean; opacity: number; size?: number }) => void;
   watermarkAvailable: boolean;
+  /** Filigrane personnalisé (page « Filigrane ») ; sans `setCustomWatermark`, la page n'apparaît pas. */
+  customWatermark?: ChartCustomWatermark;
+  setCustomWatermark?: (next: ChartCustomWatermark) => void;
+  onPositionCustomWatermark?: () => void;
   /** Ligne symbole · type · OHLC en haut à gauche, masquée. */
   symbolInfoHidden: boolean;
   setSymbolInfoHidden: (hidden: boolean) => void;
@@ -109,6 +114,9 @@ export function ChartSettingsModals({
   watermark,
   setWatermark,
   watermarkAvailable,
+  customWatermark,
+  setCustomWatermark,
+  onPositionCustomWatermark,
   symbolInfoHidden,
   setSymbolInfoHidden,
   candleColorRules,
@@ -186,6 +194,9 @@ export function ChartSettingsModals({
           watermark={watermark}
           setWatermark={setWatermark}
           watermarkAvailable={watermarkAvailable}
+          customWatermark={customWatermark}
+          setCustomWatermark={setCustomWatermark}
+          onPositionCustomWatermark={onPositionCustomWatermark}
           symbolInfoHidden={symbolInfoHidden}
           setSymbolInfoHidden={setSymbolInfoHidden}
           candleColorRules={candleColorRules}

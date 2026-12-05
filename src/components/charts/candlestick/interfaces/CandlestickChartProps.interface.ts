@@ -9,6 +9,7 @@ import type { TrendLineDrawing, OverlayDataPoint } from "./TrendLineDrawing.inte
 import type { Indicator } from "./Indicator.interface";
 import type { IndicatorKind } from "./IndicatorKind.interface";
 import type { CustomIndicatorDef } from "./CustomIndicatorDef.interface";
+import type { ChartCustomWatermark } from "./ChartCustomWatermark.interface";
 import type { CommunityIndicatorEntry } from "./CommunityIndicatorEntry.interface";
 import type { ChartCustomTool } from "./ChartCustomTool.interface";
 import type { ChartCustomToolbar } from "./ChartCustomToolbar.interface";
@@ -114,6 +115,15 @@ export interface CandlestickChartProps {
    *  graphique ; `onWatermarkChange` pour l'enregistrer. Défaut : masqué, opacité 0,08, taille 100 (% de la taille par défaut). */
   defaultWatermark?: { visible: boolean; opacity: number; size?: number };
   onWatermarkChange?: (watermark: { visible: boolean; opacity: number; size?: number }) => void;
+  /** Filigrane personnalisé : un texte (contenu, taille, couleur, opacité, gras) et / ou une image (réduite à 800 px et
+   *  ~150 ko), placés à la souris sur le panneau des prix (positions en fraction du panneau). Réglé dans Paramètres
+   *  système → Filigrane ; `onCustomWatermarkChange` pour l'enregistrer. Distinct de `defaultWatermark` (le symbole) :
+   *  les deux s'affichent ensemble. */
+  defaultCustomWatermark?: ChartCustomWatermark;
+  onCustomWatermarkChange?: (watermark: ChartCustomWatermark) => void;
+  /** Page « Filigrane » des paramètres système (filigrane personnalisé). Défaut vrai ; faux : ni la page ni le
+   *  filigrane personnalisé enregistré. */
+  customWatermarkSettings?: boolean;
   /** Ligne d'informations en haut à gauche (symbole, type de bougies, OHLC) masquée — clic droit « Masquer ces
    *  informations », réglage aussi dans les paramètres. `onSymbolInfoHiddenChange` pour l'enregistrer. */
   defaultSymbolInfoHidden?: boolean;
@@ -431,6 +441,16 @@ export interface CandlestickChartProps {
   /** Appelé à chaque changement de ces derniers styles, avec l'ensemble à jour : de quoi les enregistrer (par compte,
    *  par exemple) et les rendre via `defaultDrawingStyles`. */
   onDrawingStylesChange?: (styles: import("../hooks/useLastDrawingStyles").DrawingStylesByTool) => void;
+  /** Outil « Émojis » de la barre de dessin : émojis récemment choisis (le plus récent en tête, 24 au plus), pour la
+   *  rangée « Récemment utilisés » du sélecteur. Repris quand leur contenu change (réglages chargés après coup). Le
+   *  kit ne les enregistre nulle part : sans `onRecentEmojisChange`, ils durent le temps du composant. */
+  recentEmojis?: readonly string[];
+  /** Bouton « Émojis » de la barre de dessin (sous « Texte et notes »). Défaut : `true` ; `false` le retire (offre qui
+   *  ne l'inclut pas, par exemple). Les émojis déjà posés restent dessinés. */
+  emojiTool?: boolean;
+  /** Appelé à chaque émoji choisi, avec la liste à jour : de quoi la garder (par compte, par exemple) et la rendre
+   *  via `recentEmojis`. */
+  onRecentEmojisChange?: (emojis: string[]) => void;
   /** Styles de dessin enregistrés (menu « Style » de la barre flottante d'un dessin, paramètres du dessin) : chaque
    *  style a un nom et un outil (`tool` : le `lineType` du dessin, « trendline » pour une ligne libre), et `active`
    *  donne le style actif de chaque outil (celui des prochains dessins). Repris à chaque changement de contenu (des
@@ -831,6 +851,11 @@ export interface CandlestickChartProps {
   /** Boutons de l'application dans la barre d'outils de gauche, juste sous l'outil Texte : une bascule chacun (allumée :
    *  `active`). Ex. masquer une ligne posée par l'application. */
   railToggles?: ChartRailToggle[];
+  /** Boutons de l'application en bas de la barre d'outils de gauche, juste au-dessus de la cloche des évènements (ex.
+   *  « Historique » des versions du graphique) : une bascule chacun (allumée : `active`). */
+  railBottomToggles?: ChartRailToggle[];
+  /** Entrées de l'application dans le menu du clic droit, sur la zone des prix (sous « Ajouter un indicateur… »). */
+  contextMenuActions?: ChartAppMenuAction[];
   /** Reçoit la question posée sur une zone (voir `rangeAsk`) à la place de l'assistant du graphique. */
   onRangeAsk?: (request: ChartRangeAskRequest) => void;
   /** Longueur de réponse proposée par l'infobulle d'une zone (« Courte », « Normale », « Longue ») au montage — le
@@ -914,6 +939,15 @@ export interface CandlestickChartProps {
   margin?: Partial<ChartMargin>;
   /** Extra CSS class on the root element, so the host app can style the chart without patching the library. */
   className?: string;
+}
+
+/** Entrée de l'application dans le menu du clic droit (voir `contextMenuActions`). */
+export interface ChartAppMenuAction {
+  id: string;
+  label: string;
+  onSelect: () => void;
+  /** Texte discret à droite de l'entrée. */
+  hint?: string;
 }
 
 /** Bouton bascule de l'application dans la barre d'outils (voir `railToggles`). */

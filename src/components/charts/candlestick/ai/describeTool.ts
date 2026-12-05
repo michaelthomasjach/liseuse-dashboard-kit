@@ -6,6 +6,7 @@ import { describeView, indicatorSettings } from "./controlTools";
 import { describeDrawing } from "./drawingTools";
 import { dialogTitle, openDialogs, contextMenuOf } from "./uiControl";
 import { fmtNum, isoDay } from "./toolHelpers";
+import { customWatermarkSummary } from "../customWatermark";
 
 /**
  * `decrire_le_graphique` : l'état complet du graphique en lecture, par parties — ce que l'IA lit avant d'agir, et
@@ -85,7 +86,7 @@ function section(chart: AiChartContext, part: Part): string {
       if (!c) return "Apparence : indisponible.";
       const a = c.appearance();
       const style = c.style();
-      return `Apparence : hausse ${a.upColor ?? "thème"}, baisse ${a.downColor ?? "thème"}, volume ${a.volumeUpColor ?? "auto"}/${a.volumeDownColor ?? "auto"} ; réglages changés : ${Object.keys(style).length ? JSON.stringify(style) : "aucun"} ; style conditionnel des bougies : ${c.candleColorRules().length} règle(s) ; filigrane : ${chart.watermark?.().visible ? "affiché" : "masqué"}.`;
+      return `Apparence : hausse ${a.upColor ?? "thème"}, baisse ${a.downColor ?? "thème"}, volume ${a.volumeUpColor ?? "auto"}/${a.volumeDownColor ?? "auto"} ; réglages changés : ${Object.keys(style).length ? JSON.stringify(style) : "aucun"} ; style conditionnel des bougies : ${c.candleColorRules().length} règle(s) ; filigrane : ${chart.watermark?.().visible ? "affiché" : "masqué"}${chart.customWatermark ? ` ; filigrane personnalisé : ${customWatermarkSummary(chart.customWatermark())}` : ""}.`;
     }
     case "fenetres_ouvertes": {
       if (typeof document === "undefined") return "Fenêtres ouvertes : aucune.";

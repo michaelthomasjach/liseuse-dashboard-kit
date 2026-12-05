@@ -38,6 +38,8 @@ import { drawLongShortPositionDrawings } from "./drawLongShortPosition";
 import { drawTextAndCommentDrawings } from "./drawTextAndComment";
 import { drawNoteDrawings } from "./drawNote";
 import { drawMarkerDrawings } from "./drawMarkers";
+import { drawEmojiDrawings } from "./drawEmoji";
+import { drawCalloutDrawings } from "./drawCallout";
 import { drawSignpostDrawings } from "./drawSignpost";
 import { drawPriceLabelDrawings } from "./drawPriceLabel";
 import { drawTableDrawings } from "./drawTable";
@@ -121,6 +123,8 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         dr.lineType === "signpost" ||
         dr.lineType === "priceLabel" ||
         dr.lineType === "table" ||
+        dr.lineType === "callout" ||
+        dr.lineType === "emoji" ||
         dr.lineType === "headShoulders" ||
         dr.lineType === "cupHandle" ||
         dr.lineType === "doubleBottom" ||
@@ -649,6 +653,8 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
     drawTextAndCommentDrawings(ctx, params, style);
     drawNoteDrawings(ctx, params, style);
     drawMarkerDrawings(ctx, params, style);
+    drawCalloutDrawings(ctx, params, style);
+    drawEmojiDrawings(ctx, params);
     drawSignpostDrawings(ctx, params, style);
     drawPriceLabelDrawings(ctx, params, style);
     drawTableDrawings(ctx, params, style);

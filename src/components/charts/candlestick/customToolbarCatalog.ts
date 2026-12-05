@@ -57,7 +57,8 @@ export function shortTimeframeLabel(text: string): string {
 /** Tout ce qu'une barre personnalisée peut recevoir, rubrique par rubrique : les outils de dessin du rail (mêmes noms,
  *  mêmes icônes), les actions du graphique, les unités de temps de l'en-tête et les indicateurs (favoris d'abord). */
 export function buildCustomToolbarCatalog(ctx: CustomToolbarCatalogContext): CustomToolbarToolDef[] {
-  const drawing: CustomToolbarToolDef[] = DRAWING_TOOL_CATEGORIES.flatMap((c) =>
+  // « Émojis » se choisit dans son sélecteur (barre d'outils de gauche) : pas de bouton sans émoji à poser.
+  const drawing: CustomToolbarToolDef[] = DRAWING_TOOL_CATEGORIES.filter((c) => c.id !== "emoji").flatMap((c) =>
     c.tools.map((t) => ({ id: `draw:${t.type}`, label: t.label, group: c.id === "measure" ? "Actions du graphique" : `Dessin — ${c.label}`, icon: t.icon })),
   );
   const actions: CustomToolbarToolDef[] = [

@@ -18,7 +18,7 @@ import { allPointsOf, round4, effectiveExtendOf } from "../drawingGeometry";
 import { contrastingTextColor, toDateInputValue, fromDateInputValue } from "../formatting";
 import { fillColorField, PALE_GREEN, PALE_NEUTRAL, PALE_RED } from "../drawingFills";
 import { CHART_DISPLAY_MODES } from "../chartModes";
-import { TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS } from "../constants";
+import { TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS, EMOJI_DEFAULT_SIZE } from "../constants";
 import { styleOf, toolKeyOf, withStyle, type DrawingStylesApi } from "../drawingStylePresets";
 import { SaveStyleField } from "./DrawingStylesMenu";
 
@@ -156,7 +156,7 @@ export function DrawingEditModal({
               both fields — still just one of each, since x2/y2 always mirror x1/y1. Arrow
               markers share this same one-point editor (never a volume value — they're always
               price-anchored). */}
-          {(draft.lineType === "ray" || draft.lineType === "arrowUp" || draft.lineType === "arrowDown") && (
+          {(draft.lineType === "ray" || draft.lineType === "arrowUp" || draft.lineType === "arrowDown" || draft.lineType === "emoji") && (
             <div className="lq-chart__edit-drawing-row">
               <DatePicker label="Date" value={draft.x1} onChange={(picked: Date) => {
                     const next = keepTimeOf(picked, draft.x1);
@@ -413,7 +413,26 @@ export function DrawingEditModal({
         </>
       )}
 
-      {editModalTab === "text" && draft.lineType !== "symbolOverlay" && (
+      {/* « Émojis » : l'émoji lui-même et sa taille, rien d'autre (ni couleur ni alignement : c'est un caractère en couleur). */}
+      {editModalTab === "text" && draft.lineType === "emoji" && (
+        <div className="lq-chart__edit-drawing-row">
+          <Input
+            label="Émoji"
+            value={draft.text ?? ""}
+            onChange={(e) => setDraft({ ...draft, text: e.target.value.trim() })}
+          />
+          <InputNumber
+            label="Taille"
+            min={12}
+            max={128}
+            step={2}
+            value={draft.textSize ?? EMOJI_DEFAULT_SIZE}
+            onChange={(v) => setDraft({ ...draft, textSize: v === "" ? EMOJI_DEFAULT_SIZE : Math.min(128, Math.max(12, v)) })}
+          />
+        </div>
+      )}
+
+      {editModalTab === "text" && draft.lineType !== "symbolOverlay" && draft.lineType !== "emoji" && (
         <>
           <Input
             label="Texte"

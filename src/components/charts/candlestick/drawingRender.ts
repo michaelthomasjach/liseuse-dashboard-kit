@@ -216,6 +216,19 @@ export function calloutLabelBox(x: number, y: number, text: string, size: number
   return { left: x - width / 2, top: y - height / 2, width, height };
 }
 
+/** Box of a "callout" (« Bulle légende ») : its bottom-left corner on x2/y2, growing up and right like the live
+ *  entry it replaces — estimated from the character count where no canvas is at hand (hit-testing), measured
+ *  when drawing. */
+export function calloutBox(x: number, y: number, text: string, size: number, measuredWidth?: number) {
+  const px = textPx(size);
+  const width = (measuredWidth ?? text.length * px * 0.55) + BUBBLE_PAD_X * 2;
+  const height = px + BUBBLE_PAD_Y * 2;
+  return { left: x, top: y - height, width, height };
+}
+
+/** Font stack for a native Unicode emoji (« Émojis » tool): the operating system's colour emoji font. */
+export const EMOJI_FONT_STACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif';
+
 /** A rounded label box centred on (x, y) — the far end of a two-click "priceLabel", whose leader line comes in
  *  from its anchor underneath it. */
 export function drawCalloutLabel(

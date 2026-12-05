@@ -274,7 +274,12 @@ export interface TrendLineDrawing {
    *  drawn by drawTable.ts. Each cell is edited in place (double-click a cell, same live-input
    *  mechanism "text" uses, just sized to fill that one cell instead of anchored to a point — see
    *  useDrawingState's own `editingCell`) rather than through the edit modal's Texte tab, which a
-   *  whole grid of independent strings has no single field for. */
+   *  whole grid of independent strings has no single field for. "callout" (« Bulle légende ») takes
+   *  2 clicks like "note" — x1/y1 the point it designates, x2/y2 the bottom-left corner of its text box
+   *  (live text entry, see `textEntry`) — and draws a filled rounded box whose pointer runs to the
+   *  anchor (see drawCallout.ts). "emoji" is a single-click, single-point marker like "pin": `text`
+   *  holds the native Unicode emoji, drawn with fillText centred on x1/y1 at `textSize` px (default
+   *  EMOJI_DEFAULT_SIZE) — no artwork of its own, so it looks like the operating system's emoji. */
   /** Strategy fill markers only (see `ScriptDrawingOutput.markerSide`) — what the marker means, so
    *  `drawMarkers.ts` can colour it from the chart's own up/down palette instead of a hex the
    *  worker that produced it had no theme to choose from. Ignored by every hand-drawn tool. */
@@ -330,6 +335,8 @@ export interface TrendLineDrawing {
     | "signpost"
     | "priceLabel"
     | "table"
+    | "callout"
+    | "emoji"
     | "symbolOverlay";
   /** Which pane's own value scale y is expressed in — "price" (default), "volume", or the id of
    *  an "own"-pane indicator (RSI/CHOP/MACD) to anchor a "horizontal"/"ray" line to that pane

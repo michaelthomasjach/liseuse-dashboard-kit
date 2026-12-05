@@ -725,6 +725,32 @@ Sur un graphique déjà chargé de tracés d'analyse, c'est précisément ce qui
 
 Sa taille est fixe, indépendante de l'épaisseur de trait. Seule sa couleur se règle ; l'épingle se déplace librement.`,
 
+  callout: `**Deux clics : le point que vous voulez désigner, puis l'endroit de la bulle.** Une zone de saisie s'ouvre à la bulle ; tapez le texte, Entrée pour valider.
+
+## Ce qu'elle dessine
+
+Une **bulle pleine aux coins arrondis**, dont la pointe part du centre et finit exactement sur le point désigné. Bulle et pointe forment une seule forme, sans contour.
+
+## Sa différence avec la note
+
+La note relie son texte à l'ancre par un trait fin ; la bulle légende **met le texte en avant** et le rattache par une pointe large, lisible même sur un graphique chargé.
+
+## Réglages
+
+Taille, couleur du texte et couleur de fond (par défaut la couleur du dessin), gras et italique. La bulle et le point désigné se déplacent chacun par leur poignée, ou ensemble en glissant la bulle.`,
+
+  emoji: `**Choisissez un émoji dans le sélecteur, puis cliquez sur le graphique : il s'y pose, centré sur le point cliqué.** Il reste attaché à cette date et à ce prix quand vous faites défiler ou zoomez.
+
+## Le sélecteur
+
+Des onglets par catégorie (smileys et personnes, animaux et nature, nourriture, activités, voyages, objets, symboles, drapeaux) et une rangée **« Récemment utilisés »**, gardée avec vos réglages de compte.
+
+Ce sont les **émojis du système** : leur dessin est celui de votre appareil (sous Windows, les drapeaux de pays s'affichent en deux lettres).
+
+## Réglages
+
+Sa taille se règle dans ses paramètres (double-clic), où l'on peut aussi changer d'émoji. Il se sélectionne, se déplace, se copie et se supprime comme tout autre dessin.`,
+
   flagMark: `**Un seul clic plante un petit drapeau dont le pied repose sur l'endroit désigné.** Comme l'épingle, un repère purement visuel, sans texte ni valeur.
 
 ## Sa différence avec l'épingle

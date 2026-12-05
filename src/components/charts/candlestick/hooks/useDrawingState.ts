@@ -11,6 +11,7 @@ import { EMPTY_DRAWINGS, DEFAULT_DRAWING_COLOR } from "../constants";
 import { toolKeyOf, withStyle, type DrawingStyle } from "../drawingStylePresets";
 import { defaultIndicatorColor } from "../indicatorCatalog";
 import { offsetDrawingUp } from "../drawingGeometry";
+import { withRecentEmoji } from "../emojiCatalog";
 import { editedStyles, useLastDrawingStyles, withRememberedStyle, type DrawingStylesByTool } from "./useLastDrawingStyles";
 
 export interface UseDrawingStateArgs {
@@ -32,6 +33,10 @@ export interface UseDrawingStateArgs {
   /** Appelé à chaque nouvelle étape d'annulation des dessins : le graphique tient l'ordre des étapes de Ctrl+Z
    *  entre les dessins et la disposition des indicateurs. */
   onUndoStep?: () => void;
+  /** Outil « Émojis » : récents de départ (le plus récent en tête), repris quand leur contenu change (réglages
+   *  chargés après coup), et l'avis de chaque nouvelle liste — l'hôte les garde (par compte), jamais le kit. */
+  recentEmojis?: readonly string[];
+  onRecentEmojisChange?: (emojis: string[]) => void;
 }
 
 /** Changes closer together than this (ms) form one undo step — a drag commits on every frame. */
@@ -54,7 +59,7 @@ function nextDrawingIndex(list: TrendLineDrawing[]): number {
  *  hovered one) that act on them. Pointer-driven placement/dragging lives in
  *  `useDrawingInteractions` instead (it needs the zoom/pane scales this hook doesn't), which takes
  *  this hook's full return value as its own input. */
-export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAddSymbolOverlay, timeframe, timeframeScoped = false, styleForNew, defaultDrawingStyles, onDrawingStylesChange, onUndoStep }: UseDrawingStateArgs) {
+export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAddSymbolOverlay, timeframe, timeframeScoped = false, styleForNew, defaultDrawingStyles, onDrawingStylesChange, onUndoStep, recentEmojis: recentEmojisProp, onRecentEmojisChange }: UseDrawingStateArgs) {
   const onUndoStepRef = useRef(onUndoStep);
   onUndoStepRef.current = onUndoStep;
   const styleForNewRef = useRef(styleForNew);
@@ -141,6 +146,15 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
     return true;
   }, [onDrawingsChange]);
   const [activeTool, setActiveTool] = useState<DrawingToolType | null>(null);
+  // Outil « Émojis » : l'émoji que le prochain clic posera (choisi dans le sélecteur), et les récents.
+  const [activeEmoji, setActiveEmoji] = useState<string | null>(null);
+  const [recentEmojis, setRecentEmojis] = useState<string[]>(() => [...(recentEmojisProp ?? [])]);
+  const recentEmojisKey = (recentEmojisProp ?? []).join(" ");
+  useEffect(() => {
+    if (recentEmojisProp) setRecentEmojis([...recentEmojisProp]);
+    // Le contenu seul compte : un tableau neuf au même contenu (rendu de l'hôte) ne remet rien à zéro.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recentEmojisKey]);
   // Which tool each category's own rail button currently represents — stays selected across
   // draws, independent of whether drawing is actually active right now, and independent of the
   // other categories' own selection. Changed via that category's own flyout menu, which (unlike
@@ -514,6 +528,16 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
     setSelectedIndicatorId(null);
   }
 
+  /** Choix d'un émoji dans le sélecteur : il passe en tête des récents (remis à l'hôte) et arme l'outil « Émojis »,
+   *  le prochain clic sur le graphique le pose (voir placeDrawingOnClick). */
+  function pickEmoji(emoji: string) {
+    const nextRecent = withRecentEmoji(recentEmojis, emoji);
+    setRecentEmojis(nextRecent);
+    onRecentEmojisChange?.(nextRecent);
+    setActiveEmoji(emoji);
+    handleSelectToolType("emoji");
+  }
+
   useEffect(() => {
     // Also armed while only a completed measurement lingers (activeTool already back to null by
     // then, see the "measure" branch of handleOverlayClick) or a drawing is selected (see
@@ -835,6 +859,9 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
     finalizeElbowArrow,
     handleToolClick,
     handleSelectToolType,
+    activeEmoji,
+    recentEmojis,
+    pickEmoji,
     magnetSnapPrice,
     closeEditModal,
     saveEditModal,

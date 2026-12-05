@@ -1,0 +1,105 @@
+/* Filigrane personnalisé (Paramètres système → Filigrane) : texte et image au fond du panneau des prix. */
+.lq-chart__custom-watermark {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lq-chart__custom-watermark-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  border-radius: var(--lq-radius-md, 8px);
+}
+
+.lq-chart__custom-watermark-text {
+  display: block;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  white-space: pre;
+  color: var(--lq-color-text);
+}
+
+.lq-chart__custom-watermark-image {
+  display: block;
+  height: auto;
+  max-width: none;
+}
+
+/* Placement : au-dessus du graphique (sous la barre d'outils de gauche), le graphique ne réagit plus au pointeur. */
+.lq-chart__custom-watermark--positioning {
+  z-index: 990;
+  pointer-events: auto;
+  background-color: color-mix(in srgb, var(--lq-color-accent, #6c87c9) 5%, transparent);
+}
+
+/* Ce qui se prend : fond teinté de l'accent, arrondi, sans contour. */
+.lq-chart__custom-watermark-item--draggable {
+  padding: 4px 8px;
+  cursor: grab;
+  touch-action: none;
+  background-color: color-mix(in srgb, var(--lq-color-accent, #6c87c9) 16%, transparent);
+  transition: background-color var(--lq-transition-fast, 0.12s ease);
+}
+
+.lq-chart__custom-watermark-item--draggable:hover {
+  background-color: color-mix(in srgb, var(--lq-color-accent, #6c87c9) 24%, transparent);
+}
+
+.lq-chart__custom-watermark-item--draggable:focus-visible {
+  outline: 2px solid var(--lq-color-accent, #6c87c9);
+  outline-offset: 2px;
+}
+
+.lq-chart__custom-watermark-item--dragging,
+.lq-chart__custom-watermark--dragging,
+.lq-chart__custom-watermark--dragging .lq-chart__custom-watermark-item--draggable {
+  cursor: grabbing;
+}
+
+.lq-chart__custom-watermark-item--dragging {
+  background-color: color-mix(in srgb, var(--lq-color-accent, #6c87c9) 30%, transparent);
+}
+
+/* Bandeau d'aide en haut du panneau, sous la ligne du symbole (le bas reçoit les messages du graphique) : ce qu'il faut
+   faire, puis « Réinitialiser la position » et « Terminer ». */
+.lq-chart__custom-watermark-hint {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--lq-space-2, 8px);
+  max-width: calc(100% - 16px);
+  padding: 4px 4px 4px 14px;
+  border-radius: var(--lq-radius-pill, 999px);
+  background-color: color-mix(in srgb, var(--lq-color-panel, var(--lq-color-bg)) 94%, transparent);
+  color: var(--lq-color-text);
+  font-size: 0.82rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+
+.lq-chart__custom-watermark--dragging .lq-chart__custom-watermark-hint {
+  padding: 8px 14px;
+  background-color: color-mix(in srgb, var(--lq-color-accent, #6c87c9) 22%, var(--lq-color-panel, var(--lq-color-bg)));
+  font-variant-numeric: tabular-nums;
+}
+
+.lq-chart__custom-watermark-hint-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lq-chart__custom-watermark-hint .lq-button {
+  min-height: 30px;
+  padding-block: 4px;
+  font-size: 0.8rem;
+}

@@ -6,7 +6,7 @@ import { Button } from "../../../primitives/Button";
 import { Select } from "../../../forms/Select";
 import { ColorPicker } from "../../../forms/ColorPicker";
 import { Slider } from "../../../forms/Slider";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CodeIcon, LogoutIcon } from "../../../icons";
+import { AlignLeftIcon, BarModeIcon, BrushIcon, CalendarIcon, CandleModeIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CodeIcon, LogoutIcon, MeasureIcon } from "../../../icons";
 import { capitalize } from "../formatting";
 import { CHART_DISPLAY_MODES } from "../chartModes";
 import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface";
@@ -18,10 +18,12 @@ import { CandleColorRulesEditor } from "./CandleColorRulesEditor";
 import { ChartFontSizeSettings } from "./ChartFontSizeSettings";
 import { hasCandleColorOverrides, resetCandleColors } from "../candleColorOverrides";
 import { IllustrationColorsProvider, SettingIllustration, type SettingIllustrationId } from "./settingsIllustrations";
+import { CustomWatermarkSettings, WatermarkIcon } from "./CustomWatermarkSettings";
+import type { ChartCustomWatermark } from "../interfaces/ChartCustomWatermark.interface";
 import "./ChartSettingsDialog.css";
 
 /** Les pages de la fenêtre, dans l'ordre de la navigation. */
-export type ChartSettingsPage = "symbole" | "bougies" | "ligne-etat" | "echelles" | "toile" | "evenements" | "integration";
+export type ChartSettingsPage = "symbole" | "bougies" | "ligne-etat" | "echelles" | "toile" | "filigrane" | "evenements" | "integration";
 
 /** Échelle de l'axe des prix (même union que `PriceScaleMode`). */
 type PriceScale = "linear" | "log" | "percent";
@@ -129,6 +131,11 @@ export interface ChartSettingsDialogProps {
   watermark: { visible: boolean; opacity: number; size?: number };
   setWatermark: (next: { visible: boolean; opacity: number; size?: number }) => void;
   watermarkAvailable: boolean;
+  /** Filigrane personnalisé (texte et / ou image) : page « Filigrane ». Sans `setCustomWatermark`, la page n'apparaît pas. */
+  customWatermark?: ChartCustomWatermark;
+  setCustomWatermark?: (next: ChartCustomWatermark) => void;
+  /** « Positionner sur le graphique » : la fenêtre se ferme et le graphique passe en mode de placement. */
+  onPositionCustomWatermark?: () => void;
   symbolInfoHidden: boolean;
   setSymbolInfoHidden: (hidden: boolean) => void;
   candleColorRules: CandleColorRule[];
@@ -223,6 +230,7 @@ interface SettingsSnapshot {
   rules: CandleColorRule[];
   style: ChartStyleSettings;
   watermark: { visible: boolean; opacity: number; size?: number };
+  customWatermark: ChartCustomWatermark | undefined;
   symbolInfoHidden: boolean;
   displayMode: ChartDisplayMode;
   yAuto: boolean;
@@ -266,6 +274,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
     rules: props.candleColorRules,
     style: props.chartStyle,
     watermark: props.watermark,
+    customWatermark: props.customWatermark,
     symbolInfoHidden: props.symbolInfoHidden,
     displayMode: props.chartDisplayMode,
     yAuto: props.yAutoScalingState,
@@ -306,6 +315,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
     props.setPastZoneVisible(snapshot.past);
     if (props.candleColorRules !== snapshot.rules) props.setCandleColorRules(snapshot.rules);
     props.setWatermark(snapshot.watermark);
+    if (props.customWatermark !== snapshot.customWatermark) props.setCustomWatermark?.(snapshot.customWatermark ?? {});
     props.setSymbolInfoHidden(snapshot.symbolInfoHidden);
     if (props.chartDisplayMode !== snapshot.displayMode) {
       props.setChartDisplayMode(snapshot.displayMode);
@@ -323,16 +333,18 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
     onClose();
   };
 
-  const pages: { id: ChartSettingsPage; label: string }[] = [
-    { id: "symbole", label: "Symbole" },
-    { id: "bougies", label: "Bougies" },
-    { id: "ligne-etat", label: "Ligne d'état" },
-    { id: "echelles", label: "Échelles et lignes" },
-    { id: "toile", label: "Toile" },
-    ...(eventKinds.length > 0 ? [{ id: "evenements" as const, label: "Événements" }] : []),
-    { id: "integration", label: "Intégration" },
+  const customWatermarkOn = props.setCustomWatermark !== undefined;
+  const pages: { id: ChartSettingsPage; label: string; icon: ReactNode }[] = [
+    { id: "symbole", label: "Symbole", icon: <CandleModeIcon size={16} /> },
+    { id: "bougies", label: "Bougies", icon: <BarModeIcon size={16} /> },
+    { id: "ligne-etat", label: "Ligne d'état", icon: <AlignLeftIcon size={16} /> },
+    { id: "echelles", label: "Échelles et lignes", icon: <MeasureIcon size={16} /> },
+    { id: "toile", label: "Toile", icon: <BrushIcon size={16} /> },
+    ...(customWatermarkOn ? [{ id: "filigrane" as const, label: "Filigrane", icon: <WatermarkIcon size={16} /> }] : []),
+    ...(eventKinds.length > 0 ? [{ id: "evenements" as const, label: "Événements", icon: <CalendarIcon size={16} /> }] : []),
+    { id: "integration", label: "Intégration", icon: <CodeIcon size={16} /> },
   ];
-  const current = page === "evenements" && eventKinds.length === 0 ? "symbole" : page;
+  const current = (page === "evenements" && eventKinds.length === 0) || (page === "filigrane" && !customWatermarkOn) ? "symbole" : page;
   const currentLabel = pages.find((p) => p.id === current)?.label;
 
   const actions = (
@@ -381,7 +393,10 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                 aria-current={p.id === current && !mobileLayout ? "page" : undefined}
                 onClick={() => setPage(p.id)}
               >
-                <span>{p.label}</span>
+                <span className="lq-chart-settings__nav-icon" aria-hidden="true">
+                  {p.icon}
+                </span>
+                <span className="lq-chart-settings__nav-label">{p.label}</span>
                 {mobileLayout && <ChevronRightIcon size={14} />}
               </button>
             ))}
@@ -399,6 +414,17 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
             {current === "ligne-etat" && StatusLinePage(props)}
             {current === "echelles" && ScalesPage(props)}
             {current === "toile" && CanvasPage({ ...props, themeColors })}
+            {current === "filigrane" && props.setCustomWatermark && (
+              <CustomWatermarkSettings
+                value={props.customWatermark ?? {}}
+                onChange={props.setCustomWatermark}
+                onPosition={() => {
+                  onClose();
+                  props.onPositionCustomWatermark?.();
+                }}
+                themeTextColor={themeColors.text}
+              />
+            )}
             {current === "evenements" && EventsPage(props)}
             {current === "integration" && IntegrationPage(props)}
           </div>

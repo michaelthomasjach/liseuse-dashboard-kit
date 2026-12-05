@@ -4,7 +4,7 @@ import { CLICK_DRAG_THRESHOLD } from "../constants";
 
 /** Outils posés d'un seul clic, ou au fil des clics sans geste de glisser (texte, flèche coudée, pinceau…). */
 const NO_DRAG_PLACEMENT_TOOLS = new Set<DrawingToolType>([
-  "horizontal", "vertical", "ray", "arrowUp", "arrowDown", "pin", "flagMark", "longPosition", "shortPosition",
+  "horizontal", "vertical", "ray", "arrowUp", "arrowDown", "pin", "flagMark", "emoji", "longPosition", "shortPosition",
   "text", "comment", "signpost", "elbowArrow", "brush", "highlighter",
 ]);
 

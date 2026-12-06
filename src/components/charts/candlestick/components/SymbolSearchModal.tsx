@@ -6,7 +6,7 @@ import type { SymbolSearchCategory } from "../interfaces/SymbolSearchCategory.in
 import type { SymbolSearchResult } from "../interfaces/SymbolSearchResult.interface";
 import type { SymbolSearchList } from "../interfaces/SymbolSearchList.interface";
 import type { TrendLineDrawing, OverlayDataPoint } from "../interfaces/TrendLineDrawing.interface";
-import { SYMBOL_SEARCH_CATEGORIES, defaultSymbolLogoColor } from "../symbolSearchCatalog";
+import { symbolSearchCategories, symbolSearchText, defaultSymbolLogoColor } from "../symbolSearchCatalog";
 
 export interface SymbolSearchModalProps {
   /** Default "Symbol search" (CandlestickChart's own usage) — override for a differently-purposed
@@ -58,7 +58,7 @@ export interface SymbolSearchModalProps {
  *  own hover-revealed "+" (a checkmark once active, a spinner while the caller's promise is in
  *  flight). */
 export function SymbolSearchModal({
-  title = "Rechercher un symbole",
+  title,
   symbolSearchOpen,
   setSymbolSearchOpen,
   symbolSearchMode = "select",
@@ -106,6 +106,8 @@ export function SymbolSearchModal({
   const listsEnabled = Boolean(symbolLists?.length && onAddToSymbolList);
   const listsOf = (ticker: string) => (symbolLists ?? []).filter((l) => l.symbols.some((s) => s.ticker === ticker));
   if (!symbolSearchOpen) return null;
+  // Textes dans la langue de l'interface (`indicatorLanguage` / `locale` du graphique).
+  const text = symbolSearchText();
   const activeList = activeListId ? (symbolLists?.find((l) => l.id === activeListId) ?? null) : null;
   const needle = symbolSearchQuery.trim().toLowerCase();
   const shownResults = activeList
@@ -117,9 +119,9 @@ export function SymbolSearchModal({
   type Item = { header: string } | { result: SymbolSearchResult };
   const items: Item[] = recent.length
     ? [
-        { header: "Recherches récentes" },
+        { header: text.recent },
         ...recent.map((result) => ({ result })),
-        { header: "Tous les symboles" },
+        { header: text.allSymbols },
         ...(shownResults ?? []).filter((r) => !recentIds.has(r.id)).map((result) => ({ result })),
       ]
     : (shownResults ?? []).map((result) => ({ result }));
@@ -130,7 +132,7 @@ export function SymbolSearchModal({
     <Modal
       open
       onClose={() => setSymbolSearchOpen(false)}
-      title={replacing ? `Remplacer ${replacedLabel}` : adding ? "Ajouter un symbole" : title}
+      title={replacing ? `Remplacer ${replacedLabel}` : adding ? "Ajouter un symbole" : (title ?? text.title)}
       footer={null}
       size="wide"
     >
@@ -139,7 +141,7 @@ export function SymbolSearchModal({
       <div className="lq-chart__modal-split lq-chart__symbol-search-split">
         <div className="lq-chart__modal-split-sidebar">
           <Input
-            placeholder="Rechercher un symbole…"
+            placeholder={text.placeholder}
             value={symbolSearchQuery}
             onChange={(e) => setSymbolSearchQuery(e.target.value)}
             leadingIcon={<SearchIcon size={14} />}
@@ -149,7 +151,7 @@ export function SymbolSearchModal({
                   type="button"
                   className="lq-chart__symbol-search-clear"
                   onClick={() => setSymbolSearchQuery("")}
-                  aria-label="Effacer la recherche"
+                  aria-label={text.clear}
                 >
                   <CloseIcon size={12} />
                 </button>
@@ -162,7 +164,7 @@ export function SymbolSearchModal({
               display-mode menus above. */}
           <div className="lq-chart__symbol-search-categories lq-chart__modal-filter-list--vertical">
             {/* Avec les listes de l'utilisateur, sa liste « Favoris » remplace la catégorie du même nom. */}
-            {SYMBOL_SEARCH_CATEGORIES.filter((cat) => !(symbolLists?.length && cat.value === "favorites")).map((cat) => (
+            {symbolSearchCategories().filter((cat) => !(symbolLists?.length && cat.value === "favorites")).map((cat) => (
               <button
                 key={cat.value}
                 type="button"
@@ -185,8 +187,8 @@ export function SymbolSearchModal({
           {/* Listes de l'utilisateur (favoris, surveillance…) : une liste choisie remplace les
               résultats par ses propres symboles, filtrés par le texte saisi. */}
           {((symbolLists && symbolLists.length > 0) || onCreateSymbolList) && (
-            <div className="lq-chart__symbol-search-categories lq-chart__modal-filter-list--vertical lq-chart__symbol-search-lists" role="group" aria-label="Mes listes">
-              <span className="lq-chart__symbol-search-lists-title">Mes listes</span>
+            <div className="lq-chart__symbol-search-categories lq-chart__modal-filter-list--vertical lq-chart__symbol-search-lists" role="group" aria-label={text.myLists}>
+              <span className="lq-chart__symbol-search-lists-title">{text.myLists}</span>
               {(symbolLists ?? []).map((list) => (
                 <button
                   key={list.id}
@@ -205,7 +207,7 @@ export function SymbolSearchModal({
         </div>
         <div className="lq-chart__modal-split-content lq-chart__symbol-search-results">
           {items.length === 0 ? (
-            <p className="lq-chart__symbol-search-empty">{activeList ? (needle ? "Aucun symbole de cette liste ne correspond." : "Cette liste est vide.") : "Aucun résultat."}</p>
+            <p className="lq-chart__symbol-search-empty">{activeList ? (needle ? text.noMatchInList : text.emptyList) : text.noResults}</p>
           ) : (
             items.map((item, i) => {
               if ("header" in item) {

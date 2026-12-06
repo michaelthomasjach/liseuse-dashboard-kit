@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { PeriodTable, type PeriodTableColumn, type PeriodTableRow } from "../../primitives/PeriodTable";
 import type { FinancialFact, FinancialRow, FinancialShare, FinancialTable, SymbolFinancials } from "./SymbolFinancials.interface";
 import "./SymbolFinancialsView.css";
+import { uiTable, uiText } from "../candlestick/uiText";
 
 export interface SymbolFinancialsViewProps {
   financials: SymbolFinancials;
@@ -19,7 +20,14 @@ export interface SymbolFinancialsViewProps {
 
 type TabId = "overview" | "statements" | "statistics" | "dividends" | "earnings" | "segments";
 
-const TAB_LABELS: Record<TabId, string> = {
+const tabLabels = (): Record<TabId, string> =>
+  uiTable({
+    fr: TAB_LABELS_FR,
+    en: { overview: "Overview", statements: "Financial statements", statistics: "Statistics", dividends: "Dividends", earnings: "Earnings", segments: "Segments" },
+    es: { overview: "Resumen", statements: "Estados financieros", statistics: "Estadísticas", dividends: "Dividendos", earnings: "Resultados", segments: "Segmentos" },
+  });
+
+const TAB_LABELS_FR: Record<TabId, string> = {
   overview: "Vue d'ensemble",
   statements: "États financiers",
   statistics: "Statistiques",
@@ -35,7 +43,7 @@ function growthNote(current: number | null | undefined, previous: number | null 
   if (current === null || current === undefined || previous === null || previous === undefined) return undefined;
   if (previous === 0 || Math.sign(previous) !== Math.sign(current)) return undefined;
   const pct = ((current - previous) / Math.abs(previous)) * 100;
-  return { note: `${pct >= 0 ? "+" : ""}${pct.toFixed(2)} %`, tone: pct >= 0 ? ("up" as const) : ("down" as const) };
+  return { note: `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}${uiText(" %", "%", " %")}`, tone: pct >= 0 ? ("up" as const) : ("down" as const) };
 }
 
 /** A row's own figure for a period: the app's own wording when it gave one, the raw number
@@ -140,7 +148,7 @@ function About({ text }: { text: string }) {
     <div className="lq-financials__about">
       <p className={expanded ? undefined : "lq-financials__about-text--clamped"}>{text}</p>
       <button type="button" className="lq-financials__more" onClick={() => setExpanded((v) => !v)}>
-        {expanded ? "Réduire" : "Afficher plus"}
+        {expanded ? uiText("Réduire", "Show less", "Mostrar menos") : uiText("Afficher plus", "Show more", "Mostrar más")}
       </button>
     </div>
   );
@@ -199,13 +207,14 @@ export function SymbolFinancialsView({ financials, overviewLead, overviewTail }:
   const [active, setActive] = useState<TabId | undefined>(tabs[0]);
   const current = active !== undefined && tabs.includes(active) ? active : tabs[0];
 
+  const labels = tabLabels();
   if (tabs.length === 0) {
-    return <p className="lq-financials__empty">Aucune donnée financière fournie pour ce symbole.</p>;
+    return <p className="lq-financials__empty">{uiText("Aucune donnée financière fournie pour ce symbole.", "No financial data provided for this symbol.", "No se han facilitado datos financieros para este símbolo.")}</p>;
   }
 
   return (
     <div className="lq-financials">
-      <nav className="lq-financials__tabs" aria-label="Sections financières">
+      <nav className="lq-financials__tabs" aria-label={uiText("Sections financières", "Financial sections", "Secciones financieras")}>
         {tabs.map((tab) => (
           <button
             key={tab}
@@ -214,7 +223,7 @@ export function SymbolFinancialsView({ financials, overviewLead, overviewTail }:
             onClick={() => setActive(tab)}
             aria-pressed={tab === current}
           >
-            {TAB_LABELS[tab]}
+            {labels[tab]}
           </button>
         ))}
       </nav>

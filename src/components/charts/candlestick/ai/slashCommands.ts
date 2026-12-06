@@ -1,5 +1,6 @@
 import type { AiChartContext } from "./interfaces/AiChartContext.interface";
 import { analyzeScriptKind } from "../scripting/scriptKind";
+import { uiTable, uiText } from "../uiText";
 
 /** One entry of the `/` menu.
  *
@@ -18,7 +19,7 @@ export interface SlashCommand {
   group: string;
 }
 
-const FIXED: SlashCommand[] = [
+const FIXED_FR: SlashCommand[] = [
   {
     key: "indicateurs",
     label: "/indicateurs",
@@ -64,20 +65,117 @@ const FIXED: SlashCommand[] = [
   },
 ];
 
+const FIXED_EN: SlashCommand[] = [
+  {
+    key: "indicators",
+    label: "/indicators",
+    hint: "Show indicators on the chart",
+    template: "On the displayed chart, add …",
+    group: "Chart",
+  },
+  {
+    key: "channels",
+    label: "/channels",
+    hint: "Draw the price channels between two dates",
+    template: "On the chart, draw the price channels between … and …",
+    group: "Chart",
+  },
+  {
+    key: "explain",
+    label: "/explain",
+    hint: "Read what is displayed and comment on it",
+    template: "Look at the chart as it is displayed and explain …",
+    group: "Chart",
+  },
+  {
+    key: "strategy",
+    label: "/strategy",
+    hint: "Write a new strategy",
+    template:
+      "Write a new strategy that takes a LONG position when … and exits the position when … Write it with the script writing tool, then run it and give me its results.",
+    group: "Scripts",
+  },
+  {
+    key: "quant",
+    label: "/quant",
+    hint: "Write a @quant analysis over several symbols",
+    template: "Write a @quant analysis over the symbols … that computes … and returns the result per symbol.",
+    group: "Scripts",
+  },
+  {
+    key: "report",
+    label: "/report",
+    hint: "Generate a company report",
+    template: "Generate a full report on the company …",
+    group: "Analysis",
+  },
+];
+
+const FIXED_ES: SlashCommand[] = [
+  {
+    key: "indicadores",
+    label: "/indicadores",
+    hint: "Mostrar indicadores en el gráfico",
+    template: "En el gráfico mostrado, añade …",
+    group: "Gráfico",
+  },
+  {
+    key: "canales",
+    label: "/canales",
+    hint: "Trazar los canales de precio entre dos fechas",
+    template: "En el gráfico, dibuja los canales de precio entre el … y el …",
+    group: "Gráfico",
+  },
+  {
+    key: "explica",
+    label: "/explica",
+    hint: "Leer lo que se muestra y comentarlo",
+    template: "Mira el gráfico tal como se muestra y explícame …",
+    group: "Gráfico",
+  },
+  {
+    key: "estrategia",
+    label: "/estrategia",
+    hint: "Escribir una nueva estrategia",
+    template:
+      "Escribe una nueva estrategia que abra una posición LARGA cuando … y salga de la posición cuando … Escríbela con la herramienta de escritura de scripts, luego ejecútala y dame sus resultados.",
+    group: "Scripts",
+  },
+  {
+    key: "quant",
+    label: "/quant",
+    hint: "Escribir un análisis @quant sobre varios símbolos",
+    template: "Escribe un análisis @quant sobre los símbolos … que calcule … y devuelva el resultado por símbolo.",
+    group: "Scripts",
+  },
+  {
+    key: "informe",
+    label: "/informe",
+    hint: "Generar un informe de empresa",
+    template: "Genera un informe completo sobre la empresa …",
+    group: "Análisis",
+  },
+];
+
 /** The `/` menu for this chart: the fixed commands, plus one reference per script and one per
  *  symbol the chart knows about — so "sur la stratégie …" can be completed by picking it rather
  *  than by remembering how it was spelled. */
 export function slashCommandsFor(chart: AiChartContext, extraSymbols: string[] = []): SlashCommand[] {
   const scripts = chart.scripts.map((script) => {
     const kind = analyzeScriptKind(script.code).kind;
-    const group = kind === "strategy" ? "Mes stratégies" : kind === "quant" ? "Mes analyses" : "Mes indicateurs";
+    const group =
+      kind === "strategy"
+        ? uiText("Mes stratégies", "My strategies", "Mis estrategias")
+        : kind === "quant"
+          ? uiText("Mes analyses", "My analyses", "Mis análisis")
+          : uiText("Mes indicateurs", "My indicators", "Mis indicadores");
     return {
       key: `script-${script.id}`,
       label: `/${script.name}`,
-      hint: `${kind === "strategy" ? "Stratégie" : kind === "quant" ? "Analyse @quant" : "Indicateur"} — id ${script.id}`,
+      hint: `${kind === "strategy" ? uiText("Stratégie", "Strategy", "Estrategia") : kind === "quant" ? uiText("Analyse @quant", "@quant analysis", "Análisis @quant") : uiText("Indicateur", "Indicator", "Indicador")} — id ${script.id}`,
       // The id travels with the name: two scripts can share a name, and the id is what every tool
       // actually takes.
-      template: `Sur le script « ${script.name} » (id ${script.id}), …`,
+      template: uiText(`Sur le script « ${script.name} » (id ${script.id}), …`, `On the script "${script.name}" (id ${script.id}), …`, `En el script «${script.name}» (id ${script.id}), …`),
       group,
     };
   });
@@ -85,12 +183,14 @@ export function slashCommandsFor(chart: AiChartContext, extraSymbols: string[] =
   const symbols = [...new Set([chart.symbol, ...extraSymbols].filter((s): s is string => !!s))].map((symbol) => ({
     key: `symbole-${symbol}`,
     label: `/${symbol}`,
-    hint: "Symbole",
-    template: `Sur ${symbol}, …`,
-    group: "Symboles",
+    hint: uiText("Symbole", "Symbol", "Símbolo"),
+    template: uiText(`Sur ${symbol}, …`, `On ${symbol}, …`, `En ${symbol}, …`),
+    group: uiText("Symboles", "Symbols", "Símbolos"),
   }));
 
-  return [...FIXED, ...scripts, ...symbols];
+  // Commandes fixes dans la langue de l'interface : le texte inséré est celui que l'utilisateur envoie.
+  const fixed = uiTable({ fr: FIXED_FR, en: FIXED_EN, es: FIXED_ES });
+  return [...fixed, ...scripts, ...symbols];
 }
 
 /** The `/word` being typed at the caret, if any — `null` as soon as the text stops looking like a

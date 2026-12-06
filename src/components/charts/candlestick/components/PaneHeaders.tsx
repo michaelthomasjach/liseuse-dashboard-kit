@@ -16,6 +16,7 @@ import { formatCompactNumber } from "../formatting";
 import { mainValue } from "../attachedIndicators";
 import { UNAVAILABLE_FOR_SYMBOL, unavailableForSymbol } from "../equityOnly";
 import type { IndicatorBand } from "../interfaces/IndicatorBand.interface";
+import { uiText } from "../uiText";
 
 /** Bouton d'action d'un en-tête de panneau d'indicateur, à la taille de ceux de la légende du graphique. */
 const PANE_ACTION = "lq-chart__pane-header-action lq-chart__pane-header-action--legend";
@@ -132,8 +133,8 @@ export function PaneHeaders({
       type="button"
       className="lq-chart__pane-legend-handle"
       onClick={onShow}
-      aria-label={`Afficher la légende du ${label}`}
-      title={`Légende du ${label} masquée — cliquer pour l'afficher`}
+      aria-label={uiText(`Afficher la légende du ${label}`, `Show ${label} legend`, `Mostrar la leyenda de ${label}`)}
+      title={uiText(`Légende du ${label} masquée — cliquer pour l'afficher`, `${label} legend hidden — click to show it`, `Leyenda de ${label} oculta — haga clic para mostrarla`)}
     >
       <EyeOffIcon size={11} />
     </button>
@@ -151,8 +152,8 @@ export function PaneHeaders({
         className={["lq-chart__indicator-legend-fold", "lq-chart__pane-legend-fold", collapsed && "lq-chart__indicator-legend-fold--folded"].filter(Boolean).join(" ")}
         onClick={() => onToggleLegendCollapsed(sourceId)}
         aria-expanded={!collapsed}
-        aria-label={collapsed ? `Déplier la liste des indicateurs du panneau (${list.length})` : "Replier la liste des indicateurs du panneau"}
-        title={collapsed ? list.map((a) => indicatorLabel(a)).join(" · ") : "Replier la liste des indicateurs du panneau"}
+        aria-label={collapsed ? uiText(`Déplier la liste des indicateurs du panneau (${list.length})`, `Expand the pane's indicator list (${list.length})`, `Desplegar la lista de indicadores del panel (${list.length})`) : uiText("Replier la liste des indicateurs du panneau", "Collapse the pane's indicator list", "Plegar la lista de indicadores del panel")}
+        title={collapsed ? list.map((a) => indicatorLabel(a)).join(" · ") : uiText("Replier la liste des indicateurs du panneau", "Collapse the pane's indicator list", "Plegar la lista de indicadores del panel")}
         data-pane-legend-fold={sourceId}
       >
         {collapsed ? <ChevronRightIcon size={16} /> : <ChevronLeftIcon size={16} />}
@@ -172,14 +173,14 @@ export function PaneHeaders({
                   return (
                     <span key={attached.id} className={["lq-chart__pane-attached", attached.hidden && "lq-chart__pane-attached--hidden"].filter(Boolean).join(" ")}>
                       <span className="lq-chart__pane-attached-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
-                      <button type="button" className="lq-chart__pane-attached-label" onClick={() => openIndicatorSettings(attached.id)} title="Réglages">
+                      <button type="button" className="lq-chart__pane-attached-label" onClick={() => openIndicatorSettings(attached.id)} title={uiText("Réglages", "Settings", "Ajustes")}>
                         {indicatorLabel(attached)}
                       </button>
                       {/* Des bandes (Bollinger posé) : la médiane, et les trois valeurs au survol. */}
                       {typeof main === "number" && (
                         <span
                           className="lq-chart__pane-attached-value"
-                          title={band ? `haute ${fmt(band.upper)} · médiane ${fmt(band.middle)} · basse ${fmt(band.lower)}` : undefined}
+                          title={band ? uiText(`haute ${fmt(band.upper)} · médiane ${fmt(band.middle)} · basse ${fmt(band.lower)}`, `upper ${fmt(band.upper)} · middle ${fmt(band.middle)} · lower ${fmt(band.lower)}`, `superior ${fmt(band.upper)} · media ${fmt(band.middle)} · inferior ${fmt(band.lower)}`) : undefined}
                         >
                           {fmt(main)}
                         </span>
@@ -188,8 +189,8 @@ export function PaneHeaders({
                         type="button"
                         className="lq-chart__pane-attached-remove"
                         onClick={() => removeIndicator(attached.id)}
-                        aria-label={`Retirer ${indicatorLabel(attached)}`}
-                        title="Retirer"
+                        aria-label={`${uiText("Retirer", "Remove", "Quitar")} ${indicatorLabel(attached)}`}
+                        title={uiText("Retirer", "Remove", "Quitar")}
                       >
                         ×
                       </button>
@@ -247,8 +248,8 @@ export function PaneHeaders({
                 e.preventDefault();
                 setDraggingPaneId("volume");
               }}
-              aria-label="Réordonner Volume"
-              title="Glisser pour réordonner les panneaux"
+              aria-label={uiText("Réordonner Volume", "Reorder Volume", "Reordenar Volumen")}
+              title={uiText("Glisser pour réordonner les panneaux", "Drag to reorder panes", "Arrastrar para reordenar los paneles")}
             >
               <GripIcon size={12} />
             </button>
@@ -271,7 +272,7 @@ export function PaneHeaders({
                   type="button"
                   className="lq-chart__pane-header-action"
                   onClick={() => setVolumePaneState("expanded")}
-                  aria-label="Agrandir le panneau Volume"
+                  aria-label={uiText("Agrandir le panneau Volume", "Expand Volume pane", "Ampliar el panel de Volumen")}
                 >
                   <ChevronUpIcon size={12} />
                 </button>
@@ -280,7 +281,7 @@ export function PaneHeaders({
                   type="button"
                   className="lq-chart__pane-header-action"
                   onClick={() => setVolumePaneState("collapsed")}
-                  aria-label="Réduire le panneau Volume"
+                  aria-label={uiText("Réduire le panneau Volume", "Collapse Volume pane", "Reducir el panel de Volumen")}
                 >
                   <ChevronDownIcon size={12} />
                 </button>
@@ -324,7 +325,7 @@ export function PaneHeaders({
                   type="button"
                   className="lq-chart__pane-header-action"
                   onClick={() => onOpenIndicatorInfo("volume")}
-                  aria-label="À propos de Volume"
+                  aria-label={uiText("À propos de Volume", "About Volume", "Acerca de Volumen")}
                 >
                   <InfoIcon size={11} />
                 </button>
@@ -332,7 +333,7 @@ export function PaneHeaders({
                   type="button"
                   className="lq-chart__pane-header-action"
                   onClick={() => setVolumeSettingsOpen(true)}
-                  aria-label="Paramètres du panneau Volume"
+                  aria-label={uiText("Paramètres du panneau Volume", "Volume pane settings", "Configuración del panel de Volumen")}
                 >
                   <SettingsIcon size={11} />
                 </button>
@@ -340,7 +341,7 @@ export function PaneHeaders({
                   type="button"
                   className="lq-chart__pane-header-action"
                   onClick={() => setVolumePaneState("hidden")}
-                  aria-label="Supprimer le panneau Volume"
+                  aria-label={uiText("Supprimer le panneau Volume", "Remove Volume pane", "Eliminar el panel de Volumen")}
                 >
                   <TrashIcon size={12} />
                 </button>
@@ -348,7 +349,7 @@ export function PaneHeaders({
                   type="button"
                   className="lq-chart__pane-header-action"
                   onClick={() => onTogglePaneFullscreen("volume")}
-                  aria-label={fullscreenPaneId === "volume" ? "Quitter le plein écran du panneau Volume" : "Plein écran du panneau Volume"}
+                  aria-label={fullscreenPaneId === "volume" ? uiText("Quitter le plein écran du panneau Volume", "Exit Volume pane fullscreen", "Salir de pantalla completa del panel de Volumen") : uiText("Plein écran du panneau Volume", "Volume pane fullscreen", "Pantalla completa del panel de Volumen")}
                 >
                   {fullscreenPaneId === "volume" ? <MinimizeIcon size={11} /> : <MaximizeIcon size={11} />}
                 </button>
@@ -403,8 +404,8 @@ export function PaneHeaders({
                 e.preventDefault();
                 setDraggingPaneId(ind.id);
               }}
-              aria-label={`Réordonner ${indicatorLabel(ind)}`}
-              title="Glisser pour réordonner les panneaux"
+              aria-label={`${uiText("Réordonner", "Reorder", "Reordenar")} ${indicatorLabel(ind)}`}
+              title={uiText("Glisser pour réordonner les panneaux", "Drag to reorder panes", "Arrastrar para reordenar los paneles")}
             >
               <GripIcon size={12} />
             </button>
@@ -419,7 +420,7 @@ export function PaneHeaders({
                 type="button"
                 className="lq-chart__pane-header-action"
                 onClick={() => commitIndicators(indicators.map((i) => (i.id === ind.id ? { ...i, paneCollapsed: false } : i)))}
-                aria-label={`Agrandir le panneau ${indicatorLabel(ind)}`}
+                aria-label={uiText(`Agrandir le panneau ${indicatorLabel(ind)}`, `Expand ${indicatorLabel(ind)} pane`, `Ampliar el panel ${indicatorLabel(ind)}`)}
               >
                 <ChevronUpIcon size={12} />
               </button>
@@ -428,7 +429,7 @@ export function PaneHeaders({
                 type="button"
                 className="lq-chart__pane-header-action"
                 onClick={() => commitIndicators(indicators.map((i) => (i.id === ind.id ? { ...i, paneCollapsed: true } : i)))}
-                aria-label={`Réduire le panneau ${indicatorLabel(ind)}`}
+                aria-label={uiText(`Réduire le panneau ${indicatorLabel(ind)}`, `Collapse ${indicatorLabel(ind)} pane`, `Reducir el panel ${indicatorLabel(ind)}`)}
               >
                 <ChevronDownIcon size={12} />
               </button>
@@ -503,7 +504,7 @@ export function PaneHeaders({
                     className={`${PANE_ACTION} lq-chart__indicator-legend-action--alert-active`}
                     onClick={() => onOpenIndicatorAlert(ind)}
                     aria-pressed
-                    aria-label={`Alertes sur ${indicatorLabel(ind)}`}
+                    aria-label={`${uiText("Alertes sur", "Alerts on", "Alertas en")} ${indicatorLabel(ind)}`}
                   >
                     <AlarmClockIcon size={LEGEND_ICON} />
                   </button>
@@ -513,7 +514,7 @@ export function PaneHeaders({
                   // raccourci vers ce script dans l'éditeur.
                   if (onOpenIndicatorCode && hasIndicatorCode?.(ind)) {
                     return (
-                      <button type="button" className={PANE_ACTION} onClick={() => onOpenIndicatorCode(ind)} aria-label={`Voir le code de ${indicatorLabel(ind)}`} title="Voir le code">
+                      <button type="button" className={PANE_ACTION} onClick={() => onOpenIndicatorCode(ind)} aria-label={uiText(`Voir le code de ${indicatorLabel(ind)}`, `View ${indicatorLabel(ind)} code`, `Ver el código de ${indicatorLabel(ind)}`)} title={uiText("Voir le code", "View code", "Ver el código")}>
                         <CodeIcon size={LEGEND_ICON} />
                       </button>
                     );
@@ -521,13 +522,13 @@ export function PaneHeaders({
                   const scriptId = onEditScript ? scriptIdFromIndicatorId(ind.customData?.id) : null;
                   if (!onEditScript || !scriptId) return null;
                   return (
-                    <button type="button" className={PANE_ACTION} onClick={() => onEditScript(scriptId)} aria-label={`Modifier le script de ${indicatorLabel(ind)}`} title="Modifier le script">
+                    <button type="button" className={PANE_ACTION} onClick={() => onEditScript(scriptId)} aria-label={uiText(`Modifier le script de ${indicatorLabel(ind)}`, `Edit ${indicatorLabel(ind)} script`, `Editar el script de ${indicatorLabel(ind)}`)} title={uiText("Modifier le script", "Edit script", "Editar el script")}>
                       <CodeIcon size={LEGEND_ICON} />
                     </button>
                   );
                 })()}
                 {!ind.customData && <IndicatorHelpButton kind={ind.kind} className={PANE_ACTION} />}
-                <button type="button" className={PANE_ACTION} onClick={() => removeIndicator(ind.id)} aria-label={`Supprimer ${indicatorLabel(ind)}`} title="Supprimer">
+                <button type="button" className={PANE_ACTION} onClick={() => removeIndicator(ind.id)} aria-label={`${uiText("Supprimer", "Remove", "Eliminar")} ${indicatorLabel(ind)}`} title={uiText("Supprimer", "Remove", "Eliminar")}>
                   <TrashIcon size={LEGEND_ICON} />
                 </button>
                 <IndicatorLegendMenu
@@ -554,9 +555,11 @@ export function PaneHeaders({
                     onTogglePaneFullscreen(ind.id);
                   }}
                   aria-label={
-                    fullscreenPaneId === ind.id ? `Quitter le plein écran de ${indicatorLabel(ind)}` : `Plein écran de ${indicatorLabel(ind)}`
+                    fullscreenPaneId === ind.id
+                      ? uiText(`Quitter le plein écran de ${indicatorLabel(ind)}`, `Exit ${indicatorLabel(ind)} fullscreen`, `Salir de pantalla completa de ${indicatorLabel(ind)}`)
+                      : uiText(`Plein écran de ${indicatorLabel(ind)}`, `${indicatorLabel(ind)} fullscreen`, `Pantalla completa de ${indicatorLabel(ind)}`)
                   }
-                  title={fullscreenPaneId === ind.id ? "Quitter le plein écran" : "Plein écran du panneau"}
+                  title={fullscreenPaneId === ind.id ? uiText("Quitter le plein écran", "Exit fullscreen", "Salir de pantalla completa") : uiText("Plein écran du panneau", "Pane fullscreen", "Pantalla completa del panel")}
                 >
                   {fullscreenPaneId === ind.id ? <MinimizeIcon size={LEGEND_ICON} /> : <MaximizeIcon size={LEGEND_ICON} />}
                 </button>

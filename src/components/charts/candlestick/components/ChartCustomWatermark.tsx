@@ -3,6 +3,7 @@ import { Button } from "../../../primitives/Button";
 import { resolveCustomWatermark } from "../customWatermark";
 import type { ChartCustomWatermark as ChartCustomWatermarkValue } from "../interfaces/ChartCustomWatermark.interface";
 import "./ChartCustomWatermark.css";
+import { uiText } from "../uiText";
 
 type Part = "text" | "image";
 
@@ -98,7 +99,7 @@ export function ChartCustomWatermark({ watermark, left, top, width, height, posi
       ? {
           role: "button",
           tabIndex: 0,
-          "aria-label": `${label} : glisser pour déplacer (flèches du clavier : 1 %, Maj : 10 %)`,
+          "aria-label": uiText(`${label} : glisser pour déplacer (flèches du clavier : 1 %, Maj : 10 %)`, `${label}: drag to move (arrow keys: 1 %, Shift: 10 %)`, `${label}: arrastrar para mover (flechas del teclado: 1 %, Mayús: 10 %)`),
           onPointerDown: startDrag(part),
           onPointerMove: moveDrag,
           onPointerUp: endDrag,
@@ -112,12 +113,12 @@ export function ChartCustomWatermark({ watermark, left, top, width, height, posi
   const textPos = posOf("text");
   const imagePos = posOf("image");
   const hint = drag
-    ? `Relâchez pour poser ${drag.part === "text" ? "le texte" : "l'image"} · ${pct(drag.x)} · ${pct(drag.y)}`
+    ? uiText(`Relâchez pour poser ${drag.part === "text" ? "le texte" : "l'image"} · ${pct(drag.x)} · ${pct(drag.y)}`, `Release to drop the ${drag.part === "text" ? "text" : "image"} · ${pct(drag.x)} · ${pct(drag.y)}`, `Suelta para colocar ${drag.part === "text" ? "el texto" : "la imagen"} · ${pct(drag.x)} · ${pct(drag.y)}`)
     : r.hasText || r.hasImage
       ? r.hasText && r.hasImage
-        ? "Faites glisser le texte ou l'image pour placer le filigrane"
-        : `Faites glisser ${r.hasText ? "le texte" : "l'image"} pour placer le filigrane`
-      : "Ajoutez un texte ou une image dans Paramètres système → Filigrane";
+        ? uiText("Faites glisser le texte ou l'image pour placer le filigrane", "Drag the text or the image to place the watermark", "Arrastra el texto o la imagen para colocar la marca de agua")
+        : uiText(`Faites glisser ${r.hasText ? "le texte" : "l'image"} pour placer le filigrane`, `Drag the ${r.hasText ? "text" : "image"} to place the watermark`, `Arrastra ${r.hasText ? "el texto" : "la imagen"} para colocar la marca de agua`)
+      : uiText("Ajoutez un texte ou une image dans Paramètres système → Filigrane", "Add a text or an image in System settings → Watermark", "Añade un texto o una imagen en Ajustes del sistema → Marca de agua");
 
   return (
     <div
@@ -127,12 +128,12 @@ export function ChartCustomWatermark({ watermark, left, top, width, height, posi
       style={{ left, top, width, height }}
     >
       {showImage && (
-        <div className={itemClass("image")} style={{ left: `${imagePos.x * 100}%`, top: `${imagePos.y * 100}%` }} {...itemProps("image", "Image du filigrane")}>
+        <div className={itemClass("image")} style={{ left: `${imagePos.x * 100}%`, top: `${imagePos.y * 100}%` }} {...itemProps("image", uiText("Image du filigrane", "Watermark image", "Imagen de la marca de agua"))}>
           <img className="lq-chart__custom-watermark-image" src={r.image} alt="" draggable={false} style={{ width: Math.min(r.imageSize, width), opacity: r.imageOpacity }} />
         </div>
       )}
       {showText && (
-        <div className={itemClass("text")} style={{ left: `${textPos.x * 100}%`, top: `${textPos.y * 100}%` }} {...itemProps("text", "Texte du filigrane")}>
+        <div className={itemClass("text")} style={{ left: `${textPos.x * 100}%`, top: `${textPos.y * 100}%` }} {...itemProps("text", uiText("Texte du filigrane", "Watermark text", "Texto de la marca de agua"))}>
           <span
             className="lq-chart__custom-watermark-text"
             style={{ fontSize: r.textSize, fontWeight: r.textBold ? 800 : 400, opacity: r.textOpacity, ...(r.textColor ? { color: r.textColor } : {}) }}
@@ -147,10 +148,10 @@ export function ChartCustomWatermark({ watermark, left, top, width, height, posi
           {!drag && (
             <>
               <Button variant="ghost" onClick={onResetPosition}>
-                Réinitialiser la position
+                {uiText("Réinitialiser la position", "Reset position", "Restablecer la posición")}
               </Button>
               <Button tone="primary" onClick={onDone}>
-                Terminer
+                {uiText("Terminer", "Done", "Terminar")}
               </Button>
             </>
           )}

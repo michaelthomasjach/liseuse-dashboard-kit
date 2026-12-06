@@ -7,6 +7,7 @@ import { INDICATOR_DIAGRAMS } from "../diagrams/indicatorDiagramRegistry";
 import { CodeBlock } from "../../../primitives/CodeBlock";
 import { InfoText } from "./InfoText";
 import "./IndicatorHelpArticle.css";
+import { uiText } from "../uiText";
 
 export interface IndicatorHelpArticleProps {
   /** L'indicateur intégré documenté (`IndicatorKind`) ; un identifiant inconnu affiche un message. */
@@ -57,7 +58,7 @@ function RichText({ text }: { text: string }) {
     blocks.push(
       <figure key={`f${blocks.length}`} className="lq-indicator-help__figure">
         <div className="lq-indicator-help__diagram">
-          <ShotImage id={match[1]} alt={caption || "Exemple sur un graphique"} />
+          <ShotImage id={match[1]} alt={caption || uiText("Exemple sur un graphique", "Example on a chart", "Ejemplo en un gráfico")} />
         </div>
         {caption && <figcaption className="lq-indicator-help__caption">{caption}</figcaption>}
       </figure>,
@@ -76,7 +77,7 @@ function ParamList({ params }: { params: IndicatorHelpParam[] }) {
         <div key={p.label} className="lq-indicator-help__param">
           <h3 className="lq-indicator-help__h3">{p.label}</h3>
           <p className="lq-indicator-help__param-meta">
-            Par défaut : <strong>{p.defaultValue}</strong>
+            {uiText("Par défaut : ", "Default: ", "Por defecto: ")}<strong>{p.defaultValue}</strong>
             {p.range && <span className="lq-indicator-help__range">{p.range}</span>}
           </p>
           <InfoText>{p.description}</InfoText>
@@ -86,7 +87,11 @@ function ParamList({ params }: { params: IndicatorHelpParam[] }) {
   );
 }
 
-const PANE_LABEL ={ price: "Superposé au prix", own: "Panneau séparé", attached: "Sur un autre indicateur" } as const;
+function paneLabel(pane: "price" | "own" | "attached"): string {
+  if (pane === "price") return uiText("Superposé au prix", "Overlaid on price", "Superpuesto al precio");
+  if (pane === "own") return uiText("Panneau séparé", "Separate pane", "Panel separado");
+  return uiText("Sur un autre indicateur", "On another indicator", "Sobre otro indicador");
+}
 
 function RelatedLink({ kind, hrefFor, onOpenIndicator, children }: { kind: IndicatorKind; hrefFor?: (kind: IndicatorKind) => string; onOpenIndicator?: (kind: IndicatorKind) => void; children: ReactNode }) {
   if (hrefFor) {
@@ -119,7 +124,7 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
   if (!page) {
     return (
       <article className={["lq-indicator-help", className].filter(Boolean).join(" ")}>
-        <p className="lq-indicator-help__empty">Aucune page d'aide pour cet indicateur.</p>
+        <p className="lq-indicator-help__empty">{uiText("Aucune page d'aide pour cet indicateur.", "No help page for this indicator.", "Ninguna página de ayuda para este indicador.")}</p>
       </article>
     );
   }
@@ -134,34 +139,34 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
             {page.label}
           </h1>
           <p className="lq-indicator-help__meta">
-            {page.category} · {PANE_LABEL[page.pane]} · <code>{page.shortLabel}</code>
+            {page.category} · {paneLabel(page.pane)} · <code>{page.shortLabel}</code>
           </p>
           {headerExtra}
         </header>
       )}
       {!showTitle && (
         <p className="lq-indicator-help__meta">
-          {page.category} · {PANE_LABEL[page.pane]} · <code>{page.shortLabel}</code>
+          {page.category} · {paneLabel(page.pane)} · <code>{page.shortLabel}</code>
         </p>
       )}
 
-      <nav className="lq-indicator-help__toc" aria-label="Sommaire">
-        <a href="#lq-ih-definition" onClick={scrollToPart}>Définition</a>
-        {page.history && <a href="#lq-ih-histoire" onClick={scrollToPart}>Histoire</a>}
-        <a href="#lq-ih-formule" onClick={scrollToPart}>Calcul</a>
-        {page.basics && <a href="#lq-ih-bases" onClick={scrollToPart}>Les bases</a>}
-        {page.lookFor && <a href="#lq-ih-rechercher" onClick={scrollToPart}>Ce qu'il faut rechercher</a>}
-        {page.reading.length > 0 && <a href="#lq-ih-lecture" onClick={scrollToPart}>Lecture et usages</a>}
-        {page.summary && <a href="#lq-ih-resume" onClick={scrollToPart}>Résumé</a>}
-        <a href="#lq-ih-parametres" onClick={scrollToPart}>Entrées</a>
-        {styleParams.length > 0 && <a href="#lq-ih-style" onClick={scrollToPart}>Style</a>}
-        {page.limits && <a href="#lq-ih-limites" onClick={scrollToPart}>Limites</a>}
-        {page.script && <a href="#lq-ih-script" onClick={scrollToPart}>Script équivalent</a>}
-        {page.related.length > 0 && <a href="#lq-ih-proches" onClick={scrollToPart}>Indicateurs proches</a>}
+      <nav className="lq-indicator-help__toc" aria-label={uiText("Sommaire", "Contents", "Índice")}>
+        <a href="#lq-ih-definition" onClick={scrollToPart}>{uiText("Définition", "Definition", "Definición")}</a>
+        {page.history && <a href="#lq-ih-histoire" onClick={scrollToPart}>{uiText("Histoire", "History", "Historia")}</a>}
+        <a href="#lq-ih-formule" onClick={scrollToPart}>{uiText("Calcul", "Calculation", "Cálculo")}</a>
+        {page.basics && <a href="#lq-ih-bases" onClick={scrollToPart}>{uiText("Les bases", "The basics", "Lo básico")}</a>}
+        {page.lookFor && <a href="#lq-ih-rechercher" onClick={scrollToPart}>{uiText("Ce qu'il faut rechercher", "What to look for", "Qué buscar")}</a>}
+        {page.reading.length > 0 && <a href="#lq-ih-lecture" onClick={scrollToPart}>{uiText("Lecture et usages", "Reading and uses", "Lectura y usos")}</a>}
+        {page.summary && <a href="#lq-ih-resume" onClick={scrollToPart}>{uiText("Résumé", "Summary", "Resumen")}</a>}
+        <a href="#lq-ih-parametres" onClick={scrollToPart}>{uiText("Entrées", "Inputs", "Entradas")}</a>
+        {styleParams.length > 0 && <a href="#lq-ih-style" onClick={scrollToPart}>{uiText("Style", "Style", "Estilo")}</a>}
+        {page.limits && <a href="#lq-ih-limites" onClick={scrollToPart}>{uiText("Limites", "Limitations", "Limitaciones")}</a>}
+        {page.script && <a href="#lq-ih-script" onClick={scrollToPart}>{uiText("Script équivalent", "Equivalent script", "Script equivalente")}</a>}
+        {page.related.length > 0 && <a href="#lq-ih-proches" onClick={scrollToPart}>{uiText("Indicateurs proches", "Related indicators", "Indicadores relacionados")}</a>}
       </nav>
 
       <section className="lq-indicator-help__section" id="lq-ih-definition">
-        <h2 className="lq-indicator-help__h2">Définition</h2>
+        <h2 className="lq-indicator-help__h2">{uiText("Définition", "Definition", "Definición")}</h2>
         {Diagram && (
           <div className="lq-indicator-help__diagram">
             <Diagram />
@@ -172,13 +177,13 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
 
       {page.history && (
         <section className="lq-indicator-help__section" id="lq-ih-histoire">
-          <h2 className="lq-indicator-help__h2">Histoire</h2>
+          <h2 className="lq-indicator-help__h2">{uiText("Histoire", "History", "Historia")}</h2>
           <RichText text={page.history} />
         </section>
       )}
 
       <section className="lq-indicator-help__section" id="lq-ih-formule">
-        <h2 className="lq-indicator-help__h2">Calcul</h2>
+        <h2 className="lq-indicator-help__h2">{uiText("Calcul", "Calculation", "Cálculo")}</h2>
         <ol className="lq-indicator-help__formula">
           {page.formula.map((line) => (
             <li key={line}>
@@ -191,14 +196,14 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
 
       {page.basics && (
         <section className="lq-indicator-help__section" id="lq-ih-bases">
-          <h2 className="lq-indicator-help__h2">Les bases</h2>
+          <h2 className="lq-indicator-help__h2">{uiText("Les bases", "The basics", "Lo básico")}</h2>
           <RichText text={page.basics} />
         </section>
       )}
 
       {page.lookFor && (
         <section className="lq-indicator-help__section" id="lq-ih-rechercher">
-          <h2 className="lq-indicator-help__h2">Ce qu'il faut rechercher</h2>
+          <h2 className="lq-indicator-help__h2">{uiText("Ce qu'il faut rechercher", "What to look for", "Qué buscar")}</h2>
           {page.lookFor.intro && <RichText text={page.lookFor.intro} />}
           {page.lookFor.cases.map((part) => (
             <div key={part.title} className="lq-indicator-help__part">
@@ -211,7 +216,7 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
 
       {page.reading.length > 0 && (
         <section className="lq-indicator-help__section" id="lq-ih-lecture">
-          <h2 className="lq-indicator-help__h2">Lecture et usages</h2>
+          <h2 className="lq-indicator-help__h2">{uiText("Lecture et usages", "Reading and uses", "Lectura y usos")}</h2>
           {page.reading.map((part) => (
             <div key={part.title} className="lq-indicator-help__part">
               <h3 className="lq-indicator-help__h3">{part.title}</h3>
@@ -223,15 +228,15 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
 
       {page.summary && (
         <section className="lq-indicator-help__section" id="lq-ih-resume">
-          <h2 className="lq-indicator-help__h2">Résumé</h2>
+          <h2 className="lq-indicator-help__h2">{uiText("Résumé", "Summary", "Resumen")}</h2>
           <RichText text={page.summary} />
         </section>
       )}
 
       <section className="lq-indicator-help__section" id="lq-ih-parametres">
-        <h2 className="lq-indicator-help__h2">Entrées</h2>
+        <h2 className="lq-indicator-help__h2">{uiText("Entrées", "Inputs", "Entradas")}</h2>
         {inputParams.length === 0 ? (
-          <p className="lq-indicator-help__muted">Aucun paramètre de calcul : seule l'apparence se règle (voir « Style »).</p>
+          <p className="lq-indicator-help__muted">{uiText("Aucun paramètre de calcul : seule l'apparence se règle (voir « Style »).", "No calculation setting: only the appearance can be set (see \"Style\").", "Ningún parámetro de cálculo: solo se ajusta la apariencia (ver «Estilo»).")}</p>
         ) : (
           <ParamList params={inputParams} />
         )}
@@ -239,7 +244,7 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
 
       {styleParams.length > 0 && (
         <section className="lq-indicator-help__section" id="lq-ih-style">
-          <h2 className="lq-indicator-help__h2">Style</h2>
+          <h2 className="lq-indicator-help__h2">{uiText("Style", "Style", "Estilo")}</h2>
           <ParamList params={styleParams} />
         </section>
       )}
@@ -252,17 +257,20 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
 
       {page.limits && (
         <section className="lq-indicator-help__section" id="lq-ih-limites">
-          <h2 className="lq-indicator-help__h2">Limites</h2>
+          <h2 className="lq-indicator-help__h2">{uiText("Limites", "Limitations", "Limitaciones")}</h2>
           <RichText text={page.limits} />
         </section>
       )}
 
       {page.script && (
         <section className="lq-indicator-help__section" id="lq-ih-script">
-          <h2 className="lq-indicator-help__h2">Script équivalent</h2>
+          <h2 className="lq-indicator-help__h2">{uiText("Script équivalent", "Equivalent script", "Script equivalente")}</h2>
           <p className="lq-indicator-help__muted">
-            Le même calcul écrit avec l'API de scripting du graphique, bougie par bougie : à copier dans l'éditeur de script pour le reprendre et le
-            modifier.
+            {uiText(
+              "Le même calcul écrit avec l'API de scripting du graphique, bougie par bougie : à copier dans l'éditeur de script pour le reprendre et le modifier.",
+              "The same calculation written with the chart's scripting API, candle by candle: copy it into the script editor to reuse and modify it.",
+              "El mismo cálculo escrito con la API de scripting del gráfico, vela a vela: para copiarlo en el editor de scripts, retomarlo y modificarlo."
+            )}
           </p>
           <CodeBlock code={page.script} filename={`${page.shortLabel}.js`} highlight="javascript" showLineNumbers />
         </section>
@@ -270,7 +278,7 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
 
       {page.related.length > 0 && (
         <section className="lq-indicator-help__section" id="lq-ih-proches">
-          <h2 className="lq-indicator-help__h2">Indicateurs proches</h2>
+          <h2 className="lq-indicator-help__h2">{uiText("Indicateurs proches", "Related indicators", "Indicadores relacionados")}</h2>
           <ul className="lq-indicator-help__related">
             {page.related.map((k) => (
               <li key={k}>
@@ -297,7 +305,7 @@ export interface IndicatorHelpIndexProps {
 export function IndicatorHelpIndex({ hrefFor, onOpenIndicator, className }: IndicatorHelpIndexProps) {
   const groups = new Map<string, IndicatorKind[]>();
   for (const kind of INDICATOR_HELP_KINDS) {
-    const category = INDICATOR_CATALOG.find((e) => e.kind === kind)?.category ?? "Autres";
+    const category = INDICATOR_CATALOG.find((e) => e.kind === kind)?.category ?? uiText("Autres", "Others", "Otros");
     groups.set(category, [...(groups.get(category) ?? []), kind]);
   }
   return (

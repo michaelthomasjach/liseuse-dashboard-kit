@@ -5,7 +5,9 @@ import { Modal } from "../../../primitives/Modal";
 import { ShortcutKeys } from "../../../primitives/ShortcutKeys";
 import { SearchIcon } from "../../../icons";
 import { IS_APPLE_PLATFORM } from "../../internal/platformShortcut";
-import { CHART_SHORTCUT_GROUPS, CHART_SHORTCUTS, filterChartShortcuts, type ChartShortcut } from "../chartShortcuts";
+import { CHART_SHORTCUT_GROUPS, CHART_SHORTCUTS, chartShortcutGroupLabel, filterChartShortcuts, type ChartShortcut } from "../chartShortcuts";
+import { uiText } from "../uiText";
+import { getIndicatorLanguage } from "../indicatorLanguage";
 
 export interface ShortcutsPanelProps {
   /** La liste à montrer ; par défaut, tous les raccourcis du kit (`CHART_SHORTCUTS`). */
@@ -21,7 +23,9 @@ export interface ShortcutsPanelProps {
 export function ShortcutsPanel({ shortcuts = CHART_SHORTCUTS, platform, autoFocusSearch }: ShortcutsPanelProps) {
   const [query, setQuery] = useState("");
   const apple = platform ? platform === "mac" : IS_APPLE_PLATFORM;
-  const shown = useMemo(() => filterChartShortcuts(shortcuts, query, apple), [shortcuts, query, apple]);
+  // La langue de l'interface entre dans la mémoïsation : la recherche lit les textes traduits.
+  const language = getIndicatorLanguage();
+  const shown = useMemo(() => filterChartShortcuts(shortcuts, query, apple), [shortcuts, query, apple, language]);
   return (
     <div className="lq-shortcuts">
       <Input
@@ -29,19 +33,19 @@ export function ShortcutsPanel({ shortcuts = CHART_SHORTCUTS, platform, autoFocu
         size="small"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Rechercher un raccourci (« dessin », « Ctrl », « molette »…)"
-        aria-label="Rechercher un raccourci"
+        placeholder={uiText("Rechercher un raccourci (« dessin », « Ctrl », « molette »…)", "Search shortcuts (\"drawing\", \"Ctrl\", \"wheel\"…)", "Buscar un atajo («dibujo», «Ctrl», «rueda»…)")}
+        aria-label={uiText("Rechercher un raccourci", "Search shortcuts", "Buscar un atajo")}
         leadingIcon={<SearchIcon size={14} />}
         autoFocus={autoFocusSearch}
         containerClassName="lq-shortcuts__search"
       />
-      {shown.length === 0 && <p className="lq-shortcuts__empty">Aucun raccourci ne correspond à « {query} ».</p>}
+      {shown.length === 0 && <p className="lq-shortcuts__empty">{uiText(`Aucun raccourci ne correspond à « ${query} ».`, `No shortcut matches "${query}".`, `Ningún atajo coincide con «${query}».`)}</p>}
       {CHART_SHORTCUT_GROUPS.map((group) => {
         const rows = shown.filter((s) => s.group === group);
         if (rows.length === 0) return null;
         return (
-          <section className="lq-shortcuts__group" key={group} aria-label={group}>
-            <h3 className="lq-shortcuts__group-title">{group}</h3>
+          <section className="lq-shortcuts__group" key={group} aria-label={chartShortcutGroupLabel(group)}>
+            <h3 className="lq-shortcuts__group-title">{chartShortcutGroupLabel(group)}</h3>
             <ul className="lq-shortcuts__list">
               {rows.map((s) => (
                 <li className="lq-shortcuts__row" key={s.id} data-shortcut-id={s.id}>
@@ -71,7 +75,7 @@ export interface ShortcutsModalProps {
 export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
   if (!open) return null;
   return (
-    <Modal open onClose={onClose} title="Raccourcis" size="wide">
+    <Modal open onClose={onClose} title={uiText("Raccourcis", "Shortcuts", "Atajos")} size="wide">
       <ShortcutsPanel autoFocusSearch />
     </Modal>
   );

@@ -23,6 +23,7 @@ import {
   ArrowUpIcon,
   ArrowDownIcon,
 } from "../../icons";
+import { uiLocale, uiText } from "../candlestick/uiText";
 import type { SymbolSearchCategory } from "../candlestick/interfaces/SymbolSearchCategory.interface";
 import type { SymbolSearchResult } from "../candlestick/interfaces/SymbolSearchResult.interface";
 import type { ChartWorkspaceWatchlist, ChartWorkspaceWatchlistRow, ChartWorkspaceWatchlistSection } from "./ChartWorkspaceWatchlist.interface";
@@ -469,7 +470,7 @@ export function WatchlistPanel({
           </span>
           <span
             className="lq-chart-workspace__watchlist-ticker"
-            title={row.label ? row.ticker : onRenameRow ? "Double-clic pour renommer" : undefined}
+            title={row.label ? row.ticker : onRenameRow ? uiText("Double-clic pour renommer", "Double-click to rename", "Doble clic para renombrar") : undefined}
           >
             {renaming?.rowId === row.id ? (
               <input
@@ -477,7 +478,7 @@ export function WatchlistPanel({
                 value={renaming.draft}
                 autoFocus
                 maxLength={40}
-                aria-label={`Nouveau nom de ${row.ticker}`}
+                aria-label={uiText(`Nouveau nom de ${row.ticker}`, `New name for ${row.ticker}`, `Nuevo nombre de ${row.ticker}`)}
                 onFocus={(e) => e.currentTarget.select()}
                 // Les noms de symboles s'écrivent en majuscules, comme les tickers.
                 onChange={(e) => setRenaming({ rowId: row.id, draft: e.target.value.toUpperCase() })}
@@ -504,8 +505,8 @@ export function WatchlistPanel({
             {row.marketOpen !== undefined && (
               <span
                 className={`lq-chart-workspace__watchlist-session lq-chart-workspace__watchlist-session--${row.marketOpen ? "open" : "closed"}`}
-                title={row.marketOpen ? "Marché ouvert" : "Marché fermé"}
-                aria-label={row.marketOpen ? "Marché ouvert" : "Marché fermé"}
+                title={row.marketOpen ? uiText("Marché ouvert", "Market open", "Mercado abierto") : uiText("Marché fermé", "Market closed", "Mercado cerrado")}
+                aria-label={row.marketOpen ? uiText("Marché ouvert", "Market open", "Mercado abierto") : uiText("Marché fermé", "Market closed", "Mercado cerrado")}
               />
             )}
             {/* Réglages propres à la ligne (ex. la composition d'un symbole personnalisé), quand l'application en a.
@@ -515,8 +516,8 @@ export function WatchlistPanel({
                 role="button"
                 tabIndex={0}
                 className="lq-chart-workspace__watchlist-row-settings"
-                title={row.settingsLabel ?? "Réglages"}
-                aria-label={row.settingsLabel ?? `Réglages de ${row.label ?? row.ticker}`}
+                title={row.settingsLabel ?? uiText("Réglages", "Settings", "Ajustes")}
+                aria-label={row.settingsLabel ?? uiText(`Réglages de ${row.label ?? row.ticker}`, `Settings for ${row.label ?? row.ticker}`, `Ajustes de ${row.label ?? row.ticker}`)}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -567,8 +568,8 @@ export function WatchlistPanel({
             type="button"
             className="lq-chart-workspace__watchlist-delete"
             onClick={() => setConfirmDeleteRow({ row, sectionId })}
-            aria-label={`Supprimer ${row.ticker}`}
-            title="Supprimer"
+            aria-label={uiText(`Supprimer ${row.ticker}`, `Remove ${row.ticker}`, `Eliminar ${row.ticker}`)}
+            title={uiText("Supprimer", "Remove", "Eliminar")}
           >
             <TrashIcon size={12} />
           </button>
@@ -634,10 +635,10 @@ export function WatchlistPanel({
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                title={`Variation moyenne de ${changes.length} symbole${changes.length > 1 ? "s" : ""}`}
+                title={uiText(`Variation moyenne de ${changes.length} symbole${changes.length > 1 ? "s" : ""}`, `Average change of ${changes.length} symbol${changes.length > 1 ? "s" : ""}`, `Variación media de ${changes.length} símbolo${changes.length > 1 ? "s" : ""}`)}
               >
                 {avg > 0 ? "+" : avg < 0 ? "−" : ""}
-                {Math.abs(avg).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %
+                {Math.abs(avg).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{uiText(" %", "%", " %")}
               </span>
             );
           })()}
@@ -646,8 +647,8 @@ export function WatchlistPanel({
               type="button"
               className="lq-chart-workspace__watchlist-delete"
               onClick={() => requestRemoveSection(section)}
-              aria-label={`Supprimer la section ${section.name}`}
-              title="Supprimer la section"
+              aria-label={uiText(`Supprimer la section ${section.name}`, `Delete the ${section.name} section`, `Eliminar la sección ${section.name}`)}
+              title={uiText("Supprimer la section", "Delete the section", "Eliminar la sección")}
             >
               <TrashIcon size={12} />
             </button>
@@ -701,29 +702,29 @@ export function WatchlistPanel({
       : undefined;
     if (row) {
       const name = row.label ?? row.ticker;
-      if (onRenameRow) items.push({ label: "Renommer le symbole", onSelect: () => setRenaming({ rowId: row.id, draft: name }) });
-      if (row.onSettings) items.push({ label: row.settingsLabel ?? "Réglages du symbole", onSelect: () => row.onSettings?.() });
+      if (onRenameRow) items.push({ label: uiText("Renommer le symbole", "Rename the symbol", "Renombrar el símbolo"), onSelect: () => setRenaming({ rowId: row.id, draft: name }) });
+      if (row.onSettings) items.push({ label: row.settingsLabel ?? uiText("Réglages du symbole", "Symbol settings", "Ajustes del símbolo"), onSelect: () => row.onSettings?.() });
       if (onMoveRow) {
         const targets = sections.filter((s) => s.id !== contextMenu.sectionId);
         if (targets.length > 0 || contextMenu.sectionId !== null) items.push({ separator: true });
         for (const s of targets) {
-          items.push({ label: `Déplacer dans « ${s.name} »`, onSelect: () => onMoveRow(activeWatchlist.id, row.id, contextMenu.sectionId, s.id, s.rows.length) });
+          items.push({ label: uiText(`Déplacer dans « ${s.name} »`, `Move to “${s.name}”`, `Mover a «${s.name}»`), onSelect: () => onMoveRow(activeWatchlist.id, row.id, contextMenu.sectionId, s.id, s.rows.length) });
         }
         if (contextMenu.sectionId !== null) {
-          items.push({ label: "Sortir de la sous-liste", onSelect: () => onMoveRow(activeWatchlist.id, row.id, contextMenu.sectionId, null, activeWatchlist.rows.length) });
+          items.push({ label: uiText("Sortir de la sous-liste", "Move out of the sublist", "Sacar de la sublista"), onSelect: () => onMoveRow(activeWatchlist.id, row.id, contextMenu.sectionId, null, activeWatchlist.rows.length) });
         }
       }
       if (onRemoveRow) {
         items.push({ separator: true });
-        items.push({ label: "Supprimer le symbole de la liste", onSelect: () => setConfirmDeleteRow({ row, sectionId: contextMenu.sectionId }) });
+        items.push({ label: uiText("Supprimer le symbole de la liste", "Remove the symbol from the list", "Quitar el símbolo de la lista"), onSelect: () => setConfirmDeleteRow({ row, sectionId: contextMenu.sectionId }) });
       }
     } else if (contextMenu.sectionId) {
       const section = sections.find((s) => s.id === contextMenu.sectionId);
-      if (section && onRemoveSection) items.push({ label: `Supprimer la sous-liste « ${section.name} »`, onSelect: () => requestRemoveSection(section) });
+      if (section && onRemoveSection) items.push({ label: uiText(`Supprimer la sous-liste « ${section.name} »`, `Delete the “${section.name}” sublist`, `Eliminar la sublista «${section.name}»`), onSelect: () => requestRemoveSection(section) });
     }
     const creation: ChartContextMenuItem[] = [
-      ...(onCreateSection ? [{ label: "Créer une nouvelle sous-liste", onSelect: () => setNameModal("section") }] : []),
-      ...(onCreateWatchlist ? [{ label: "Créer une nouvelle liste", onSelect: () => setNameModal("list") }] : []),
+      ...(onCreateSection ? [{ label: uiText("Créer une nouvelle sous-liste", "Create a new sublist", "Crear una nueva sublista"), onSelect: () => setNameModal("section") }] : []),
+      ...(onCreateWatchlist ? [{ label: uiText("Créer une nouvelle liste", "Create a new list", "Crear una nueva lista"), onSelect: () => setNameModal("list") }] : []),
     ];
     if (creation.length) {
       if (items.length) items.push({ separator: true });
@@ -731,7 +732,7 @@ export function WatchlistPanel({
     }
     if (onClosePanel) {
       if (items.length) items.push({ separator: true });
-      items.push({ label: "Fermer le panneau", onSelect: onClosePanel });
+      items.push({ label: uiText("Fermer le panneau", "Close the panel", "Cerrar el panel"), onSelect: onClosePanel });
     }
     return items;
   }
@@ -756,7 +757,7 @@ export function WatchlistPanel({
             type="button"
             className="lq-chart__timeframe-trigger"
             onClick={() => setWatchlistMenuOpen((o) => !o)}
-            aria-label={`Liste : ${activeWatchlist.name}`}
+            aria-label={uiText(`Liste : ${activeWatchlist.name}`, `List: ${activeWatchlist.name}`, `Lista: ${activeWatchlist.name}`)}
           >
             <span className="lq-chart__timeframe-trigger-label">{activeWatchlist.name}</span>
             <ChevronDownIcon size={12} />
@@ -790,7 +791,7 @@ export function WatchlistPanel({
                     }}
                   >
                     <PlusIcon size={12} />
-                    Nouvelle liste
+                    {uiText("Nouvelle liste", "New list", "Nueva lista")}
                   </button>
                 </>
               )}
@@ -804,8 +805,8 @@ export function WatchlistPanel({
             type="button"
             className="lq-chart__icon-button lq-chart-workspace__exposure-button"
             onClick={() => setExposureModalOpen(true)}
-            aria-label="Répartition de la liste"
-            title="Répartition de la liste"
+            aria-label={uiText("Répartition de la liste", "List breakdown", "Distribución de la lista")}
+            title={uiText("Répartition de la liste", "List breakdown", "Distribución de la lista")}
           >
             <PieChartIcon size={14} />
           </button>
@@ -815,8 +816,8 @@ export function WatchlistPanel({
               type="button"
               className="lq-chart__icon-button"
               onClick={() => addSymbolState.setSymbolSearchOpen(true)}
-              aria-label="Ajouter un symbole"
-              title="Ajouter un symbole"
+              aria-label={uiText("Ajouter un symbole", "Add a symbol", "Añadir un símbolo")}
+              title={uiText("Ajouter un symbole", "Add a symbol", "Añadir un símbolo")}
             >
               <PlusIcon size={14} />
             </button>
@@ -825,8 +826,8 @@ export function WatchlistPanel({
               type="button"
               className="lq-chart__icon-button"
               onClick={() => setColumnsMenuOpen((o) => !o)}
-              aria-label="Colonnes affichées"
-              title="Colonnes affichées"
+              aria-label={uiText("Colonnes affichées", "Displayed columns", "Columnas visibles")}
+              title={uiText("Colonnes affichées", "Displayed columns", "Columnas visibles")}
             >
               <MoreHorizontalIcon size={14} />
             </button>
@@ -865,7 +866,7 @@ export function WatchlistPanel({
             className="lq-chart-workspace__watchlist-sort-header lq-chart-workspace__watchlist-ticker"
             onClick={() => toggleSort("symbol")}
           >
-            Symbole
+            {uiText("Symbole", "Symbol", "Símbolo")}
             {sortIcon("symbol")}
           </button>
           {visibleColumns.map((c) => (
@@ -890,7 +891,7 @@ export function WatchlistPanel({
                 onClick={(e) => e.stopPropagation()}
                 role="separator"
                 aria-orientation="vertical"
-                aria-label={`Redimensionner la colonne ${c.label}`}
+                aria-label={uiText(`Redimensionner la colonne ${c.label}`, `Resize the ${c.label} column`, `Redimensionar la columna ${c.label}`)}
               />
             </button>
           ))}
@@ -907,12 +908,12 @@ export function WatchlistPanel({
       {onCreateSection && (
         <button type="button" className="lq-chart-workspace__watchlist-add-section" onClick={() => setNameModal("section")}>
           <PlusIcon size={12} />
-          Nouvelle section
+          {uiText("Nouvelle section", "New section", "Nueva sección")}
         </button>
       )}
 
       <SymbolSearchModal
-        title={`Ajouter un symbole — ${activeWatchlist.name}`}
+        title={uiText(`Ajouter un symbole — ${activeWatchlist.name}`, `Add a symbol — ${activeWatchlist.name}`, `Añadir un símbolo — ${activeWatchlist.name}`)}
         symbolSearchOpen={addSymbolState.symbolSearchOpen}
         setSymbolSearchOpen={addSymbolState.setSymbolSearchOpen}
         symbolSearchQuery={addSymbolState.symbolSearchQuery}
@@ -939,8 +940,8 @@ export function WatchlistPanel({
 
       {nameModal && (
         <NameModal
-          title={nameModal === "list" ? "Nouvelle liste" : "Nouvelle section"}
-          placeholder={nameModal === "list" ? "Ma nouvelle liste" : "Ma nouvelle section"}
+          title={nameModal === "list" ? uiText("Nouvelle liste", "New list", "Nueva lista") : uiText("Nouvelle section", "New section", "Nueva sección")}
+          placeholder={nameModal === "list" ? uiText("Ma nouvelle liste", "My new list", "Mi nueva lista") : uiText("Ma nouvelle section", "My new section", "Mi nueva sección")}
           onClose={() => setNameModal(null)}
           onSubmit={(name) => (nameModal === "list" ? onCreateWatchlist?.(name) : onCreateSection?.(activeWatchlist.id, name))}
         />
@@ -950,11 +951,11 @@ export function WatchlistPanel({
         <Modal
           open
           onClose={() => setConfirmDeleteRow(null)}
-          title="Retirer le symbole ?"
+          title={uiText("Retirer le symbole ?", "Remove the symbol?", "¿Quitar el símbolo?")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={() => setConfirmDeleteRow(null)}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               <button
                 type="button"
@@ -964,13 +965,17 @@ export function WatchlistPanel({
                   setConfirmDeleteRow(null);
                 }}
               >
-                Retirer
+                {uiText("Retirer", "Remove", "Quitar")}
               </button>
             </div>
           }
         >
           <p className="lq-chart__indicator-picker-empty">
-            Retirer « {confirmDeleteRow.row.label ?? confirmDeleteRow.row.ticker} » de la liste « {activeWatchlist.name} » ?
+            {uiText(
+              `Retirer « ${confirmDeleteRow.row.label ?? confirmDeleteRow.row.ticker} » de la liste « ${activeWatchlist.name} » ?`,
+              `Remove “${confirmDeleteRow.row.label ?? confirmDeleteRow.row.ticker}” from the “${activeWatchlist.name}” list?`,
+              `¿Quitar «${confirmDeleteRow.row.label ?? confirmDeleteRow.row.ticker}» de la lista «${activeWatchlist.name}»?`,
+            )}
           </p>
         </Modal>
       )}
@@ -979,11 +984,11 @@ export function WatchlistPanel({
         <Modal
           open
           onClose={() => setConfirmDeleteSection(null)}
-          title="Supprimer la section ?"
+          title={uiText("Supprimer la section ?", "Delete the section?", "¿Eliminar la sección?")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={() => setConfirmDeleteSection(null)}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               <button
                 type="button"
@@ -993,14 +998,17 @@ export function WatchlistPanel({
                   setConfirmDeleteSection(null);
                 }}
               >
-                Supprimer
+                {uiText("Supprimer", "Delete", "Eliminar")}
               </button>
             </div>
           }
         >
           <p className="lq-chart__indicator-picker-empty">
-            La section « {confirmDeleteSection.name} » contient {confirmDeleteSection.rows.length} symbole
-            {confirmDeleteSection.rows.length > 1 ? "s" : ""}. Les supprimer aussi ?
+            {uiText(
+              `La section « ${confirmDeleteSection.name} » contient ${confirmDeleteSection.rows.length} symbole${confirmDeleteSection.rows.length > 1 ? "s" : ""}. Les supprimer aussi ?`,
+              `The “${confirmDeleteSection.name}” section contains ${confirmDeleteSection.rows.length} symbol${confirmDeleteSection.rows.length > 1 ? "s" : ""}. Delete ${confirmDeleteSection.rows.length > 1 ? "them" : "it"} too?`,
+              `La sección «${confirmDeleteSection.name}» contiene ${confirmDeleteSection.rows.length} símbolo${confirmDeleteSection.rows.length > 1 ? "s" : ""}. ¿Eliminarlos también?`,
+            )}
           </p>
         </Modal>
       )}
@@ -1030,16 +1038,16 @@ function NameModal({ title, placeholder, onSubmit, onClose }: { title: string; p
       footer={
         <div className="lq-chart__edit-drawing-footer">
           <button type="button" className="lq-chart__reset-button" onClick={onClose}>
-            Annuler
+            {uiText("Annuler", "Cancel", "Cancelar")}
           </button>
           <button type="button" className="lq-chart__confirm-button" onClick={submit} disabled={!value.trim()}>
-            Créer
+            {uiText("Créer", "Create", "Crear")}
           </button>
         </div>
       }
     >
       <Input
-        label="Nom"
+        label={uiText("Nom", "Name", "Nombre")}
         placeholder={placeholder}
         value={value}
         onChange={(e) => setValue(e.target.value)}

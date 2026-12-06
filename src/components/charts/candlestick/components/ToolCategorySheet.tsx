@@ -5,6 +5,7 @@ import { InfoIcon } from "../../../icons";
 import { DRAWING_TOOL_SUBGROUP_LABELS, type DrawingToolCategory } from "../drawingCatalog";
 import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
 import "./ToolCategorySheet.css";
+import { uiText } from "../uiText";
 
 export interface ToolCategorySheetProps {
   /** The category whose tools to list, or `null` for "closed" — the sheet animates itself in and
@@ -118,7 +119,7 @@ export function ToolCategorySheet({ category, selectedType, onSelect, onClose, o
                       type="button"
                       className="lq-chart__tool-sheet-info"
                       onClick={() => onOpenToolInfo(opt.type)}
-                      aria-label={`À propos de ${opt.label}`}
+                      aria-label={`${uiText("À propos de", "About", "Acerca de")} ${opt.label}`}
                     >
                       <InfoIcon size={16} />
                     </button>

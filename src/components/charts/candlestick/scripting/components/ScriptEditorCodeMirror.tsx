@@ -45,6 +45,7 @@ import { LqThemeProvider, useLqTheme, type LqThemeContextValue } from "../../../
 import { ScriptXYChart } from "./ScriptXYChart";
 import "./ScriptEditorCodeMirror.css";
 import { observeElementSize } from "../../../../../internal/observeElementSize";
+import { uiText } from "../../uiText";
 
 export interface ScriptEditorCodeMirrorProps {
   value: string;
@@ -406,7 +407,7 @@ class CellRunButtonWidget extends WidgetType {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "cm-cell-run-button";
-    button.title = "Exécuter cette cellule (Maj+Entrée)";
+    button.title = uiText("Exécuter cette cellule (Maj+Entrée)", "Run this cell (Shift+Enter)", "Ejecutar esta celda (Mayús+Intro)");
     button.innerHTML =
       '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M7 4.8v14.4a1 1 0 0 0 1.53.85l11.4-7.2a1 1 0 0 0 0-1.7L8.53 3.95A1 1 0 0 0 7 4.8Z"/></svg>';
     // Both listeners needed: mousedown alone would still let the click reach CodeMirror's own

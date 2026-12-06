@@ -25,6 +25,8 @@ import { CHART_DISPLAY_MODES, type ChartDisplayModeDef } from "../chartModes";
 import { isTimeframeGroup } from "../timeframes";
 import { barRangeLabels as defaultBarRangeLabels, type BarRangeLabels, type BarRangeOption, type BarRangeValue } from "../hooks/useBarRangeSelection";
 import { TemplateControls } from "./TemplateControls";
+import { uiText } from "../uiText";
+import { getIndicatorLanguage } from "../indicatorLanguage";
 
 export interface ChartHeaderProps {
   /** App-defined top-bar buttons (see `ChartHeaderAction`). */
@@ -120,11 +122,16 @@ export interface ChartHeaderProps {
 
 export type ChartCaptureAction = "download" | "copy" | "open";
 
-const CAPTURE_ACTIONS: { action: ChartCaptureAction; label: string }[] = [
-  { action: "download", label: "Télécharger l'image" },
-  { action: "copy", label: "Copier l'image" },
-  { action: "open", label: "Ouvrir l'image dans un nouvel onglet" },
+/** Entrées du menu de capture, dans la langue de l'interface. */
+const captureActions = (): { action: ChartCaptureAction; label: string }[] => [
+  { action: "download", label: uiText("Télécharger l'image", "Download image", "Descargar la imagen") },
+  { action: "copy", label: uiText("Copier l'image", "Copy image", "Copiar la imagen") },
+  { action: "open", label: uiText("Ouvrir l'image dans un nouvel onglet", "Open image in a new tab", "Abrir la imagen en una pestaña nueva") },
 ];
+
+/** Libellé accessible du bouton « Ajouter un indicateur » de l'en-tête, dans la langue de l'interface (repris par
+ *  les sélecteurs de la visite guidée). */
+export const addIndicatorButtonLabel = (): string => uiText("Ajouter un indicateur", "Add indicator", "Añadir un indicador");
 
 /** The chart's main (non-seasonality) header: timeframe picker, display-mode picker, "add
  *  indicator" button, the seasonality-mode entry point, and the fullscreen toggle — everything
@@ -224,8 +231,16 @@ export function ChartHeader({
           type="button"
           className="lq-chart__timeframe-trigger lq-chart__symbol-trigger"
           onClick={onSymbolButtonClick}
-          aria-label={`Symbole affiché : ${symbolButtonLabel}. Changer de symbole`}
-          title="Changer de symbole (le clic droit sur le graphique ajoute un symbole de comparaison)"
+          aria-label={uiText(
+            `Symbole affiché : ${symbolButtonLabel}. Changer de symbole`,
+            `Displayed symbol: ${symbolButtonLabel}. Change symbol`,
+            `Símbolo mostrado: ${symbolButtonLabel}. Cambiar de símbolo`,
+          )}
+          title={uiText(
+            "Changer de symbole (le clic droit sur le graphique ajoute un symbole de comparaison)",
+            "Change symbol (right-click on the chart adds a comparison symbol)",
+            "Cambiar de símbolo (el clic derecho en el gráfico añade un símbolo de comparación)",
+          )}
         >
           <SearchIcon size={14} />
           <span className="lq-chart__timeframe-trigger-label">{symbolButtonLabel}</span>
@@ -236,7 +251,7 @@ export function ChartHeader({
         <>
           <button ref={tfAnchorRef} type="button" className="lq-chart__timeframe-trigger" onClick={() => setTfOpen((o) => !o)}>
             <span className="lq-chart__timeframe-trigger-label" title={compact ? (currentTimeframeLabel ?? undefined) : undefined}>
-              {compact && currentTimeframeLabel ? (currentTimeframeShortLabel ?? shortTimeframeLabel(currentTimeframeLabel)) : (currentTimeframeLabel ?? "Intervalle")}
+              {compact && currentTimeframeLabel ? (currentTimeframeShortLabel ?? shortTimeframeLabel(currentTimeframeLabel)) : (currentTimeframeLabel ?? uiText("Intervalle", "Interval", "Intervalo"))}
             </span>
             <ChevronDownIcon size={12} />
           </button>
@@ -318,8 +333,8 @@ export function ChartHeader({
         type="button"
         className="lq-chart__icon-button"
         onClick={() => setDisplayModeOpen((o) => !o)}
-        aria-label="Mode d'affichage"
-        title="Mode d'affichage"
+        aria-label={uiText("Mode d'affichage", "Chart type", "Tipo de gráfico")}
+        title={uiText("Mode d'affichage", "Chart type", "Tipo de gráfico")}
       >
         <currentModeEntry.icon size={14} />
       </button>
@@ -352,7 +367,7 @@ export function ChartHeader({
             setIndicatorSearchQuery("");
             setIndicatorPickerOpen(true);
           }}
-          aria-label="Ajouter un indicateur"
+          aria-label={addIndicatorButtonLabel()}
         >
           <ActivityIcon size={14} />
         </button>
@@ -362,8 +377,12 @@ export function ChartHeader({
           type="button"
           className="lq-chart__icon-button"
           onClick={() => setSeasonalityOpen(true)}
-          aria-label="Saisonnalité"
-          title="Saisonnalité : performance moyenne par période, agrégée sur l'historique"
+          aria-label={uiText("Saisonnalité", "Seasonality", "Estacionalidad")}
+          title={uiText(
+            "Saisonnalité : performance moyenne par période, agrégée sur l'historique",
+            "Seasonality: average performance per period, aggregated over the history",
+            "Estacionalidad: rendimiento medio por periodo, agregado sobre el histórico",
+          )}
         >
           <CalendarIcon size={14} />
         </button>
@@ -380,8 +399,8 @@ export function ChartHeader({
               type="button"
               className="lq-chart__icon-button"
               onClick={onReplayTogglePlay}
-              aria-label={replayPlaying ? "Pause" : "Lecture"}
-              title={replayPlaying ? "Pause" : "Lecture"}
+              aria-label={replayPlaying ? uiText("Pause", "Pause", "Pausa") : uiText("Lecture", "Play", "Reproducir")}
+              title={replayPlaying ? uiText("Pause", "Pause", "Pausa") : uiText("Lecture", "Play", "Reproducir")}
             >
               {replayPlaying ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
             </button>
@@ -390,10 +409,14 @@ export function ChartHeader({
                 type="button"
                 className="lq-chart__timeframe-trigger"
                 onClick={onReplayFollow}
-                aria-label="Suivre la lecture"
-                title="Revenir sur la dernière bougie révélée et la suivre pendant la lecture"
+                aria-label={uiText("Suivre la lecture", "Follow playback", "Seguir la reproducción")}
+                title={uiText(
+                  "Revenir sur la dernière bougie révélée et la suivre pendant la lecture",
+                  "Go back to the last revealed candle and follow it during playback",
+                  "Volver a la última vela revelada y seguirla durante la reproducción",
+                )}
               >
-                <span className="lq-chart__timeframe-trigger-label">Suivre</span>
+                <span className="lq-chart__timeframe-trigger-label">{uiText("Suivre", "Follow", "Seguir")}</span>
               </button>
             )}
             <button
@@ -401,7 +424,7 @@ export function ChartHeader({
               type="button"
               className="lq-chart__timeframe-trigger"
               onClick={() => setReplaySpeedOpen((o) => !o)}
-              aria-label="Vitesse de lecture"
+              aria-label={uiText("Vitesse de lecture", "Playback speed", "Velocidad de reproducción")}
             >
               <span className="lq-chart__timeframe-trigger-label">{replaySpeed}×</span>
               <ChevronDownIcon size={12} />
@@ -440,10 +463,10 @@ export function ChartHeader({
               min={replayDateMin}
               max={replayDateMax}
               onChange={(e) => onReplayDateChange(e.target.value)}
-              aria-label="Date du replay"
-              title="Aller à une date précise"
+              aria-label={uiText("Date du replay", "Replay date", "Fecha del replay")}
+              title={uiText("Aller à une date précise", "Go to a specific date", "Ir a una fecha precisa")}
             />
-            <button type="button" className="lq-chart__icon-button" onClick={onReplayQuit} aria-label="Quitter le replay" title="Quitter le replay">
+            <button type="button" className="lq-chart__icon-button" onClick={onReplayQuit} aria-label={uiText("Quitter le replay", "Exit replay", "Salir del replay")} title={uiText("Quitter le replay", "Exit replay", "Salir del replay")}>
               <CloseIcon size={14} />
             </button>
           </>
@@ -459,7 +482,15 @@ export function ChartHeader({
               aria-label="Replay"
               aria-haspopup={replayArmed ? undefined : "menu"}
               aria-expanded={replayArmed ? undefined : replayMenuOpen}
-              title={replayArmed ? "Cliquez sur la chart pour choisir le point de départ (ou ici pour annuler)" : "Rejouer l'historique bougie par bougie"}
+              title={
+                replayArmed
+                  ? uiText(
+                      "Cliquez sur la chart pour choisir le point de départ (ou ici pour annuler)",
+                      "Click on the chart to choose the starting point (or here to cancel)",
+                      "Haga clic en el gráfico para elegir el punto de partida (o aquí para cancelar)",
+                    )
+                  : uiText("Rejouer l'historique bougie par bougie", "Replay the history candle by candle", "Reproducir el histórico vela a vela")
+              }
             >
               <PrevTrackIcon size={14} />
               {!compact && <span className="lq-chart__timeframe-trigger-label">Replay</span>}
@@ -478,15 +509,19 @@ export function ChartHeader({
                 >
                   <PrevTrackIcon size={14} />
                   <span>
-                    Choisir le point de départ
-                    <small>Cliquez ensuite sur le graphique</small>
+                    {uiText("Choisir le point de départ", "Choose the starting point", "Elegir el punto de partida")}
+                    <small>{uiText("Cliquez ensuite sur le graphique", "Then click on the chart", "Luego haga clic en el gráfico")}</small>
                   </span>
                 </button>
                 <button
                   type="button"
                   role="menuitem"
                   className="lq-chart__timeframe-option lq-chart__replay-option"
-                  title="Démarrer le replay à un instant tiré au hasard dans le passé (sans choisir le point soi-même : pas de biais)"
+                  title={uiText(
+                    "Démarrer le replay à un instant tiré au hasard dans le passé (sans choisir le point soi-même : pas de biais)",
+                    "Start the replay at a random point in the past (without choosing it yourself: no bias)",
+                    "Iniciar el replay en un instante aleatorio del pasado (sin elegirlo uno mismo: sin sesgo)",
+                  )}
                   onClick={() => {
                     setReplayMenuOpen(false);
                     onReplayRandom();
@@ -501,8 +536,8 @@ export function ChartHeader({
                     <circle cx={8} cy={8} r={0.9} fill="currentColor" stroke="none" />
                   </svg>
                   <span>
-                    Au hasard
-                    <small>Un instant du passé tiré au hasard, sans biais</small>
+                    {uiText("Au hasard", "Random", "Al azar")}
+                    <small>{uiText("Un instant du passé tiré au hasard, sans biais", "A random point in the past, no bias", "Un instante del pasado al azar, sin sesgo")}</small>
                   </span>
                 </button>
               </div>
@@ -514,7 +549,11 @@ export function ChartHeader({
           type="button"
           className="lq-chart__icon-button"
           onClick={toggleFullscreen}
-          aria-label={isFullscreen ? "Quitter le focus fenêtre active" : "Focus fenêtre active"}
+          aria-label={
+            isFullscreen
+              ? uiText("Quitter le focus fenêtre active", "Exit active window focus", "Salir del foco de la ventana activa")
+              : uiText("Focus fenêtre active", "Focus active window", "Foco en la ventana activa")
+          }
         >
           {isFullscreen ? <MinimizeIcon size={14} /> : <MaximizeIcon size={14} />}
         </button>
@@ -526,7 +565,7 @@ export function ChartHeader({
           toward how the panel would move if toggled (right = collapse toward/off the edge, left =
           it's already collapsed, clicking brings it back open). */}
       {headerActions && headerActions.length > 0 && (
-        <div className="lq-chart__header-actions" role="group" aria-label="Actions de l'application">
+        <div className="lq-chart__header-actions" role="group" aria-label={uiText("Actions de l'application", "App actions", "Acciones de la aplicación")}>
           {headerActions.map((a) => (
             <button
               key={a.id}
@@ -556,7 +595,11 @@ export function ChartHeader({
           type="button"
           className="lq-chart__icon-button"
           onClick={onToggleSidePanel}
-          aria-label={sidePanelOpen ? "Réduire le panneau latéral" : "Ouvrir le panneau latéral"}
+          aria-label={
+            sidePanelOpen
+              ? uiText("Réduire le panneau latéral", "Collapse side panel", "Contraer el panel lateral")
+              : uiText("Ouvrir le panneau latéral", "Open side panel", "Abrir el panel lateral")
+          }
         >
           {sidePanelOpen ? <ChevronRightIcon size={14} /> : <ChevronLeftIcon size={14} />}
         </button>
@@ -574,16 +617,16 @@ export function ChartHeader({
                 type="button"
                 className={["lq-chart__icon-button", captureMenuOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
                 onClick={() => setCaptureMenuOpen((o) => !o)}
-                aria-label="Capturer le graphique"
+                aria-label={uiText("Capturer le graphique", "Capture chart", "Capturar el gráfico")}
                 aria-haspopup="menu"
                 aria-expanded={captureMenuOpen}
-                title="Capturer le graphique"
+                title={uiText("Capturer le graphique", "Capture chart", "Capturar el gráfico")}
               >
                 <CameraIcon size={14} />
               </button>
               <Popover open={captureMenuOpen} onClose={() => setCaptureMenuOpen(false)} anchorRef={captureAnchorRef} placement="bottom">
                 <div className="lq-chart__timeframe-menu" role="menu">
-                  {CAPTURE_ACTIONS.map(({ action, label }) => (
+                  {captureActions().map(({ action, label }) => (
                     <button
                       key={action}
                       type="button"
@@ -606,9 +649,9 @@ export function ChartHeader({
               type="button"
               className={["lq-chart__icon-button", isLinked && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
               onClick={onLinkClick}
-              aria-label={isLinked ? "Graphiques liés (gérer les groupes)" : "Lier ce graphique à d'autres"}
+              aria-label={linkLabel(isLinked)}
               aria-pressed={isLinked}
-              title={isLinked ? "Graphiques liés (gérer les groupes)" : "Lier ce graphique à d'autres"}
+              title={linkLabel(isLinked)}
             >
               <LinkIcon size={14} />
             </button>
@@ -635,24 +678,36 @@ export function ChartHeader({
   );
 }
 
+/** Libellé du bouton de liaison des graphiques, dans la langue de l'interface. */
+function linkLabel(isLinked: boolean): string {
+  return isLinked
+    ? uiText("Graphiques liés (gérer les groupes)", "Linked charts (manage groups)", "Gráficos vinculados (gestionar los grupos)")
+    : uiText("Lier ce graphique à d'autres", "Link this chart to others", "Vincular este gráfico a otros");
+}
+
 /** Libellé court d'une unité de temps pour l'en-tête compact : « 5 minutes » → « 5mn », « 4 heures » → « 4H »,
  *  « 1 jour » → « 1J », « 1 semaine » → « 1S », « 1 mois » → « 1M », « 1 an » → « 1A ». */
 export function shortTimeframeLabel(text: string): string {
   const m = /^(\d+)\s*([a-zA-Zéû]+)/.exec(text.trim());
   if (!m) return text;
   const unit = m[2]!.toLowerCase();
+  // Anglais : « 1D », « 1W », « 1Y » ; espagnol : « 1D », « 1S », « 1A ».
+  const lang = getIndicatorLanguage();
+  const day = lang === "fr" ? "J" : "D";
+  const week = lang === "en" ? "W" : "S";
+  const year = lang === "en" ? "Y" : "A";
   const short = unit.startsWith("mi")
     ? "mn"
     : unit.startsWith("h")
       ? "H"
       : unit.startsWith("j") || unit.startsWith("d")
-        ? "J"
+        ? day
         : unit.startsWith("se") || unit.startsWith("w")
-          ? "S"
-          : unit.startsWith("mo")
+          ? week
+          : unit.startsWith("mo") || unit.startsWith("mes")
             ? "M"
             : unit.startsWith("a") || unit.startsWith("y")
-              ? "A"
+              ? year
               : unit.slice(0, 2);
   return `${m[1]}${short}`;
 }

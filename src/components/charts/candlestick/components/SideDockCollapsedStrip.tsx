@@ -1,5 +1,6 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "../../../icons";
 import type { DockSide } from "../hooks/useDockedPaneColumns";
+import { uiText } from "../uiText";
 
 export interface SideDockCollapsedStripProps {
   side: DockSide;
@@ -25,7 +26,7 @@ export function SideDockCollapsedStrip({ side, label, onExpand }: SideDockCollap
 
   return (
     <div className={["lq-chart__side-dock-collapsed", `lq-chart__side-dock-collapsed--${side}`].join(" ")}>
-      <button type="button" className="lq-chart__pane-header-action" onClick={onExpand} aria-label={`Agrandir le panneau ${label}`}>
+      <button type="button" className="lq-chart__pane-header-action" onClick={onExpand} aria-label={uiText(`Agrandir le panneau ${label}`, `Expand ${label} pane`, `Ampliar el panel ${label}`)}>
         <ExpandIcon size={12} />
       </button>
       <span className="lq-chart__side-dock-collapsed-label" onDoubleClick={onExpand} title={label}>

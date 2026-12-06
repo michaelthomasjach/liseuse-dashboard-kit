@@ -7,12 +7,21 @@ import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 import { drawingNoun } from "./drawingCatalog";
 import { formatCompactNumber } from "./formatting";
 import type { PriceScaleMode } from "./interfaces/PriceScaleMode.interface";
+import { uiText } from "./uiText";
 
 /** Longueur au-delà de laquelle le nom cité par une entrée du menu (symbole, panneau) est raccourci d'une ellipse. */
 const MENU_TARGET_MAX = 28;
 
-/** Libellés des échelles de l'axe des prix, dans l'ordre du menu. */
-const PRICE_SCALE_LABELS: Record<PriceScaleMode, string> = { linear: "Linéaire", log: "Logarithmique", percent: "Pourcentage" };
+/** Libellés des échelles de l'axe des prix, dans l'ordre du menu, dans la langue de l'interface. */
+const priceScaleLabels = (): Record<PriceScaleMode, string> => ({
+  linear: uiText("Linéaire", "Linear", "Lineal"),
+  log: uiText("Logarithmique", "Logarithmic", "Logarítmica"),
+  percent: uiText("Pourcentage", "Percent", "Porcentaje"),
+});
+
+/** Libellés des entrées du menu reprises par le menu d'un axe (comparées par libellé), dans la langue en cours. */
+export const priceScaleMenuLabel = (): string => uiText("Échelle des prix", "Price scale", "Escala de precios");
+export const resetZoomMenuLabel = (): string => uiText("Réinitialiser le zoom", "Reset zoom", "Restablecer el zoom");
 
 /** Where the right-click landed, in both coordinate spaces the menu needs. */
 export interface ChartContextMenuAnchor {
@@ -161,7 +170,10 @@ export function buildChartContextMenu({
   if (anchor === null) return [];
   // La cible d'une entrée, entre parenthèses : « Ajouter une alerte sur (Volume) ». Un nom long est raccourci.
   const on = (name: string) => `(${name.length > MENU_TARGET_MAX ? `${name.slice(0, MENU_TARGET_MAX - 1).trimEnd()}…` : name})`;
-  const symbolTarget = on(symbolLabel?.trim() || "prix");
+  const symbolTarget = on(symbolLabel?.trim() || uiText("prix", "price", "precio"));
+  const PRICE_SCALE_LABELS = priceScaleLabels();
+  // Nom d'un dessin, avec une majuscule (anglais, espagnol : « Line settings… »).
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
   const candle = data[Math.max(0, Math.min(data.length - 1, anchor.index))] ?? null;
 
   // Clic droit sur le panneau d'un indicateur ou sur le volume (pas sur les prix).
@@ -185,28 +197,30 @@ export function buildChartContextMenu({
           const noun = drawingNoun(targetDrawing);
           const patch = (p: Partial<TrendLineDrawing>) => commitDrawings(drawings.map((d) => (d.id === targetDrawing.id ? { ...d, ...p } : d)));
           return t({ pane: zone, drawingId: targetDrawing.id }, [
-            { label: `Paramètres ${noun.of}…`, onSelect: () => setEditingDrawingId(targetDrawing.id) },
+            { label: uiText(`Paramètres ${noun.of}…`, `${cap(noun.bare)} settings…`, `Configuración de ${noun.the}…`), onSelect: () => setEditingDrawingId(targetDrawing.id) },
             {
-              label: targetDrawing.locked ? `Déverrouiller ${noun.the}` : `Verrouiller ${noun.the}`,
+              label: targetDrawing.locked
+                ? uiText(`Déverrouiller ${noun.the}`, `Unlock the ${noun.bare}`, `Desbloquear ${noun.the}`)
+                : uiText(`Verrouiller ${noun.the}`, `Lock the ${noun.bare}`, `Bloquear ${noun.the}`),
               onSelect: () => patch({ locked: !targetDrawing.locked }),
             },
             ...(targetDrawing.timeframe && targetDrawing.lineType !== "symbolOverlay"
               ? [
                   {
                     label: targetDrawing.timeframeOnly
-                      ? `Afficher ${noun.the} sur toutes les unités de temps`
-                      : `Masquer ${noun.the} sur les autres unités de temps`,
+                      ? uiText(`Afficher ${noun.the} sur toutes les unités de temps`, `Show the ${noun.bare} on all timeframes`, `Mostrar ${noun.the} en todas las temporalidades`)
+                      : uiText(`Masquer ${noun.the} sur les autres unités de temps`, `Hide the ${noun.bare} on other timeframes`, `Ocultar ${noun.the} en las demás temporalidades`),
                     onSelect: () => patch({ timeframeOnly: !targetDrawing.timeframeOnly }),
                   },
                 ]
               : []),
-            { label: `Supprimer ${noun.the}`, onSelect: () => commitDrawings(drawings.filter((d) => d.id !== targetDrawing.id)) },
+            { label: uiText(`Supprimer ${noun.the}`, `Delete the ${noun.bare}`, `Eliminar ${noun.the}`), onSelect: () => commitDrawings(drawings.filter((d) => d.id !== targetDrawing.id)) },
             { separator: true },
           ] as ChartContextMenuItem[]);
         })()),
     ...t(onPrice, [
     {
-      label: "Ligne horizontale ici",
+      label: uiText("Ligne horizontale ici", "Horizontal line here", "Línea horizontal aquí"),
       hint: formatPrice(anchor.price),
       onSelect: () =>
         commitDrawings([
@@ -222,7 +236,7 @@ export function buildChartContextMenu({
         ]),
     },
     {
-      label: "Ligne verticale ici",
+      label: uiText("Ligne verticale ici", "Vertical line here", "Línea vertical aquí"),
       hint: candle ? formatDate(candle.date) : undefined,
       disabled: candle === null,
       onSelect: () => {
@@ -238,9 +252,9 @@ export function buildChartContextMenu({
     { separator: true },
     // Reading a number off a chart and retyping it is the small friction every trading tool has.
     ...t(onPrice, [
-    { label: "Copier le prix", onSelect: () => void navigator.clipboard?.writeText(formatPrice(anchor.price)) },
+    { label: uiText("Copier le prix", "Copy price", "Copiar el precio"), onSelect: () => void navigator.clipboard?.writeText(formatPrice(anchor.price)) },
     {
-      label: "Copier la date",
+      label: uiText("Copier la date", "Copy date", "Copiar la fecha"),
       disabled: candle === null,
       onSelect: () => void (candle && navigator.clipboard?.writeText(formatDate(candle.date))),
     },
@@ -251,16 +265,16 @@ export function buildChartContextMenu({
     ...(() => {
       if (!openIndicatorAlert) return [];
       const target = anchor.paneId
-        ? { id: anchor.paneId, label: anchor.paneLabel ?? "ce panneau", value: anchor.paneValue, hint: anchor.paneLabel }
+        ? { id: anchor.paneId, label: anchor.paneLabel ?? uiText("ce panneau", "this pane", "este panel"), value: anchor.paneValue, hint: anchor.paneLabel }
         : anchor.volumePane
           ? { id: VOLUME_PANE_ID, label: "Volume", value: anchor.volumeValue, hint: undefined as string | undefined }
         : anchor.indicatorId
-          ? { id: anchor.indicatorId, label: anchor.indicatorLabel ?? "cet indicateur", value: anchor.price, hint: anchor.indicatorLabel }
-          : { id: "price", label: "Prix", value: anchor.price, hint: formatPrice(anchor.price) };
+          ? { id: anchor.indicatorId, label: anchor.indicatorLabel ?? uiText("cet indicateur", "this indicator", "este indicador"), value: anchor.price, hint: anchor.indicatorLabel }
+          : { id: "price", label: uiText("Prix", "Price", "Precio"), value: anchor.price, hint: formatPrice(anchor.price) };
       return [
         {
           // La cible entre parenthèses : le symbole, le panneau cliqué ou la courbe sous le pointeur ; à droite le niveau.
-          label: `Ajouter une alerte sur ${target.id === "price" ? symbolTarget : on(target.label)}`,
+          label: `${uiText("Ajouter une alerte sur", "Add alert on", "Añadir una alerta en")} ${target.id === "price" ? symbolTarget : on(target.label)}`,
           hint: target.id === "price" ? target.hint : target.value !== undefined ? formatCompactNumber(target.value) : target.hint,
           onSelect: () => openIndicatorAlert(target.id, target.label, target.value),
           target: anchor.paneId || anchor.volumePane ? onZone : (onLine ?? onPrice),
@@ -270,8 +284,8 @@ export function buildChartContextMenu({
     })(),
     // Le menu suit la zone cliquée : sur les prix, ce qui concerne le graphique principal ; sur le panneau d'un
     // indicateur ou le volume, ce qui concerne ce panneau seulement.
-    ...(!inSubPane && openAddSymbol ? [{ label: `Ajouter un symbole sur ${symbolTarget}…`, onSelect: openAddSymbol, target: onPrice }] : []),
-    ...(!inSubPane ? [{ label: `Ajouter un indicateur sur ${symbolTarget}…`, onSelect: () => openIndicatorPicker(), target: onPrice }] : []),
+    ...(!inSubPane && openAddSymbol ? [{ label: `${uiText("Ajouter un symbole sur", "Add symbol on", "Añadir un símbolo en")} ${symbolTarget}…`, onSelect: openAddSymbol, target: onPrice }] : []),
+    ...(!inSubPane ? [{ label: `${uiText("Ajouter un indicateur sur", "Add indicator on", "Añadir un indicador en")} ${symbolTarget}…`, onSelect: () => openIndicatorPicker(), target: onPrice }] : []),
     ...(!inSubPane && customToolbarItems?.length ? [{ separator: true } as ChartContextMenuItem, ...customToolbarItems] : []),
     ...(!inSubPane && appActions?.length
       ? [{ separator: true } as ChartContextMenuItem, ...appActions.map((a) => ({ label: a.label, onSelect: a.onSelect, target: onChart, ...(a.hint ? { hint: a.hint } : {}) }))]
@@ -280,40 +294,40 @@ export function buildChartContextMenu({
     ...(anchor.paneId && openIndicatorSettings
       ? ([
           {
-            label: `Paramètres du ${anchor.paneLabel ?? "panneau"}…`,
+            label: uiText(`Paramètres du ${anchor.paneLabel ?? "panneau"}…`, `${anchor.paneLabel ?? "Pane"} settings…`, `Configuración de ${anchor.paneLabel ?? "el panel"}…`),
             onSelect: () => openIndicatorSettings(anchor.paneId as string),
             target: onZone,
           },
         ] as ChartContextMenuItem[])
       : []),
-    ...(anchor.volumePane && openVolumeSettings ? [{ label: "Paramètres du Volume…", onSelect: openVolumeSettings, target: onZone }] : []),
+    ...(anchor.volumePane && openVolumeSettings ? [{ label: uiText("Paramètres du Volume…", "Volume settings…", "Configuración del volumen…"), onSelect: openVolumeSettings, target: onZone }] : []),
     // Le catalogue limité à ce qui se calcule sur les valeurs du panneau cliqué, posé sur lui.
     ...(anchor.paneId && addOnPane
       ? [
           {
-            label: `Ajouter un indicateur sur ${on(anchor.paneLabel ?? "ce panneau")}…`,
-            onSelect: () => openIndicatorPicker({ id: anchor.paneId as string, label: anchor.paneLabel ?? "ce panneau" }),
+            label: `${uiText("Ajouter un indicateur sur", "Add indicator on", "Añadir un indicador en")} ${on(anchor.paneLabel ?? uiText("ce panneau", "this pane", "este panel"))}…`,
+            onSelect: () => openIndicatorPicker({ id: anchor.paneId as string, label: anchor.paneLabel ?? uiText("ce panneau", "this pane", "este panel") }),
             target: onZone,
           },
         ]
       : []),
     // Sur le panneau Volume : le même catalogue limité, posé sur le volume (le choix se fait dans la fenêtre).
     ...(anchor.volumePane && addOnPane
-      ? [{ label: `Ajouter un indicateur sur ${on("Volume")}…`, onSelect: () => openIndicatorPicker({ id: VOLUME_PANE_ID, label: "Volume" }), target: onZone }]
+      ? [{ label: `${uiText("Ajouter un indicateur sur", "Add indicator on", "Añadir un indicador en")} ${on("Volume")}…`, onSelect: () => openIndicatorPicker({ id: VOLUME_PANE_ID, label: "Volume" }), target: onZone }]
       : []),
     // (Les moyennes sur le panneau d'un indicateur passent par « Ajouter un indicateur sur … », qui les propose.)
     { separator: true },
-    { label: "Réinitialiser le zoom", hint: "Espace", onSelect: resetZoom, target: onChart },
+    { label: resetZoomMenuLabel(), hint: uiText("Espace", "Space", "Espacio"), onSelect: resetZoom, target: onChart },
     ...(!inSubPane && setPriceScaleMode && setPriceAutoFit
       ? ([
           {
-            label: "Échelle des prix",
+            label: priceScaleMenuLabel(),
             hint: [priceAutoFit ? "Auto" : null, PRICE_SCALE_LABELS[priceScaleMode ?? "linear"]].filter(Boolean).join(" · "),
             onSelect: () => {},
             target: onPrice,
             submenu: [
               {
-                label: "Auto (ajuster aux données visibles)",
+                label: uiText("Auto (ajuster aux données visibles)", "Auto (fit to visible data)", "Auto (ajustar a los datos visibles)"),
                 hint: priceAutoFit ? "✓" : undefined,
                 onSelect: () => setPriceAutoFit(!priceAutoFit),
               },
@@ -328,31 +342,45 @@ export function buildChartContextMenu({
         ] as ChartContextMenuItem[])
       : []),
     ...(fullscreenToggle
-      ? ([{ label: isFullscreen ? "Quitter le plein écran" : "Plein écran", onSelect: toggleFullscreen, target: onChart }] as ChartContextMenuItem[])
+      ? ([{ label: isFullscreen ? uiText("Quitter le plein écran", "Exit fullscreen", "Salir de pantalla completa") : uiText("Plein écran", "Fullscreen", "Pantalla completa"), onSelect: toggleFullscreen, target: onChart }] as ChartContextMenuItem[])
       : []),
     { separator: true },
     // La légende en haut à gauche : nom du symbole, type de bougies, ouverture / plus haut / plus bas / clôture.
     ...(!inSubPane && toggleSymbolInfo
-      ? [{ label: symbolInfoHidden ? "Afficher la légende du symbole (OHLC)" : "Masquer la légende du symbole (OHLC)", onSelect: toggleSymbolInfo, target: onPrice }]
+      ? [{ label: symbolInfoHidden
+              ? uiText("Afficher la légende du symbole (OHLC)", "Show symbol legend (OHLC)", "Mostrar la leyenda del símbolo (OHLC)")
+              : uiText("Masquer la légende du symbole (OHLC)", "Hide symbol legend (OHLC)", "Ocultar la leyenda del símbolo (OHLC)"), onSelect: toggleSymbolInfo, target: onPrice }]
       : []),
     // La légende de ce que vise le clic, comme celle du symbole : le panneau d'un indicateur, le volume, et la courbe
     // sous le pointeur (un indicateur sur les prix, ou posé sur le panneau). Masquée, elle se réduit à une poignée.
     ...(anchor.paneId && toggleIndicatorLegend
       ? [
           {
-            label: `${anchor.paneLegendHidden ? "Afficher" : "Masquer"} la légende du ${anchor.paneLabel ?? "panneau"}`,
+            label: uiText(
+              `${anchor.paneLegendHidden ? "Afficher" : "Masquer"} la légende du ${anchor.paneLabel ?? "panneau"}`,
+              `${anchor.paneLegendHidden ? "Show" : "Hide"} ${anchor.paneLabel ?? "pane"} legend`,
+              `${anchor.paneLegendHidden ? "Mostrar" : "Ocultar"} la leyenda de ${anchor.paneLabel ?? "el panel"}`,
+            ),
             onSelect: () => toggleIndicatorLegend(anchor.paneId as string),
             target: onZone,
           },
         ]
       : []),
     ...(anchor.volumePane && toggleVolumeLegend
-      ? [{ label: `${volumeLegendHidden ? "Afficher" : "Masquer"} la légende du volume`, onSelect: toggleVolumeLegend, target: onZone }]
+      ? [{ label: uiText(
+              `${volumeLegendHidden ? "Afficher" : "Masquer"} la légende du volume`,
+              `${volumeLegendHidden ? "Show" : "Hide"} volume legend`,
+              `${volumeLegendHidden ? "Mostrar" : "Ocultar"} la leyenda del volumen`,
+            ), onSelect: toggleVolumeLegend, target: onZone }]
       : []),
     ...(anchor.indicatorId && anchor.indicatorId !== anchor.paneId && toggleIndicatorLegend
       ? [
           {
-            label: `${anchor.indicatorLegendHidden ? "Afficher" : "Masquer"} la légende du ${anchor.indicatorLabel ?? "l'indicateur"}`,
+            label: uiText(
+              `${anchor.indicatorLegendHidden ? "Afficher" : "Masquer"} la légende du ${anchor.indicatorLabel ?? "l'indicateur"}`,
+              `${anchor.indicatorLegendHidden ? "Show" : "Hide"} ${anchor.indicatorLabel ?? "indicator"} legend`,
+              `${anchor.indicatorLegendHidden ? "Mostrar" : "Ocultar"} la leyenda de ${anchor.indicatorLabel ?? "el indicador"}`,
+            ),
             onSelect: () => toggleIndicatorLegend(anchor.indicatorId as string),
             target: onLine,
           },
@@ -364,7 +392,9 @@ export function buildChartContextMenu({
       ? ([
           {
             // « Paramètres du SMA(14)… », comme « Paramètres du RSI(14)… » juste au-dessus.
-            label: anchor.indicatorLabel ? `Paramètres du ${anchor.indicatorLabel}…` : "Paramètres de l'indicateur…",
+            label: anchor.indicatorLabel
+              ? uiText(`Paramètres du ${anchor.indicatorLabel}…`, `${anchor.indicatorLabel} settings…`, `Configuración de ${anchor.indicatorLabel}…`)
+              : uiText("Paramètres de l'indicateur…", "Indicator settings…", "Configuración del indicador…"),
             onSelect: () => openIndicatorSettings(anchor.indicatorId as string),
             target: onLine,
           },
@@ -376,12 +406,14 @@ export function buildChartContextMenu({
           { separator: true },
           anchor.indicatorId && anchor.indicatorId !== anchor.paneId
             ? {
-                label: anchor.indicatorLabel ? `Supprimer le ${anchor.indicatorLabel}` : "Supprimer l'indicateur",
+                label: anchor.indicatorLabel
+                  ? uiText(`Supprimer le ${anchor.indicatorLabel}`, `Remove ${anchor.indicatorLabel}`, `Eliminar ${anchor.indicatorLabel}`)
+                  : uiText("Supprimer l'indicateur", "Remove indicator", "Eliminar el indicador"),
                 onSelect: () => removeIndicator(anchor.indicatorId as string),
                 target: onLine,
               }
             : {
-                label: `Supprimer le ${anchor.paneLabel ?? "panneau"}`,
+                label: uiText(`Supprimer le ${anchor.paneLabel ?? "panneau"}`, `Remove ${anchor.paneLabel ?? "pane"}`, `Eliminar ${anchor.paneLabel ?? "el panel"}`),
                 onSelect: () => removeIndicator(anchor.paneId as string),
                 target: onZone,
               },
@@ -390,25 +422,25 @@ export function buildChartContextMenu({
     // Sur la zone des prix seulement (sur un panneau, ceux du panneau, plus haut) : les paramètres du graphique — le
     // symbole et les indicateurs tracés sur les prix, en onglets —, puis les paramètres système (tout le graphique).
     ...(!inSubPane && openSymbolSettings
-      ? [{ label: `Paramètres du graphique ${symbolTarget}…`, onSelect: openSymbolSettings, target: onPrice }]
+      ? [{ label: `${uiText("Paramètres du graphique", "Chart settings", "Configuración del gráfico")} ${symbolTarget}…`, onSelect: openSymbolSettings, target: onPrice }]
       : []),
     // Paramètres système : sur tous les panneaux (prix, volume, indicateur), toujours. Sur un panneau, après un filet :
     // sinon l'entrée se rangerait avec « Supprimer le panneau ».
     ...(inSubPane ? [{ separator: true } as ChartContextMenuItem] : []),
-    { label: "Paramètres système…", onSelect: openSettings, target: onChart },
+    { label: uiText("Paramètres système…", "System settings…", "Configuración del sistema…"), onSelect: openSettings, target: onChart },
     // Sur la zone des prix comme sur un panneau : tous les raccourcis du graphique et de l'espace de travail.
-    ...(openShortcuts ? [{ label: "Voir les raccourcis…", onSelect: openShortcuts, target: onChart }] : []),
+    ...(openShortcuts ? [{ label: uiText("Voir les raccourcis…", "Keyboard shortcuts…", "Ver los atajos…"), onSelect: openShortcuts, target: onChart }] : []),
   ];
   if (!anchor.axis) return items;
   // Clic droit sur un axe : son propre menu, comme sur une plateforme de marché — la couleur de ses étiquettes, l'échelle
   // des prix (sur l'axe des prix), la remise à zéro du zoom (sur l'axe du temps), puis la page des échelles.
   const axisItems: ChartContextMenuItem[] = [
     ...(openAxisLabelColors
-      ? [{ label: anchor.axis === "x" ? "Couleur de l'étiquette de date…" : "Couleur des étiquettes…", onSelect: openAxisLabelColors, target: onChart }]
+      ? [{ label: anchor.axis === "x" ? uiText("Couleur de l'étiquette de date…", "Date label color…", "Color de la etiqueta de fecha…") : uiText("Couleur des étiquettes…", "Label color…", "Color de las etiquetas…"), onSelect: openAxisLabelColors, target: onChart }]
       : []),
-    ...(anchor.axis === "y" && !inSubPane ? items.filter((item) => !item.separator && item.label === "Échelle des prix") : []),
-    ...(anchor.axis === "x" ? items.filter((item) => !item.separator && item.label === "Réinitialiser le zoom") : []),
-    ...(openScaleSettings ? [{ separator: true } as ChartContextMenuItem, { label: "Paramètres des échelles…", onSelect: openScaleSettings, target: onChart }] : []),
+    ...(anchor.axis === "y" && !inSubPane ? items.filter((item) => !item.separator && item.label === priceScaleMenuLabel()) : []),
+    ...(anchor.axis === "x" ? items.filter((item) => !item.separator && item.label === resetZoomMenuLabel()) : []),
+    ...(openScaleSettings ? [{ separator: true } as ChartContextMenuItem, { label: uiText("Paramètres des échelles…", "Scale settings…", "Configuración de escalas…"), onSelect: openScaleSettings, target: onChart }] : []),
   ];
   return axisItems.length > 1 || (axisItems.length === 1 && !axisItems[0].separator) ? axisItems.filter((item, i) => !(i === 0 && item.separator)) : items;
 }

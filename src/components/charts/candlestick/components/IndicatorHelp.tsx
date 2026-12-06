@@ -4,6 +4,7 @@ import { hasIndicatorHelp, indicatorHelpPage } from "../indicatorHelp";
 import { Modal } from "../../../primitives/Modal";
 import { IndicatorHelpArticle } from "./IndicatorHelpArticle";
 import "./IndicatorHelpArticle.css";
+import { uiText } from "../uiText";
 
 /** Ouvre la page d'aide d'un indicateur intégré. Fourni par le graphique (voir
  *  `IndicatorHelpProvider`) à tous ses boutons « ? » : sélecteur d'indicateurs, légende, en-têtes de
@@ -38,7 +39,7 @@ export function IndicatorHelpProvider({ onOpenIndicatorHelp, children }: Indicat
     <IndicatorHelpContext.Provider value={open}>
       {children}
       {page && (
-        <Modal open onClose={() => setOpenKind(null)} title={`Aide — ${page.label}`} size="wide" footer={null}>
+        <Modal open onClose={() => setOpenKind(null)} title={uiText(`Aide — ${page.label}`, `Help — ${page.label}`, `Ayuda — ${page.label}`)} size="wide" footer={null}>
           <IndicatorHelpArticle kind={page.kind} showTitle={false} onOpenIndicator={setOpenKind} />
         </Modal>
       )}
@@ -69,8 +70,8 @@ export function IndicatorHelpButton({ kind, className = "lq-chart__pane-header-a
         e.stopPropagation();
         open(kind);
       }}
-      aria-label={label ?? `Aide : ${name}`}
-      title="Aide : définition, formule, paramètres"
+      aria-label={label ?? uiText(`Aide : ${name}`, `Help: ${name}`, `Ayuda: ${name}`)}
+      title={uiText("Aide : définition, formule, paramètres", "Help: definition, formula, settings", "Ayuda: definición, fórmula, parámetros")}
     >
       ?
     </button>

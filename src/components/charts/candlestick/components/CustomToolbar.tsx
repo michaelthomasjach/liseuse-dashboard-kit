@@ -6,6 +6,7 @@ import type { CustomToolbarToolDef } from "../customToolbarCatalog";
 import { useFloatingToolbarPosition, type FloatingToolbarPlacement } from "../hooks/useFloatingToolbarPosition";
 import { CustomToolbarPicker, CustomToolbarToolGlyph } from "./CustomToolbarPicker";
 import "./CustomToolbar.css";
+import { uiText } from "../uiText";
 
 export interface CustomToolbarProps {
   toolbar: ChartCustomToolbar;
@@ -127,7 +128,7 @@ export function CustomToolbar({
               }}
               aria-label={def.label}
               {...(active !== undefined ? { "aria-pressed": active } : {})}
-              title={`${def.label} (clic droit : déplacer, retirer)`}
+              title={`${def.label} (${uiText("clic droit : déplacer, retirer", "right-click: move, remove", "clic derecho: mover, quitar")})`}
             >
               <CustomToolbarToolGlyph def={def} />
             </button>
@@ -138,10 +139,10 @@ export function CustomToolbar({
           type="button"
           className={["lq-chart__icon-button", pickerOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => setPickerOpen((o) => !o)}
-          aria-label={`Ajouter des outils à la barre ${toolbar.name}`}
+          aria-label={`${uiText("Ajouter des outils à la barre", "Add tools to toolbar", "Añadir herramientas a la barra")} ${toolbar.name}`}
           aria-expanded={pickerOpen}
           aria-haspopup="dialog"
-          title="Ajouter, réordonner ou retirer des outils"
+          title={uiText("Ajouter, réordonner ou retirer des outils", "Add, reorder or remove tools", "Añadir, reordenar o quitar herramientas")}
         >
           <PlusIcon size={14} />
         </button>
@@ -150,8 +151,8 @@ export function CustomToolbar({
           type="button"
           className="lq-chart__icon-button"
           onClick={onClose}
-          aria-label={`Fermer la barre ${toolbar.name}`}
-          title="Fermer (elle reste enregistrée : clic droit → Toolbars personnalisées pour la rouvrir)"
+          aria-label={`${uiText("Fermer la barre", "Close toolbar", "Cerrar la barra")} ${toolbar.name}`}
+          title={uiText("Fermer (elle reste enregistrée : clic droit → Toolbars personnalisées pour la rouvrir)", "Close (it stays saved: right-click → Custom toolbars to reopen it)", "Cerrar (queda guardada: clic derecho → Barras personalizadas para reabrirla)")}
         >
           <CloseIcon size={12} />
         </button>
@@ -162,12 +163,12 @@ export function CustomToolbar({
         <CustomToolbarPicker name={toolbar.name} catalog={catalog} tools={toolbar.tools} onChange={onToolsChange} />
       </Popover>
       <Popover open={toolMenu !== null} onClose={() => setToolMenu(null)} anchorRef={toolMenuAnchor} placement="bottom">
-        <div className="lq-chart__tool-menu" role="menu" aria-label="Outil de la barre">
+        <div className="lq-chart__tool-menu" role="menu" aria-label={uiText("Outil de la barre", "Toolbar tool", "Herramienta de la barra")}>
           <button type="button" role="menuitem" className="lq-chart__tool-menu-option" disabled={toolMenuIndex <= 0} onClick={() => moveTool(-1)}>
-            {vertical ? "Déplacer vers le haut" : "Déplacer vers la gauche"}
+            {vertical ? uiText("Déplacer vers le haut", "Move up", "Mover hacia arriba") : uiText("Déplacer vers la gauche", "Move left", "Mover a la izquierda")}
           </button>
           <button type="button" role="menuitem" className="lq-chart__tool-menu-option" disabled={toolMenuIndex < 0 || toolMenuIndex >= shown.length - 1} onClick={() => moveTool(1)}>
-            {vertical ? "Déplacer vers le bas" : "Déplacer vers la droite"}
+            {vertical ? uiText("Déplacer vers le bas", "Move down", "Mover hacia abajo") : uiText("Déplacer vers la droite", "Move right", "Mover a la derecha")}
           </button>
           <button
             type="button"
@@ -178,7 +179,7 @@ export function CustomToolbar({
               setToolMenu(null);
             }}
           >
-            Retirer de la barre
+            {uiText("Retirer de la barre", "Remove from toolbar", "Quitar de la barra")}
           </button>
         </div>
       </Popover>

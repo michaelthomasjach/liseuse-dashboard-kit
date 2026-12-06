@@ -16,6 +16,7 @@ import { ReportView } from "./ReportView";
 import { analyzeScriptKind } from "../scriptKind";
 import { withScriptParams, withScriptParamsForFiles } from "../prepareScriptCode";
 import { DEFAULT_STRATEGY_SETTINGS } from "../../interfaces/StrategySettings.interface";
+import { uiText } from "../../uiText";
 
 export interface ScriptExampleRunnerProps {
   example: ScriptExample;
@@ -108,7 +109,7 @@ export function ScriptExampleRunner({ example }: ScriptExampleRunnerProps) {
       ))}
       <div className="lq-script-example__toolbar">
         <button type="button" className="lq-script-example__run-button" onClick={() => engine.run(withScriptParams(example.code, undefined), false, withScriptParamsForFiles(example.files, undefined))} disabled={engine.running}>
-          <PlayIcon size={13} /> {engine.running ? "Exécution…" : "Exécuter"}
+          <PlayIcon size={13} /> {engine.running ? uiText("Exécution…", "Running…", "Ejecutando…") : uiText("Exécuter", "Run", "Ejecutar")}
         </button>
       </div>
       {engine.result?.error && <ScriptErrorPanel error={engine.result.error} />}

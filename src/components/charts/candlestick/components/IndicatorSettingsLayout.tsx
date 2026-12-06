@@ -8,6 +8,7 @@ import { attachedDefaults } from "../attachedIndicators";
 import { EXPECTED_VOLATILITY_DEFAULTS } from "../expectedVolatility";
 import { RANGE_DETECTION_DEFAULTS } from "../rangeDetection";
 import "./IndicatorSettings.css";
+import { uiText } from "../uiText";
 
 /*
  * La grille des fenêtres de paramètres d'indicateur (intégrés, scriptés, posés sur un panneau, Volume) : des sections
@@ -25,7 +26,7 @@ export function SettingsSection({ title, help, aside, children }: { title: strin
         <h3 className="lq-ind-settings__section-title" id={id}>
           {title}
         </h3>
-        {help && <HelpTip label={`Aide : ${title}`}>{help}</HelpTip>}
+        {help && <HelpTip label={uiText(`Aide : ${title}`, `Help: ${title}`, `Ayuda: ${title}`)}>{help}</HelpTip>}
         {aside && <span className="lq-ind-settings__section-aside">{aside}</span>}
       </header>
       <div className="lq-ind-settings__rows">{children}</div>
@@ -59,7 +60,7 @@ export function CollapsibleSection({
           <span className="lq-ind-settings__section-title">{title}</span>
           {(typeof count === "string" ? count !== "" : count !== undefined && count > 0) && <span className="lq-ind-settings__count">{count}</span>}
         </button>
-        {help && <HelpTip label={`Aide : ${title}`}>{help}</HelpTip>}
+        {help && <HelpTip label={uiText(`Aide : ${title}`, `Help: ${title}`, `Ayuda: ${title}`)}>{help}</HelpTip>}
       </header>
       {open && (
         <div className="lq-ind-settings__rows" id={bodyId}>
@@ -122,8 +123,8 @@ export function DefaultValue({ value, defaultValue, onReset }: { value: unknown;
   if (value === undefined || value === "" || value === defaultValue) return null;
   const text = String(defaultValue);
   return (
-    <button type="button" className="lq-ind-settings__default" onClick={onReset} title={`Revenir à la valeur par défaut (${text})`}>
-      défaut&nbsp;: {text}
+    <button type="button" className="lq-ind-settings__default" onClick={onReset} title={uiText(`Revenir à la valeur par défaut (${text})`, `Reset to the default value (${text})`, `Volver al valor por defecto (${text})`)}>
+      {uiText("défaut\u00a0: ", "default: ", "por defecto: ")}{text}
     </button>
   );
 }

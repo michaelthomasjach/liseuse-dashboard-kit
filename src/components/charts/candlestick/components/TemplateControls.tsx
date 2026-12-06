@@ -5,6 +5,7 @@ import { DropdownPanel } from "../../../primitives/DropdownPanel";
 import { Input } from "../../../forms/Input";
 import { SaveIcon, PlusIcon, FolderIcon, CheckIcon, TrashIcon, StarIcon } from "../../../icons";
 import type { ChartTemplate, ChartTemplateMenuSection } from "../interfaces/ChartTemplate.interface";
+import { uiText } from "../uiText";
 
 export interface TemplateControlsProps {
   /** Bouton Enregistrer, « Enregistrer sous » et modèles enregistrés (`showTemplates`). Faux : le dossier seul, avec
@@ -250,15 +251,29 @@ export function TemplateControls({
   const startupTemplate = templates.find((t) => t.id === startupTemplateId) ?? null;
   // Ce que dit l'icône « Enregistrer » : l'action, et — comme le point d'un fichier modifié dans un éditeur — ce qui
   // n'est pas encore enregistré dans un modèle.
-  const saveAction = activeTemplate ? `Enregistrer le modèle « ${activeTemplate.name} » (${shortcutLabel("S")})` : `Enregistrer comme nouveau modèle (${shortcutLabel("S")})`;
+  const saveAction = activeTemplate
+    ? uiText(
+        `Enregistrer le modèle « ${activeTemplate.name} » (${shortcutLabel("S")})`,
+        `Save template "${activeTemplate.name}" (${shortcutLabel("S")})`,
+        `Guardar la plantilla «${activeTemplate.name}» (${shortcutLabel("S")})`,
+      )
+    : uiText(
+        `Enregistrer comme nouveau modèle (${shortcutLabel("S")})`,
+        `Save as new template (${shortcutLabel("S")})`,
+        `Guardar como nueva plantilla (${shortcutLabel("S")})`,
+      );
   const dirtyText = !isDirty
     ? null
     : activeTemplate
-      ? `Modifications non enregistrées dans le modèle « ${activeTemplate.name} »`
-      : "Ces indicateurs ne sont enregistrés dans aucun modèle";
+      ? uiText(
+          `Modifications non enregistrées dans le modèle « ${activeTemplate.name} »`,
+          `Unsaved changes in template "${activeTemplate.name}"`,
+          `Cambios sin guardar en la plantilla «${activeTemplate.name}»`,
+        )
+      : uiText("Ces indicateurs ne sont enregistrés dans aucun modèle", "These indicators are not saved in any template", "Estos indicadores no están guardados en ninguna plantilla");
   const saveLabel = dirtyText ? `${dirtyText}. ${saveAction}` : saveAction;
   // Le dossier : les modèles enregistrés, ou seulement les rubriques de l'application.
-  const folderLabel = showSaved ? "Modèles enregistrés" : sections.length === 1 ? (sections[0]?.label ?? "Modèles") : "Modèles";
+  const folderLabel = showSaved ? uiText("Modèles enregistrés", "Saved templates", "Plantillas guardadas") : sections.length === 1 ? (sections[0]?.label ?? uiText("Modèles", "Templates", "Plantillas")) : uiText("Modèles", "Templates", "Plantillas");
 
   return (
     <>
@@ -300,8 +315,8 @@ export function TemplateControls({
           type="button"
           className="lq-chart__icon-button"
           onClick={handleSaveAsClick}
-          aria-label="Enregistrer sous (nouveau modèle)"
-          title="Enregistrer sous (nouveau modèle)"
+          aria-label={uiText("Enregistrer sous (nouveau modèle)", "Save as (new template)", "Guardar como (nueva plantilla)")}
+          title={uiText("Enregistrer sous (nouveau modèle)", "Save as (new template)", "Guardar como (nueva plantilla)")}
         >
           <PlusIcon size={14} />
         </button>
@@ -331,7 +346,7 @@ export function TemplateControls({
         }
       >
         {!showSaved ? null : templates.length === 0 ? (
-          <p className="lq-chart__template-empty">Aucun modèle enregistré.</p>
+          <p className="lq-chart__template-empty">{uiText("Aucun modèle enregistré.", "No saved templates.", "Ninguna plantilla guardada.")}</p>
         ) : (
           templates.map((t) => (
             <div
@@ -348,13 +363,17 @@ export function TemplateControls({
                   className={["lq-chart__template-row-startup", t.id === startupTemplateId && "lq-chart__template-row-startup--on"].filter(Boolean).join(" ")}
                   onClick={() => onToggleStartupTemplate(t.id)}
                   aria-pressed={t.id === startupTemplateId}
-                  aria-label={t.id === startupTemplateId ? `Ne plus ouvrir le graphique avec « ${t.name} »` : `Modèle au démarrage : « ${t.name} »`}
-                  title={t.id === startupTemplateId ? "Modèle au démarrage (cliquer pour le retirer)" : "Choisir comme modèle au démarrage"}
+                  aria-label={
+                    t.id === startupTemplateId
+                      ? uiText(`Ne plus ouvrir le graphique avec « ${t.name} »`, `Stop opening the chart with "${t.name}"`, `Dejar de abrir el gráfico con «${t.name}»`)
+                      : uiText(`Modèle au démarrage : « ${t.name} »`, `Startup template: "${t.name}"`, `Plantilla de inicio: «${t.name}»`)
+                  }
+                  title={t.id === startupTemplateId ? uiText("Modèle au démarrage (cliquer pour le retirer)", "Startup template (click to remove)", "Plantilla de inicio (clic para quitarla)") : uiText("Choisir comme modèle au démarrage", "Set as startup template", "Elegir como plantilla de inicio")}
                 >
                   <StarIcon size={12} />
                 </button>
               )}
-              <button type="button" className="lq-chart__template-row-delete" onClick={() => onDelete(t.id)} aria-label={`Supprimer ${t.name}`}>
+              <button type="button" className="lq-chart__template-row-delete" onClick={() => onDelete(t.id)} aria-label={`${uiText("Supprimer", "Delete", "Eliminar")} ${t.name}`}>
                 <TrashIcon size={12} />
               </button>
             </div>
@@ -362,12 +381,20 @@ export function TemplateControls({
         )}
         {showSaved && onToggleStartupTemplate && templates.length > 0 && (
           <p className="lq-chart__template-startup">
-            Modèle au démarrage : <strong>{startupTemplate ? startupTemplate.name : "aucun"}</strong>
+            {uiText("Modèle au démarrage :", "Startup template:", "Plantilla de inicio:")} <strong>{startupTemplate ? startupTemplate.name : uiText("aucun", "none", "ninguna")}</strong>
             <br />
             <span>
               {startupTemplate
-                ? "Appliqué à l'ouverture d'un graphique que vous n'avez pas encore modifié ; les autres rouvrent tels que vous les avez laissés."
-                : "Choisissez-en un avec l'étoile. Sans lui, chaque graphique rouvre tel que vous l'avez laissé."}
+                ? uiText(
+                    "Appliqué à l'ouverture d'un graphique que vous n'avez pas encore modifié ; les autres rouvrent tels que vous les avez laissés.",
+                    "Applied when opening a chart you haven't changed yet; the others reopen as you left them.",
+                    "Se aplica al abrir un gráfico que aún no ha modificado; los demás se reabren tal como los dejó.",
+                  )
+                : uiText(
+                    "Choisissez-en un avec l'étoile. Sans lui, chaque graphique rouvre tel que vous l'avez laissé.",
+                    "Pick one with the star. Without it, each chart reopens as you left it.",
+                    "Elija una con la estrella. Sin ella, cada gráfico se reabre tal como lo dejó.",
+                  )}
             </span>
           </p>
         )}
@@ -413,23 +440,23 @@ export function TemplateControls({
           open
           // Confirmation ouverte par-dessus : Échap ne ferme qu'elle (chaque Modal écoute Échap sur la fenêtre).
           onClose={overwriteTarget ? noop : closeModal}
-          title={modal === "nameSaveAs" ? "Enregistrer sous" : "Enregistrer le modèle"}
+          title={modal === "nameSaveAs" ? uiText("Enregistrer sous", "Save as", "Guardar como") : uiText("Enregistrer le modèle", "Save template", "Guardar la plantilla")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={closeModal}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               <button type="button" className="lq-chart__confirm-button" onClick={handleNameSubmit} disabled={!nameValue.trim()}>
-                {matchingTemplate ? "Enregistrer" : "Enregistrer sous"}
+                {matchingTemplate ? uiText("Enregistrer", "Save", "Guardar") : uiText("Enregistrer sous", "Save as", "Guardar como")}
               </button>
             </div>
           }
         >
           <Input
-            label="Nom du modèle"
+            label={uiText("Nom du modèle", "Template name", "Nombre de la plantilla")}
             value={nameValue}
             onChange={(e) => setNameValue(e.target.value)}
-            placeholder="Ex. Analyse technique complète"
+            placeholder={uiText("Ex. Analyse technique complète", "E.g. Full technical analysis", "Ej. Análisis técnico completo")}
             autoFocus
             onKeyDown={(e) => {
               if (e.key === "Enter") handleNameSubmit();
@@ -438,10 +465,10 @@ export function TemplateControls({
           {templates.length > 0 && (
             <div className="lq-chart__template-pick">
               <p className="lq-chart__template-pick-label" id={pickLabelId}>
-                Remplacer un modèle existant
+                {uiText("Remplacer un modèle existant", "Replace an existing template", "Reemplazar una plantilla existente")}
               </p>
               {suggestedTemplates.length === 0 ? (
-                <p className="lq-chart__template-pick-empty">Aucun modèle de ce nom : un nouveau modèle sera créé.</p>
+                <p className="lq-chart__template-pick-empty">{uiText("Aucun modèle de ce nom : un nouveau modèle sera créé.", "No template with this name: a new template will be created.", "Ninguna plantilla con este nombre: se creará una nueva plantilla.")}</p>
               ) : (
                 <div className="lq-chart__template-pick-list" role="group" aria-labelledby={pickLabelId}>
                   {suggestedTemplates.map((t) => (
@@ -467,15 +494,15 @@ export function TemplateControls({
         <Modal
           open
           onClose={() => setOverwriteTargetId(null)}
-          title="Remplacer le modèle"
+          title={uiText("Remplacer le modèle", "Replace template", "Reemplazar la plantilla")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={() => setOverwriteTargetId(null)}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               {/* Focus à l'ouverture : Entrée valide. */}
               <button type="button" className="lq-chart__confirm-button" onClick={handleConfirmOverwrite} data-autofocus>
-                Remplacer
+                {uiText("Remplacer", "Replace", "Reemplazar")}
               </button>
             </div>
           }
@@ -490,20 +517,24 @@ export function TemplateControls({
         <Modal
           open
           onClose={closeModal}
-          title="Modifications non enregistrées"
+          title={uiText("Modifications non enregistrées", "Unsaved changes", "Cambios sin guardar")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={handleConfirmDiscard}>
-                Charger sans enregistrer
+                {uiText("Charger sans enregistrer", "Load without saving", "Cargar sin guardar")}
               </button>
               <button type="button" className="lq-chart__confirm-button" onClick={handleConfirmSave}>
-                Enregistrer et charger
+                {uiText("Enregistrer et charger", "Save and load", "Guardar y cargar")}
               </button>
             </div>
           }
         >
           <p className="lq-chart__template-confirm-text">
-            La disposition actuelle des indicateurs/panneaux n'est pas enregistrée. L'enregistrer avant de charger l'autre modèle ?
+            {uiText(
+              "La disposition actuelle des indicateurs/panneaux n'est pas enregistrée. L'enregistrer avant de charger l'autre modèle ?",
+              "The current indicator/pane layout is not saved. Save it before loading the other template?",
+              "La disposición actual de indicadores/paneles no está guardada. ¿Guardarla antes de cargar la otra plantilla?",
+            )}
           </p>
         </Modal>
       )}

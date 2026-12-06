@@ -10,6 +10,7 @@ import type { Candle } from "../interfaces/Candle.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
 import "./MarketStatePanel.css";
+import { uiLocale, uiText } from "../uiText";
 
 export interface MarketStatePanelProps {
   candles: Candle[];
@@ -57,17 +58,17 @@ export interface MarketStatePanelProps {
  *  a column is what makes five of them comparable at a glance. */
 /** What the bottom line calls itself. The score is always read from the long side; only the label
  *  and the percentage beside it change with the side it lands on. */
-const STANCE_LABEL: Record<MarketStateDirection, string> = {
+const stanceLabel = (): Record<MarketStateDirection, string> => ({
   long: "LONG",
-  neutral: "NEUTRE",
+  neutral: uiText("NEUTRE", "NEUTRAL", "NEUTRAL"),
   short: "SHORT",
-};
+});
 
-const SIGNAL_LABEL: Record<MarketStateDirection, string> = {
-  long: "SIGNAL LONG",
-  short: "SIGNAL SHORT",
-  neutral: "SIGNAL NEUTRE",
-};
+const signalLabel = (): Record<MarketStateDirection, string> => ({
+  long: uiText("SIGNAL LONG", "LONG SIGNAL", "SEÑAL LONG"),
+  short: uiText("SIGNAL SHORT", "SHORT SIGNAL", "SEÑAL SHORT"),
+  neutral: uiText("SIGNAL NEUTRE", "NEUTRAL SIGNAL", "SEÑAL NEUTRAL"),
+});
 
 export function MarketStatePanel({
   candles,
@@ -139,7 +140,7 @@ export function MarketStatePanel({
         rootRef.current = (node?.closest(".lq-root") as HTMLElement | null) ?? null;
       }}
       className={["lq-market-state", detached && "lq-market-state--detached"].filter(Boolean).join(" ")}
-      aria-label="État du marché"
+      aria-label={uiText("État du marché", "Market state", "Estado del mercado")}
       // `translate`, not `top`/`left`: the panel keeps its corner anchoring (and so its own
       // max-height against the plot) and is simply moved from there, which is also the cheaper of
       // the two to animate on a drag.
@@ -157,8 +158,8 @@ export function MarketStatePanel({
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            aria-label="Réglages de l'état du marché"
-            title="Réglages : poids, seuils, indicateurs"
+            aria-label={uiText("Réglages de l'état du marché", "Market state settings", "Ajustes del estado del mercado")}
+            title={uiText("Réglages : poids, seuils, indicateurs", "Settings: weights, thresholds, indicators", "Ajustes: pesos, umbrales, indicadores")}
           >
             <SettingsIcon size={11} />
           </button>
@@ -168,18 +169,18 @@ export function MarketStatePanel({
         <button
           type="button"
           onClick={() => setHelpOpen(true)}
-          aria-label="Comprendre l'état du marché"
-          title="Comprendre l'état du marché"
+          aria-label={uiText("Comprendre l'état du marché", "Understand the market state", "Entender el estado del mercado")}
+          title={uiText("Comprendre l'état du marché", "Understand the market state", "Entender el estado del mercado")}
         >
           <HelpIcon size={11} />
         </button>
         {onRequestDetach && (
-          <button type="button" onClick={onRequestDetach} aria-label="Ouvrir dans une fenêtre" title="Ouvrir dans une fenêtre">
+          <button type="button" onClick={onRequestDetach} aria-label={uiText("Ouvrir dans une fenêtre", "Open in a window", "Abrir en una ventana")} title={uiText("Ouvrir dans une fenêtre", "Open in a window", "Abrir en una ventana")}>
             <DetachWindowIcon size={11} />
           </button>
         )}
         {!detached && (
-          <button type="button" onClick={onClose} aria-label="Fermer l'état du marché" title="Fermer">
+          <button type="button" onClick={onClose} aria-label={uiText("Fermer l'état du marché", "Close the market state", "Cerrar el estado del mercado")} title={uiText("Fermer", "Close", "Cerrar")}>
             <CloseIcon size={11} />
           </button>
         )}
@@ -189,7 +190,7 @@ export function MarketStatePanel({
           long" and hides how it got there: five sources long against three short, and eleven all
           mildly long, are the same 58 and are not the same market. This is the vote behind the
           average — each source judged on its own thresholds (see the gear). */}
-      <div className="lq-market-state__stance" role="group" aria-label="Répartition long, neutre, short">
+      <div className="lq-market-state__stance" role="group" aria-label={uiText("Répartition long, neutre, short", "Long, neutral, short split", "Reparto long, neutral, short")}>
         {(["long", "neutral", "short"] as MarketStateDirection[]).map((side) => (
           <div
             key={side}
@@ -201,7 +202,7 @@ export function MarketStatePanel({
               .filter(Boolean)
               .join(" ")}
           >
-            <span className="lq-market-state__stance-label">{STANCE_LABEL[side]}</span>
+            <span className="lq-market-state__stance-label">{stanceLabel()[side]}</span>
             <span className="lq-market-state__stance-value">{state.stance[side]} %</span>
             <span className="lq-market-state__stance-bar" aria-hidden="true">
               <span className="lq-market-state__stance-fill" style={{ width: `${state.stance[side]}%` }} />
@@ -237,7 +238,7 @@ export function MarketStatePanel({
                 <div className="lq-market-state__detail">
                   <p className="lq-market-state__hint">{score.hint}</p>
                   {score.contributions.length === 0 ? (
-                    <p className="lq-market-state__empty">Aucun indicateur affiché ne renseigne cet axe.</p>
+                    <p className="lq-market-state__empty">{uiText("Aucun indicateur affiché ne renseigne cet axe.", "No indicator shown feeds this axis.", "Ningún indicador mostrado alimenta este eje.")}</p>
                   ) : (
                     <ul className="lq-market-state__parts">
                       {score.contributions.map((part) => (
@@ -282,27 +283,27 @@ export function MarketStatePanel({
         aria-expanded={expanded === "signal"}
         disabled={state.signal === null}
       >
-        <span>{SIGNAL_LABEL[state.direction]}</span>
+        <span>{signalLabel()[state.direction]}</span>
         <span className="lq-market-state__signal-value">{state.strength === null ? "—" : `${state.strength} %`}</span>
         <ChevronDownIcon size={10} />
       </button>
       {expanded === "signal" && (
         <div className="lq-market-state__detail lq-market-state__detail--signal">
           <p className="lq-market-state__hint">
-            Moyenne pondérée des axes ci-dessus, lue du côté long : 50 est le milieu, 100 le plus haussier, 0 le plus
-            baissier. Entre {50 - settings.neutralBand} et {50 + settings.neutralBand}, le signal est dit neutre — les axes
-            se contredisent et il n'y a pas de côté à annoncer. La volatilité est volontairement absente du calcul : elle
-            amplifie autant une bonne configuration qu'une mauvaise, donc la compter comme une direction serait faux dans
-            les deux cas.
+            {uiText(
+              `Moyenne pondérée des axes ci-dessus, lue du côté long : 50 est le milieu, 100 le plus haussier, 0 le plus baissier. Entre ${50 - settings.neutralBand} et ${50 + settings.neutralBand}, le signal est dit neutre — les axes se contredisent et il n'y a pas de côté à annoncer. La volatilité est volontairement absente du calcul : elle amplifie autant une bonne configuration qu'une mauvaise, donc la compter comme une direction serait faux dans les deux cas.`,
+              `Weighted average of the axes above, read from the long side: 50 is the middle, 100 the most bullish, 0 the most bearish. Between ${50 - settings.neutralBand} and ${50 + settings.neutralBand}, the signal is called neutral — the axes contradict each other and there is no side to call. Volatility is deliberately left out of the calculation: it amplifies a good setup as much as a bad one, so counting it as a direction would be wrong either way.`,
+              `Media ponderada de los ejes de arriba, leída desde el lado long: 50 es el centro, 100 lo más alcista, 0 lo más bajista. Entre ${50 - settings.neutralBand} y ${50 + settings.neutralBand}, la señal se considera neutral — los ejes se contradicen y no hay lado que anunciar. La volatilidad queda fuera del cálculo a propósito: amplifica tanto una buena configuración como una mala, así que contarla como una dirección sería un error en ambos casos.`,
+            )}
           </p>
           {/* Parenthesised, because it is the *sum* that is divided and not the last term — a
               formula that has to be read charitably to be right is not showing its work. */}
           <p className="lq-market-state__formula-line">
             {`(${state.signalParts
-              .map((part) => `${Math.round(part.score)} × ${part.weight.toLocaleString("fr-FR", { minimumFractionDigits: 2 })}`)
+              .map((part) => `${Math.round(part.score)} × ${part.weight.toLocaleString(uiLocale(), { minimumFractionDigits: 2 })}`)
               .join(" + ")}) ÷ ${state.signalParts
               .reduce((sum, part) => sum + part.weight, 0)
-              .toLocaleString("fr-FR", { minimumFractionDigits: 2 })} = ${state.signal}`}
+              .toLocaleString(uiLocale(), { minimumFractionDigits: 2 })} = ${state.signal}`}
           </p>
           <ul className="lq-market-state__parts">
             {state.signalParts.map((part) => (
@@ -328,7 +329,7 @@ export function MarketStatePanel({
                 checked={settings.confirmEnabled}
                 onChange={(e) => onSettingsChange({ ...settings, confirmEnabled: e.target.checked })}
               />
-              <span>Confirmer sur</span>
+              <span>{uiText("Confirmer sur", "Confirm over", "Confirmar en")}</span>
             </label>
             <input
               className="lq-market-state__confirm-input"
@@ -341,14 +342,14 @@ export function MarketStatePanel({
                 const next = Number(e.target.value);
                 if (Number.isFinite(next)) onSettingsChange({ ...settings, confirmBars: Math.min(50, Math.max(2, Math.round(next))) });
               }}
-              aria-label="Nombre de séances de confirmation"
+              aria-label={uiText("Nombre de séances de confirmation", "Number of confirmation sessions", "Número de sesiones de confirmación")}
             />
-            <span className="lq-market-state__confirm-unit">séances</span>
+            <span className="lq-market-state__confirm-unit">{uiText("séances", "sessions", "sesiones")}</span>
             {/* How far the current side has got towards being confirmed. Silent when confirmation is
                 off, and silent once it is reached — a counter that reads 3/3 forever is noise. */}
             {settings.confirmEnabled && state.confirmedFor !== null && state.rawDirection !== "neutral" && state.confirmedFor < settings.confirmBars && (
               <span className="lq-market-state__confirm-progress">
-                {SIGNAL_LABEL[state.rawDirection].replace("SIGNAL ", "")} {state.confirmedFor}/{settings.confirmBars}
+                {stanceLabel()[state.rawDirection]} {state.confirmedFor}/{settings.confirmBars}
               </span>
             )}
           </div>
@@ -359,7 +360,7 @@ export function MarketStatePanel({
       {onBandsChange && (
         <label className="lq-market-state__switch">
           <input type="checkbox" checked={bandsOn ?? false} onChange={(e) => onBandsChange(e.target.checked)} />
-          <span>Surligner les zones sur le graphique</span>
+          <span>{uiText("Surligner les zones sur le graphique", "Highlight the zones on the chart", "Resaltar las zonas en el gráfico")}</span>
         </label>
       )}
       {bandsOn && bandColors && onBandColorsChange && (
@@ -370,7 +371,7 @@ export function MarketStatePanel({
                 className="lq-market-state__band-swatch"
                 value={bandColors[direction]}
                 onChange={(color) => onBandColorsChange({ ...bandColors, [direction]: color })}
-                aria-label={`Couleur de la zone ${label}`}
+                aria-label={uiText(`Couleur de la zone ${label}`, `${label} zone color`, `Color de la zona ${label}`)}
               />
               <span>{label}</span>
             </label>
@@ -378,7 +379,7 @@ export function MarketStatePanel({
         </div>
       )}
 
-      {bar && <p className="lq-market-state__at">Bougie du {formatDate(bar.date)}</p>}
+      {bar && <p className="lq-market-state__at">{uiText(`Bougie du ${formatDate(bar.date)}`, `Candle of ${formatDate(bar.date)}`, `Vela del ${formatDate(bar.date)}`)}</p>}
 
       <MarketStateHelpModal
         open={helpOpen}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { uiText } from "../uiText";
 import {
   DEFAULT_BROKER_LIMITS,
   checkOrder,
@@ -239,7 +240,7 @@ export function useBrokerState({ adapters, pnlToday }: UseBrokerStateArgs) {
         return blocked;
       }
       if (!adapter || !session) {
-        const blocked: BrokerJournalEntry = { id, at: Date.now(), order, blocked: ["Aucun courtier connecté."] };
+        const blocked: BrokerJournalEntry = { id, at: Date.now(), order, blocked: [uiText("Aucun courtier connecté.", "No broker connected.", "Ningún bróker conectado.")] };
         setJournal((entries) => [blocked, ...entries]);
         return blocked;
       }
@@ -288,7 +289,7 @@ export function useBrokerState({ adapters, pnlToday }: UseBrokerStateArgs) {
             id: `entry-${entrySeqRef.current++}`,
             at: Date.now(),
             order,
-            blocked: ["Un ordre attend déjà votre confirmation."],
+            blocked: [uiText("Un ordre attend déjà votre confirmation.", "An order is already awaiting your confirmation.", "Ya hay una orden esperando tu confirmación.")],
           };
           setJournal((entries) => [entry, ...entries]);
           return { routed: "ignored", entry };
@@ -316,7 +317,7 @@ export function useBrokerState({ adapters, pnlToday }: UseBrokerStateArgs) {
         id: `entry-${entrySeqRef.current++}`,
         at: Date.now(),
         order: waiting.order,
-        blocked: ["Le délai de confirmation est passé : cet ordre a été abandonné."],
+        blocked: [uiText("Le délai de confirmation est passé : cet ordre a été abandonné.", "The confirmation window has passed: this order was dropped.", "El plazo de confirmación ha pasado: esta orden se ha abandonado.")],
       };
       setJournal((entries) => [entry, ...entries]);
       return entry;

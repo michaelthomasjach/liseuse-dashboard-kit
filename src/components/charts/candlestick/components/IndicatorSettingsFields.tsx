@@ -27,6 +27,7 @@ import { toDateInputValue, fromDateInputValue, normalizeValueFormat, formatWithV
 import type { ValueFormat } from "../interfaces/ValueFormat.interface";
 import { supportsProjection, DEFAULT_PROJECTION, type IndicatorProjectionMethod } from "../indicatorProjection";
 import { DefaultValue, SettingCheckRow, SettingRow, SettingsSection, indicatorDefaults } from "./IndicatorSettingsLayout";
+import { uiText } from "../uiText";
 
 export interface IndicatorSettingsFieldsProps {
   indicatorDraft: Indicator;
@@ -102,7 +103,7 @@ const COMMON_TIME_ZONES = ["Europe/Paris", "Europe/London", "UTC", "America/New_
 function TimeZoneSetting({ value, onSet }: { value: string | undefined; onSet: (v: string) => void }) {
   const id = useId();
   return (
-    <SettingRow label="Fuseau horaire de la journée (00:00 → 23:59)" htmlFor={id} hint="Nom IANA, par exemple Europe/Paris. Un nom inconnu compte en UTC." wide>
+    <SettingRow label={uiText("Fuseau horaire de la journée (00:00 → 23:59)", "Time zone of the day (00:00 → 23:59)", "Huso horario del día (00:00 → 23:59)")} htmlFor={id} hint={uiText("Nom IANA, par exemple Europe/Paris. Un nom inconnu compte en UTC.", "IANA name, for example Europe/Paris. An unknown name counts as UTC.", "Nombre IANA, por ejemplo Europe/Paris. Un nombre desconocido cuenta como UTC.")} wide>
       <Input id={id} size="small" list={`${id}-tz`} value={value ?? EV.timeZone} onChange={(e) => onSet(e.target.value)} />
       <datalist id={`${id}-tz`}>
         {COMMON_TIME_ZONES.map((tz) => (
@@ -127,24 +128,24 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   // Indicateur de zones : fenêtre de temps élargie (ou rétrécie) autour de celle que fournit l'application.
   if (d.customData?.draw === "zones") {
     calc.push(
-      <NumberSetting key="zb" label="Marge avant" suffix="h" min={-168} max={168} value={d.zonePadBeforeHours} def={0} onSet={(v) => set({ zonePadBeforeHours: v === 0 ? undefined : v })} />,
-      <NumberSetting key="za" label="Marge après" suffix="h" min={-168} max={168} value={d.zonePadAfterHours} def={0} onSet={(v) => set({ zonePadAfterHours: v === 0 ? undefined : v })} />
+      <NumberSetting key="zb" label={uiText("Marge avant", "Margin before", "Margen antes")} suffix="h" min={-168} max={168} value={d.zonePadBeforeHours} def={0} onSet={(v) => set({ zonePadBeforeHours: v === 0 ? undefined : v })} />,
+      <NumberSetting key="za" label={uiText("Marge après", "Margin after", "Margen después")} suffix="h" min={-168} max={168} value={d.zonePadAfterHours} def={0} onSet={(v) => set({ zonePadAfterHours: v === 0 ? undefined : v })} />
     );
   }
   if (entry.hasPeriod) {
-    calc.push(<NumberSetting key="period" label="Période" suffix="bougies" min={1} max={500} value={d.period} def={defaults.period} onSet={(v) => set({ period: v })} />);
+    calc.push(<NumberSetting key="period" label={uiText("Période", "Period", "Período")} suffix={uiText("bougies", "candles", "velas")} min={1} max={500} value={d.period} def={defaults.period} onSet={(v) => set({ period: v })} />);
   }
   if (d.kind === "donchian") {
     calc.push(
       <NumberSetting
         key="dco"
-        label="Décalage"
-        suffix="bougies"
+        label={uiText("Décalage", "Offset", "Desplazamiento")}
+        suffix={uiText("bougies", "candles", "velas")}
         min={-500}
         max={500}
         value={d.donchianOffset}
         def={0}
-        hint="Déplace les canaux vers la droite (positif) ou vers la gauche (négatif) par rapport aux bougies."
+        hint={uiText("Déplace les canaux vers la droite (positif) ou vers la gauche (négatif) par rapport aux bougies.", "Shifts the channels to the right (positive) or to the left (negative) relative to the candles.", "Desplaza los canales a la derecha (positivo) o a la izquierda (negativo) respecto a las velas.")}
         onSet={(v) => set({ donchianOffset: v === 0 ? undefined : v })}
       />
     );
@@ -154,7 +155,7 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
     calc.push(
       <SettingCheckRow key="rzon">
         <Checkbox
-          label="Lignes de surachat et de survente calculées (moyenne et extrême des derniers pics)"
+          label={uiText("Lignes de surachat et de survente calculées (moyenne et extrême des derniers pics)", "Computed overbought and oversold lines (average and extreme of the latest peaks)", "Líneas de sobrecompra y sobreventa calculadas (media y extremo de los últimos picos)")}
           checked={d.rsiZonesEnabled === true}
           onChange={(checked) => set({ rsiZonesEnabled: checked ? true : undefined })}
         />
@@ -165,29 +166,29 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
     calc.push(
       <NumberSetting
         key="rzl"
-        label="Nombre de pics pris en compte"
+        label={uiText("Nombre de pics pris en compte", "Number of peaks used", "Número de picos considerados")}
         suffix="pics"
         min={1}
         max={500}
         value={d.rsiZonesPeaks}
         def={RSI_ZONES_DEFAULT_PEAKS}
-        hint="Les derniers passages au-dessus du seuil de surachat (leur pic) et sous le seuil de survente (leur creux) dont on prend la moyenne et l'extrême."
+        hint={uiText("Les derniers passages au-dessus du seuil de surachat (leur pic) et sous le seuil de survente (leur creux) dont on prend la moyenne et l'extrême.", "The latest moves above the overbought threshold (their peak) and below the oversold threshold (their trough) whose average and extreme are taken.", "Los últimos pasos por encima del umbral de sobrecompra (su pico) y por debajo del de sobreventa (su valle) de los que se toman la media y el extremo.")}
         onSet={(v) => set({ rsiZonesPeaks: v })}
       />
     );
   }
   if (entry.hasStdDev) {
-    calc.push(<NumberSetting key="std" label="Écart-type" suffix="σ" min={0.5} max={5} step={0.1} value={d.stdDev} def={2} onSet={(v) => set({ stdDev: v })} />);
+    calc.push(<NumberSetting key="std" label={uiText("Écart-type", "Standard deviation", "Desviación típica")} suffix="σ" min={0.5} max={5} step={0.1} value={d.stdDev} def={2} onSet={(v) => set({ stdDev: v })} />);
   }
   if (d.kind === "macd") {
     calc.push(
-      <NumberSetting key="fast" label="Moyenne rapide" suffix="bougies" min={1} max={200} value={d.fastPeriod} def={12} onSet={(v) => set({ fastPeriod: v })} />,
-      <NumberSetting key="slow" label="Moyenne lente" suffix="bougies" min={1} max={400} value={d.slowPeriod} def={26} onSet={(v) => set({ slowPeriod: v })} />,
-      <NumberSetting key="signal" label="Signal" suffix="bougies" min={1} max={200} value={d.signalPeriod} def={9} onSet={(v) => set({ signalPeriod: v })} />,
+      <NumberSetting key="fast" label={uiText("Moyenne rapide", "Fast average", "Media rápida")} suffix={uiText("bougies", "candles", "velas")} min={1} max={200} value={d.fastPeriod} def={12} onSet={(v) => set({ fastPeriod: v })} />,
+      <NumberSetting key="slow" label={uiText("Moyenne lente", "Slow average", "Media lenta")} suffix={uiText("bougies", "candles", "velas")} min={1} max={400} value={d.slowPeriod} def={26} onSet={(v) => set({ slowPeriod: v })} />,
+      <NumberSetting key="signal" label="Signal" suffix={uiText("bougies", "candles", "velas")} min={1} max={200} value={d.signalPeriod} def={9} onSet={(v) => set({ signalPeriod: v })} />,
       // Pendant des lignes de zones du RSI : moyenne et extrême des derniers pics (au-dessus de 0) et creux (en dessous).
       <SettingCheckRow key="mzon">
         <Checkbox
-          label="Lignes des plus hauts, des plus bas et de leur moyenne (derniers pics au-dessus de 0 et creux en dessous)"
+          label={uiText("Lignes des plus hauts, des plus bas et de leur moyenne (derniers pics au-dessus de 0 et creux en dessous)", "Lines of the highs, the lows and their average (latest peaks above 0 and troughs below)", "Líneas de los máximos, los mínimos y su media (últimos picos por encima de 0 y valles por debajo)")}
           checked={d.macdZonesEnabled === true}
           onChange={(checked) => set({ macdZonesEnabled: checked ? true : undefined })}
         />
@@ -197,46 +198,46 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
       calc.push(
         <NumberSetting
           key="mzl"
-          label="Nombre de pics pris en compte"
+          label={uiText("Nombre de pics pris en compte", "Number of peaks used", "Número de picos considerados")}
           suffix="pics"
           min={1}
           max={500}
           value={d.macdZonesPeaks}
           def={MACD_ZONES_DEFAULT_PEAKS}
-          hint="Les derniers passages de la ligne MACD au-dessus de 0 (leur plus haut) et sous 0 (leur plus bas) dont on prend la moyenne et l'extrême."
+          hint={uiText("Les derniers passages de la ligne MACD au-dessus de 0 (leur plus haut) et sous 0 (leur plus bas) dont on prend la moyenne et l'extrême.", "The latest moves of the MACD line above 0 (their high) and below 0 (their low) whose average and extreme are taken.", "Los últimos pasos de la línea MACD por encima de 0 (su máximo) y por debajo de 0 (su mínimo) de los que se toman la media y el extremo.")}
           onSet={(v) => set({ macdZonesPeaks: v })}
         />
       );
     }
   }
   if (d.kind === "zigzag") {
-    calc.push(<NumberSetting key="zz" label="Déviation" suffix="%" min={0.5} max={50} step={0.5} value={d.zigzagDeviation} def={5} onSet={(v) => set({ zigzagDeviation: v })} />);
+    calc.push(<NumberSetting key="zz" label={uiText("Déviation", "Deviation", "Desviación")} suffix="%" min={0.5} max={50} step={0.5} value={d.zigzagDeviation} def={5} onSet={(v) => set({ zigzagDeviation: v })} />);
   }
   if (d.kind === "supertrend") {
-    calc.push(<NumberSetting key="st" label="Multiplicateur" suffix="× ATR" min={0.5} max={10} step={0.5} value={d.supertrendMultiplier} def={3} onSet={(v) => set({ supertrendMultiplier: v })} />);
+    calc.push(<NumberSetting key="st" label={uiText("Multiplicateur", "Multiplier", "Multiplicador")} suffix="× ATR" min={0.5} max={10} step={0.5} value={d.supertrendMultiplier} def={3} onSet={(v) => set({ supertrendMultiplier: v })} />);
   }
   if (d.kind === "chandelierExit") {
     calc.push(
-      <NumberSetting key="ce" label="Multiplicateur" suffix="× ATR" min={0.5} max={10} step={0.1} value={d.chandelierMultiplier} def={3} onSet={(v) => set({ chandelierMultiplier: v })} />,
+      <NumberSetting key="ce" label={uiText("Multiplicateur", "Multiplier", "Multiplicador")} suffix="× ATR" min={0.5} max={10} step={0.1} value={d.chandelierMultiplier} def={3} onSet={(v) => set({ chandelierMultiplier: v })} />,
       <SettingCheckRow key="ceclose">
-        <Checkbox label="Extrêmes sur les clôtures" checked={d.chandelierUseClose ?? true} onChange={(checked) => set({ chandelierUseClose: checked })} />
+        <Checkbox label={uiText("Extrêmes sur les clôtures", "Extremes on closes", "Extremos sobre los cierres")} checked={d.chandelierUseClose ?? true} onChange={(checked) => set({ chandelierUseClose: checked })} />
       </SettingCheckRow>
     );
   }
   if (d.kind === "parabolicSar") {
     calc.push(
-      <NumberSetting key="sarstep" label="Pas" min={0.01} max={1} step={0.01} value={d.sarStep} def={0.02} onSet={(v) => set({ sarStep: v })} />,
-      <NumberSetting key="sarmax" label="Maximum" min={0.05} max={1} step={0.05} value={d.sarMax} def={0.2} onSet={(v) => set({ sarMax: v })} />
+      <NumberSetting key="sarstep" label={uiText("Pas", "Step", "Paso")} min={0.01} max={1} step={0.01} value={d.sarStep} def={0.02} onSet={(v) => set({ sarStep: v })} />,
+      <NumberSetting key="sarmax" label={uiText("Maximum", uiText("Maximum", "Maximum", "Máximo"), "Máximo")} min={0.05} max={1} step={0.05} value={d.sarMax} def={0.2} onSet={(v) => set({ sarMax: v })} />
     );
   }
   if (d.kind === "gaps") {
-    calc.push(<NumberSetting key="gaps" label="Écart minimum" suffix="%" min={0} max={20} step={0.1} value={d.gapsMinPercent} def={0.1} onSet={(v) => set({ gapsMinPercent: v })} />);
+    calc.push(<NumberSetting key="gaps" label={uiText("Écart minimum", "Minimum gap", "Diferencia mínima")} suffix="%" min={0} max={20} step={0.1} value={d.gapsMinPercent} def={0.1} onSet={(v) => set({ gapsMinPercent: v })} />);
   }
   if (d.kind === "pivotPoints") {
     calc.push(
       <SelectSetting
         key="pivottype"
-        label="Type"
+        label={uiText("Type", uiText("Type", "Type", "Tipo"), "Tipo")}
         value={d.pivotType ?? "classic"}
         onChange={(v) => set({ pivotType: v })}
         options={[
@@ -248,60 +249,60 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
       />,
       <SelectSetting
         key="pivotperiod"
-        label="Période de référence"
+        label={uiText("Période de référence", "Reference period", "Período de referencia")}
         value={d.pivotPeriod ?? "weekly"}
         onChange={(v) => set({ pivotPeriod: v })}
         options={[
-          { value: "daily", label: "Journalière" },
-          { value: "weekly", label: "Hebdomadaire" },
-          { value: "monthly", label: "Mensuelle" },
+          { value: "daily", label: uiText("Journalière", "Daily", "Diaria") },
+          { value: "weekly", label: uiText("Hebdomadaire", "Weekly", "Semanal") },
+          { value: "monthly", label: uiText("Mensuelle", "Monthly", "Mensual") },
         ]}
       />
     );
   }
   if (d.kind === "expectedVolatility") {
     calc.push(
-      <NumberSetting key="evatr" label="Période de l'ATR" suffix="bougies" min={1} max={500} value={d.period} def={EV.atrPeriod} onSet={(v) => set({ period: v })} />,
-      <NumberSetting key="evsma" label="Période de la SMA de l'ATR" suffix="bougies" min={1} max={500} value={d.expVolSmaPeriod} def={EV.smaPeriod} onSet={(v) => set({ expVolSmaPeriod: v })} />,
+      <NumberSetting key="evatr" label={uiText("Période de l'ATR", "ATR period", "Período del ATR")} suffix={uiText("bougies", "candles", "velas")} min={1} max={500} value={d.period} def={EV.atrPeriod} onSet={(v) => set({ period: v })} />,
+      <NumberSetting key="evsma" label={uiText("Période de la SMA de l'ATR", "Period of the ATR's SMA", "Período de la SMA del ATR")} suffix={uiText("bougies", "candles", "velas")} min={1} max={500} value={d.expVolSmaPeriod} def={EV.smaPeriod} onSet={(v) => set({ expVolSmaPeriod: v })} />,
       <SelectSetting
         key="evtf"
-        label="Échelle de temps de l'ATR (et durée des lignes)"
+        label={uiText("Échelle de temps de l'ATR (et durée des lignes)", "ATR timeframe (and line duration)", "Temporalidad del ATR (y duración de las líneas)")}
         value={d.expVolTimeframe ?? EV.timeframe}
         onChange={(v) => set({ expVolTimeframe: v })}
         options={EXPECTED_VOLATILITY_TIMEFRAMES}
         wide
       />,
       <TimeZoneSetting key="evtz" value={d.expVolTimeZone} onSet={(v) => set({ expVolTimeZone: v })} />,
-      <NumberSetting key="evn" label="Nombre de séances affichées" min={1} max={60} value={d.expVolSessions} def={EV.sessions} onSet={(v) => set({ expVolSessions: v })} />
+      <NumberSetting key="evn" label={uiText("Nombre de séances affichées", "Number of sessions shown", "Número de sesiones mostradas")} min={1} max={60} value={d.expVolSessions} def={EV.sessions} onSet={(v) => set({ expVolSessions: v })} />
     );
   }
   if (d.kind === "rangeDetection") {
     calc.push(
-      <NumberSetting key="rdchop" label="Période du CHOP" suffix="bougies" min={2} max={200} value={d.period} def={RD.chopPeriod} onSet={(v) => set({ period: v })} />,
-      <NumberSetting key="rdatr" label="Période de l'ATR" suffix="bougies" min={1} max={200} value={d.rangeAtrPeriod} def={RD.atrPeriod} onSet={(v) => set({ rangeAtrPeriod: v })} />,
-      <NumberSetting key="rdlb" label="Fenêtre de comparaison de la volatilité" suffix="bougies" min={20} max={1000} value={d.rangeVolLookback} def={RD.volLookback} onSet={(v) => set({ rangeVolLookback: v })} />,
-      <NumberSetting key="rdvf" label="Moyenne courte du volume" suffix="bougies" min={1} max={200} value={d.rangeVolumeFast} def={RD.volumeFast} onSet={(v) => set({ rangeVolumeFast: v })} />,
-      <NumberSetting key="rdvs" label="Moyenne longue du volume" suffix="bougies" min={2} max={500} value={d.rangeVolumeSlow} def={RD.volumeSlow} onSet={(v) => set({ rangeVolumeSlow: v })} />,
-      <NumberSetting key="rdsl" label="Écart des pentes (précocité)" suffix="bougies" min={1} max={20} value={d.rangeSlopeBars} def={RD.slopeBars} hint="Plus court : détection plus précoce, mais plus de fausses alertes." onSet={(v) => set({ rangeSlopeBars: v })} />
+      <NumberSetting key="rdchop" label={uiText("Période du CHOP", "CHOP period", "Período del CHOP")} suffix={uiText("bougies", "candles", "velas")} min={2} max={200} value={d.period} def={RD.chopPeriod} onSet={(v) => set({ period: v })} />,
+      <NumberSetting key="rdatr" label={uiText("Période de l'ATR", "ATR period", "Período del ATR")} suffix={uiText("bougies", "candles", "velas")} min={1} max={200} value={d.rangeAtrPeriod} def={RD.atrPeriod} onSet={(v) => set({ rangeAtrPeriod: v })} />,
+      <NumberSetting key="rdlb" label={uiText("Fenêtre de comparaison de la volatilité", "Volatility comparison window", "Ventana de comparación de la volatilidad")} suffix={uiText("bougies", "candles", "velas")} min={20} max={1000} value={d.rangeVolLookback} def={RD.volLookback} onSet={(v) => set({ rangeVolLookback: v })} />,
+      <NumberSetting key="rdvf" label={uiText("Moyenne courte du volume", "Short volume average", "Media corta del volumen")} suffix={uiText("bougies", "candles", "velas")} min={1} max={200} value={d.rangeVolumeFast} def={RD.volumeFast} onSet={(v) => set({ rangeVolumeFast: v })} />,
+      <NumberSetting key="rdvs" label={uiText("Moyenne longue du volume", "Long volume average", "Media larga del volumen")} suffix={uiText("bougies", "candles", "velas")} min={2} max={500} value={d.rangeVolumeSlow} def={RD.volumeSlow} onSet={(v) => set({ rangeVolumeSlow: v })} />,
+      <NumberSetting key="rdsl" label={uiText("Écart des pentes (précocité)", "Slope gap (earliness)", "Diferencia de pendientes (precocidad)")} suffix={uiText("bougies", "candles", "velas")} min={1} max={20} value={d.rangeSlopeBars} def={RD.slopeBars} hint={uiText("Plus court : détection plus précoce, mais plus de fausses alertes.", "Shorter: earlier detection, but more false alerts.", "Más corto: detección más temprana, pero más falsas alertas.")} onSet={(v) => set({ rangeSlopeBars: v })} />
     );
   }
   if (d.kind === "srBounce") {
     calc.push(
-      <NumberSetting key="srbp" label="Bougies analysées" suffix="bougies" min={30} max={2000} value={d.period} def={SRB.lookback} hint="La fenêtre dans laquelle les zones sont cherchées et leurs contacts passés comptés." onSet={(v) => set({ period: v })} />,
-      <NumberSetting key="srbz" label="Nombre de zones" min={1} max={20} value={d.srbMaxZones} def={SRB.maxZones} hint="Les zones les plus proches du prix sont gardées." onSet={(v) => set({ srbMaxZones: v })} />,
-      <NumberSetting key="srbs" label="Largeur des pivots" suffix="bougies" min={1} max={10} value={d.srbSwingSpan} def={SRB.swingSpan} hint="Un sommet (ou un creux) doit dépasser ce nombre de bougies de chaque côté." onSet={(v) => set({ srbSwingSpan: v })} />,
-      <NumberSetting key="srbh" label="Horizon d'un contact" suffix="bougies" min={2} max={60} value={d.srbHorizon} def={SRB.horizon} hint="Délai laissé au prix, après un contact passé, pour rebondir d'1 ATR ou casser la zone." onSet={(v) => set({ srbHorizon: v })} />,
-      <NumberSetting key="srba" label="Période de l'ATR" suffix="bougies" min={2} max={200} value={d.srbAtrPeriod} def={SRB.atrPeriod} onSet={(v) => set({ srbAtrPeriod: v })} />,
-      <NumberSetting key="srbx" label="Période de l'ADX" suffix="bougies" min={2} max={200} value={d.srbAdxPeriod} def={SRB.adxPeriod} onSet={(v) => set({ srbAdxPeriod: v })} />,
-      <NumberSetting key="srbe" label="Période de l'EMA" suffix="bougies" min={2} max={500} value={d.srbEmaPeriod} def={SRB.emaPeriod} onSet={(v) => set({ srbEmaPeriod: v })} />,
-      <NumberSetting key="srbm" label="Période de la SMA" suffix="bougies" min={2} max={500} value={d.srbSmaPeriod} def={SRB.smaPeriod} onSet={(v) => set({ srbSmaPeriod: v })} />,
-      <NumberSetting key="srbl" label="Période de la SMA longue" suffix="bougies" min={2} max={1000} value={d.srbSmaLongPeriod} def={SRB.smaLongPeriod} onSet={(v) => set({ srbSmaLongPeriod: v })} />,
-      <NumberSetting key="srbb" label="Période de Bollinger" suffix="bougies" min={2} max={500} value={d.srbBbPeriod} def={SRB.bbPeriod} onSet={(v) => set({ srbBbPeriod: v })} />,
-      <NumberSetting key="srbd" label="Écart-type de Bollinger" suffix="σ" min={0.5} max={5} step={0.1} value={d.srbBbStdDev} def={SRB.bbStdDev} onSet={(v) => set({ srbBbStdDev: v })} />
+      <NumberSetting key="srbp" label={uiText("Bougies analysées", "Candles analysed", "Velas analizadas")} suffix={uiText("bougies", "candles", "velas")} min={30} max={2000} value={d.period} def={SRB.lookback} hint={uiText("La fenêtre dans laquelle les zones sont cherchées et leurs contacts passés comptés.", "The window in which zones are searched for and their past touches counted.", "La ventana en la que se buscan las zonas y se cuentan sus contactos pasados.")} onSet={(v) => set({ period: v })} />,
+      <NumberSetting key="srbz" label={uiText("Nombre de zones", "Number of zones", "Número de zonas")} min={1} max={20} value={d.srbMaxZones} def={SRB.maxZones} hint={uiText("Les zones les plus proches du prix sont gardées.", "The zones closest to the price are kept.", "Se conservan las zonas más cercanas al precio.")} onSet={(v) => set({ srbMaxZones: v })} />,
+      <NumberSetting key="srbs" label={uiText("Largeur des pivots", "Pivot width", "Anchura de los pivotes")} suffix={uiText("bougies", "candles", "velas")} min={1} max={10} value={d.srbSwingSpan} def={SRB.swingSpan} hint={uiText("Un sommet (ou un creux) doit dépasser ce nombre de bougies de chaque côté.", "A high (or a low) must exceed this number of candles on each side.", "Un máximo (o un mínimo) debe superar este número de velas a cada lado.")} onSet={(v) => set({ srbSwingSpan: v })} />,
+      <NumberSetting key="srbh" label={uiText("Horizon d'un contact", "Touch horizon", "Horizonte de un contacto")} suffix={uiText("bougies", "candles", "velas")} min={2} max={60} value={d.srbHorizon} def={SRB.horizon} hint={uiText("Délai laissé au prix, après un contact passé, pour rebondir d'1 ATR ou casser la zone.", "Time given to the price, after a past touch, to bounce by 1 ATR or break the zone.", "Plazo dado al precio, tras un contacto pasado, para rebotar 1 ATR o romper la zona.")} onSet={(v) => set({ srbHorizon: v })} />,
+      <NumberSetting key="srba" label={uiText("Période de l'ATR", "ATR period", "Período del ATR")} suffix={uiText("bougies", "candles", "velas")} min={2} max={200} value={d.srbAtrPeriod} def={SRB.atrPeriod} onSet={(v) => set({ srbAtrPeriod: v })} />,
+      <NumberSetting key="srbx" label={uiText("Période de l'ADX", "ADX period", "Período del ADX")} suffix={uiText("bougies", "candles", "velas")} min={2} max={200} value={d.srbAdxPeriod} def={SRB.adxPeriod} onSet={(v) => set({ srbAdxPeriod: v })} />,
+      <NumberSetting key="srbe" label={uiText("Période de l'EMA", "EMA period", "Período de la EMA")} suffix={uiText("bougies", "candles", "velas")} min={2} max={500} value={d.srbEmaPeriod} def={SRB.emaPeriod} onSet={(v) => set({ srbEmaPeriod: v })} />,
+      <NumberSetting key="srbm" label={uiText("Période de la SMA", "SMA period", "Período de la SMA")} suffix={uiText("bougies", "candles", "velas")} min={2} max={500} value={d.srbSmaPeriod} def={SRB.smaPeriod} onSet={(v) => set({ srbSmaPeriod: v })} />,
+      <NumberSetting key="srbl" label={uiText("Période de la SMA longue", "Long SMA period", "Período de la SMA larga")} suffix={uiText("bougies", "candles", "velas")} min={2} max={1000} value={d.srbSmaLongPeriod} def={SRB.smaLongPeriod} onSet={(v) => set({ srbSmaLongPeriod: v })} />,
+      <NumberSetting key="srbb" label={uiText("Période de Bollinger", "Bollinger period", "Período de Bollinger")} suffix={uiText("bougies", "candles", "velas")} min={2} max={500} value={d.srbBbPeriod} def={SRB.bbPeriod} onSet={(v) => set({ srbBbPeriod: v })} />,
+      <NumberSetting key="srbd" label={uiText("Écart-type de Bollinger", "Bollinger standard deviation", "Desviación típica de Bollinger")} suffix="σ" min={0.5} max={5} step={0.1} value={d.srbBbStdDev} def={SRB.bbStdDev} onSet={(v) => set({ srbBbStdDev: v })} />
     );
   }
   if (d.kind === "supportResistance") {
-    calc.push(<NumberSetting key="sr" label="Nombre de niveaux" min={1} max={20} value={d.srMaxLevels} def={6} onSet={(v) => set({ srMaxLevels: v })} />);
+    calc.push(<NumberSetting key="sr" label={uiText("Nombre de niveaux", "Number of levels", "Número de niveles")} min={1} max={20} value={d.srMaxLevels} def={6} onSet={(v) => set({ srMaxLevels: v })} />);
   }
   if (d.kind === "patternRecognition" || d.kind === "candleRecognition") {
     calc.push(<RecognitionDateRow key="date" indicatorDraft={d} set={set} />);
@@ -311,13 +312,13 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
     calc.push(
       <SelectSetting<"last" | "all">
         key="cdlscope"
-        label="Bougies analysées"
+        label={uiText("Bougies analysées", "Candles analysed", "Velas analizadas")}
         value={scope}
         options={[
-          { value: "last", label: "Dernière bougie" },
-          { value: "all", label: "Tout l'historique" },
+          { value: "last", label: uiText("Dernière bougie", "Last candle", "Última vela") },
+          { value: "all", label: uiText("Tout l'historique", "Full history", "Todo el historial") },
         ]}
-        hint={scope === "last" ? "La figure formée par la bougie du moment, mise à jour à chaque nouvelle bougie." : "Un tag sur chaque bougie passée qui achève une figure."}
+        hint={scope === "last" ? uiText("La figure formée par la bougie du moment, mise à jour à chaque nouvelle bougie.", "The pattern formed by the current candle, updated at each new candle.", "La figura formada por la vela actual, actualizada en cada nueva vela.") : uiText("Un tag sur chaque bougie passée qui achève une figure.", "A tag on each past candle that completes a pattern.", "Una etiqueta en cada vela pasada que completa una figura.")}
         onChange={(v) => set({ cdlScope: v })}
       />
     );
@@ -325,25 +326,25 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   }
   if (d.kind === "ichimoku") {
     calc.push(
-      <NumberSetting key="ic" label="Conversion" suffix="bougies" min={1} max={100} value={d.ichimokuConversionPeriod} def={9} onSet={(v) => set({ ichimokuConversionPeriod: v })} />,
-      <NumberSetting key="ib" label="Base" suffix="bougies" min={1} max={200} value={d.ichimokuBasePeriod} def={26} onSet={(v) => set({ ichimokuBasePeriod: v })} />,
-      <NumberSetting key="is" label="Span B" suffix="bougies" min={1} max={300} value={d.ichimokuSpanPeriod} def={52} onSet={(v) => set({ ichimokuSpanPeriod: v })} />,
-      <NumberSetting key="id" label="Déplacement" suffix="bougies" min={1} max={200} value={d.ichimokuDisplacement} def={26} onSet={(v) => set({ ichimokuDisplacement: v })} />
+      <NumberSetting key="ic" label="Conversion" suffix={uiText("bougies", "candles", "velas")} min={1} max={100} value={d.ichimokuConversionPeriod} def={9} onSet={(v) => set({ ichimokuConversionPeriod: v })} />,
+      <NumberSetting key="ib" label={uiText("Base", uiText("Base", "Base", "Base"), uiText("Base", "Base", "Base"))} suffix={uiText("bougies", "candles", "velas")} min={1} max={200} value={d.ichimokuBasePeriod} def={26} onSet={(v) => set({ ichimokuBasePeriod: v })} />,
+      <NumberSetting key="is" label="Span B" suffix={uiText("bougies", "candles", "velas")} min={1} max={300} value={d.ichimokuSpanPeriod} def={52} onSet={(v) => set({ ichimokuSpanPeriod: v })} />,
+      <NumberSetting key="id" label={uiText("Déplacement", "Displacement", "Desplazamiento")} suffix={uiText("bougies", "candles", "velas")} min={1} max={200} value={d.ichimokuDisplacement} def={26} onSet={(v) => set({ ichimokuDisplacement: v })} />
     );
   }
   if (d.kind === "tpo") {
     calc.push(
-      <NumberSetting key="tb" label="Taille du bloc" suffix="min" min={1} max={1440} step={5} value={d.tpoBlockMinutes} def={30} onSet={(v) => set({ tpoBlockMinutes: v })} />,
-      <NumberSetting key="tr" label="Lignes de prix" min={5} max={100} value={d.tpoRowCount} def={24} onSet={(v) => set({ tpoRowCount: v })} />,
-      <NumberSetting key="tv" label="Zone de valeur" suffix="%" min={1} max={100} value={d.tpoValueAreaPercent} def={70} onSet={(v) => set({ tpoValueAreaPercent: v })} />,
+      <NumberSetting key="tb" label={uiText("Taille du bloc", "Block size", "Tamaño del bloque")} suffix="min" min={1} max={1440} step={5} value={d.tpoBlockMinutes} def={30} onSet={(v) => set({ tpoBlockMinutes: v })} />,
+      <NumberSetting key="tr" label={uiText("Lignes de prix", "Price rows", "Filas de precio")} min={5} max={100} value={d.tpoRowCount} def={24} onSet={(v) => set({ tpoRowCount: v })} />,
+      <NumberSetting key="tv" label={uiText("Zone de valeur", "Value area", "Área de valor")} suffix="%" min={1} max={100} value={d.tpoValueAreaPercent} def={70} onSet={(v) => set({ tpoValueAreaPercent: v })} />,
       <SelectSetting
         key="tl"
-        label="Étiquettes"
+        label={uiText("Étiquettes", "Labels", "Etiquetas")}
         value={d.tpoLabelStyle ?? "letters"}
         onChange={(v) => set({ tpoLabelStyle: v })}
         options={[
-          { value: "letters", label: "Lettres" },
-          { value: "numbers", label: "Chiffres" },
+          { value: "letters", label: uiText("Lettres", "Letters", "Letras") },
+          { value: "numbers", label: uiText("Chiffres", "Numbers", "Números") },
         ]}
       />
     );
@@ -352,12 +353,12 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
     calc.push(
       <SelectSetting
         key="fund"
-        label="Valeur affichée"
+        label={uiText("Valeur affichée", "Value shown", "Valor mostrado")}
         value={d.fundamentalDisplayMode ?? "value"}
         onChange={(v) => set({ fundamentalDisplayMode: v })}
         options={[
-          { value: "value", label: "Valeur" },
-          { value: "yoyChange", label: "Variation sur 1 an (%)" },
+          { value: "value", label: uiText("Valeur", "Value", "Valor") },
+          { value: "yoyChange", label: uiText("Variation sur 1 an (%)", "1-year change (%)", "Variación a 1 año (%)") },
         ]}
       />
     );
@@ -366,41 +367,41 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   const thresholds: ReactNode[] = [];
   if (isRsiKind(d.kind)) {
     thresholds.push(
-      <NumberSetting key="ob" label="Surachat" min={50} max={99} value={d.rsiOverbought} def={70} onSet={(v) => set({ rsiOverbought: v })} />,
-      <NumberSetting key="os" label="Survente" min={1} max={50} value={d.rsiOversold} def={30} onSet={(v) => set({ rsiOversold: v })} />
+      <NumberSetting key="ob" label={uiText("Surachat", "Overbought", "Sobrecompra")} min={50} max={99} value={d.rsiOverbought} def={70} onSet={(v) => set({ rsiOverbought: v })} />,
+      <NumberSetting key="os" label={uiText("Survente", "Oversold", "Sobreventa")} min={1} max={50} value={d.rsiOversold} def={30} onSet={(v) => set({ rsiOversold: v })} />
     );
   }
   if (d.kind === "chop") {
     thresholds.push(
-      <NumberSetting key="cu" label="Haut (marché indécis)" min={50} max={99} step={0.1} value={d.chopUpperThreshold} def={61.8} onSet={(v) => set({ chopUpperThreshold: v })} />,
-      <NumberSetting key="cl" label="Bas (directionnel)" min={1} max={50} step={0.1} value={d.chopLowerThreshold} def={38.2} onSet={(v) => set({ chopLowerThreshold: v })} />
+      <NumberSetting key="cu" label={uiText("Haut (marché indécis)", "High (choppy market)", "Alto (mercado indeciso)")} min={50} max={99} step={0.1} value={d.chopUpperThreshold} def={61.8} onSet={(v) => set({ chopUpperThreshold: v })} />,
+      <NumberSetting key="cl" label={uiText("Bas (directionnel)", "Low (trending)", "Bajo (direccional)")} min={1} max={50} step={0.1} value={d.chopLowerThreshold} def={38.2} onSet={(v) => set({ chopLowerThreshold: v })} />
     );
   }
   if (d.kind === "rangeDetection") {
     thresholds.push(
-      <NumberSetting key="rdce" label="CHOP : début de range (s'il monte)" min={30} max={90} step={0.1} value={d.rangeChopEarly} def={RD.chopEarly} onSet={(v) => set({ rangeChopEarly: v })} />,
-      <NumberSetting key="rdcc" label="CHOP : range établi" min={40} max={99} step={0.1} value={d.rangeChopConfirm} def={RD.chopConfirm} onSet={(v) => set({ rangeChopConfirm: v })} />,
-      <NumberSetting key="rdct" label="CHOP : tendance franche (aucun range) sous" min={1} max={50} step={0.1} value={d.rangeChopTrend} def={RD.chopTrend} onSet={(v) => set({ rangeChopTrend: v })} />,
-      <NumberSetting key="rdvp" label="Volatilité contractée sous le centile" suffix="%" min={5} max={60} value={d.rangeVolPercentile} def={RD.volPercentile} onSet={(v) => set({ rangeVolPercentile: v })} />,
-      <NumberSetting key="rdbo" label="Cassure au-delà de" suffix="× ATR" min={0} max={5} step={0.1} value={d.rangeBreakoutAtr} def={RD.breakoutAtr} onSet={(v) => set({ rangeBreakoutAtr: v })} />,
-      <NumberSetting key="rdgr" label="Bougies sans signal tolérées" min={0} max={30} value={d.rangeGraceBars} def={RD.graceBars} onSet={(v) => set({ rangeGraceBars: v })} />,
-      <NumberSetting key="rdmin" label="Durée minimale d'une zone terminée" suffix="bougies" min={1} max={100} value={d.rangeMinBars} def={RD.minBars} onSet={(v) => set({ rangeMinBars: v })} />
+      <NumberSetting key="rdce" label={uiText("CHOP : début de range (s'il monte)", "CHOP: range start (if rising)", "CHOP: inicio de rango (si sube)")} min={30} max={90} step={0.1} value={d.rangeChopEarly} def={RD.chopEarly} onSet={(v) => set({ rangeChopEarly: v })} />,
+      <NumberSetting key="rdcc" label={uiText("CHOP : range établi", "CHOP: established range", "CHOP: rango establecido")} min={40} max={99} step={0.1} value={d.rangeChopConfirm} def={RD.chopConfirm} onSet={(v) => set({ rangeChopConfirm: v })} />,
+      <NumberSetting key="rdct" label={uiText("CHOP : tendance franche (aucun range) sous", "CHOP: clear trend (no range) below", "CHOP: tendencia clara (sin rango) por debajo de")} min={1} max={50} step={0.1} value={d.rangeChopTrend} def={RD.chopTrend} onSet={(v) => set({ rangeChopTrend: v })} />,
+      <NumberSetting key="rdvp" label={uiText("Volatilité contractée sous le centile", "Volatility contracted below percentile", "Volatilidad contraída por debajo del percentil")} suffix="%" min={5} max={60} value={d.rangeVolPercentile} def={RD.volPercentile} onSet={(v) => set({ rangeVolPercentile: v })} />,
+      <NumberSetting key="rdbo" label={uiText("Cassure au-delà de", "Breakout beyond", "Ruptura más allá de")} suffix="× ATR" min={0} max={5} step={0.1} value={d.rangeBreakoutAtr} def={RD.breakoutAtr} onSet={(v) => set({ rangeBreakoutAtr: v })} />,
+      <NumberSetting key="rdgr" label={uiText("Bougies sans signal tolérées", "Candles without signal tolerated", "Velas sin señal toleradas")} min={0} max={30} value={d.rangeGraceBars} def={RD.graceBars} onSet={(v) => set({ rangeGraceBars: v })} />,
+      <NumberSetting key="rdmin" label={uiText("Durée minimale d'une zone terminée", "Minimum length of a finished zone", "Duración mínima de una zona terminada")} suffix={uiText("bougies", "candles", "velas")} min={1} max={100} value={d.rangeMinBars} def={RD.minBars} onSet={(v) => set({ rangeMinBars: v })} />
     );
   }
   if (d.kind === "candleDetection") {
     thresholds.push(
-      <NumberSetting key="cdldoji" label="Corps du doji, au plus" suffix="% de l'amplitude" min={1} max={30} value={d.cdlDojiBodyPercent} def={CDL.dojiBodyPercent} onSet={(v) => set({ cdlDojiBodyPercent: v })} />,
-      <NumberSetting key="cdlwick" label="Longue mèche (marteau, pendu, étoile filante)" suffix="× le corps" min={1} max={5} step={0.5} value={d.cdlWickRatio} def={CDL.wickRatio} onSet={(v) => set({ cdlWickRatio: v })} />,
-      <NumberSetting key="cdllong" label="Corps d'une grande bougie, au moins" suffix="% de l'amplitude" min={20} max={90} step={5} value={d.cdlLongBodyPercent} def={CDL.longBodyPercent} hint="Première bougie d'un harami, d'une étoile, d'une pénétrante ; chaque soldat ou corbeau." onSet={(v) => set({ cdlLongBodyPercent: v })} />,
-      <NumberSetting key="cdltrend" label="Tendance lue avant la bougie" suffix="bougies" min={2} max={50} value={d.cdlTrendLookback} def={CDL.trendLookback} hint="Départage le marteau du pendu, le marteau inversé de l'étoile filante." onSet={(v) => set({ cdlTrendLookback: v })} />
+      <NumberSetting key="cdldoji" label={uiText("Corps du doji, au plus", "Doji body, at most", "Cuerpo del doji, como máximo")} suffix={uiText("% de l'amplitude", "% of the range", "% del rango")} min={1} max={30} value={d.cdlDojiBodyPercent} def={CDL.dojiBodyPercent} onSet={(v) => set({ cdlDojiBodyPercent: v })} />,
+      <NumberSetting key="cdlwick" label={uiText("Longue mèche (marteau, pendu, étoile filante)", "Long wick (hammer, hanging man, shooting star)", "Mecha larga (martillo, hombre colgado, estrella fugaz)")} suffix={uiText("× le corps", "× the body", "× el cuerpo")} min={1} max={5} step={0.5} value={d.cdlWickRatio} def={CDL.wickRatio} onSet={(v) => set({ cdlWickRatio: v })} />,
+      <NumberSetting key="cdllong" label={uiText("Corps d'une grande bougie, au moins", "Body of a long candle, at least", "Cuerpo de una vela grande, como mínimo")} suffix={uiText("% de l'amplitude", "% of the range", "% del rango")} min={20} max={90} step={5} value={d.cdlLongBodyPercent} def={CDL.longBodyPercent} hint={uiText("Première bougie d'un harami, d'une étoile, d'une pénétrante ; chaque soldat ou corbeau.", "First candle of a harami, a star, a piercing pattern; each soldier or crow.", "Primera vela de un harami, una estrella, una penetrante; cada soldado o cuervo.")} onSet={(v) => set({ cdlLongBodyPercent: v })} />,
+      <NumberSetting key="cdltrend" label={uiText("Tendance lue avant la bougie", "Trend read before the candle", "Tendencia leída antes de la vela")} suffix={uiText("bougies", "candles", "velas")} min={2} max={50} value={d.cdlTrendLookback} def={CDL.trendLookback} hint={uiText("Départage le marteau du pendu, le marteau inversé de l'étoile filante.", "Tells the hammer from the hanging man, the inverted hammer from the shooting star.", "Distingue el martillo del hombre colgado, el martillo invertido de la estrella fugaz.")} onSet={(v) => set({ cdlTrendLookback: v })} />
     );
   }
   if (d.kind === "adx") {
-    thresholds.push(<NumberSetting key="adx" label="Tendance forte" min={5} max={60} value={d.adxThreshold} def={25} onSet={(v) => set({ adxThreshold: v })} />);
+    thresholds.push(<NumberSetting key="adx" label={uiText("Tendance forte", "Strong trend", "Tendencia fuerte")} min={5} max={60} value={d.adxThreshold} def={25} onSet={(v) => set({ adxThreshold: v })} />);
   }
   if (d.kind === "correlation") {
     thresholds.push(
-      <NumberSetting key="corr" label="Corrélation forte" min={0.1} max={1} step={0.05} value={d.correlationStrongThreshold} def={0.7} onSet={(v) => set({ correlationStrongThreshold: v })} />
+      <NumberSetting key="corr" label={uiText("Corrélation forte", "Strong correlation", "Correlación fuerte")} min={0.1} max={1} step={0.05} value={d.correlationStrongThreshold} def={0.7} onSet={(v) => set({ correlationStrongThreshold: v })} />
     );
   }
 
@@ -409,44 +410,44 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   if (supportsDivergences(d)) {
     divergence.push(
       <SettingCheckRow key="div">
-        <Checkbox label="Afficher les divergences haussières et baissières" checked={d.divergences === true} onChange={(checked) => set({ divergences: checked ? true : undefined })} />
+        <Checkbox label={uiText("Afficher les divergences haussières et baissières", "Show bullish and bearish divergences", "Mostrar las divergencias alcistas y bajistas")} checked={d.divergences === true} onChange={(checked) => set({ divergences: checked ? true : undefined })} />
       </SettingCheckRow>
     );
     if (d.divergences === true) {
       divergence.push(
         <SettingCheckRow key="divh">
           <Checkbox
-            label="Divergences cachées aussi (continuation de tendance)"
+            label={uiText("Divergences cachées aussi (continuation de tendance)", "Hidden divergences too (trend continuation)", "También divergencias ocultas (continuación de tendencia)")}
             checked={d.divergenceHidden === true}
             onChange={(checked) => set({ divergenceHidden: checked ? true : undefined })}
           />
         </SettingCheckRow>,
         <NumberSetting
           key="divl"
-          label="Pivot : bougies à gauche"
-          suffix="bougies"
+          label={uiText("Pivot : bougies à gauche", "Pivot: candles on the left", "Pivote: velas a la izquierda")}
+          suffix={uiText("bougies", "candles", "velas")}
           min={1}
           max={50}
           value={d.divergencePivotLeft}
           def={DIV.pivotLeft}
-          hint="Un sommet de l'indicateur doit dépasser ce nombre de bougies avant lui (un creux, être sous elles)."
+          hint={uiText("Un sommet de l'indicateur doit dépasser ce nombre de bougies avant lui (un creux, être sous elles).", "A high of the indicator must exceed this number of candles before it (a low, be below them).", "Un máximo del indicador debe superar este número de velas anteriores (un mínimo, quedar por debajo).")}
           onSet={(v) => set({ divergencePivotLeft: v })}
         />,
         <NumberSetting
           key="divr"
-          label="Pivot : bougies à droite"
-          suffix="bougies"
+          label={uiText("Pivot : bougies à droite", "Pivot: candles on the right", "Pivote: velas a la derecha")}
+          suffix={uiText("bougies", "candles", "velas")}
           min={1}
           max={50}
           value={d.divergencePivotRight}
           def={DIV.pivotRight}
-          hint="Et ce nombre de bougies après lui : une divergence n'apparaît qu'une fois ces bougies passées, puis ne bouge plus."
+          hint={uiText("Et ce nombre de bougies après lui : une divergence n'apparaît qu'une fois ces bougies passées, puis ne bouge plus.", "And this number of candles after it: a divergence only appears once these candles have passed, then no longer moves.", "Y este número de velas posteriores: una divergencia solo aparece una vez pasadas estas velas, y luego ya no se mueve.")}
           onSet={(v) => set({ divergencePivotRight: v })}
         />,
         <NumberSetting
           key="divmin"
-          label="Écart minimal entre deux pivots"
-          suffix="bougies"
+          label={uiText("Écart minimal entre deux pivots", "Minimum gap between two pivots", "Distancia mínima entre dos pivotes")}
+          suffix={uiText("bougies", "candles", "velas")}
           min={1}
           max={500}
           value={d.divergenceMinBars}
@@ -455,13 +456,13 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
         />,
         <NumberSetting
           key="divmax"
-          label="Écart maximal entre deux pivots"
-          suffix="bougies"
+          label={uiText("Écart maximal entre deux pivots", "Maximum gap between two pivots", "Distancia máxima entre dos pivotes")}
+          suffix={uiText("bougies", "candles", "velas")}
           min={2}
           max={500}
           value={d.divergenceMaxBars}
           def={DIV.maxBars}
-          hint="Deux pivots plus éloignés ne sont pas comparés."
+          hint={uiText("Deux pivots plus éloignés ne sont pas comparés.", "Two pivots further apart are not compared.", "Dos pivotes más alejados no se comparan.")}
           onSet={(v) => set({ divergenceMaxBars: v })}
         />
       );
@@ -471,7 +472,7 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   const projection = supportsProjection(d);
   const patterns = d.kind === "candleDetection";
   if (calc.length === 0 && thresholds.length === 0 && divergence.length === 0 && !projection && !leading && !patterns) {
-    return <p className="lq-ind-settings__empty">Cet indicateur n&apos;a pas de paramètres de calcul.</p>;
+    return <p className="lq-ind-settings__empty">{uiText("Cet indicateur n'a pas de paramètres de calcul.", "This indicator has no calculation settings.", "Este indicador no tiene parámetros de cálculo.")}</p>;
   }
 
   return (
@@ -479,12 +480,16 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
       {leading}
       {emptyText && !leading && calc.length === 0 && thresholds.length === 0 && !projection && <p className="lq-ind-settings__empty">{emptyText}</p>}
       {patterns && <CandlePatternsSection indicatorDraft={d} set={set} />}
-      {calc.length > 0 && <SettingsSection title="Calcul">{calc}</SettingsSection>}
-      {thresholds.length > 0 && <SettingsSection title="Seuils">{thresholds}</SettingsSection>}
+      {calc.length > 0 && <SettingsSection title={uiText("Calcul", "Calculation", "Cálculo")}>{calc}</SettingsSection>}
+      {thresholds.length > 0 && <SettingsSection title={uiText("Seuils", "Thresholds", "Umbrales")}>{thresholds}</SettingsSection>}
       {divergence.length > 0 && (
         <SettingsSection
-          title="Divergences"
-          help={`Baissière : le prix fait un plus haut plus haut quand ${d.kind === "macd" ? "la ligne MACD" : "le RSI"} fait un sommet plus bas ; haussière : le prix fait un plus bas plus bas quand ${d.kind === "macd" ? "elle" : "il"} fait un creux plus haut. Comparées entre deux pivots de l'indicateur, tracées dans le panneau et sur les prix.`}
+          title={uiText("Divergences", uiText("Divergences", "Divergences", "Divergencias"), "Divergencias")}
+          help={uiText(
+            `Baissière : le prix fait un plus haut plus haut quand ${d.kind === "macd" ? "la ligne MACD" : "le RSI"} fait un sommet plus bas ; haussière : le prix fait un plus bas plus bas quand ${d.kind === "macd" ? "elle" : "il"} fait un creux plus haut. Comparées entre deux pivots de l'indicateur, tracées dans le panneau et sur les prix.`,
+            `Bearish: price makes a higher high while ${d.kind === "macd" ? "the MACD line" : "the RSI"} makes a lower high; bullish: price makes a lower low while it makes a higher low. Compared between two pivots of the indicator, drawn in the pane and on the price chart.`,
+            `Bajista: el precio marca un máximo más alto mientras ${d.kind === "macd" ? "la línea MACD" : "el RSI"} marca un máximo más bajo; alcista: el precio marca un mínimo más bajo mientras marca un mínimo más alto. Comparadas entre dos pivotes del indicador, trazadas en el panel y en el gráfico de precios.`
+          )}
         >
           {divergence}
         </SettingsSection>
@@ -503,20 +508,20 @@ function CandlePatternsSection({ indicatorDraft: d, set }: { indicatorDraft: Ind
   const all = (on: boolean) => set({ cdlPatterns: Object.fromEntries(CANDLE_DETECTION_PATTERNS.map((x) => [x.id, on])) });
   return (
     <SettingsSection
-      title="Figures affichées"
-      help="Haussières sous la bougie, baissières et doji au-dessus. Le doji simple est masqué par défaut : très fréquent et sans direction, il noierait les autres figures."
+      title={uiText("Figures affichées", "Patterns shown", "Figuras mostradas")}
+      help={uiText("Haussières sous la bougie, baissières et doji au-dessus. Le doji simple est masqué par défaut : très fréquent et sans direction, il noierait les autres figures.", "Bullish below the candle, bearish and doji above. The plain doji is hidden by default: very frequent and directionless, it would drown out the other patterns.", "Alcistas bajo la vela, bajistas y doji encima. El doji simple está oculto por defecto: muy frecuente y sin dirección, ahogaría las demás figuras.")}
       aside={
         <>
           <button type="button" className="lq-ind-settings__link" onClick={() => all(true)}>
-            Tout cocher
+            {uiText("Tout cocher", "Check all", "Marcar todo")}
           </button>
           {" · "}
           <button type="button" className="lq-ind-settings__link" onClick={() => all(false)}>
-            Tout décocher
+            {uiText("Tout décocher", "Uncheck all", "Desmarcar todo")}
           </button>
           {" · "}
           <button type="button" className="lq-ind-settings__link" disabled={!d.cdlPatterns} onClick={() => set({ cdlPatterns: undefined })}>
-            Par défaut
+            {uiText("Par défaut", "Default", "Por defecto")}
           </button>
         </>
       }
@@ -539,13 +544,13 @@ function RecognitionDateRow({ indicatorDraft: d, set }: { indicatorDraft: Indica
   const id = useId();
   return (
     <SettingRow
-      label="Date limite"
+      label={uiText("Date limite", "End date", "Fecha límite")}
       htmlFor={id}
-      hint={d.recognitionDateLimit ? undefined : "Par défaut : la dernière bougie, actualisée chaque jour."}
+      hint={d.recognitionDateLimit ? undefined : uiText("Par défaut : la dernière bougie, actualisée chaque jour.", "Default: the last candle, updated every day.", "Por defecto: la última vela, actualizada cada día.")}
       trailing={
         d.recognitionDateLimit && (
           <button type="button" className="lq-ind-settings__default" onClick={() => set({ recognitionDateLimit: undefined })}>
-            dernière bougie
+            {uiText("dernière bougie", "last candle", "última vela")}
           </button>
         )
       }
@@ -566,38 +571,38 @@ function ProjectionSection({ indicatorDraft: d, set }: { indicatorDraft: Indicat
   return (
     <SettingsSection
       title="Projection"
-      help="Prolonge les lignes de l'indicateur au-delà de la dernière bougie, en pointillés. C'est une extrapolation de ses propres valeurs passées, pas une prévision de marché."
+      help={uiText("Prolonge les lignes de l'indicateur au-delà de la dernière bougie, en pointillés. C'est une extrapolation de ses propres valeurs passées, pas une prévision de marché.", "Extends the indicator's lines beyond the last candle, dotted. It is an extrapolation of its own past values, not a market forecast.", "Prolonga las líneas del indicador más allá de la última vela, en puntos. Es una extrapolación de sus propios valores pasados, no una previsión de mercado.")}
     >
       <SettingCheckRow>
-        <Checkbox checked={d.projection === true} onChange={(checked) => set({ projection: checked })} label="Prolonger l'indicateur en pointillés" />
+        <Checkbox checked={d.projection === true} onChange={(checked) => set({ projection: checked })} label={uiText("Prolonger l'indicateur en pointillés", "Extend the indicator with a dotted line", "Prolongar el indicador en puntos")} />
       </SettingCheckRow>
       {d.projection === true && (
         <>
           <SelectSetting<IndicatorProjectionMethod>
-            label="Méthode"
+            label={uiText("Méthode", "Method", "Método")}
             value={method}
             onChange={(v) => set({ projectionMethod: v })}
-            hint={METHOD_NOTES[method]}
+            hint={methodNote(method)}
             wide
             options={[
-              { value: "linear", label: "Régression linéaire" },
-              { value: "drift", label: "Dérive (pas moyen)" },
-              { value: "holt", label: "Lissage de Holt (tendance)" },
-              { value: "flat", label: "Dernière valeur tenue" },
+              { value: "linear", label: uiText("Régression linéaire", "Linear regression", "Regresión lineal") },
+              { value: "drift", label: uiText("Dérive (pas moyen)", "Drift (average step)", "Deriva (paso medio)") },
+              { value: "holt", label: uiText("Lissage de Holt (tendance)", "Holt smoothing (trend)", "Suavizado de Holt (tendencia)") },
+              { value: "flat", label: uiText("Dernière valeur tenue", "Last value held", "Último valor mantenido") },
             ]}
           />
-          <NumberSetting label="Bougies projetées" min={1} max={200} value={d.projectionBars} def={DEFAULT_PROJECTION.bars} onSet={(v) => set({ projectionBars: v })} />
-          <NumberSetting label="Historique utilisé" suffix="bougies" min={2} max={500} value={d.projectionLookback} def={DEFAULT_PROJECTION.lookback} onSet={(v) => set({ projectionLookback: v })} />
+          <NumberSetting label={uiText("Bougies projetées", "Projected candles", "Velas proyectadas")} min={1} max={200} value={d.projectionBars} def={DEFAULT_PROJECTION.bars} onSet={(v) => set({ projectionBars: v })} />
+          <NumberSetting label={uiText("Historique utilisé", "History used", "Historial usado")} suffix={uiText("bougies", "candles", "velas")} min={2} max={500} value={d.projectionLookback} def={DEFAULT_PROJECTION.lookback} onSet={(v) => set({ projectionLookback: v })} />
           {method !== "flat" && (
             <NumberSetting
-              label="Amortissement"
+              label={uiText("Amortissement", "Damping", "Amortiguación")}
               min={0}
               max={1}
               step={0.05}
               value={d.projectionDamping}
               def={DEFAULT_PROJECTION.damping}
               onSet={(v) => set({ projectionDamping: v })}
-              hint="1 garde toute la pente, 0 l'abandonne tout de suite ; entre les deux, la projection s'aplatit peu à peu."
+              hint={uiText("1 garde toute la pente, 0 l'abandonne tout de suite ; entre les deux, la projection s'aplatit peu à peu.", "1 keeps the full slope, 0 drops it right away; in between, the projection gradually flattens.", "1 mantiene toda la pendiente, 0 la abandona enseguida; entre ambos, la proyección se aplana poco a poco.")}
             />
           )}
         </>
@@ -608,12 +613,31 @@ function ProjectionSection({ indicatorDraft: d, set }: { indicatorDraft: Indicat
 
 /** What each method actually reads, and where each one is wrong. Shown under the picker rather than behind a
  *  tooltip: choosing between four extrapolations is not a choice anyone can make from four names. */
-const METHOD_NOTES: Record<IndicatorProjectionMethod, string> = {
-  linear: "Droite des moindres carrés sur l'historique retenu, prolongée. Suit bien une pente régulière, dépasse une courbe qui s'aplatit déjà.",
-  drift: "Dernière valeur, plus le pas moyen de l'historique. Plus calme que la régression : ancrée sur le dernier point plutôt que sur une droite ajustée.",
-  holt: "Un niveau et une tendance remis à jour bougie après bougie : le passé récent pèse plus. À prendre quand la série a changé de régime.",
-  flat: "Tient la dernière valeur. Sur une série bornée qui revient vers sa moyenne (RSI, CHOP, ADX), c'est souvent la meilleure référence.",
-};
+function methodNote(method: IndicatorProjectionMethod): string {
+  const notes: Record<IndicatorProjectionMethod, string> = {
+    linear: uiText(
+      "Droite des moindres carrés sur l'historique retenu, prolongée. Suit bien une pente régulière, dépasse une courbe qui s'aplatit déjà.",
+      "Least-squares line over the chosen history, extended. Follows a steady slope well, overshoots a curve that is already flattening.",
+      "Recta de mínimos cuadrados sobre el historial elegido, prolongada. Sigue bien una pendiente regular, se pasa en una curva que ya se aplana."
+    ),
+    drift: uiText(
+      "Dernière valeur, plus le pas moyen de l'historique. Plus calme que la régression : ancrée sur le dernier point plutôt que sur une droite ajustée.",
+      "Last value, plus the average step of the history. Calmer than the regression: anchored on the last point rather than on a fitted line.",
+      "Último valor, más el paso medio del historial. Más tranquila que la regresión: anclada en el último punto en lugar de en una recta ajustada."
+    ),
+    holt: uiText(
+      "Un niveau et une tendance remis à jour bougie après bougie : le passé récent pèse plus. À prendre quand la série a changé de régime.",
+      "A level and a trend updated candle after candle: the recent past weighs more. Use it when the series has changed regime.",
+      "Un nivel y una tendencia actualizados vela tras vela: el pasado reciente pesa más. Úsalo cuando la serie ha cambiado de régimen."
+    ),
+    flat: uiText(
+      "Tient la dernière valeur. Sur une série bornée qui revient vers sa moyenne (RSI, CHOP, ADX), c'est souvent la meilleure référence.",
+      "Holds the last value. On a bounded series that reverts to its mean (RSI, CHOP, ADX), it is often the best reference.",
+      "Mantiene el último valor. En una serie acotada que vuelve a su media (RSI, CHOP, ADX), suele ser la mejor referencia."
+    ),
+  };
+  return notes[method];
+}
 
 /** Une ligne du tableau « Tracé » : case de visibilité (si l'élément peut se masquer), nom, pastille(s) de couleur. */
 interface TraceRowProps {
@@ -628,11 +652,11 @@ interface TraceRowProps {
 }
 
 function TraceRow({ name, visible, colors, sub = false, stroke, children }: TraceRowProps) {
-  const text = typeof name === "string" ? name : "l'élément";
+  const text = typeof name === "string" ? name : uiText("l'élément", "the item", "el elemento");
   return (
     <div className={["lq-ind-settings__trace-row", sub && "lq-ind-settings__trace-row--sub"].filter(Boolean).join(" ")} role="row">
       <span className="lq-ind-settings__trace-check" role="cell">
-        {visible && <Checkbox checked={visible.checked} onChange={visible.onChange} ariaLabel={`Afficher ${text}`} />}
+        {visible && <Checkbox checked={visible.checked} onChange={visible.onChange} ariaLabel={uiText(`Afficher ${text}`, `Show ${text}`, `Mostrar ${text}`)} />}
       </span>
       <span className="lq-ind-settings__trace-name" role="cell">
         {name}
@@ -641,8 +665,8 @@ function TraceRow({ name, visible, colors, sub = false, stroke, children }: Trac
         {children}
         {stroke && (
           <span className="lq-ind-settings__stroke">
-            <LineWidthPicker value={stroke.width} onChange={stroke.onWidthChange} ariaLabel={`Épaisseur de ${text}`} />
-            <LineStylePicker value={stroke.lineStyle} onChange={stroke.onLineStyleChange} ariaLabel={`Style du trait de ${text}`} />
+            <LineWidthPicker value={stroke.width} onChange={stroke.onWidthChange} ariaLabel={uiText(`Épaisseur de ${text}`, `Width of ${text}`, `Grosor de ${text}`)} />
+            <LineStylePicker value={stroke.lineStyle} onChange={stroke.onLineStyleChange} ariaLabel={uiText(`Style du trait de ${text}`, `Line style of ${text}`, `Estilo de línea de ${text}`)} />
           </span>
         )}
         {colors.map((c, i) => (
@@ -655,7 +679,7 @@ function TraceRow({ name, visible, colors, sub = false, stroke, children }: Trac
               {...(c.onReset ? { onReset: c.onReset } : {})}
               thickness={c.thickness}
               onThicknessChange={c.onThicknessChange}
-              aria-label={`Couleur ${c.label ? `${c.label.toLowerCase()} ` : ""}de ${text}`} />
+              aria-label={uiText(`Couleur ${c.label ? `${c.label.toLowerCase()} ` : ""}de ${text}`, `${c.label ? `${c.label} ` : ""}color of ${text}`, `Color ${c.label ? `${c.label.toLowerCase()} ` : ""}de ${text}`)} />
           </span>
         ))}
       </span>
@@ -673,8 +697,8 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
   const shown = { checked: d.hidden !== true, onChange: (checked: boolean) => set({ hidden: checked ? undefined : true }) };
   const mainColor = d.color ?? defaultIndicatorColor(indicators.findIndex((i) => i.id === d.id));
   const pair = (upKey: keyof Indicator, downKey: keyof Indicator) => [
-    { label: "Hausse", value: (d[upKey] as string | undefined) ?? UP, onChange: (c: string) => set({ [upKey]: c } as Partial<Indicator>) },
-    { label: "Baisse", value: (d[downKey] as string | undefined) ?? DOWN, onChange: (c: string) => set({ [downKey]: c } as Partial<Indicator>) },
+    { label: uiText("Hausse", "Up", "Subida"), value: (d[upKey] as string | undefined) ?? UP, onChange: (c: string) => set({ [upKey]: c } as Partial<Indicator>) },
+    { label: uiText("Baisse", "Down", "Bajada"), value: (d[downKey] as string | undefined) ?? DOWN, onChange: (c: string) => set({ [downKey]: c } as Partial<Indicator>) },
   ];
   const multi = d.customData?.draw === "multi" ? (d.customData.multiSeries ?? []) : [];
 
@@ -692,7 +716,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
         else delete all[series.key];
         set({ seriesCross: all });
       };
-      const name = series.label || `Série ${i + 1}`;
+      const name = series.label || uiText(`Série ${i + 1}`, `Series ${i + 1}`, `Serie ${i + 1}`);
       trace.push(
         <TraceRow
           key={series.key}
@@ -708,7 +732,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
             sub
             name={
               <Checkbox
-                label="Couleur au croisement"
+                label={uiText("Couleur au croisement", "Color on cross", "Color al cruce")}
                 checked={cross !== undefined}
                 onChange={(checked) => setCross(checked ? { versus: others[0]!.key, above: UP, below: DOWN } : null)}
               />
@@ -716,8 +740,8 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
             colors={
               cross
                 ? [
-                    { label: "Au-dessus", value: cross.above, onChange: (c) => setCross({ ...cross, above: c }) },
-                    { label: "En dessous", value: cross.below, onChange: (c) => setCross({ ...cross, below: c }) },
+                    { label: uiText("Au-dessus", "Above", "Por encima"), value: cross.above, onChange: (c) => setCross({ ...cross, above: c }) },
+                    { label: uiText("En dessous", "Below", "Por debajo"), value: cross.below, onChange: (c) => setCross({ ...cross, below: c }) },
                   ]
                 : []
             }
@@ -726,7 +750,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
               <span className="lq-ind-settings__trace-select">
                 <Select
                   size="small"
-                  ariaLabel={`Série croisée par ${name}`}
+                  ariaLabel={uiText(`Série croisée par ${name}`, `Series crossed by ${name}`, `Serie cruzada por ${name}`)}
                   value={cross.versus}
                   onChange={(v) => setCross({ ...cross, versus: v })}
                   options={others.map((o) => ({ value: o.key, label: o.label || o.key }))}
@@ -738,38 +762,38 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
       }
     });
   } else if (d.kind === "supertrend") {
-    trace.push(<TraceRow key="st" name="Tendance" visible={shown} colors={pair("supertrendUpColor", "supertrendDownColor")} />);
+    trace.push(<TraceRow key="st" name={uiText("Tendance", "Trend", "Tendencia")} visible={shown} colors={pair("supertrendUpColor", "supertrendDownColor")} />);
   } else if (d.kind === "parabolicSar") {
-    trace.push(<TraceRow key="sar" name="Points" visible={shown} colors={pair("sarUpColor", "sarDownColor")} />);
+    trace.push(<TraceRow key="sar" name={uiText("Points", uiText("Points", "Points", "Puntos"), "Puntos")} visible={shown} colors={pair("sarUpColor", "sarDownColor")} />);
   } else if (d.kind === "chandelierExit") {
     trace.push(<TraceRow key="ce" name="Stop" visible={shown} colors={pair("chandelierUpColor", "chandelierDownColor")} />);
   } else if (d.kind === "srBounce") {
     trace.push(
-      <TraceRow key="srbs" name="Supports (zones sous le prix)" visible={shown} colors={[{ value: d.srbSupportColor ?? SRB.supportColor, onChange: (c) => set({ srbSupportColor: c }), onReset: () => set({ srbSupportColor: undefined }) }]} />,
-      <TraceRow key="srbr" name="Résistances (zones au-dessus du prix)" colors={[{ value: d.srbResistanceColor ?? SRB.resistanceColor, onChange: (c) => set({ srbResistanceColor: c }), onReset: () => set({ srbResistanceColor: undefined }) }]} />
+      <TraceRow key="srbs" name={uiText("Supports (zones sous le prix)", "Supports (zones below the price)", "Soportes (zonas bajo el precio)")} visible={shown} colors={[{ value: d.srbSupportColor ?? SRB.supportColor, onChange: (c) => set({ srbSupportColor: c }), onReset: () => set({ srbSupportColor: undefined }) }]} />,
+      <TraceRow key="srbr" name={uiText("Résistances (zones au-dessus du prix)", "Resistances (zones above the price)", "Resistencias (zonas por encima del precio)")} colors={[{ value: d.srbResistanceColor ?? SRB.resistanceColor, onChange: (c) => set({ srbResistanceColor: c }), onReset: () => set({ srbResistanceColor: undefined }) }]} />
     );
   } else if (d.kind === "rangeDetection") {
     trace.push(
-      <TraceRow key="rdc" name="Zones de range confirmé" visible={shown} colors={[{ value: mainColor, onChange: (c) => set({ color: c }), onReset: () => set({ color: undefined }) }]} />,
+      <TraceRow key="rdc" name={uiText("Zones de range confirmé", "Confirmed range zones", "Zonas de rango confirmado")} visible={shown} colors={[{ value: mainColor, onChange: (c) => set({ color: c }), onReset: () => set({ color: undefined }) }]} />,
       <TraceRow
         key="rdp"
-        name="Zones de range probable (détection précoce)"
+        name={uiText("Zones de range probable (détection précoce)", "Probable range zones (early detection)", "Zonas de rango probable (detección temprana)")}
         visible={{ checked: d.rangeShowProbable ?? RD.showProbable, onChange: (checked) => set({ rangeShowProbable: checked }) }}
         colors={[{ value: d.rangeProbableColor ?? RD.probableColor, onChange: (c) => set({ rangeProbableColor: c }), onReset: () => set({ rangeProbableColor: undefined }) }]}
       />
     );
   } else if (d.kind === "expectedVolatility") {
     trace.push(
-      <TraceRow key="evatr" name="ATR (ouverture ± ATR)" visible={shown} colors={[{ value: mainColor, onChange: (c) => set({ color: c }), onReset: () => set({ color: undefined }) }]} />,
+      <TraceRow key="evatr" name={uiText("ATR (ouverture ± ATR)", "ATR (open ± ATR)", "ATR (apertura ± ATR)")} visible={shown} colors={[{ value: mainColor, onChange: (c) => set({ color: c }), onReset: () => set({ color: undefined }) }]} />,
       <TraceRow
         key="evsma"
-        name="SMA de l'ATR"
+        name={uiText("SMA de l'ATR", "SMA of the ATR", "SMA del ATR")}
         visible={{ checked: d.expVolShowSma ?? EV.showSma, onChange: (checked) => set({ expVolShowSma: checked }) }}
         colors={[{ value: d.expVolSmaColor ?? EV.smaColor, onChange: (c) => set({ expVolSmaColor: c }), onReset: () => set({ expVolSmaColor: undefined }) }]}
       />,
       <TraceRow
         key="evmed"
-        name="Ligne médiane (ouverture de la période)"
+        name={uiText("Ligne médiane (ouverture de la période)", "Midline (open of the period)", "Línea media (apertura del período)")}
         visible={{ checked: d.expVolShowMedian ?? EV.showMedian, onChange: (checked) => set({ expVolShowMedian: checked }) }}
         colors={[{ value: d.expVolMedianColor ?? EV.medianColor, onChange: (c) => set({ expVolMedianColor: c }), onReset: () => set({ expVolMedianColor: undefined }) }]}
       />
@@ -791,7 +815,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
     trace.push(
       <TraceRow
         key="dc-bg"
-        name="Fond entre les bandes"
+        name={uiText("Fond entre les bandes", "Background between the bands", "Fondo entre las bandas")}
         visible={{ checked: bg.show, onChange: (checked) => set({ donchianBackground: { ...d.donchianBackground, show: checked } }) }}
         colors={[{ value: bg.color, onChange: (c) => set({ donchianBackground: { ...d.donchianBackground, color: c } }) }]}
       />
@@ -799,7 +823,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
   } else if (d.kind === "supportResistance" || d.kind === "tpo") {
     trace.push(
       <TraceRow key="own" name={label} visible={shown} colors={[]}>
-        <span className="lq-ind-settings__muted">Couleurs propres à l&apos;indicateur</span>
+        <span className="lq-ind-settings__muted">{uiText("Couleurs propres à l'indicateur", "Indicator's own colors", "Colores propios del indicador")}</span>
       </TraceRow>
     );
   } else {
@@ -823,7 +847,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
       />,
       <TraceRow
         key="hist"
-        name="Histogramme"
+        name={uiText("Histogramme", "Histogram", "Histograma")}
         visible={{ checked: d.macdShowHistogram ?? true, onChange: (checked) => set({ macdShowHistogram: checked }) }}
         colors={pair("macdHistogramUpColor", "macdHistogramDownColor")}
       />,
@@ -831,12 +855,12 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
       <TraceRow
         key="cross"
         sub
-        name={<Checkbox label="MACD selon le signal" checked={d.macdCrossColors ?? false} onChange={(checked) => set({ macdCrossColors: checked })} />}
+        name={<Checkbox label={uiText("MACD selon le signal", "MACD by signal", "MACD según la señal")} checked={d.macdCrossColors ?? false} onChange={(checked) => set({ macdCrossColors: checked })} />}
         colors={
           d.macdCrossColors
             ? [
-                { label: "Au-dessus", value: d.macdLineAboveColor ?? UP, onChange: (c) => set({ macdLineAboveColor: c }), onReset: () => set({ macdLineAboveColor: undefined }) },
-                { label: "En dessous", value: d.macdLineBelowColor ?? DOWN, onChange: (c) => set({ macdLineBelowColor: c }), onReset: () => set({ macdLineBelowColor: undefined }) },
+                { label: uiText("Au-dessus", "Above", "Por encima"), value: d.macdLineAboveColor ?? UP, onChange: (c) => set({ macdLineAboveColor: c }), onReset: () => set({ macdLineAboveColor: undefined }) },
+                { label: uiText("En dessous", "Below", "Por debajo"), value: d.macdLineBelowColor ?? DOWN, onChange: (c) => set({ macdLineBelowColor: c }), onReset: () => set({ macdLineBelowColor: undefined }) },
               ]
             : []
         }
@@ -864,10 +888,10 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
     trace.push(
       <TraceRow
         key="div"
-        name="Divergences"
+        name={uiText("Divergences", uiText("Divergences", "Divergences", "Divergencias"), "Divergencias")}
         colors={[
-          { label: "Haussière", value: d.divergenceBullColor ?? DIV.bullColor, onChange: (c) => set({ divergenceBullColor: c }), onReset: () => set({ divergenceBullColor: undefined }), ...thickness },
-          { label: "Baissière", value: d.divergenceBearColor ?? DIV.bearColor, onChange: (c) => set({ divergenceBearColor: c }), onReset: () => set({ divergenceBearColor: undefined }), ...thickness },
+          { label: uiText("Haussière", "Bullish", "Alcista"), value: d.divergenceBullColor ?? DIV.bullColor, onChange: (c) => set({ divergenceBullColor: c }), onReset: () => set({ divergenceBullColor: undefined }), ...thickness },
+          { label: uiText("Baissière", "Bearish", "Bajista"), value: d.divergenceBearColor ?? DIV.bearColor, onChange: (c) => set({ divergenceBearColor: c }), onReset: () => set({ divergenceBearColor: undefined }), ...thickness },
         ]}
       />
     );
@@ -890,38 +914,38 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
     traceSettings.push(
       <SelectSetting
         key="fstyle"
-        label="Type de tracé"
+        label={uiText("Type de tracé", "Plot type", "Tipo de trazado")}
         value={d.fundamentalChartStyle ?? "line"}
         onChange={(v) => set({ fundamentalChartStyle: v })}
         options={[
-          { value: "line", label: "Ligne" },
-          { value: "step", label: "Palier" },
-          { value: "area", label: "Aire" },
+          { value: "line", label: uiText("Ligne", "Line", "Línea") },
+          { value: "step", label: uiText("Palier", "Step", "Escalón") },
+          { value: "area", label: uiText("Aire", "Area", "Área") },
         ]}
       />
     );
   }
   if (d.kind === "srBounce") {
-    traceSettings.push(<NumberSetting key="srbop" label="Opacité du fond" suffix="%" min={0} max={100} value={d.srbOpacity} def={SRB.opacity} hint="Modulée par la probabilité : une zone solide est plus marquée." onSet={(v) => set({ srbOpacity: v })} />);
+    traceSettings.push(<NumberSetting key="srbop" label={uiText("Opacité du fond", "Background opacity", "Opacidad del fondo")} suffix="%" min={0} max={100} value={d.srbOpacity} def={SRB.opacity} hint={uiText("Modulée par la probabilité : une zone solide est plus marquée.", "Modulated by the probability: a solid zone is more marked.", "Modulada por la probabilidad: una zona sólida está más marcada.")} onSet={(v) => set({ srbOpacity: v })} />);
   }
   if (d.kind === "rangeDetection") {
-    traceSettings.push(<NumberSetting key="rdop" label="Opacité du fond" suffix="%" min={0} max={100} value={d.rangeOpacity} def={RD.opacity} onSet={(v) => set({ rangeOpacity: v })} />);
+    traceSettings.push(<NumberSetting key="rdop" label={uiText("Opacité du fond", "Background opacity", "Opacidad del fondo")} suffix="%" min={0} max={100} value={d.rangeOpacity} def={RD.opacity} onSet={(v) => set({ rangeOpacity: v })} />);
   }
   if (d.kind === "expectedVolatility") {
-    traceSettings.push(<NumberSetting key="evw" label="Épaisseur des lignes" suffix="px" min={1} max={5} value={d.lineWidth} def={EV.lineWidth} onSet={(v) => set({ lineWidth: v })} />);
+    traceSettings.push(<NumberSetting key="evw" label={uiText("Épaisseur des lignes", "Line width", "Grosor de las líneas")} suffix="px" min={1} max={5} value={d.lineWidth} def={EV.lineWidth} onSet={(v) => set({ lineWidth: v })} />);
   }
   if (d.kind === "tpo") {
-    traceSettings.push(<NumberSetting key="tpoop" label="Opacité" suffix="%" min={10} max={100} step={5} value={d.tpoOpacity} def={100} onSet={(v) => set({ tpoOpacity: v })} />);
+    traceSettings.push(<NumberSetting key="tpoop" label={uiText("Opacité", "Opacity", "Opacidad")} suffix="%" min={10} max={100} step={5} value={d.tpoOpacity} def={100} onSet={(v) => set({ tpoOpacity: v })} />);
   }
   // Indicateur de zones ou de rectangles : opacité du fond (la couleur est dans le tableau).
   if (d.customData?.draw === "zones" || d.customData?.draw === "boxes") {
-    traceSettings.push(<NumberSetting key="zop" label="Opacité du fond" suffix="%" min={0} max={100} value={d.zoneOpacity} def={12} onSet={(v) => set({ zoneOpacity: v })} />);
+    traceSettings.push(<NumberSetting key="zop" label={uiText("Opacité du fond", "Background opacity", "Opacidad del fondo")} suffix="%" min={0} max={100} value={d.zoneOpacity} def={12} onSet={(v) => set({ zoneOpacity: v })} />);
   }
 
   // --- Affichage -----------------------------------------------------------------------------------------------
   const display: ReactNode[] = [
     <SettingCheckRow key="legend">
-      <Checkbox label="Afficher dans la légende" checked={d.legendHidden !== true} onChange={(checked) => set({ legendHidden: checked ? undefined : true })} />
+      <Checkbox label={uiText("Afficher dans la légende", "Show in the legend", "Mostrar en la leyenda")} checked={d.legendHidden !== true} onChange={(checked) => set({ legendHidden: checked ? undefined : true })} />
     </SettingCheckRow>,
   ];
   const check = (key: string, text: string, checked: boolean, onChange: (checked: boolean) => void) =>
@@ -930,49 +954,49 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
         <Checkbox label={text} checked={checked} onChange={onChange} />
       </SettingCheckRow>
     );
-  if (d.kind === "zigzag") check("zz", "Libellés HH / HL / LH / LL", d.zigzagShowLabels ?? true, (c) => set({ zigzagShowLabels: c }));
+  if (d.kind === "zigzag") check("zz", uiText("Libellés HH / HL / LH / LL", "HH / HL / LH / LL labels", "Etiquetas HH / HL / LH / LL"), d.zigzagShowLabels ?? true, (c) => set({ zigzagShowLabels: c }));
   if (d.kind === "chandelierExit") {
-    check("cel", "Libellés Achat / Vente", d.chandelierShowLabels ?? true, (c) => set({ chandelierShowLabels: c }));
-    check("ceh", "Surligner l'état (remplissage)", d.chandelierHighlightState ?? true, (c) => set({ chandelierHighlightState: c }));
+    check("cel", uiText("Libellés Achat / Vente", "Buy / Sell labels", "Etiquetas Compra / Venta"), d.chandelierShowLabels ?? true, (c) => set({ chandelierShowLabels: c }));
+    check("ceh", uiText("Surligner l'état (remplissage)", "Highlight the state (fill)", "Resaltar el estado (relleno)"), d.chandelierHighlightState ?? true, (c) => set({ chandelierHighlightState: c }));
   }
   if (d.kind === "expectedVolatility") {
-    check("evlow", "Afficher aussi le bas attendu (ouverture − ATR)", d.expVolShowLow ?? EV.showLow, (c) => set({ expVolShowLow: c }));
-    check("evlbl", "Afficher les étiquettes de valeur", d.expVolShowLabels ?? EV.showLabels, (c) => set({ expVolShowLabels: c }));
+    check("evlow", uiText("Afficher aussi le bas attendu (ouverture − ATR)", "Also show the expected low (open − ATR)", "Mostrar también el mínimo esperado (apertura − ATR)"), d.expVolShowLow ?? EV.showLow, (c) => set({ expVolShowLow: c }));
+    check("evlbl", uiText("Afficher les étiquettes de valeur", "Show value labels", "Mostrar las etiquetas de valor"), d.expVolShowLabels ?? EV.showLabels, (c) => set({ expVolShowLabels: c }));
   }
   if (d.kind === "srBounce") {
-    check("srblbl", "Libellés des zones (rôle, prix, probabilité)", d.srbShowLabels ?? SRB.showLabels, (c) => set({ srbShowLabels: c }));
-    check("srbfac", "Détail du calcul (les trois facteurs qui pèsent le plus)", d.srbShowFactors ?? false, (c) => set({ srbShowFactors: c }));
+    check("srblbl", uiText("Libellés des zones (rôle, prix, probabilité)", "Zone labels (role, price, probability)", "Etiquetas de las zonas (rol, precio, probabilidad)"), d.srbShowLabels ?? SRB.showLabels, (c) => set({ srbShowLabels: c }));
+    check("srbfac", uiText("Détail du calcul (les trois facteurs qui pèsent le plus)", "Calculation detail (the three factors that weigh the most)", "Detalle del cálculo (los tres factores que más pesan)"), d.srbShowFactors ?? false, (c) => set({ srbShowFactors: c }));
   }
   if (d.kind === "rangeDetection") {
-    check("rdlbl", "Libellés des zones (état, score, cassure)", d.rangeShowLabels ?? RD.showLabels, (c) => set({ rangeShowLabels: c }));
-    check("rdmid", "Ligne médiane des zones", d.rangeShowMidline ?? RD.showMidline, (c) => set({ rangeShowMidline: c }));
+    check("rdlbl", uiText("Libellés des zones (état, score, cassure)", "Zone labels (state, score, breakout)", "Etiquetas de las zonas (estado, puntuación, ruptura)"), d.rangeShowLabels ?? RD.showLabels, (c) => set({ rangeShowLabels: c }));
+    check("rdmid", uiText("Ligne médiane des zones", "Zone midline", "Línea media de las zonas"), d.rangeShowMidline ?? RD.showMidline, (c) => set({ rangeShowMidline: c }));
   }
   if (divergencesActive(d)) {
-    check("divp", "Divergences aussi sur le graphique des prix", d.divergenceOnPrice ?? DIV.onPrice, (c) => set({ divergenceOnPrice: c }));
-    check("divlbl", "Étiquettes des divergences (H haussière, B baissière)", d.divergenceShowLabels ?? DIV.showLabels, (c) => set({ divergenceShowLabels: c }));
+    check("divp", uiText("Divergences aussi sur le graphique des prix", "Divergences on the price chart too", "Divergencias también en el gráfico de precios"), d.divergenceOnPrice ?? DIV.onPrice, (c) => set({ divergenceOnPrice: c }));
+    check("divlbl", uiText("Étiquettes des divergences (H haussière, B baissière)", "Divergence labels (H bullish, B bearish)", "Etiquetas de las divergencias (H alcista, B bajista)"), d.divergenceShowLabels ?? DIV.showLabels, (c) => set({ divergenceShowLabels: c }));
   }
-  if (d.kind === "pivotPoints") check("piv", "Dernier pivot seulement", d.pivotShowLastOnly ?? false, (c) => set({ pivotShowLastOnly: c }));
-  if (d.kind === "tpo") check("tpos", "Séparer les blocs", d.tpoSplitByBlocks ?? true, (c) => set({ tpoSplitByBlocks: c }));
-  if (d.customData?.draw === "boxes") check("zl", "Libellé des rectangles", d.zoneShowLabels ?? true, (c) => set({ zoneShowLabels: c }));
+  if (d.kind === "pivotPoints") check("piv", uiText("Dernier pivot seulement", "Last pivot only", "Solo el último pivote"), d.pivotShowLastOnly ?? false, (c) => set({ pivotShowLastOnly: c }));
+  if (d.kind === "tpo") check("tpos", uiText("Séparer les blocs", "Split the blocks", "Separar los bloques"), d.tpoSplitByBlocks ?? true, (c) => set({ tpoSplitByBlocks: c }));
+  if (d.customData?.draw === "boxes") check("zl", uiText("Libellé des rectangles", "Rectangle labels", "Etiqueta de los rectángulos"), d.zoneShowLabels ?? true, (c) => set({ zoneShowLabels: c }));
   if (d.customData?.draw === "zones") {
-    check("zl", "Libellé des zones", d.zoneShowLabels ?? true, (c) => set({ zoneShowLabels: c }));
-    check("zm", "Repères (ligne et date)", d.zoneShowMarkers ?? true, (c) => set({ zoneShowMarkers: c }));
+    check("zl", uiText("Libellé des zones", "Zone labels", "Etiqueta de las zonas"), d.zoneShowLabels ?? true, (c) => set({ zoneShowLabels: c }));
+    check("zm", uiText("Repères (ligne et date)", "Markers (line and date)", "Marcas (línea y fecha)"), d.zoneShowMarkers ?? true, (c) => set({ zoneShowMarkers: c }));
   }
   // Only ever set on a script-produced pane docked beside the chart (see CustomIndicatorDef.dock).
   if (d.customData?.dock === "left" || d.customData?.dock === "right") {
-    check("axes", "Axes (prix et dates)", d.sideAxesVisible ?? true, (c) => set({ sideAxesVisible: c }));
+    check("axes", uiText("Axes (prix et dates)", "Axes (prices and dates)", "Ejes (precios y fechas)"), d.sideAxesVisible ?? true, (c) => set({ sideAxesVisible: c }));
   }
   // Survol d'un autre panneau (ou du graphique des prix) : lignes horizontales et étiquettes de valeur synchronisées
   // dans ce panneau, à couper ici. Son propre réticule, quand on le survole lui, reste.
   if (ownPane && !d.sourceId)
-    check("hoversync", "Lignes et étiquettes de survol venant des autres panneaux", d.hoverSync === true, (c) => set({ hoverSync: c ? true : undefined }));
+    check("hoversync", uiText("Lignes et étiquettes de survol venant des autres panneaux", "Hover lines and labels from the other panes", "Líneas y etiquetas de desplazamiento procedentes de los otros paneles"), d.hoverSync === true, (c) => set({ hoverSync: c ? true : undefined }));
   // Filigrane du panneau (pas sur les prix, dont le filigrane est le symbole) ni sur une moyenne posée sur un panneau.
   if (ownPane && !d.sourceId) display.push(<IndicatorWatermarkField key="wm" indicatorDraft={d} setIndicatorDraft={setIndicatorDraft} />);
 
   return (
     <div className="lq-ind-settings">
-      <SettingsSection title="Tracé">
-        <div className="lq-ind-settings__trace" role="table" aria-label="Éléments tracés">
+      <SettingsSection title={uiText("Tracé", "Plot", "Trazado")}>
+        <div className="lq-ind-settings__trace" role="table" aria-label={uiText("Éléments tracés", "Plotted items", "Elementos trazados")}>
           {trace}
         </div>
         {traceSettings}
@@ -981,16 +1005,16 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
       {macdZonesActive(d) && <MacdZoneLinesSection indicatorDraft={d} set={set} />}
       {d.kind === "donchian" && <DonchianStyleSection indicatorDraft={d} set={set} />}
       {(ownPane || d.kind === "atr") && (
-        <SettingsSection title="Valeurs">
+        <SettingsSection title={uiText("Valeurs", "Values", "Valores")}>
           {ownPane && <ValueFormatField indicatorDraft={d} setIndicatorDraft={setIndicatorDraft} />}
           {d.kind === "atr" && (
             <SettingCheckRow>
-              <Checkbox label="En % du prix" checked={d.atrAsPercent ?? false} onChange={(checked) => set({ atrAsPercent: checked })} />
+              <Checkbox label={uiText("En % du prix", "As % of price", "En % del precio")} checked={d.atrAsPercent ?? false} onChange={(checked) => set({ atrAsPercent: checked })} />
             </SettingCheckRow>
           )}
         </SettingsSection>
       )}
-      <SettingsSection title="Affichage">{display}</SettingsSection>
+      <SettingsSection title={uiText("Affichage", "Display", "Visualización")}>{display}</SettingsSection>
       {/* Zones remplies : entre la courbe et la base 0, ou une autre courbe du panneau (un « fill between »). */}
       {/* Les couleurs conditionnelles font déjà tout (« remplir entre les deux », « remplir sous la courbe »…) : la rubrique
           « Zones remplies » n’apparaît plus que pour retirer des zones enregistrées avant, qui restent dessinées. */}
@@ -1011,18 +1035,20 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
   );
 }
 
-const LINE_STYLE_OPTIONS: SelectOption<"solid" | "dashed" | "dotted">[] = [
-  { value: "solid", label: "Continue" },
-  { value: "dashed", label: "Tirets" },
-  { value: "dotted", label: "Pointillés" },
-];
+function lineStyleOptions(): SelectOption<"solid" | "dashed" | "dotted">[] {
+  return [
+    { value: "solid", label: uiText("Continue", "Solid", "Continua") },
+    { value: "dashed", label: uiText("Tirets", "Dashed", "Guiones") },
+    { value: "dotted", label: uiText("Pointillés", "Dotted", "Puntos") },
+  ];
+}
 
 /** « Lignes des zones » d'un « rsiZones » : pour chacune des quatre lignes (moyenne et maximum de la survente et du
  *  surachat), affichée ou non, couleur et épaisseur, style et opacité. Enregistré avec l'indicateur. */
 function RsiZoneLinesSection({ indicatorDraft: d, set }: { indicatorDraft: Indicator; set: (patch: Partial<Indicator>) => void }) {
   return (
     <LevelLinesSection
-      title="Lignes des zones"
+      title={uiText("Lignes des zones", "Zone lines", "Líneas de las zonas")}
       keys={RSI_ZONE_LINE_KEYS}
       resolve={(key) => resolveRsiZoneLine(d, key)}
       name={(key) => RSI_ZONE_LINE_LABELS[key].name}
@@ -1036,7 +1062,7 @@ function RsiZoneLinesSection({ indicatorDraft: d, set }: { indicatorDraft: Indic
 function MacdZoneLinesSection({ indicatorDraft: d, set }: { indicatorDraft: Indicator; set: (patch: Partial<Indicator>) => void }) {
   return (
     <LevelLinesSection
-      title="Lignes des pics et des creux"
+      title={uiText("Lignes des pics et des creux", "Peak and trough lines", "Líneas de los picos y los valles")}
       keys={MACD_ZONE_LINE_KEYS}
       resolve={(key) => resolveMacdZoneLine(d, key)}
       name={(key) => MACD_ZONE_LINE_LABELS[key].name}
@@ -1077,7 +1103,7 @@ function LevelLinesSection<K extends string>({
                 colors={[{ value: line.color, onChange: (c) => patch(key, { color: c }) }]}
               />
             </div>
-            <NumberSetting label="Opacité de la ligne" suffix="%" min={0} max={100} value={line.opacity} def={defaultOpacity(key)} onSet={(v) => patch(key, { opacity: v })} />
+            <NumberSetting label={uiText("Opacité de la ligne", "Line opacity", "Opacidad de la línea")} suffix="%" min={0} max={100} value={line.opacity} def={defaultOpacity(key)} onSet={(v) => patch(key, { opacity: v })} />
           </Fragment>
         );
       })}
@@ -1090,17 +1116,17 @@ function DonchianStyleSection({ indicatorDraft: d, set }: { indicatorDraft: Indi
   const patchLine = (key: DonchianLineKey, p: IndicatorLineStyle) => set({ donchianLines: { ...d.donchianLines, [key]: { ...d.donchianLines?.[key], ...p } } });
   const bg = resolveDonchianBackground(d);
   return (
-    <SettingsSection title="Lignes et fond">
+    <SettingsSection title={uiText("Lignes et fond", "Lines and background", "Líneas y fondo")}>
       {DONCHIAN_LINE_KEYS.map((key) => {
         const line = resolveDonchianLine(d, key);
         return (
           <Fragment key={key}>
-            <SelectSetting label={`${DONCHIAN_LINE_LABELS[key]} : style`} value={line.lineStyle} options={LINE_STYLE_OPTIONS} onChange={(v) => patchLine(key, { lineStyle: v })} />
-            <NumberSetting label={`${DONCHIAN_LINE_LABELS[key]} : opacité`} suffix="%" min={0} max={100} value={line.opacity} def={DONCHIAN_LINE_DEFAULTS[key].opacity} onSet={(v) => patchLine(key, { opacity: v })} />
+            <SelectSetting label={uiText(`${DONCHIAN_LINE_LABELS[key]} : style`, `${DONCHIAN_LINE_LABELS[key]}: style`, `${DONCHIAN_LINE_LABELS[key]}: estilo`)} value={line.lineStyle} options={lineStyleOptions()} onChange={(v) => patchLine(key, { lineStyle: v })} />
+            <NumberSetting label={uiText(`${DONCHIAN_LINE_LABELS[key]} : opacité`, `${DONCHIAN_LINE_LABELS[key]}: opacity`, `${DONCHIAN_LINE_LABELS[key]}: opacidad`)} suffix="%" min={0} max={100} value={line.opacity} def={DONCHIAN_LINE_DEFAULTS[key].opacity} onSet={(v) => patchLine(key, { opacity: v })} />
           </Fragment>
         );
       })}
-      <NumberSetting label="Fond : opacité" suffix="%" min={0} max={100} value={bg.opacity} def={DONCHIAN_BACKGROUND_DEFAULT.opacity} onSet={(v) => set({ donchianBackground: { ...d.donchianBackground, opacity: v } })} />
+      <NumberSetting label={uiText("Fond : opacité", "Background: opacity", "Fondo: opacidad")} suffix="%" min={0} max={100} value={bg.opacity} def={DONCHIAN_BACKGROUND_DEFAULT.opacity} onSet={(v) => set({ donchianBackground: { ...d.donchianBackground, opacity: v } })} />
     </SettingsSection>
   );
 }
@@ -1117,23 +1143,23 @@ function ValueFormatField({ indicatorDraft, setIndicatorDraft }: Pick<IndicatorS
   const sample = choice === "percent" ? 21.5 : choice === "integer" || choice === "decimals" ? 1234.5678 : 12_345_678.9;
   return (
     <>
-      <SettingRow label="Format" trailing={<output className="lq-ind-settings__preview" aria-label="Aperçu">{formatWithValueFormat(sample, current)}</output>}>
+      <SettingRow label="Format" trailing={<output className="lq-ind-settings__preview" aria-label={uiText("Aperçu", "Preview", "Vista previa")}>{formatWithValueFormat(sample, current)}</output>}>
         <span className="lq-ind-settings__select">
           <Select<ValueFormatChoice>
-            ariaLabel="Format des valeurs"
+            ariaLabel={uiText("Format des valeurs", "Value format", "Formato de los valores")}
             value={choice}
             onChange={(v) => set(v === "decimals" ? { decimals } : v)}
             options={[
-              { value: "auto", label: "Automatique (k / M / B)" },
-              { value: "integer", label: "Nombre entier" },
-              { value: "decimals", label: "Décimales fixes" },
-              { value: "percent", label: "Pourcentage" },
-              { value: "raw", label: "Brut" },
+              { value: "auto", label: uiText("Automatique (k / M / B)", "Automatic (k / M / B)", "Automático (k / M / B)") },
+              { value: "integer", label: uiText("Nombre entier", "Integer", "Número entero") },
+              { value: "decimals", label: uiText("Décimales fixes", "Fixed decimals", "Decimales fijos") },
+              { value: "percent", label: uiText("Pourcentage", "Percentage", "Porcentaje") },
+              { value: "raw", label: uiText("Brut", "Raw", "Bruto") },
             ]}
           />
         </span>
       </SettingRow>
-      {choice === "decimals" && <NumberSetting label="Précision" suffix="déc." min={0} max={10} value={decimals} def={2} onSet={(v) => set({ decimals: v })} />}
+      {choice === "decimals" && <NumberSetting label={uiText("Précision", "Precision", "Precisión")} suffix={uiText("déc.", "dec.", "dec.")} min={0} max={10} value={decimals} def={2} onSet={(v) => set({ decimals: v })} />}
     </>
   );
 }

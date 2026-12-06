@@ -1,4 +1,5 @@
 import type { MarketStateDirection } from "./marketState";
+import { uiText } from "./uiText";
 
 /** The colour of each shaded zone on the price plot when the Market State readout's "surligner les
  *  zones" switch is on (see `MarketStateBands`). Caller-editable from the readout itself. */
@@ -21,6 +22,6 @@ export const DEFAULT_MARKET_STATE_BAND_COLORS: MarketStateBandColors = {
 /** What each zone is called in the readout, in reading order. */
 export const MARKET_STATE_BAND_LABELS: { direction: MarketStateDirection; label: string }[] = [
   { direction: "long", label: "Long" },
-  { direction: "neutral", label: "Neutre" },
+  { direction: "neutral", get label() { return uiText("Neutre", "Neutral", "Neutral"); } },
   { direction: "short", label: "Short" },
 ];

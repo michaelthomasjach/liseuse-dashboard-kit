@@ -24,6 +24,8 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import type { ChartAlertCrossing, ChartAlertDraft, ChartAlert } from "../interfaces/ChartAlertDraft.interface";
 import type { AlertPhoneNotificationOption } from "../interfaces/CandlestickChartProps.interface";
 import { FIBONACCI_LEVELS, FIBONACCI_EXTENSION_LEVELS } from "../drawingCatalog";
+import { uiText } from "../uiText";
+import { volumeLabel } from "../indicatorLanguage";
 
 // Les sons par défaut sont ceux que `playAlertSound` sait jouer (voir alertSounds.ts).
 const DEFAULT_SOUND_OPTIONS = ALERT_SOUND_OPTIONS;
@@ -35,34 +37,54 @@ function formatLevel(v: number): string {
   return String(Number(v.toFixed(decimals)));
 }
 
-const LINE_CROSSING_OPTIONS: { value: Exclude<ChartAlertCrossing, { kind: "fibLevel" }>["kind"]; label: string; icon: typeof CrossingIcon }[] = [
-  { value: "crossing", label: "Croisement", icon: CrossingIcon },
-  { value: "crossingUp", label: "Croisement à la hausse", icon: ArrowUpIcon },
-  { value: "crossingDown", label: "Croisement à la baisse", icon: ArrowDownIcon },
-  { value: "greaterThan", label: "Supérieur à", icon: GreaterThanIcon },
-  { value: "lessThan", label: "Inférieur à", icon: LessThanIcon },
+/** Types de croisement, libellés dans la langue de l'interface. */
+const lineCrossingOptions = (): { value: Exclude<ChartAlertCrossing, { kind: "fibLevel" }>["kind"]; label: string; icon: typeof CrossingIcon }[] => [
+  { value: "crossing", label: uiText("Croisement", "Crossing", "Cruce"), icon: CrossingIcon },
+  { value: "crossingUp", label: uiText("Croisement à la hausse", "Crossing up", "Cruce al alza"), icon: ArrowUpIcon },
+  { value: "crossingDown", label: uiText("Croisement à la baisse", "Crossing down", "Cruce a la baja"), icon: ArrowDownIcon },
+  { value: "greaterThan", label: uiText("Supérieur à", "Greater than", "Mayor que"), icon: GreaterThanIcon },
+  { value: "lessThan", label: uiText("Inférieur à", "Less than", "Menor que"), icon: LessThanIcon },
 ];
 
-const TRIGGER_OPTIONS: { value: ChartAlertDraft["trigger"]; label: string; description: string; icon: typeof CheckIcon }[] = [
-  { value: "onlyOnce", label: "Une seule fois", description: "se déclenche quand la condition est remplie", icon: CheckIcon },
-  { value: "oncePerBar", label: "Une fois par bougie", description: "se déclenche une fois par bougie quand la condition est remplie", icon: RefreshIcon },
+/** Déclenchements, libellés dans la langue de l'interface. */
+const triggerOptions = (): { value: ChartAlertDraft["trigger"]; label: string; description: string; icon: typeof CheckIcon }[] => [
+  {
+    value: "onlyOnce",
+    label: uiText("Une seule fois", "Only once", "Solo una vez"),
+    description: uiText("se déclenche quand la condition est remplie", "triggers when the condition is met", "se activa cuando se cumple la condición"),
+    icon: CheckIcon,
+  },
+  {
+    value: "oncePerBar",
+    label: uiText("Une fois par bougie", "Once per bar", "Una vez por vela"),
+    description: uiText("se déclenche une fois par bougie quand la condition est remplie", "triggers once per bar when the condition is met", "se activa una vez por vela cuando se cumple la condición"),
+    icon: RefreshIcon,
+  },
   {
     value: "oncePerBarClose",
-    label: "Une fois à la clôture de la bougie",
-    description: "se déclenche à chaque clôture de bougie où la condition est remplie",
+    label: uiText("Une fois à la clôture de la bougie", "Once per bar close", "Una vez al cierre de la vela"),
+    description: uiText(
+      "se déclenche à chaque clôture de bougie où la condition est remplie",
+      "triggers at each bar close where the condition is met",
+      "se activa en cada cierre de vela en que se cumple la condición",
+    ),
     icon: CandleModeIcon,
   },
   {
     value: "oncePerMinute",
-    label: "Une fois par minute",
-    description: "se déclenche une fois par minute tant que la condition reste remplie",
+    label: uiText("Une fois par minute", "Once per minute", "Una vez por minuto"),
+    description: uiText(
+      "se déclenche une fois par minute tant que la condition reste remplie",
+      "triggers once per minute while the condition stays met",
+      "se activa una vez por minuto mientras se siga cumpliendo la condición",
+    ),
     icon: ActivityIcon,
   },
 ];
 
 function crossingLabel(crossing: ChartAlertCrossing): string {
-  if (crossing.kind === "fibLevel") return `niveau ${crossing.level}`;
-  return LINE_CROSSING_OPTIONS.find((o) => o.value === crossing.kind)?.label ?? "";
+  if (crossing.kind === "fibLevel") return `${uiText("niveau", "level", "nivel")} ${crossing.level}`;
+  return lineCrossingOptions().find((o) => o.value === crossing.kind)?.label ?? "";
 }
 
 interface IconDropdownOption<T extends string> {
@@ -177,7 +199,12 @@ export interface AlertCreateModalProps {
   phoneNotification?: AlertPhoneNotificationOption;
 }
 
-const PHONE_UNAVAILABLE_MESSAGE = "Renseignez d'abord votre numéro de téléphone dans les réglages de votre compte pour recevoir vos alertes sur votre téléphone.";
+const phoneUnavailableMessage = (): string =>
+  uiText(
+    "Renseignez d'abord votre numéro de téléphone dans les réglages de votre compte pour recevoir vos alertes sur votre téléphone.",
+    "First enter your phone number in your account settings to receive your alerts on your phone.",
+    "Primero indique su número de teléfono en los ajustes de su cuenta para recibir sus alertas en su teléfono.",
+  );
 
 /** "Create alert" modal opened from the floating drawing toolbar's own bell button, an
  *  indicator's own legend row, or `AlertListModal`'s own "Nouvelle alerte"/edit-pencil — modeled
@@ -264,15 +291,15 @@ export function AlertCreateModal({
   useEffect(() => {
     if (messageCustomizedRef.current) return;
     const level = drawingId === null && hasValue ? ` à ${valueText.trim()}` : "";
-    setMessage([symbol, timeframe, `${crossingLabel(crossing)} sur ${targetLabel}${level}`].filter(Boolean).join(", "));
+    setMessage([symbol, timeframe, `${crossingLabel(crossing)} ${uiText("sur", "on", "en")} ${targetLabel}${level}`].filter(Boolean).join(", "));
   }, [symbol, timeframe, crossing, targetLabel, drawingId, hasValue, valueText]);
 
   if (!open) return null;
 
   const conditionOptions = [
-    { value: "price", label: "Prix" },
+    { value: "price", label: uiText("Prix", "Price", "Precio") },
     // Volume : une alerte posée depuis le clic droit sur le panneau Volume (« Ajouter une alerte sur (Volume) »).
-    ...(initialConditionIndicatorId === "volume" || editingAlert?.conditionIndicatorId === "volume" ? [{ value: "volume", label: "Volume" }] : []),
+    ...(initialConditionIndicatorId === "volume" || editingAlert?.conditionIndicatorId === "volume" ? [{ value: "volume", label: volumeLabel() }] : []),
     ...overlayIndicators.map((ind) => ({ value: ind.id, label: indicatorLabel(ind) })),
     ...(paneIndicators ?? []).map((ind) => ({ value: ind.id, label: indicatorLabel(ind) })),
   ];
@@ -306,7 +333,7 @@ export function AlertCreateModal({
       onClose={onClose}
       title={
         <span className="lq-alert-modal__title">
-          {editingAlert ? "Modifier l'alerte sur" : "Créer une alerte sur"} {symbol ?? "—"} {timeframe ?? ""}
+          {editingAlert ? uiText("Modifier l'alerte sur", "Edit alert on", "Editar la alerta en") : uiText("Créer une alerte sur", "Create alert on", "Crear una alerta en")} {symbol ?? "—"} {timeframe ?? ""}
         </span>
       }
       footer={
@@ -320,46 +347,46 @@ export function AlertCreateModal({
                 onClose();
               }}
             >
-              Supprimer
+              {uiText("Supprimer", "Delete", "Eliminar")}
             </button>
           )}
           <button type="button" className="lq-chart__reset-button" onClick={onClose}>
-            Annuler
+            {uiText("Annuler", "Cancel", "Cancelar")}
           </button>
           <button type="button" className="lq-chart__confirm-button" onClick={handleCreate}>
-            {editingAlert ? "Enregistrer" : "Créer"}
+            {editingAlert ? uiText("Enregistrer", "Save", "Guardar") : uiText("Créer", "Create", "Crear")}
           </button>
         </div>
       }
     >
       <div className="lq-alert-modal__body">
-        <Select label="Condition" options={conditionOptions} value={conditionIndicatorId} onChange={setConditionIndicatorId} />
+        <Select label={uiText("Condition", "Condition", "Condición")} options={conditionOptions} value={conditionIndicatorId} onChange={setConditionIndicatorId} />
 
         {isFibonacciTarget ? (
           <IconDropdown
-            label="Niveau"
+            label={uiText("Niveau", "Level", "Nivel")}
             value={crossing.kind === "fibLevel" ? String(crossing.level) : null}
             options={fibLevels.map((level) => ({ value: String(level), label: String(level) }))}
             onChange={(v) => setCrossing({ kind: "fibLevel", level: Number(v) })}
           />
         ) : (
           <IconDropdown
-            label="Type de croisement"
+            label={uiText("Type de croisement", "Crossing type", "Tipo de cruce")}
             value={crossing.kind === "fibLevel" ? null : crossing.kind}
-            options={LINE_CROSSING_OPTIONS}
+            options={lineCrossingOptions()}
             onChange={(kind) => setCrossing({ kind })}
           />
         )}
 
         {/* Sans dessin, pas de ligne pour donner le niveau : il se saisit ici. */}
         {drawingId === null && !isFibonacciTarget && (
-          <Input label="Valeur" inputMode="decimal" value={valueText} onChange={(e) => setValueText(e.target.value)} placeholder="Niveau à surveiller" />
+          <Input label={uiText("Valeur", "Value", "Valor")} inputMode="decimal" value={valueText} onChange={(e) => setValueText(e.target.value)} placeholder={uiText("Niveau à surveiller", "Level to watch", "Nivel a vigilar")} />
         )}
 
         <IconDropdown
-          label="Déclenchement"
+          label={uiText("Déclenchement", "Trigger", "Activación")}
           value={trigger}
-          options={TRIGGER_OPTIONS.map((opt) => ({
+          options={triggerOptions().map((opt) => ({
             value: opt.value,
             label: (
               <>
@@ -372,7 +399,7 @@ export function AlertCreateModal({
         />
 
         <div className="lq-alert-modal__sound-row">
-          <Select className="lq-alert-modal__sound-select" label="Son" options={soundOptions} value={sound} onChange={(v) => {
+          <Select className="lq-alert-modal__sound-select" label={uiText("Son", "Sound", "Sonido")} options={soundOptions} value={sound} onChange={(v) => {
             setSound(v);
             // On entend le son au moment de le choisir ; le bouton ▶ le rejoue.
             onPlaySound?.(v);
@@ -386,8 +413,8 @@ export function AlertCreateModal({
               className="lq-alert-modal__play-button"
               onClick={() => onPlaySound(sound)}
               disabled={sound === "none"}
-              aria-label="Écouter le son"
-              title="Écouter le son"
+              aria-label={uiText("Écouter le son", "Play sound", "Escuchar el sonido")}
+              title={uiText("Écouter le son", "Play sound", "Escuchar el sonido")}
             >
               <PlayIcon size={14} />
             </button>
@@ -395,7 +422,7 @@ export function AlertCreateModal({
         </div>
 
         <Input
-          label="Message"
+          label={uiText("Message", "Message", "Mensaje")}
           value={message}
           onChange={(e) => {
             messageCustomizedRef.current = true;
@@ -416,12 +443,12 @@ export function AlertCreateModal({
                 checked={phoneAvailable && notifyPhone}
                 onChange={setNotifyPhone}
                 disabled={!phoneAvailable}
-                label={phoneNotification.label ?? "Notifier sur mon téléphone"}
+                label={phoneNotification.label ?? uiText("Notifier sur mon téléphone", "Notify on my phone", "Notificar en mi teléfono")}
               />
             </div>
             {!phoneAvailable && phoneHint && (
               <div className="lq-alert-modal__phone-hint" role="status">
-                <span>{phoneNotification.unavailableMessage ?? PHONE_UNAVAILABLE_MESSAGE}</span>
+                <span>{phoneNotification.unavailableMessage ?? phoneUnavailableMessage()}</span>
                 {phoneNotification.onConfigure && (
                   <button
                     type="button"
@@ -431,7 +458,7 @@ export function AlertCreateModal({
                       phoneNotification.onConfigure?.();
                     }}
                   >
-                    {phoneNotification.configureLabel ?? "Ouvrir les réglages"}
+                    {phoneNotification.configureLabel ?? uiText("Ouvrir les réglages", "Open settings", "Abrir los ajustes")}
                   </button>
                 )}
               </div>
@@ -439,8 +466,8 @@ export function AlertCreateModal({
           </div>
         )}
 
-        <Checkbox checked={hasExpiration} onChange={setHasExpiration} label="Date d'expiration" />
-        {hasExpiration && <DatePicker value={expiresAt} onChange={setExpiresAt} placeholder="Aucune expiration" minDate={new Date()} />}
+        <Checkbox checked={hasExpiration} onChange={setHasExpiration} label={uiText("Date d'expiration", "Expiration date", "Fecha de vencimiento")} />
+        {hasExpiration && <DatePicker value={expiresAt} onChange={setExpiresAt} placeholder={uiText("Aucune expiration", "No expiration", "Sin vencimiento")} minDate={new Date()} />}
       </div>
     </Modal>
   );

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "../../primitives/Modal";
 import { Checkbox } from "../../forms/Checkbox";
 import { CloseIcon } from "../../icons";
+import { uiText } from "../candlestick/uiText";
 
 export interface LinkGroupsModalProps {
   open: boolean;
@@ -62,7 +63,8 @@ export function LinkGroupsModal({ open, onClose, panelCount, groups, onLink, onU
 
   function panelLabel(panelIndex: number) {
     const symbol = panelSymbols?.[panelIndex];
-    return symbol ? `Fenêtre ${panelIndex + 1} — ${symbol}` : `Fenêtre ${panelIndex + 1}`;
+    const name = uiText(`Fenêtre ${panelIndex + 1}`, `Window ${panelIndex + 1}`, `Ventana ${panelIndex + 1}`);
+    return symbol ? `${name} — ${symbol}` : name;
   }
 
   if (!open) return null;
@@ -78,14 +80,14 @@ export function LinkGroupsModal({ open, onClose, panelCount, groups, onLink, onU
     <Modal
       open
       onClose={onClose}
-      title="Graphiques liés"
+      title={uiText("Graphiques liés", "Linked charts", "Gráficos vinculados")}
       footer={
         <div className="lq-chart__edit-drawing-footer">
           <button type="button" className="lq-chart__reset-button" onClick={onClose}>
-            Fermer
+            {uiText("Fermer", "Close", "Cerrar")}
           </button>
           <button type="button" className="lq-chart__confirm-button" onClick={handleLink} disabled={selected.size < 2}>
-            Lier la sélection
+            {uiText("Lier la sélection", "Link the selection", "Vincular la selección")}
           </button>
         </div>
       }
@@ -99,13 +101,13 @@ export function LinkGroupsModal({ open, onClose, panelCount, groups, onLink, onU
           group.length < 2 ? null : (
           <div key={groupIndex} className="lq-link-groups__group">
             <div className="lq-link-groups__group-header">
-              <span>Groupe {groupIndex + 1}</span>
+              <span>{uiText(`Groupe ${groupIndex + 1}`, `Group ${groupIndex + 1}`, `Grupo ${groupIndex + 1}`)}</span>
               <button
                 type="button"
                 className="lq-link-groups__unlink"
                 onClick={() => onUnlink(groupIndex)}
-                aria-label={`Dissocier le groupe ${groupIndex + 1}`}
-                title="Dissocier ce groupe"
+                aria-label={uiText(`Dissocier le groupe ${groupIndex + 1}`, `Unlink group ${groupIndex + 1}`, `Desvincular el grupo ${groupIndex + 1}`)}
+                title={uiText("Dissocier ce groupe", "Unlink this group", "Desvincular este grupo")}
               >
                 <CloseIcon size={12} />
               </button>

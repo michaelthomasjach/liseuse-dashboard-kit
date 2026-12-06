@@ -1,4 +1,5 @@
 import { memo, useRef, type ComponentType } from "react";
+import { getIndicatorLanguage } from "./indicatorLanguage";
 
 type AnyFn = (...args: unknown[]) => unknown;
 
@@ -43,6 +44,9 @@ export function stableMemo<P extends object>(Component: ComponentType<P>, option
       }
       next[key] = wrapper;
     }
+    // Langue de l'interface (valeur de module, voir `indicatorLanguage`) passée comme une prop de plus : un changement
+    // de langue redessine l'enfant mémorisé, dont les textes se lisent au rendu (`uiText`).
+    next.__uiLanguage = getIndicatorLanguage();
     return <Inner {...(next as P)} />;
   }
   Stable.displayName = `Stable(${Component.displayName ?? Component.name})`;

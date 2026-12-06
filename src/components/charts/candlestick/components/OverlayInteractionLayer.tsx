@@ -2,6 +2,7 @@ import type { ScaleLinear } from "d3";
 import { useEffect, useRef, useState } from "react";
 import type { OverlayDrawingInteraction } from "../interfaces/OverlayDrawingInteraction.interface";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
+import { uiText } from "../uiText";
 
 /** What a drag acts on: a whole line or zone ("body"), or one edge of a zone ("high" / "low"). */
 export type OverlayDragPart = "body" | "high" | "low";
@@ -165,8 +166,24 @@ export function OverlayInteractionLayer({
           style={{ left: h.left, top: h.top, width: h.width, height: h.height }}
           role="button"
           tabIndex={0}
-          aria-label={h.part === "body" ? title(h) : `${title(h)} — borne ${h.part === "high" ? "haute" : "basse"}`}
-          title={h.part === "body" ? undefined : `Glisser pour déplacer la borne ${h.part === "high" ? "haute" : "basse"}`}
+          aria-label={
+            h.part === "body"
+              ? title(h)
+              : uiText(
+                  `${title(h)} — borne ${h.part === "high" ? "haute" : "basse"}`,
+                  `${title(h)} — ${h.part === "high" ? "upper" : "lower"} bound`,
+                  `${title(h)} — límite ${h.part === "high" ? "superior" : "inferior"}`,
+                )
+          }
+          title={
+            h.part === "body"
+              ? undefined
+              : uiText(
+                  `Glisser pour déplacer la borne ${h.part === "high" ? "haute" : "basse"}`,
+                  `Drag to move the ${h.part === "high" ? "upper" : "lower"} bound`,
+                  `Arrastrar para mover el límite ${h.part === "high" ? "superior" : "inferior"}`,
+                )
+          }
           onPointerDown={(e) => {
             if (e.button !== 0) return;
             e.stopPropagation();
@@ -236,7 +253,9 @@ export function OverlayInteractionLayer({
           <span className="lq-overlay-bubble__title">{title(selected)}</span>
           {(selected.it.onMove || selected.it.onResize) && (
             <span className="lq-overlay-bubble__hint">
-              {selected.it.onResize ? "Glisser le milieu pour déplacer, un bord pour redimensionner" : "Glisser pour déplacer"}
+              {selected.it.onResize
+                ? uiText("Glisser le milieu pour déplacer, un bord pour redimensionner", "Drag the middle to move, an edge to resize", "Arrastrar el centro para mover, un borde para redimensionar")
+                : uiText("Glisser pour déplacer", "Drag to move", "Arrastrar para mover")}
             </span>
           )}
           {selected.it.onDelete && (
@@ -248,7 +267,7 @@ export function OverlayInteractionLayer({
                 onSelect(null);
               }}
             >
-              Supprimer
+              {uiText("Supprimer", "Delete", "Eliminar")}
             </button>
           )}
         </div>

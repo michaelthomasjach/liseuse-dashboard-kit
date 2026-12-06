@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "../../../../icons";
 import type { ScriptFile } from "../../interfaces/ScriptDef.interface";
 import { observeElementSizes } from "../../../../../internal/observeElementSize";
+import { uiText } from "../../uiText";
 
 export interface ScriptFileTabsProps {
   files: ScriptFile[];
@@ -127,7 +128,7 @@ export function ScriptFileTabs({ files, activeFile, onSelect, onRename, onRemove
           ref={scrollerRef}
           className="lq-script-editor-panel__files-scroller"
           role="tablist"
-          aria-label="Fichiers du script"
+          aria-label={uiText("Fichiers du script", "Script files", "Archivos del script")}
           onScroll={measure}
           onWheel={handleWheel}
           onPointerDown={handlePointerDown}
@@ -139,9 +140,9 @@ export function ScriptFileTabs({ files, activeFile, onSelect, onRename, onRemove
             aria-selected={activeFile === null}
             className={["lq-script-editor-panel__file", activeFile === null && "lq-script-editor-panel__file--active"].filter(Boolean).join(" ")}
             onClick={() => onSelect(null)}
-            title="Fichier principal — celui qui s'exécute"
+            title={uiText("Fichier principal — celui qui s'exécute", "Main file — the one that runs", "Archivo principal: el que se ejecuta")}
           >
-            Principal
+            {uiText("Principal", "Main", "Principal")}
           </button>
           {files.map((file) => (
             <div
@@ -154,13 +155,13 @@ export function ScriptFileTabs({ files, activeFile, onSelect, onRename, onRemove
                 .join(" ")}
               onClick={() => onSelect(file.name)}
               onDoubleClick={() => onRename(file.name)}
-              title={`import { … } from "./${file.name}"  ·  double-clic pour renommer`}
+              title={`import { … } from "./${file.name}"  ·  ${uiText("double-clic pour renommer", "double-click to rename", "doble clic para renombrar")}`}
             >
               <span className="lq-script-editor-panel__file-name">{file.name}</span>
               <button
                 type="button"
                 className="lq-script-editor-panel__file-remove"
-                aria-label={`Supprimer ${file.name}`}
+                aria-label={uiText(`Supprimer ${file.name}`, `Delete ${file.name}`, `Eliminar ${file.name}`)}
                 onClick={(e) => {
                   e.stopPropagation();
                   onRemove(file.name);
@@ -175,8 +176,8 @@ export function ScriptFileTabs({ files, activeFile, onSelect, onRename, onRemove
           <button
             type="button"
             className="lq-script-editor-panel__files-more lq-script-editor-panel__files-more--left"
-            aria-label="Fichiers précédents"
-            title="Fichiers précédents"
+            aria-label={uiText("Fichiers précédents", "Previous files", "Archivos anteriores")}
+            title={uiText("Fichiers précédents", "Previous files", "Archivos anteriores")}
             onClick={() => scrollBy(-1)}
           >
             <ChevronLeftIcon size={12} />
@@ -186,8 +187,8 @@ export function ScriptFileTabs({ files, activeFile, onSelect, onRename, onRemove
           <button
             type="button"
             className="lq-script-editor-panel__files-more lq-script-editor-panel__files-more--right"
-            aria-label="Fichiers suivants"
-            title="Fichiers suivants"
+            aria-label={uiText("Fichiers suivants", "Next files", "Archivos siguientes")}
+            title={uiText("Fichiers suivants", "Next files", "Archivos siguientes")}
             onClick={() => scrollBy(1)}
           >
             <ChevronRightIcon size={12} />
@@ -196,7 +197,7 @@ export function ScriptFileTabs({ files, activeFile, onSelect, onRename, onRemove
       </div>
       {/* Outside the scroller: adding a file must not require scrolling to the end of the strip to
           find the button first. */}
-      <button type="button" className="lq-script-editor-panel__file-add" aria-label="Nouveau fichier" title="Nouveau fichier" onClick={onAdd}>
+      <button type="button" className="lq-script-editor-panel__file-add" aria-label={uiText("Nouveau fichier", "New file", "Nuevo archivo")} title={uiText("Nouveau fichier", "New file", "Nuevo archivo")} onClick={onAdd}>
         +
       </button>
     </div>

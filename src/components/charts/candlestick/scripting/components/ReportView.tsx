@@ -1,6 +1,7 @@
 import { Sparkline } from "../../../Sparkline";
 import type { ScriptReport } from "../interfaces/ScriptReport.interface";
 import "./ReportView.css";
+import { uiLocale } from "../../uiText";
 
 export interface ReportViewProps {
   report: ScriptReport;
@@ -8,7 +9,8 @@ export interface ReportViewProps {
   print?: boolean;
 }
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
+/** Date longue et heure dans la locale de l'interface (« fr-FR » par défaut). */
+const dateFormat = { format: (date: Date) => new Intl.DateTimeFormat(uiLocale(), { dateStyle: "long", timeStyle: "short" }).format(date) };
 
 /** A `@report` script's own document.
  *
@@ -97,7 +99,7 @@ export function ReportView({ report, print = false }: ReportViewProps) {
                 <h4 className="lq-report__table-title">{block.title}</h4>
                 {last !== null && last !== undefined && (
                   <span className="lq-report__series-last">
-                    {last.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}
+                    {last.toLocaleString(uiLocale(), { maximumFractionDigits: 2 })}
                     {block.unit ? ` ${block.unit}` : ""}
                   </span>
                 )}

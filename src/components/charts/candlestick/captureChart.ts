@@ -1,3 +1,5 @@
+import { uiText } from "./uiText";
+
 /**
  * Capture d'un graphique en image PNG, comme le bouton appareil photo de TradingView.
  *
@@ -240,31 +242,32 @@ export async function runChartCapture(root: HTMLElement, action: ChartCaptureAct
   try {
     blob = await captureChartBlob(root, { caption });
   } catch {
-    return "Capture impossible";
+    return uiText("Capture impossible", "Capture failed", "Captura imposible");
   }
   if (action === "download") {
     download(blob);
-    return "Image téléchargée";
+    return uiText("Image téléchargée", "Image downloaded", "Imagen descargada");
   }
   if (action === "open") {
     const url = URL.createObjectURL(blob);
     window.open(url, "_blank");
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    return "Image ouverte dans un nouvel onglet";
+    return uiText("Image ouverte dans un nouvel onglet", "Image opened in a new tab", "Imagen abierta en una pestaña nueva");
   }
   try {
     if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) throw new Error("clipboard");
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-    return "Image copiée dans le presse-papiers";
+    return uiText("Image copiée dans le presse-papiers", "Image copied to clipboard", "Imagen copiada al portapapeles");
   } catch {
     download(blob);
-    return "Copie refusée par le navigateur : l'image a été téléchargée";
+    return uiText("Copie refusée par le navigateur : l'image a été téléchargée", "Copy blocked by the browser: the image was downloaded", "Copia rechazada por el navegador: la imagen se ha descargado");
   }
 }
 
-/** Les trois actions du menu de l'appareil photo, dans l'ordre. */
+/** Les trois actions du menu de l'appareil photo, dans l'ordre ; `label` est lu dans la langue de l'interface. */
 export const CHART_CAPTURE_ACTIONS: { action: ChartCaptureActionKind; label: string }[] = [
-  { action: "download", label: "Télécharger l'image" },
-  { action: "copy", label: "Copier l'image" },
-  { action: "open", label: "Ouvrir l'image dans un nouvel onglet" },
+  { action: "download", get label() { return uiText("Télécharger l'image", "Download image", "Descargar la imagen"); } },
+  { action: "copy", get label() { return uiText("Copier l'image", "Copy image", "Copiar la imagen"); } },
+  { action: "open", get label() { return uiText("Ouvrir l'image dans un nouvel onglet", "Open image in a new tab", "Abrir la imagen en una pestaña nueva"); } },
 ];
+

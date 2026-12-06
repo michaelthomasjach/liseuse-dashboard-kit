@@ -6,6 +6,7 @@ import type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskLength } from "../i
 import { DEFAULT_RANGE_ASK_LENGTH, RANGE_ASK_LENGTHS, RANGE_ASK_OPTIONS, orderedRange } from "../rangeAsk";
 import { SegmentedControl } from "../../../primitives/SegmentedControl";
 import "./RangeAskOverlay.css";
+import { uiText } from "../uiText";
 
 export interface RangeAskOverlayProps {
   range: ChartRangeAsk;
@@ -134,8 +135,8 @@ export function RangeAskOverlay({
           type="button"
           className="lq-chart__range-ask-handle"
           style={{ top: height / 2 }}
-          aria-label={which === "from" ? "Déplacer le début de la zone" : "Déplacer la fin de la zone"}
-          title="Glisser pour déplacer ce bord (flèches gauche / droite au clavier)"
+          aria-label={which === "from" ? uiText("Déplacer le début de la zone", "Move range start", "Mover el inicio de la zona") : uiText("Déplacer la fin de la zone", "Move range end", "Mover el final de la zona")}
+          title={uiText("Glisser pour déplacer ce bord (flèches gauche / droite au clavier)", "Drag to move this edge (left / right arrow keys)", "Arrastrar para mover este borde (flechas izquierda / derecha del teclado)")}
           onPointerDown={startDrag(which)}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
@@ -161,7 +162,7 @@ export function RangeAskOverlay({
       <div
         className="lq-chart__range-ask-menu"
         role="dialog"
-        aria-label="Interroger l'IA sur cette zone"
+        aria-label={uiText("Interroger l'IA sur cette zone", "Ask the AI about this range", "Preguntar a la IA sobre esta zona")}
         style={{ left: menuLeft, top: menuTop, width: menuWidth }}
         onPointerDown={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
@@ -170,14 +171,14 @@ export function RangeAskOverlay({
           <span className="lq-chart__range-ask-title">
             {count} bougie{count > 1 ? "s" : ""}
           </span>
-          <button type="button" className="lq-chart__range-ask-close" onClick={onClose} aria-label="Retirer la zone" title="Retirer la zone (Échap)">
+          <button type="button" className="lq-chart__range-ask-close" onClick={onClose} aria-label={uiText("Retirer la zone", "Remove range", "Quitar la zona")} title={uiText("Retirer la zone (Échap)", "Remove range (Esc)", "Quitar la zona (Esc)")}>
             <CloseIcon size={12} />
           </button>
         </div>
         {onLengthChange && (
           <SegmentedControl
             className="lq-chart__range-ask-length"
-            label="Réponse"
+            label={uiText("Réponse", "Answer", "Respuesta")}
             options={RANGE_ASK_LENGTHS}
             value={length}
             onChange={onLengthChange}
@@ -194,10 +195,10 @@ export function RangeAskOverlay({
             className="lq-chart__range-ask-input"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Poser une question sur cette zone…"
-            aria-label="Poser une question sur cette zone"
+            placeholder={uiText("Poser une question sur cette zone…", "Ask a question about this range…", "Hacer una pregunta sobre esta zona…")}
+            aria-label={uiText("Poser une question sur cette zone", "Ask a question about this range", "Hacer una pregunta sobre esta zona")}
           />
-          <button type="submit" className="lq-chart__range-ask-send" disabled={question.trim() === ""} aria-label="Envoyer la question">
+          <button type="submit" className="lq-chart__range-ask-send" disabled={question.trim() === ""} aria-label={uiText("Envoyer la question", "Send question", "Enviar la pregunta")}>
             <ArrowRightIcon size={13} />
           </button>
         </form>

@@ -1,5 +1,6 @@
 import type { StrategyResult } from "../interfaces/StrategyResult.interface";
 import type { StrategySettings } from "../interfaces/StrategySettings.interface";
+import { uiText } from "../uiText";
 
 export interface StrategyAiPrompt {
   id: string;
@@ -48,6 +49,20 @@ export const STRATEGY_AI_PROMPTS: StrategyAiPrompt[] = [
       "Cette stratégie a-t-elle l'air sur-optimisée ? Dis-moi ce qui te fait pencher d'un côté ou de l'autre, et comment le vérifier concrètement.",
   },
 ];
+
+const PROMPT_LABELS: Record<string, { en: string; es: string }> = {
+  verdict: { en: "Is this result usable?", es: "¿Es aprovechable este resultado?" },
+  improve: { en: "Three ways to improve it", es: "Tres vías de mejora" },
+  drawdown: { en: "Reduce the drawdown", es: "Reducir el drawdown" },
+  losers: { en: "Why the losing trades lose", es: "Por qué pierden las operaciones perdedoras" },
+  overfit: { en: "Is it overfitted?", es: "¿Está sobreoptimizada?" },
+};
+
+/** Libellé d'une question dans la langue de l'interface (français : `label`). La question elle-même part telle quelle. */
+export function strategyAiPromptLabel(prompt: StrategyAiPrompt): string {
+  const t = PROMPT_LABELS[prompt.id];
+  return t ? uiText(prompt.label, t.en, t.es) : prompt.label;
+}
 
 function money(value: number, currency: string): string {
   return `${value.toFixed(2)} ${currency}`;

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { DropdownPanel } from "../../../primitives/DropdownPanel";
 import { ChevronDownIcon, TrashIcon } from "../../../icons";
 import type { IndicatorTemplate } from "../indicatorPresets";
+import { uiText } from "../uiText";
 
 export interface IndicatorTemplatesMenuProps {
   /** Nom du type, pour l'en-tête (« RSI », « MACD »…). */
@@ -45,7 +46,7 @@ export function IndicatorTemplatesMenu({ kindLabel, templates, onApply, onSave, 
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        Modèles
+        {uiText("Modèles", "Templates", "Plantillas")}
         <ChevronDownIcon size={14} />
       </button>
       <DropdownPanel
@@ -56,7 +57,7 @@ export function IndicatorTemplatesMenu({ kindLabel, templates, onApply, onSave, 
         width={280}
         header={
           <div className="lq-dropdown-panel__header-row">
-            <span>Modèles · {kindLabel}</span>
+            <span>{uiText("Modèles", "Templates", "Plantillas")} · {kindLabel}</span>
             <span className="lq-dropdown-panel__header-count">{templates.length}</span>
           </div>
         }
@@ -76,17 +77,17 @@ export function IndicatorTemplatesMenu({ kindLabel, templates, onApply, onSave, 
                   className="lq-chart__styles-menu-input"
                   value={name}
                   autoFocus
-                  placeholder="Nom du modèle"
-                  aria-label="Nom du modèle"
+                  placeholder={uiText("Nom du modèle", "Template name", "Nombre de la plantilla")}
+                  aria-label={uiText("Nom du modèle", "Template name", "Nombre de la plantilla")}
                   onChange={(e) => setName(e.target.value)}
                 />
                 <button type="submit" className="lq-chart__styles-menu-action" disabled={!name.trim()}>
-                  {replaces ? "Remplacer" : "Enregistrer"}
+                  {replaces ? uiText("Remplacer", "Replace", "Reemplazar") : uiText("Enregistrer", "Save", "Guardar")}
                 </button>
               </form>
             ) : (
               <button type="button" role="menuitem" className="lq-ind-settings__menu-item" onClick={() => setNaming(true)}>
-                Enregistrer comme modèle…
+                {uiText("Enregistrer comme modèle…", "Save as template…", "Guardar como plantilla…")}
               </button>
             )}
             <button
@@ -99,22 +100,22 @@ export function IndicatorTemplatesMenu({ kindLabel, templates, onApply, onSave, 
                 close();
               }}
             >
-              Rétablir les valeurs par défaut
+              {uiText("Rétablir les valeurs par défaut", "Reset to defaults", "Restablecer los valores por defecto")}
             </button>
           </div>
         }
       >
         {templates.length === 0 ? (
-          <p className="lq-chart__template-empty">Aucun modèle pour cet indicateur.</p>
+          <p className="lq-chart__template-empty">{uiText("Aucun modèle pour cet indicateur.", "No template for this indicator.", "Ninguna plantilla para este indicador.")}</p>
         ) : (
-          <div role="menu" aria-label={`Modèles · ${kindLabel}`}>
+          <div role="menu" aria-label={`${uiText("Modèles", "Templates", "Plantillas")} · ${kindLabel}`}>
             {templates.map((t) => (
               <div key={t.id} className="lq-chart__template-row">
                 <button
                   type="button"
                   role="menuitem"
                   className="lq-chart__template-row-name"
-                  title={`Appliquer le modèle « ${t.name} »`}
+                  title={uiText(`Appliquer le modèle « ${t.name} »`, `Apply the template "${t.name}"`, `Aplicar la plantilla «${t.name}»`)}
                   onClick={() => {
                     onApply(t);
                     close();
@@ -122,7 +123,7 @@ export function IndicatorTemplatesMenu({ kindLabel, templates, onApply, onSave, 
                 >
                   {t.name}
                 </button>
-                <button type="button" className="lq-chart__template-row-delete" onClick={() => onDelete(t.id)} aria-label={`Supprimer le modèle « ${t.name} »`} title="Supprimer">
+                <button type="button" className="lq-chart__template-row-delete" onClick={() => onDelete(t.id)} aria-label={uiText(`Supprimer le modèle « ${t.name} »`, `Delete the template "${t.name}"`, `Eliminar la plantilla «${t.name}»`)} title={uiText("Supprimer", "Delete", "Eliminar")}>
                   <TrashIcon size={12} />
                 </button>
               </div>

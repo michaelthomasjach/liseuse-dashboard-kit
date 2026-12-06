@@ -1,4 +1,5 @@
 import type { ChartCustomWatermark } from "./interfaces/ChartCustomWatermark.interface";
+import { uiText } from "./uiText";
 
 /** Bornes et valeurs par défaut du filigrane personnalisé (voir `ChartCustomWatermark`). */
 export const CUSTOM_WATERMARK_LIMITS = {
@@ -161,13 +162,13 @@ export class CustomWatermarkImageError extends Error {}
  * `data:` URL prête à enregistrer. Refuse un fichier qui n'est pas une image.
  */
 export async function prepareCustomWatermarkImage(file: File): Promise<string> {
-  if (!isImageFile(file)) throw new CustomWatermarkImageError("Ce fichier n'est pas une image. Choisissez un PNG, un JPEG, un WebP, un GIF ou un SVG.");
+  if (!isImageFile(file)) throw new CustomWatermarkImageError(uiText("Ce fichier n'est pas une image. Choisissez un PNG, un JPEG, un WebP, un GIF ou un SVG.", "This file is not an image. Choose a PNG, JPEG, WebP, GIF or SVG.", "Este archivo no es una imagen. Elige un PNG, un JPEG, un WebP, un GIF o un SVG."));
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new CustomWatermarkImageError("Cette image n'a pas pu être lue."));
+      el.onerror = () => reject(new CustomWatermarkImageError(uiText("Cette image n'a pas pu être lue.", "This image could not be read.", "No se pudo leer esta imagen.")));
       el.src = url;
     });
     const w0 = img.naturalWidth || img.width || 300;
@@ -175,7 +176,7 @@ export async function prepareCustomWatermarkImage(file: File): Promise<string> {
     const base = fitWithin(w0, h0, CUSTOM_WATERMARK_IMAGE_MAX_SIDE);
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new CustomWatermarkImageError("Cette image n'a pas pu être lue.");
+    if (!ctx) throw new CustomWatermarkImageError(uiText("Cette image n'a pas pu être lue.", "This image could not be read.", "No se pudo leer esta imagen."));
     let drawn = "";
     const encode = (scale: number, type: string, quality?: number) => {
       // Le JPEG n'a pas de transparence : fond blanc plutôt que noir.
@@ -195,7 +196,7 @@ export async function prepareCustomWatermarkImage(file: File): Promise<string> {
       return canvas.toDataURL(type, quality);
     };
     const out = encodeWithinBudget(encode);
-    if (!out.startsWith("data:image/")) throw new CustomWatermarkImageError("Cette image n'a pas pu être lue.");
+    if (!out.startsWith("data:image/")) throw new CustomWatermarkImageError(uiText("Cette image n'a pas pu être lue.", "This image could not be read.", "No se pudo leer esta imagen."));
     return out;
   } finally {
     URL.revokeObjectURL(url);

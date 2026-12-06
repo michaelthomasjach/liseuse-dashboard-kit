@@ -12,6 +12,7 @@ import { ScriptDocsAsk } from "./ScriptDocsAsk";
 import type { AskScriptDocs } from "../docsSearch/scriptDocsAnswer";
 import type { ReactNode } from "react";
 import "./ScriptDocumentationModal.css";
+import { uiText } from "../../uiText";
 
 export interface ScriptDocumentationModalProps {
   open: boolean;
@@ -145,8 +146,8 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher…"
-              aria-label="Rechercher dans la documentation"
+              placeholder={uiText("Rechercher…", "Search…", "Buscar…")}
+              aria-label={uiText("Rechercher dans la documentation", "Search the documentation", "Buscar en la documentación")}
             />
             {/* Rendered only when there is something to clear, so the box doesn't carry a dead
                 control at rest. `type="search"` draws a native clear button of its own in some
@@ -160,8 +161,8 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
                   setQuery("");
                   searchInputRef.current?.focus();
                 }}
-                aria-label="Effacer la recherche"
-                title="Effacer la recherche"
+                aria-label={uiText("Effacer la recherche", "Clear search", "Borrar la búsqueda")}
+                title={uiText("Effacer la recherche", "Clear search", "Borrar la búsqueda")}
               >
                 <CloseIcon size={12} />
               </button>
@@ -296,7 +297,7 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
       onClose={onClose}
       title={
         <span className="lq-script-docs__title">
-          Documentation de l'éditeur de script
+          {uiText("Documentation de l'éditeur de script", "Script editor documentation", "Documentación del editor de scripts")}
           {onRequestDetach && (
             <button
               type="button"
@@ -305,8 +306,8 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
               // as well as open the window.
               onPointerDown={(e) => e.stopPropagation()}
               onClick={onRequestDetach}
-              aria-label="Ouvrir la documentation dans une fenêtre"
-              title="Ouvrir dans une fenêtre"
+              aria-label={uiText("Ouvrir la documentation dans une fenêtre", "Open the documentation in a window", "Abrir la documentación en una ventana")}
+              title={uiText("Ouvrir dans une fenêtre", "Open in a window", "Abrir en una ventana")}
             >
               <DetachWindowIcon size={14} />
             </button>

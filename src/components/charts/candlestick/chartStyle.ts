@@ -1,6 +1,7 @@
 import { createContext, type CSSProperties } from "react";
 import { blendColors, resolveThemedColor, resolveThemedDeep, surfaceModeOf, type ThemedColorMode } from "../../forms/themedColor";
 import type { ChartFontDevice, ChartFontScales } from "./chartFontScales";
+import { getIndicatorLanguage, type IndicatorLanguage } from "./indicatorLanguage";
 
 /** Style d'un trait réglable (grille, réticule, ligne du dernier prix). */
 export type ChartLineStyle = "solid" | "dashed" | "dotted";
@@ -715,8 +716,17 @@ export function defaultYAxisGutter(dims: { margin: { right: number }; boundedWid
   return { side: "right", width: dims.margin.right, x: dims.boundedWidth, priceVisible: true, panesVisible: true, timeVisible: true };
 }
 
-const MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-const WEEKDAYS_SHORT = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+/** Mois et jours abrégés des étiquettes de temps, dans la langue de l'interface (voir `uiText`). */
+const MONTHS_SHORT_BY_LANGUAGE: Record<IndicatorLanguage, string[]> = {
+  fr: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  es: ["ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sept.", "oct.", "nov.", "dic."],
+};
+const WEEKDAYS_SHORT_BY_LANGUAGE: Record<IndicatorLanguage, string[]> = {
+  fr: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  es: ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."],
+};
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const formatterCache = new Map<string, (date: Date) => string>();
@@ -733,7 +743,10 @@ export function chartStyleDateFormatter(
   const timeFormat = intraday ? (style.timeFormat ?? "auto") : "auto";
   const weekday = style.weekdayOnLabels ?? false;
   if (dateFormat === "auto" && timeFormat === "auto" && !weekday) return null;
-  const key = `${dateFormat}|${timeFormat}|${weekday}`;
+  const language = getIndicatorLanguage();
+  const MONTHS_SHORT = MONTHS_SHORT_BY_LANGUAGE[language];
+  const WEEKDAYS_SHORT = WEEKDAYS_SHORT_BY_LANGUAGE[language];
+  const key = `${dateFormat}|${timeFormat}|${weekday}|${language}`;
   const cachedBase = formatterCache.get(`${key}#base`);
   const cached = formatterCache.get(key);
   if (cached && cachedBase === base) return cached;

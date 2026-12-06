@@ -14,6 +14,7 @@ import {
 } from "../customWatermark";
 import type { ChartCustomWatermark } from "../interfaces/ChartCustomWatermark.interface";
 import "./CustomWatermarkSettings.css";
+import { uiText } from "../uiText";
 
 /** Icône de la section « Filigrane » : une goutte (le filigrane du papier) posée sur une page. */
 export function WatermarkIcon({ size = 16 }: { size?: number }) {
@@ -101,7 +102,7 @@ export function CustomWatermarkSettings({ value, onChange, onPosition, themeText
       const image = await prepareCustomWatermarkImage(file);
       withContent({ image });
     } catch (e) {
-      setImageError(e instanceof CustomWatermarkImageError ? e.message : "Cette image n'a pas pu être lue.");
+      setImageError(e instanceof CustomWatermarkImageError ? e.message : uiText("Cette image n'a pas pu être lue.", "This image could not be read.", "No se pudo leer esta imagen."));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -110,61 +111,64 @@ export function CustomWatermarkSettings({ value, onChange, onPosition, themeText
 
   return (
     <>
-      <Section title="Filigrane personnalisé">
+      <Section title={uiText("Filigrane personnalisé", "Custom watermark", "Marca de agua personalizada")}>
         <p className="lq-chart-settings__note">
-          Un texte, une image ou les deux, en fond du graphique, à l'endroit choisi. Le filigrane du symbole se règle à part (Toile → Filigrane) ; les deux peuvent
-          s'afficher ensemble.
+          {uiText(
+            "Un texte, une image ou les deux, en fond du graphique, à l'endroit choisi. Le filigrane du symbole se règle à part (Toile → Filigrane) ; les deux peuvent s'afficher ensemble.",
+            "A text, an image or both, in the chart background, wherever you choose. The symbol watermark is set separately (Canvas → Watermark); both can show together.",
+            "Un texto, una imagen o ambos, en el fondo del gráfico, donde elijas. La marca de agua del símbolo se ajusta aparte (Lienzo → Marca de agua); ambas pueden mostrarse juntas.",
+          )}
         </p>
-        <Row label="Afficher le filigrane personnalisé" hint={nothing ? "Ajoutez d'abord un texte ou une image" : undefined}>
-          <Toggle checked={r.visible} onChange={() => set({ visible: !r.visible })} ariaLabel="Afficher le filigrane personnalisé" />
+        <Row label={uiText("Afficher le filigrane personnalisé", "Show the custom watermark", "Mostrar la marca de agua personalizada")} hint={nothing ? uiText("Ajoutez d'abord un texte ou une image", "Add a text or an image first", "Añade primero un texto o una imagen") : undefined}>
+          <Toggle checked={r.visible} onChange={() => set({ visible: !r.visible })} ariaLabel={uiText("Afficher le filigrane personnalisé", "Show the custom watermark", "Mostrar la marca de agua personalizada")} />
         </Row>
       </Section>
 
-      <Section title="Texte" id="filigrane-texte">
-        <Row label="Contenu">
+      <Section title={uiText("Texte", "Text", "Texto")} id="filigrane-texte">
+        <Row label={uiText("Contenu", "Content", "Contenido")}>
           <input
             type="text"
             className="lq-chart-settings__text-input"
             value={value.text ?? ""}
             maxLength={L.textMaxLength}
-            placeholder="Ex. : Mon analyse"
+            placeholder={uiText("Ex. : Mon analyse", "E.g.: My analysis", "Ej.: Mi análisis")}
             onChange={(e) => (e.target.value.trim() ? withContent({ text: e.target.value }) : set({ text: e.target.value }))}
-            aria-label="Texte du filigrane"
+            aria-label={uiText("Texte du filigrane", "Watermark text", "Texto de la marca de agua")}
           />
         </Row>
-        <Row label="Taille" disabled={!r.hasText}>
-          <PxRange value={r.textSize} min={L.textSize.min} max={L.textSize.max} step={2} onChange={(v) => set({ textSize: v })} label="Taille du texte du filigrane" disabled={!r.hasText} />
+        <Row label={uiText("Taille", "Size", "Tamaño")} disabled={!r.hasText}>
+          <PxRange value={r.textSize} min={L.textSize.min} max={L.textSize.max} step={2} onChange={(v) => set({ textSize: v })} label={uiText("Taille du texte du filigrane", "Watermark text size", "Tamaño del texto de la marca de agua")} disabled={!r.hasText} />
         </Row>
-        <Row label="Couleur et gras" disabled={!r.hasText}>
-          <ColorPicker value={r.textColor ?? themeTextColor} onChange={(c) => set({ textColor: c })} onReset={() => set({ textColor: undefined })} alpha={false} disabled={!r.hasText} aria-label="Couleur du texte du filigrane" />
+        <Row label={uiText("Couleur et gras", "Color and bold", "Color y negrita")} disabled={!r.hasText}>
+          <ColorPicker value={r.textColor ?? themeTextColor} onChange={(c) => set({ textColor: c })} onReset={() => set({ textColor: undefined })} alpha={false} disabled={!r.hasText} aria-label={uiText("Couleur du texte du filigrane", "Watermark text color", "Color del texto de la marca de agua")} />
           <button
             type="button"
             className={["lq-chart-settings__bold", r.textBold && "lq-chart-settings__bold--on"].filter(Boolean).join(" ")}
             aria-pressed={r.textBold}
             onClick={() => set({ textBold: !r.textBold })}
             disabled={!r.hasText}
-            title="Gras"
-            aria-label="Texte du filigrane en gras"
+            title={uiText("Gras", "Bold", "Negrita")}
+            aria-label={uiText("Texte du filigrane en gras", "Watermark text in bold", "Texto de la marca de agua en negrita")}
           >
             G
           </button>
         </Row>
-        <Row label="Opacité" disabled={!r.hasText}>
-          <PercentSlider value={r.textOpacity} onChange={(v) => set({ textOpacity: v })} label="Opacité du texte du filigrane" disabled={!r.hasText} />
+        <Row label={uiText("Opacité", "Opacity", "Opacidad")} disabled={!r.hasText}>
+          <PercentSlider value={r.textOpacity} onChange={(v) => set({ textOpacity: v })} label={uiText("Opacité du texte du filigrane", "Watermark text opacity", "Opacidad del texto de la marca de agua")} disabled={!r.hasText} />
         </Row>
       </Section>
 
-      <Section title="Image" id="filigrane-image">
-        <Row label="Image" hint="PNG, JPEG, WebP, GIF ou SVG ; réduite à 800 px et 150 ko au plus">
-          {r.image && <img className="lq-chart-settings__wm-thumb" src={r.image} alt="Aperçu de l'image du filigrane" />}
-          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void pickFile(e.target.files?.[0])} aria-label="Fichier image du filigrane" />
+      <Section title={uiText("Image", "Image", "Imagen")} id="filigrane-image">
+        <Row label={uiText("Image", "Image", "Imagen")} hint={uiText("PNG, JPEG, WebP, GIF ou SVG ; réduite à 800 px et 150 ko au plus", "PNG, JPEG, WebP, GIF or SVG; reduced to 800 px and 150 KB at most", "PNG, JPEG, WebP, GIF o SVG; reducida a 800 px y 150 KB como máximo")}>
+          {r.image && <img className="lq-chart-settings__wm-thumb" src={r.image} alt={uiText("Aperçu de l'image du filigrane", "Watermark image preview", "Vista previa de la imagen de la marca de agua")} />}
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void pickFile(e.target.files?.[0])} aria-label={uiText("Fichier image du filigrane", "Watermark image file", "Archivo de imagen de la marca de agua")} />
           {r.image && (
             <Button variant="ghost" onClick={() => set({ image: undefined, imageX: undefined, imageY: undefined })}>
-              Retirer
+              {uiText("Retirer", "Remove", "Quitar")}
             </Button>
           )}
           <Button variant="outline" loading={busy} onClick={() => fileRef.current?.click()}>
-            {r.image ? "Remplacer…" : "Choisir une image…"}
+            {r.image ? uiText("Remplacer…", "Replace…", "Reemplazar…") : uiText("Choisir une image…", "Choose an image…", "Elegir una imagen…")}
           </Button>
         </Row>
         {imageError && (
@@ -172,23 +176,23 @@ export function CustomWatermarkSettings({ value, onChange, onPosition, themeText
             {imageError}
           </p>
         )}
-        <Row label="Taille" disabled={!r.hasImage}>
-          <PxRange value={r.imageSize} min={L.imageSize.min} max={L.imageSize.max} step={10} onChange={(v) => set({ imageSize: v })} label="Largeur de l'image du filigrane" disabled={!r.hasImage} />
+        <Row label={uiText("Taille", "Size", "Tamaño")} disabled={!r.hasImage}>
+          <PxRange value={r.imageSize} min={L.imageSize.min} max={L.imageSize.max} step={10} onChange={(v) => set({ imageSize: v })} label={uiText("Largeur de l'image du filigrane", "Watermark image width", "Ancho de la imagen de la marca de agua")} disabled={!r.hasImage} />
         </Row>
-        <Row label="Opacité" disabled={!r.hasImage}>
-          <PercentSlider value={r.imageOpacity} onChange={(v) => set({ imageOpacity: v })} label="Opacité de l'image du filigrane" disabled={!r.hasImage} />
+        <Row label={uiText("Opacité", "Opacity", "Opacidad")} disabled={!r.hasImage}>
+          <PercentSlider value={r.imageOpacity} onChange={(v) => set({ imageOpacity: v })} label={uiText("Opacité de l'image du filigrane", "Watermark image opacity", "Opacidad de la imagen de la marca de agua")} disabled={!r.hasImage} />
         </Row>
       </Section>
 
-      <Section title="Position" id="filigrane-position">
-        <Row label="Placer sur le graphique" hint="Faites glisser le texte et l'image directement sur le graphique ; la position suit la taille du graphique">
+      <Section title={uiText("Position", "Position", "Posición")} id="filigrane-position">
+        <Row label={uiText("Placer sur le graphique", "Place on the chart", "Colocar en el gráfico")} hint={uiText("Faites glisser le texte et l'image directement sur le graphique ; la position suit la taille du graphique", "Drag the text and the image right on the chart; the position follows the chart size", "Arrastra el texto y la imagen directamente sobre el gráfico; la posición sigue el tamaño del gráfico")}>
           <Button tone="primary" onClick={onPosition} disabled={nothing}>
-            Positionner sur le graphique
+            {uiText("Positionner sur le graphique", "Position on the chart", "Posicionar en el gráfico")}
           </Button>
         </Row>
-        <Row label="Position par défaut" hint="Centré ; l'image au-dessus du texte">
+        <Row label={uiText("Position par défaut", "Default position", "Posición predeterminada")} hint={uiText("Centré ; l'image au-dessus du texte", "Centered; the image above the text", "Centrado; la imagen encima del texto")}>
           <button type="button" className="lq-chart-settings__link" onClick={() => onChange(resetCustomWatermarkPosition(value))} disabled={!customWatermarkMoved(value)}>
-            Réinitialiser la position
+            {uiText("Réinitialiser la position", "Reset position", "Restablecer la posición")}
           </button>
         </Row>
       </Section>

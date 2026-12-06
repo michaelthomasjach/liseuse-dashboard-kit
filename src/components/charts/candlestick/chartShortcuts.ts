@@ -7,6 +7,8 @@
  *  Seulement ce que le code fait réellement. Chaque entrée renvoie au fichier qui la traite, pour qu'on puisse
  *  vérifier qu'elle est toujours vraie. */
 
+import { uiText } from "./uiText";
+
 /** Une touche ou un geste. `Mod` est la touche de commande de la plateforme (Ctrl, ⌘ sur Mac), `Ctrl` la touche
  *  Contrôle elle-même (⌃ sur Mac), `Alt` l'option (⌥ sur Mac). Les gestes de souris sont dessinés en icônes. Toute
  *  autre chaîne est une touche affichée telle quelle (« C », « F3 », « / »). */
@@ -62,7 +64,8 @@ export const CHART_SHORTCUT_GROUPS: ChartShortcutGroup[] = [
   "Éditeur de scripts",
 ];
 
-export const CHART_SHORTCUTS: ChartShortcut[] = [
+/** Les raccourcis en français (langue de référence) ; `CHART_SHORTCUTS` les lit dans la langue de l'interface. */
+const CHART_SHORTCUTS_FR: ChartShortcut[] = [
   // — Navigation et zoom (useD3Zoom, useZoomAndScales, useAxisWheelZoom, ChartCanvasOverlay, useReplayState) —
   { id: "wheel-zoom", group: "Navigation et zoom", keys: [["wheel"]], description: "Zoomer ou dézoomer dans le temps, autour du pointeur." },
   { id: "wheel-pan", group: "Navigation et zoom", keys: [["Shift", "wheel"]], description: "Se déplacer dans le temps (molette horizontale ou glisser à deux doigts sur un pavé tactile)." },
@@ -141,14 +144,125 @@ export const CHART_SHORTCUTS: ChartShortcut[] = [
   { id: "script-tab-rename", group: "Éditeur de scripts", keys: [["dblclick"]], description: "Renommer le fichier.", context: "sur son onglet" },
 ];
 
-const MOUSE_WORDS: Record<string, string> = {
-  click: "clic",
-  dblclick: "double-clic",
-  rightclick: "clic droit",
-  wheel: "molette",
-  drag: "glisser",
-  longpress: "appui long",
+/** Description et contexte en anglais, par id (l'espagnol absent reprend l'anglais, voir `uiText`). */
+const SHORTCUTS_EN: Record<string, [description: string, context?: string]> = {
+  "wheel-zoom": ["Zoom in or out in time, around the pointer."],
+  "wheel-pan": ["Move through time (horizontal wheel or two-finger swipe on a touchpad)."],
+  "drag-pan": ["Scroll the chart; a clearly vertical drag also moves the price scale."],
+  "axis-wheel": ["Zoom on this axis only.", "on an axis"],
+  "axis-drag": ["Stretch or compress the axis scale.", "on an axis"],
+  "axis-dblclick": ["Set the axis back to automatic (fitted to the visible candles).", "on an axis"],
+  "reset-zoom": ["Reset zoom."],
+  "timeframe-step": ["Go to the next (longer) or previous (shorter) timeframe in the list."],
+  "plot-dblclick": ["Reset zoom.", "on an empty area of the chart"],
+  "replay-step": ["Step back or forward one candle.", "in replay"],
+  "replay-quit": ["Exit replay.", "in replay"],
+  measure: ["Measure: price difference and %, number of bars, duration. Temporary measure, cleared on the next click or with Esc.", "on an empty area of the price pane"],
+  "angle-lock": ["Lock the segment angle to 0°, 45° or 90°.", "while drawing"],
+  "draw-drag": ["Draw in one gesture: pressing sets the first point, releasing the second.", "tool armed"],
+  "draw-cancel": ["Cancel the drawing in progress, deselect the drawing(s) or clear the measure."],
+  "elbow-finish": ["Finish the elbow arrow.", "elbow arrow"],
+  "draw-delete": ["Delete the hovered or selected drawing, all selected drawings at once (a single undo restores them), or the measure."],
+  "draw-copy": ["Copy the hovered drawing."],
+  "draw-paste": ["Paste the last copied drawing, slightly offset."],
+  "draw-undo": ["Undo the last drawing change."],
+  "draw-redo": ["Redo the undone change."],
+  "draw-move": ["Move a drawing, or one of its points by its handle.", "on a drawing"],
+  "draw-edit": ["Open the drawing settings; in a table, edit the cell.", "on a drawing"],
+  "draw-select": ["Select the drawing and show its toolbar.", "on a drawing"],
+  "draw-multi-select": ["Select several drawings: the rectangle picks up live every drawing it touches or encloses (neither locked nor hidden). Del then deletes them at once."],
+  "draw-multi-toggle": ["Add the drawing to the selection, or remove it.", "on a drawing"],
+  "indicator-picker": ["Open the indicator list."],
+  "indicator-copy": ["Copy the indicator hovered in the legend, then paste it as a duplicate."],
+  "indicator-settings": ["Open the indicator settings.", "on its line, its legend or its pane header"],
+  "indicator-select": ["Select the indicator.", "on its line"],
+  "pane-expand": ["Expand a collapsed pane.", "on the pane header"],
+  "volume-settings": ["Open the volume settings.", "on a bar or the volume legend"],
+  "pane-pan": ["Move the pane scale (vertical drag).", "in a pane"],
+  "strategy-resize": ["Enlarge or shrink the strategy pane (with Shift, in large steps).", "strategy pane handle"],
+  "text-commit": ["Confirm the text typed on the chart, or the new name."],
+  "text-cancel": ["Discard the current input."],
+  "template-save": ["Save the chart template."],
+  "overlay-delete": ["Delete the selected level placed by the host (movable line or zone)."],
+  "toolbar-rename": ["Rename the custom toolbar.", "on its name"],
+  "context-menu": ["Open the menu of the chart, an axis, a pane or a tool."],
+  close: ["Close the open window or menu, exit fullscreen."],
+  "menu-sub": ["Open or close a submenu.", "right-click menu"],
+  "symbol-search": ["Search for a symbol.", "on the symbol name"],
+  "chart-settings": ["Open the chart settings.", "on the chart type (\"Candles\")"],
+  "day-separators": ["Configure the day separators.", "on their rail button"],
+  "workspace-lock": ["Lock or unlock the grid (hold for 3 seconds)."],
+  "ai-send": ["Send the message to the assistant; Shift + Enter adds a new line.", "assistant"],
+  "ai-commands": ["Assistant commands: \"/\" lists them, the arrows move through them, Tab or Enter picks one.", "assistant"],
+  "script-save": ["Save the script."],
+  "script-run-cell": ["Run the cell under the cursor."],
+  "script-complete": ["Suggest API completions."],
+  "script-search": ["Find and replace in the script."],
+  "script-search-next": ["Next, previous occurrence."],
+  "script-next-occurrence": ["Also select the next occurrence of the selection."],
+  "script-goto-line": ["Go to a line."],
+  "script-comment": ["Comment or uncomment the lines."],
+  "script-move-line": ["Move the line up or down."],
+  "script-indent": ["Indent, outdent."],
+  "script-undo": ["Undo, redo in the code."],
+  "script-docs-search": ["Open the first documentation search result, or clear it.", "documentation search"],
+  "script-graph-fit": ["Show everything.", "block editor"],
+  "script-graph-zoom": ["Zoom around the pointer; drag the background to move.", "block editor"],
+  "script-graph-link": ["Connect two blocks: from the output point of one to the input point of the other.", "block editor"],
+  "script-window-max": ["Maximize or restore the window.", "on the title bar"],
+  "script-tab-rename": ["Rename the file.", "on its tab"],
 };
+
+/** Un raccourci dont la description et le contexte se lisent dans la langue de l'interface (accesseurs). */
+function localizedShortcut(base: ChartShortcut): ChartShortcut {
+  const en = SHORTCUTS_EN[base.id];
+  const shortcut: ChartShortcut = {
+    id: base.id,
+    group: base.group,
+    keys: base.keys,
+    get description() {
+      return en ? uiText(base.description, en[0]) : base.description;
+    },
+  };
+  if (base.context !== undefined) {
+    Object.defineProperty(shortcut, "context", {
+      enumerable: true,
+      get: () => (en?.[1] ? uiText(base.context as string, en[1]) : base.context),
+    });
+  }
+  return shortcut;
+}
+
+/** Tous les raccourcis ; description et contexte dans la langue de l'interface au moment de la lecture. */
+export const CHART_SHORTCUTS: ChartShortcut[] = CHART_SHORTCUTS_FR.map(localizedShortcut);
+
+/** Titre d'un groupe de raccourcis dans la langue de l'interface (le groupe lui-même reste l'identifiant français). */
+export function chartShortcutGroupLabel(group: ChartShortcutGroup): string {
+  switch (group) {
+    case "Navigation et zoom":
+      return uiText(group, "Navigation and zoom", "Navegación y zoom");
+    case "Dessins":
+      return uiText(group, "Drawings", "Dibujos");
+    case "Indicateurs et panneaux":
+      return uiText(group, "Indicators and panes", "Indicadores y paneles");
+    case "Édition":
+      return uiText(group, "Editing", "Edición");
+    case "Fenêtres et espace de travail":
+      return uiText(group, "Windows and workspace", "Ventanas y espacio de trabajo");
+    case "Éditeur de scripts":
+      return uiText(group, "Script editor", "Editor de scripts");
+  }
+}
+
+/** Gestes de souris en toutes lettres, dans la langue de l'interface. */
+const mouseWords = (): Record<string, string> => ({
+  click: uiText("clic", "click", "clic"),
+  dblclick: uiText("double-clic", "double-click", "doble clic"),
+  rightclick: uiText("clic droit", "right-click", "clic derecho"),
+  wheel: uiText("molette", "wheel", "rueda"),
+  drag: uiText("glisser", "drag", "arrastrar"),
+  longpress: uiText("appui long", "long press", "pulsación larga"),
+});
 
 /** Le nom d'une touche, en toutes lettres, pour la recherche et les lecteurs d'écran. */
 export function shortcutTokenLabel(token: ShortcutToken, apple: boolean): string {
@@ -160,17 +274,17 @@ export function shortcutTokenLabel(token: ShortcutToken, apple: boolean): string
     case "Alt":
       return apple ? "⌥" : "Alt";
     case "Shift":
-      return "Maj";
+      return uiText("Maj", "Shift", "Mayús");
     case "Enter":
-      return "Entrée";
+      return uiText("Entrée", "Enter", "Intro");
     case "Escape":
-      return "Échap";
+      return uiText("Échap", "Esc", "Esc");
     case "Delete":
-      return "Suppr";
+      return uiText("Suppr", "Del", "Supr");
     case "Backspace":
-      return "Retour arrière";
+      return uiText("Retour arrière", "Backspace", "Retroceso");
     case "Space":
-      return "Espace";
+      return uiText("Espace", "Space", "Espacio");
     case "Tab":
       return "Tab";
     case "ArrowUp":
@@ -182,7 +296,7 @@ export function shortcutTokenLabel(token: ShortcutToken, apple: boolean): string
     case "ArrowRight":
       return "→";
     default:
-      return MOUSE_WORDS[token] ?? token;
+      return mouseWords()[token] ?? token;
   }
 }
 
@@ -194,7 +308,7 @@ export function filterChartShortcuts(shortcuts: ChartShortcut[], query: string, 
   if (words.length === 0) return shortcuts;
   return shortcuts.filter((s) => {
     const keys = s.keys.map((combo) => combo.map((t) => `${shortcutTokenLabel(t, apple)} ${t}`).join(" ")).join(" ");
-    const haystack = fold(`${s.description} ${s.context ?? ""} ${s.group} ${keys}`);
+    const haystack = fold(`${s.description} ${s.context ?? ""} ${s.group} ${chartShortcutGroupLabel(s.group)} ${keys}`);
     return words.every((w) => haystack.includes(w));
   });
 }

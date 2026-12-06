@@ -29,19 +29,21 @@ import type { EditingCellState } from "../interfaces/EditingCellState.interface"
 import { TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS } from "../constants";
 import { tableCellRect } from "../drawingGeometry";
 import { defaultYAxisGutter, type ChartYAxisGutter } from "../chartStyle";
+import { uiText } from "../uiText";
 
 // One per TextEntryState.tool — module-scope since it depends on nothing render-specific.
 /** Valeur par défaut stable de `selectedDrawingIds`. */
 const EMPTY_IDS: string[] = [];
 
-const TEXT_ENTRY_PLACEHOLDERS: Record<TextEntryState["tool"], string> = {
-  text: "Ajouter du texte",
-  comment: "Ajouter un commentaire",
-  note: "Ajouter une note",
-  priceNote: "Ajouter une note",
-  signpost: "Ajouter un signpost",
-  callout: "Texte de la bulle",
-};
+/** Textes d'invite de la saisie de texte, dans la langue de l'interface. */
+const textEntryPlaceholders = (): Record<TextEntryState["tool"], string> => ({
+  text: uiText("Ajouter du texte", "Add text", "Añadir texto"),
+  comment: uiText("Ajouter un commentaire", "Add a comment", "Añadir un comentario"),
+  note: uiText("Ajouter une note", "Add a note", "Añadir una nota"),
+  priceNote: uiText("Ajouter une note", "Add a note", "Añadir una nota"),
+  signpost: uiText("Ajouter un signpost", "Add a signpost", "Añadir un signpost"),
+  callout: uiText("Texte de la bulle", "Callout text", "Texto de la burbuja"),
+});
 
 interface AxisDragHandlers {
   onPointerDown: (e: React.PointerEvent) => void;
@@ -225,7 +227,7 @@ function AxisManualBadge({ x, y, onReset }: { x: number; y: number; onReset: () 
       className="lq-chart__axis-manual"
       transform={`translate(${x}, ${y})`}
       role="button"
-      aria-label="Échelle manuelle — double-clic pour l'automatique"
+      aria-label={uiText("Échelle manuelle — double-clic pour l'automatique", "Manual scale — double-click for automatic", "Escala manual — doble clic para la automática")}
       onClick={onReset}
       onDoubleClick={onReset}
     >
@@ -907,7 +909,7 @@ export function ChartCanvasOverlay({
               // lining up with it is the whole signal.
               const underPointer = hoverIndex === stack.i;
               const title = stacked
-                ? `${stack.events.length} évènements — cliquer pour les afficher`
+                ? uiText(`${stack.events.length} évènements — cliquer pour les afficher`, `${stack.events.length} events — click to show them`, `${stack.events.length} eventos — haga clic para mostrarlos`)
                 : [`${dFmt(stack.events[0].date)} — ${stack.events[0].label}`, ...(stack.events[0].details ?? [])].join("\n");
               return (
                 <g
@@ -1031,7 +1033,7 @@ export function ChartCanvasOverlay({
             transform: textEntry.entry.tool === "text" ? undefined : "translateY(-100%)",
           }}
           value={textEntry.entry.value}
-          placeholder={TEXT_ENTRY_PLACEHOLDERS[textEntry.entry.tool]}
+          placeholder={textEntryPlaceholders()[textEntry.entry.tool]}
           onChange={(e) => textEntry.entry && textEntry.setEntry({ ...textEntry.entry, value: e.target.value })}
           onBlur={textEntry.onCommit}
           onKeyDown={(e) => {

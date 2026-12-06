@@ -8,6 +8,7 @@ import { computeIndicatorValues } from "../indicators";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
+import { uiText } from "../uiText";
 
 export interface ChartMarketStateProps {
   /** Whether the readout is showing. Owned by the chart rather than here, because it is reachable
@@ -132,7 +133,7 @@ export function ChartMarketState({
       ) : (
         <DetachedWindow
           target={detachedWindow}
-          title="État du marché"
+          title={uiText("État du marché", "Market state", "Estado del mercado")}
           themeSource={themeSource}
           onClose={() => setDetachedWindow(null)}
           layout="page"

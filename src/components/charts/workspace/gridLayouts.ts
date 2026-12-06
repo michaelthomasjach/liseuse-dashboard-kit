@@ -1,3 +1,6 @@
+import { getIndicatorLanguage } from "../candlestick/indicatorLanguage";
+import { uiText } from "../candlestick/uiText";
+
 /** Les dispositions de la grille d'un `ChartWorkspace` : combien de fenêtres, et où va chacune.
  *
  *  Chaque disposition est écrite comme un petit dessin, à la manière d'un `grid-template-areas` :
@@ -169,9 +172,54 @@ export function resolveGridLayout(id: string | undefined, fallbackPanels: number
 /** La phrase qui nomme une disposition, pour un aria-label ou une infobulle :
  *  « 3 fenêtres : 1 à gauche, 2 empilées à droite ». */
 export function gridLayoutLabel(layout: ChartWorkspaceGridLayout): string {
-  const count = layout.panels === 1 ? "1 fenêtre" : `${layout.panels} fenêtres`;
-  return layout.label === "" ? count : `${count} : ${layout.label}`;
+  const language = getIndicatorLanguage();
+  if (language === "fr") {
+    const count = layout.panels === 1 ? "1 fenêtre" : `${layout.panels} fenêtres`;
+    return layout.label === "" ? count : `${count} : ${layout.label}`;
+  }
+  const count = uiText("", layout.panels === 1 ? "1 window" : `${layout.panels} windows`, layout.panels === 1 ? "1 ventana" : `${layout.panels} ventanas`, language);
+  const [en, es] = LAYOUT_LABEL_TRANSLATIONS[layout.label] ?? [layout.label, layout.label];
+  const label = language === "es" ? es : en;
+  return label === "" ? count : `${count}: ${label}`;
 }
+
+/** Descriptions des dispositions en anglais et en espagnol, par description française (`label`). */
+const LAYOUT_LABEL_TRANSLATIONS: Record<string, [string, string]> = {
+  "": ["", ""],
+  "côte à côte": ["side by side", "lado a lado"],
+  "l'une au-dessus de l'autre": ["one above the other", "una encima de la otra"],
+  "empilées": ["stacked", "apiladas"],
+  "1 à gauche, 2 empilées à droite": ["1 on the left, 2 stacked on the right", "1 a la izquierda, 2 apiladas a la derecha"],
+  "2 empilées à gauche, 1 à droite": ["2 stacked on the left, 1 on the right", "2 apiladas a la izquierda, 1 a la derecha"],
+  "1 en haut, 2 en bas": ["1 on top, 2 below", "1 arriba, 2 abajo"],
+  "2 en haut, 1 en bas": ["2 on top, 1 below", "2 arriba, 1 abajo"],
+  "grille de 2 colonnes sur 2 lignes": ["grid of 2 columns by 2 rows", "cuadrícula de 2 columnas por 2 filas"],
+  "1 à gauche, 3 empilées à droite": ["1 on the left, 3 stacked on the right", "1 a la izquierda, 3 apiladas a la derecha"],
+  "3 empilées à gauche, 1 à droite": ["3 stacked on the left, 1 on the right", "3 apiladas a la izquierda, 1 a la derecha"],
+  "1 en haut, 3 en bas": ["1 on top, 3 below", "1 arriba, 3 abajo"],
+  "3 en haut, 1 en bas": ["3 on top, 1 below", "3 arriba, 1 abajo"],
+  "1 en haut, 2 au milieu, 1 en bas": ["1 on top, 2 in the middle, 1 below", "1 arriba, 2 en el centro, 1 abajo"],
+  "2 côte à côte à gauche, 2 empilées à droite": ["2 side by side on the left, 2 stacked on the right", "2 lado a lado a la izquierda, 2 apiladas a la derecha"],
+  "1 à gauche, 4 en grille à droite": ["1 on the left, 4 in a grid on the right", "1 a la izquierda, 4 en cuadrícula a la derecha"],
+  "4 en grille à gauche, 1 à droite": ["4 in a grid on the left, 1 on the right", "4 en cuadrícula a la izquierda, 1 a la derecha"],
+  "2 en haut, 3 en bas": ["2 on top, 3 below", "2 arriba, 3 abajo"],
+  "3 en haut, 2 en bas": ["3 on top, 2 below", "3 arriba, 2 abajo"],
+  "1 en haut, 4 en bas": ["1 on top, 4 below", "1 arriba, 4 abajo"],
+  "4 en haut, 1 en bas": ["4 on top, 1 below", "4 arriba, 1 abajo"],
+  "1 à gauche, 4 empilées à droite": ["1 on the left, 4 stacked on the right", "1 a la izquierda, 4 apiladas a la derecha"],
+  "grille de 3 colonnes sur 2 lignes": ["grid of 3 columns by 2 rows", "cuadrícula de 3 columnas por 2 filas"],
+  "grille de 2 colonnes sur 3 lignes": ["grid of 2 columns by 3 rows", "cuadrícula de 2 columnas por 3 filas"],
+  "1 grande en haut à gauche, 5 autour": ["1 large at top left, 5 around", "1 grande arriba a la izquierda, 5 alrededor"],
+  "1 en haut, 5 en bas": ["1 on top, 5 below", "1 arriba, 5 abajo"],
+  "3 en haut, 4 en bas": ["3 on top, 4 below", "3 arriba, 4 abajo"],
+  "4 en haut, 3 en bas": ["4 on top, 3 below", "4 arriba, 3 abajo"],
+  "1 à gauche, 6 sur 2 colonnes à droite": ["1 on the left, 6 in 2 columns on the right", "1 a la izquierda, 6 en 2 columnas a la derecha"],
+  "6 sur 2 colonnes à gauche, 1 à droite": ["6 in 2 columns on the left, 1 on the right", "6 en 2 columnas a la izquierda, 1 a la derecha"],
+  "1 en haut, 6 en grille en bas": ["1 on top, 6 in a grid below", "1 arriba, 6 en cuadrícula abajo"],
+  "grille de 4 colonnes sur 2 lignes": ["grid of 4 columns by 2 rows", "cuadrícula de 4 columnas por 2 filas"],
+  "grille de 2 colonnes sur 4 lignes": ["grid of 2 columns by 4 rows", "cuadrícula de 2 columnas por 4 filas"],
+  "1 grande en haut à gauche, 7 autour": ["1 large at top left, 7 around", "1 grande arriba a la izquierda, 7 alrededor"],
+};
 
 /** La valeur CSS `grid-area` d'une place : `ligne / colonne / span portée / span portée`. */
 export function gridAreaValue(area: ChartWorkspaceGridArea): string {

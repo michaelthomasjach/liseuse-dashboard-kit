@@ -1,11 +1,12 @@
 import type { Candle } from "./interfaces/Candle.interface";
 import type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskLength, ChartRangeAskRequest } from "./interfaces/ChartRangeAsk.interface";
+import { uiText } from "./uiText";
 
-/** Les trois questions toutes faites de l'infobulle, dans l'ordre affiché. */
+/** Les trois questions toutes faites de l'infobulle, dans l'ordre affiché ; `label` dans la langue de l'interface. */
 export const RANGE_ASK_OPTIONS: { kind: Exclude<ChartRangeAskKind, "custom">; label: string }[] = [
-  { kind: "explain", label: "Expliquer ce mouvement de prix" },
-  { kind: "events", label: "Trouver les évènements derrière ce mouvement" },
-  { kind: "technicals", label: "Analyser la technique de cette zone" },
+  { kind: "explain", get label() { return uiText("Expliquer ce mouvement de prix", "Explain this price move", "Explicar este movimiento de precio"); } },
+  { kind: "events", get label() { return uiText("Trouver les évènements derrière ce mouvement", "Find the events behind this move", "Encontrar los eventos detrás de este movimiento"); } },
+  { kind: "technicals", get label() { return uiText("Analyser la technique de cette zone", "Analyze the technicals of this range", "Analizar la técnica de esta zona"); } },
 ];
 
 /** Repère en tête de la demande : un serveur qui le reconnaît y joint le dossier de la période (actualités, publications
@@ -17,9 +18,21 @@ const COMMON =
 
 /** Les longueurs proposées dans l'infobulle, dans l'ordre affiché. */
 export const RANGE_ASK_LENGTHS: { value: ChartRangeAskLength; label: string; title: string }[] = [
-  { value: "courte", label: "Courte", title: "Environ 120 mots : l'essentiel en quelques lignes" },
-  { value: "normale", label: "Normale", title: "Environ 300 mots : synthèse et causes principales" },
-  { value: "longue", label: "Longue", title: "Analyse détaillée, section par section" },
+  {
+    value: "courte",
+    get label() { return uiText("Courte", "Short", "Corta"); },
+    get title() { return uiText("Environ 120 mots : l'essentiel en quelques lignes", "About 120 words: the essentials in a few lines", "Unas 120 palabras: lo esencial en pocas líneas"); },
+  },
+  {
+    value: "normale",
+    get label() { return uiText("Normale", "Normal", "Normal"); },
+    get title() { return uiText("Environ 300 mots : synthèse et causes principales", "About 300 words: summary and main causes", "Unas 300 palabras: síntesis y causas principales"); },
+  },
+  {
+    value: "longue",
+    get label() { return uiText("Longue", "Long", "Larga"); },
+    get title() { return uiText("Analyse détaillée, section par section", "Detailed analysis, section by section", "Análisis detallado, sección por sección"); },
+  },
 ];
 
 /** La longueur par défaut : « Normale ». */

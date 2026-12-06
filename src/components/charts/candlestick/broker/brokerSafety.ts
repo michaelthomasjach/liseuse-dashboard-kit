@@ -1,4 +1,5 @@
 import type { BrokerEnvironment, BrokerMarket, BrokerOrderRequest } from "./interfaces/Broker.interface";
+import { uiText } from "../uiText";
 
 /** How a strategy's signals reach the broker.
  *
@@ -50,7 +51,7 @@ export interface BrokerDayState {
 
 export interface BrokerCheckResult {
   ok: boolean;
-  /** Why not, in French, ready to show. Empty when `ok`. */
+  /** Why not, in the interface language (French by default), ready to show. Empty when `ok`. */
   problems: string[];
   /** The order's own risk in the account's currency, when it could be worked out. Shown on the
    *  confirmation screen whether or not the check passed — it is the number that decides. */
@@ -91,22 +92,22 @@ export function checkOrder(args: {
   const problems: string[] = [];
   const risk = orderRisk(order, market, referencePrice);
 
-  if (!market.tradable) problems.push("Cet instrument n'est pas négociable en ce moment.");
+  if (!market.tradable) problems.push(uiText("Cet instrument n'est pas négociable en ce moment.", "This instrument cannot be traded right now.", "Este instrumento no se puede negociar en este momento."));
 
-  if (!Number.isFinite(order.size) || order.size <= 0) problems.push("La taille doit être supérieure à zéro.");
+  if (!Number.isFinite(order.size) || order.size <= 0) problems.push(uiText("La taille doit être supérieure à zéro.", "The size must be greater than zero.", "El tamaño debe ser mayor que cero."));
   else {
-    if (order.size < market.minSize) problems.push(`La taille minimale chez ce courtier est ${market.minSize}.`);
-    if (order.size > limits.maxOrderSize) problems.push(`La taille dépasse votre plafond par ordre (${limits.maxOrderSize}).`);
+    if (order.size < market.minSize) problems.push(uiText(`La taille minimale chez ce courtier est ${market.minSize}.`, `This broker's minimum size is ${market.minSize}.`, `El tamaño mínimo de este bróker es ${market.minSize}.`));
+    if (order.size > limits.maxOrderSize) problems.push(uiText(`La taille dépasse votre plafond par ordre (${limits.maxOrderSize}).`, `The size exceeds your per-order limit (${limits.maxOrderSize}).`, `El tamaño supera tu límite por orden (${limits.maxOrderSize}).`));
     // Compared on a rounded remainder: a step of 0.1 and a size of 0.3 leave 0.09999999999999998
     // in binary floating point, and refusing that order would be arithmetic, not safety.
     if (market.sizeStep > 0) {
       const steps = order.size / market.sizeStep;
-      if (Math.abs(steps - Math.round(steps)) > 1e-6) problems.push(`La taille doit être un multiple de ${market.sizeStep}.`);
+      if (Math.abs(steps - Math.round(steps)) > 1e-6) problems.push(uiText(`La taille doit être un multiple de ${market.sizeStep}.`, `The size must be a multiple of ${market.sizeStep}.`, `El tamaño debe ser múltiplo de ${market.sizeStep}.`));
     }
   }
 
   if (order.type === "limit" && (order.limitPrice === undefined || !Number.isFinite(order.limitPrice))) {
-    problems.push("Un ordre à cours limité a besoin d'un prix.");
+    problems.push(uiText("Un ordre à cours limité a besoin d'un prix.", "A limit order needs a price.", "Una orden limitada necesita un precio."));
   }
 
   // A stop on the wrong side of the entry is not a stop — it fills immediately, in the direction
@@ -114,30 +115,48 @@ export function checkOrder(args: {
   // own message will not say which way round it should have been.
   const entry = order.type === "limit" ? order.limitPrice ?? referencePrice : referencePrice;
   if (order.stopLoss !== undefined && entry !== null && entry !== undefined) {
-    if (order.side === "buy" && order.stopLoss >= entry) problems.push("À l'achat, le stop doit être sous le prix d'entrée.");
-    if (order.side === "sell" && order.stopLoss <= entry) problems.push("À la vente, le stop doit être au-dessus du prix d'entrée.");
+    if (order.side === "buy" && order.stopLoss >= entry) problems.push(uiText("À l'achat, le stop doit être sous le prix d'entrée.", "On a buy, the stop must be below the entry price.", "En una compra, el stop debe estar por debajo del precio de entrada."));
+    if (order.side === "sell" && order.stopLoss <= entry) problems.push(uiText("À la vente, le stop doit être au-dessus du prix d'entrée.", "On a sell, the stop must be above the entry price.", "En una venta, el stop debe estar por encima del precio de entrada."));
   }
   if (order.takeProfit !== undefined && entry !== null && entry !== undefined) {
-    if (order.side === "buy" && order.takeProfit <= entry) problems.push("À l'achat, l'objectif doit être au-dessus du prix d'entrée.");
-    if (order.side === "sell" && order.takeProfit >= entry) problems.push("À la vente, l'objectif doit être sous le prix d'entrée.");
+    if (order.side === "buy" && order.takeProfit <= entry) problems.push(uiText("À l'achat, l'objectif doit être au-dessus du prix d'entrée.", "On a buy, the target must be above the entry price.", "En una compra, el objetivo debe estar por encima del precio de entrada."));
+    if (order.side === "sell" && order.takeProfit >= entry) problems.push(uiText("À la vente, l'objectif doit être sous le prix d'entrée.", "On a sell, the target must be below the entry price.", "En una venta, el objetivo debe estar por debajo del precio de entrada."));
   }
 
   if (day.ordersToday >= limits.maxOrdersPerDay) {
-    problems.push(`Plafond du jour atteint : ${limits.maxOrdersPerDay} ordres.`);
+    problems.push(uiText(`Plafond du jour atteint : ${limits.maxOrdersPerDay} ordres.`, `Daily limit reached: ${limits.maxOrdersPerDay} orders.`, `Límite diario alcanzado: ${limits.maxOrdersPerDay} órdenes.`));
   }
   if (day.pnlToday <= -limits.maxDailyLoss) {
-    problems.push(`Perte du jour atteinte : ${limits.maxDailyLoss}. Les ordres sont bloqués jusqu'à demain.`);
+    problems.push(
+      uiText(
+        `Perte du jour atteinte : ${limits.maxDailyLoss}. Les ordres sont bloqués jusqu'à demain.`,
+        `Daily loss reached: ${limits.maxDailyLoss}. Orders are blocked until tomorrow.`,
+        `Pérdida diaria alcanzada: ${limits.maxDailyLoss}. Las órdenes quedan bloqueadas hasta mañana.`,
+      ),
+    );
   }
 
   if (risk !== null && risk > limits.maxRiskPerOrder) {
-    problems.push(`Risque de ${risk.toFixed(2)} au stop, au-dessus de votre plafond de ${limits.maxRiskPerOrder}.`);
+    problems.push(
+      uiText(
+        `Risque de ${risk.toFixed(2)} au stop, au-dessus de votre plafond de ${limits.maxRiskPerOrder}.`,
+        `Risk of ${risk.toFixed(2)} at the stop, above your limit of ${limits.maxRiskPerOrder}.`,
+        `Riesgo de ${risk.toFixed(2)} en el stop, por encima de tu límite de ${limits.maxRiskPerOrder}.`,
+      ),
+    );
   }
 
   // Automatic mode is the one nobody is watching, so the two things a human would have noticed are
   // required rather than suggested: a stop, and a risk that could actually be worked out.
   if (mode === "auto") {
-    if (order.stopLoss === undefined) problems.push("En mode automatique, un ordre sans stop est refusé.");
-    else if (risk === null) problems.push("En mode automatique, un ordre dont le risque ne peut pas être chiffré est refusé.");
+    if (order.stopLoss === undefined) problems.push(uiText("En mode automatique, un ordre sans stop est refusé.", "In automatic mode, an order without a stop is rejected.", "En modo automático, una orden sin stop se rechaza."));
+    else if (risk === null) problems.push(
+        uiText(
+          "En mode automatique, un ordre dont le risque ne peut pas être chiffré est refusé.",
+          "In automatic mode, an order whose risk cannot be computed is rejected.",
+          "En modo automático, una orden cuyo riesgo no se puede calcular se rechaza.",
+        ),
+      );
   }
 
   return { ok: problems.length === 0, problems, risk };
@@ -152,8 +171,14 @@ export function newClientOrderId(): string {
   return `lq-${Date.now().toString(36)}-${random.replace(/-/g, "").slice(0, 12)}`;
 }
 
-/** What the environment is called on screen, and how loudly. */
+/** What the environment is called on screen, and how loudly (French; see `environmentLabel` for the interface
+ *  language). */
 export const ENVIRONMENT_LABEL: Record<BrokerEnvironment, string> = {
   demo: "Démo",
   live: "Réel",
 };
+
+/** Nom de l'environnement dans la langue de l'interface. */
+export function environmentLabel(environment: BrokerEnvironment): string {
+  return environment === "live" ? uiText("Réel", "Live", "Real") : uiText("Démo", "Demo", "Demo");
+}

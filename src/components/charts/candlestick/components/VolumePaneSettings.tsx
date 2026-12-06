@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ColorPicker } from "../../../forms/ColorPicker";
 import { Checkbox } from "../../../forms/Checkbox";
 import { SettingCheckRow, SettingsSection } from "./IndicatorSettingsLayout";
+import { uiText } from "../uiText";
 
 export interface VolumePaneSettingsProps {
   /** Sous le style : les règles de style conditionnel des indicateurs qui citent le volume (« Règles liées »). */
@@ -26,7 +27,7 @@ export function PriceOverlayToggle({ checked, onChange, hint }: { checked: boole
   return (
     <div className="lq-ind-settings lq-pane-settings__overlay">
       <SettingCheckRow hint={hint}>
-        <Checkbox label="Afficher sur le graphique des prix (overlay)" checked={checked} onChange={onChange} />
+        <Checkbox label={uiText("Afficher sur le graphique des prix (overlay)", "Show on the price chart (overlay)", "Mostrar en el gráfico de precios (superpuesto)")} checked={checked} onChange={onChange} />
       </SettingCheckRow>
     </div>
   );
@@ -53,44 +54,44 @@ export function VolumePaneSettings({
         <PriceOverlayToggle
           checked={overlay}
           onChange={setOverlay}
-          hint="Des barres en bas de la zone des prix, sur leur propre échelle (environ un cinquième de la hauteur) : l'axe des prix ne change pas. Les moyennes posées sur le volume suivent."
+          hint={uiText("Des barres en bas de la zone des prix, sur leur propre échelle (environ un cinquième de la hauteur) : l'axe des prix ne change pas. Les moyennes posées sur le volume suivent.", "Bars at the bottom of the price area, on their own scale (about a fifth of the height): the price axis does not change. Averages placed on the volume follow.", "Barras en la parte inferior de la zona de precios, en su propia escala (alrededor de una quinta parte de la altura): el eje de precios no cambia. Las medias puestas sobre el volumen siguen.")}
         />
       )}
       <div className="lq-pane-settings__group">
-        <h3 className="lq-pane-settings__group-title">Paramètres</h3>
+        <h3 className="lq-pane-settings__group-title">{uiText("Paramètres", "Inputs", "Parámetros")}</h3>
         <div className="lq-ind-settings">
-          <p className="lq-ind-settings__empty">Le volume échangé à chaque bougie : pas de paramètre de calcul.</p>
+          <p className="lq-ind-settings__empty">{uiText("Le volume échangé à chaque bougie : pas de paramètre de calcul.", "The volume traded on each candle: no calculation input.", "El volumen negociado en cada vela: sin parámetro de cálculo.")}</p>
         </div>
       </div>
       <div className="lq-pane-settings__group">
-        <h3 className="lq-pane-settings__group-title">Style</h3>
+        <h3 className="lq-pane-settings__group-title">{uiText("Style", "Style", "Estilo")}</h3>
         <div className="lq-ind-settings">
-          <SettingsSection title="Tracé">
-            <div className="lq-ind-settings__trace" role="table" aria-label="Éléments tracés">
+          <SettingsSection title={uiText("Tracé", "Plot", "Trazado")}>
+            <div className="lq-ind-settings__trace" role="table" aria-label={uiText("Éléments tracés", "Plotted elements", "Elementos trazados")}>
               <div className="lq-ind-settings__trace-row" role="row">
                 <span className="lq-ind-settings__trace-check" role="cell" />
                 <span className="lq-ind-settings__trace-name" role="cell">
-                  Barres
+                  {uiText("Barres", "Bars", "Barras")}
                 </span>
                 <span className="lq-ind-settings__trace-colors" role="cell">
                   <span className="lq-ind-settings__swatch">
-                    <span className="lq-ind-settings__swatch-label">Hausse</span>
+                    <span className="lq-ind-settings__swatch-label">{uiText("Hausse", "Up", "Alza")}</span>
                     <ColorPicker
                       className="lq-chart__color-input"
                       value={volumeUpColorOverride ?? upColorOverride ?? theme.up}
                       onChange={(color) => setVolumeUpColorOverride(color)}
                       disabled={theme.isEink}
-                      aria-label="Couleur des barres haussières"
+                      aria-label={uiText("Couleur des barres haussières", "Up bar color", "Color de las barras alcistas")}
                     />
                   </span>
                   <span className="lq-ind-settings__swatch">
-                    <span className="lq-ind-settings__swatch-label">Baisse</span>
+                    <span className="lq-ind-settings__swatch-label">{uiText("Baisse", "Down", "Baja")}</span>
                     <ColorPicker
                       className="lq-chart__color-input"
                       value={volumeDownColorOverride ?? downColorOverride ?? theme.down}
                       onChange={(color) => setVolumeDownColorOverride(color)}
                       disabled={theme.isEink}
-                      aria-label="Couleur des barres baissières"
+                      aria-label={uiText("Couleur des barres baissières", "Down bar color", "Color de las barras bajistas")}
                     />
                   </span>
                 </span>
@@ -98,8 +99,11 @@ export function VolumePaneSettings({
             </div>
             {theme.isEink && (
               <p className="lq-ind-settings__empty">
-                En palette E-ink, les barres sont en creux ou pleines plutôt qu&apos;en couleur : ces couleurs ne changent rien tant
-                qu&apos;elle est active.
+                {uiText(
+                  "En palette E-ink, les barres sont en creux ou pleines plutôt qu'en couleur : ces couleurs ne changent rien tant qu'elle est active.",
+                  "With the E-ink palette, bars are hollow or filled rather than colored: these colors have no effect while it is active.",
+                  "Con la paleta E-ink, las barras son huecas o rellenas en lugar de en color: estos colores no cambian nada mientras esté activa.",
+                )}
               </p>
             )}
           </SettingsSection>

@@ -4,6 +4,7 @@ import { Modal } from "../../../primitives/Modal";
 import { EyeIcon, EyeOffIcon, GripIcon, SettingsIcon, TrashIcon } from "../../../icons";
 import { useLegendIndicatorDrag } from "../hooks/useLegendIndicatorDrag";
 import "./ObjectTreeModal.css";
+import { uiText } from "../uiText";
 
 /** Un objet de l'arborescence : le symbole, un indicateur, un dessin, le volume… Chaque action absente n'a pas de
  *  bouton (le symbole ne se supprime pas, un dessin n'a pas d'œil s'il ne se masque pas…). */
@@ -118,12 +119,12 @@ export function ObjectTreeModal({ open, onClose, zones, onReorderItems, onReorde
 
   return (
     <Modal open={open} onClose={onClose} title="Object tree" className="lq-object-tree-modal">
-      <p className="lq-object-tree__subtitle">Arborescence des objets du graphique</p>
+      <p className="lq-object-tree__subtitle">{uiText("Arborescence des objets du graphique", "Chart object tree", "Árbol de objetos del gráfico")}</p>
       <div
         ref={treeRef}
         className="lq-object-tree"
         role="tree"
-        aria-label="Object tree — arborescence des objets du graphique"
+        aria-label={uiText("Object tree — arborescence des objets du graphique", "Object tree — chart object tree", "Object tree — árbol de objetos del gráfico")}
         onKeyDown={onTreeKeyDown}
         onPointerDownCapture={() => {
           pendingFocusRef.current = null;
@@ -164,8 +165,8 @@ export function ObjectTreeModal({ open, onClose, zones, onReorderItems, onReorde
                   ? {
                       tabIndex: 0,
                       "data-object-tree-key": `zone\u0000${zone.id}`,
-                      title: "Glisser pour déplacer le panneau · Alt+↑/↓ au clavier",
-                      "aria-label": `${zone.title}${number ? ` (panneau ${number})` : ""} — Alt+flèches pour le déplacer`,
+                      title: uiText("Glisser pour déplacer le panneau · Alt+↑/↓ au clavier", "Drag to move the pane · Alt+↑/↓ on the keyboard", "Arrastra para mover el panel · Alt+↑/↓ con el teclado"),
+                      "aria-label": `${zone.title}${number ? ` (${uiText("panneau", "pane", "panel")} ${number})` : ""} — ${uiText("Alt+flèches pour le déplacer", "Alt+arrows to move it", "Alt+flechas para moverlo")}`,
                     }
                   : {})}
               >
@@ -179,8 +180,11 @@ export function ObjectTreeModal({ open, onClose, zones, onReorderItems, onReorde
         })}
       </div>
       <p className="lq-object-tree__hint">
-        Glisser une ligne pour la déplacer dans sa zone, l'en-tête d'un panneau pour déplacer le panneau · au clavier, Alt+↑/↓.
-        Les sorties de scripts restent à leur place.
+        {uiText(
+          "Glisser une ligne pour la déplacer dans sa zone, l'en-tête d'un panneau pour déplacer le panneau · au clavier, Alt+↑/↓. Les sorties de scripts restent à leur place.",
+          "Drag a row to move it within its zone, a pane header to move the pane · on the keyboard, Alt+↑/↓. Script outputs stay where they are.",
+          "Arrastra una fila para moverla dentro de su zona, la cabecera de un panel para mover el panel · con el teclado, Alt+↑/↓. Las salidas de scripts se quedan en su sitio.",
+        )}
       </p>
     </Modal>
   );
@@ -252,9 +256,9 @@ function TreeZoneRows({ zone, onReorderItems }: { zone: ObjectTreeZone; onReorde
                     e.stopPropagation();
                     item.onToggleHidden!();
                   }}
-                  aria-label={item.hidden ? `Afficher ${item.label}` : `Masquer ${item.label}`}
+                  aria-label={`${item.hidden ? uiText("Afficher", "Show", "Mostrar") : uiText("Masquer", "Hide", "Ocultar")} ${item.label}`}
                   aria-pressed={item.hidden === true}
-                  title={item.hidden ? "Afficher" : "Masquer"}
+                  title={item.hidden ? uiText("Afficher", "Show", "Mostrar") : uiText("Masquer", "Hide", "Ocultar")}
                 >
                   {item.hidden ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}
                 </button>
@@ -267,8 +271,8 @@ function TreeZoneRows({ zone, onReorderItems }: { zone: ObjectTreeZone; onReorde
                     e.stopPropagation();
                     item.onSettings!();
                   }}
-                  aria-label={`Paramètres de ${item.label}`}
-                  title="Paramètres"
+                  aria-label={uiText(`Paramètres de ${item.label}`, `${item.label} settings`, `Ajustes de ${item.label}`)}
+                  title={uiText("Paramètres", "Settings", "Ajustes")}
                 >
                   <SettingsIcon size={14} />
                 </button>
@@ -281,8 +285,8 @@ function TreeZoneRows({ zone, onReorderItems }: { zone: ObjectTreeZone; onReorde
                     e.stopPropagation();
                     item.onRemove!();
                   }}
-                  aria-label={`Supprimer ${item.label}`}
-                  title="Supprimer"
+                  aria-label={`${uiText("Supprimer", "Delete", "Eliminar")} ${item.label}`}
+                  title={uiText("Supprimer", "Delete", "Eliminar")}
                 >
                   <TrashIcon size={14} />
                 </button>

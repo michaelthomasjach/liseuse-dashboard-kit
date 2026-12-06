@@ -1,6 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon, ZoomInIcon, ZoomOutIcon } from "../../../icons";
 import type { ChartButtonsVisibility } from "../chartStyle";
 import "./ChartCanvasOptions.css";
+import { uiText } from "../uiText";
 
 export interface ChartNavigationButtonsProps {
   /** Paramètres système → Toile → Boutons → Navigation. `hidden` (défaut) : rien n'est rendu. */
@@ -29,25 +30,25 @@ export function ChartNavigationButtons({ visibility, centerX, bottom, zoomBy, sc
       className={["lq-chart__nav-buttons", visibility === "hover" && "lq-chart__nav-buttons--hover"].filter(Boolean).join(" ")}
       style={{ left: centerX, top: bottom }}
       role="toolbar"
-      aria-label="Navigation du graphique"
+      aria-label={uiText("Navigation du graphique", "Chart navigation", "Navegación del gráfico")}
       onPointerDown={stop}
       onClick={stop}
       onDoubleClick={stop}
       onContextMenu={stop}
     >
-      <button type="button" className="lq-chart__nav-button" onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom arrière" title="Zoom arrière">
+      <button type="button" className="lq-chart__nav-button" onClick={() => zoomBy(1 / 1.25)} aria-label={uiText("Zoom arrière", "Zoom out", "Alejar")} title={uiText("Zoom arrière", "Zoom out", "Alejar")}>
         <ZoomOutIcon size={14} />
       </button>
-      <button type="button" className="lq-chart__nav-button" onClick={() => zoomBy(1.25)} aria-label="Zoom avant" title="Zoom avant">
+      <button type="button" className="lq-chart__nav-button" onClick={() => zoomBy(1.25)} aria-label={uiText("Zoom avant", "Zoom in", "Acercar")} title={uiText("Zoom avant", "Zoom in", "Acercar")}>
         <ZoomInIcon size={14} />
       </button>
-      <button type="button" className="lq-chart__nav-button" onClick={() => scrollBy(-SCROLL_STEP)} aria-label="Défiler vers le passé" title="Défiler vers le passé">
+      <button type="button" className="lq-chart__nav-button" onClick={() => scrollBy(-SCROLL_STEP)} aria-label={uiText("Défiler vers le passé", "Scroll back in time", "Desplazar hacia el pasado")} title={uiText("Défiler vers le passé", "Scroll back in time", "Desplazar hacia el pasado")}>
         <ChevronLeftIcon size={14} />
       </button>
-      <button type="button" className="lq-chart__nav-button" onClick={() => scrollBy(SCROLL_STEP)} aria-label="Défiler vers les plus récentes" title="Défiler vers les plus récentes">
+      <button type="button" className="lq-chart__nav-button" onClick={() => scrollBy(SCROLL_STEP)} aria-label={uiText("Défiler vers les plus récentes", "Scroll to most recent", "Desplazar hacia lo más reciente")} title={uiText("Défiler vers les plus récentes", "Scroll to most recent", "Desplazar hacia lo más reciente")}>
         <ChevronRightIcon size={14} />
       </button>
-      <button type="button" className="lq-chart__nav-button" onClick={reset} aria-label="Réinitialiser la vue" title="Réinitialiser la vue">
+      <button type="button" className="lq-chart__nav-button" onClick={reset} aria-label={uiText("Réinitialiser la vue", "Reset view", "Restablecer la vista")} title={uiText("Réinitialiser la vue", "Reset view", "Restablecer la vista")}>
         <RefreshIcon size={14} />
       </button>
     </div>

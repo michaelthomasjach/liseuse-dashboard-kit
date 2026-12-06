@@ -21,6 +21,7 @@ import { IllustrationColorsProvider, SettingIllustration, type SettingIllustrati
 import { CustomWatermarkSettings, WatermarkIcon } from "./CustomWatermarkSettings";
 import type { ChartCustomWatermark } from "../interfaces/ChartCustomWatermark.interface";
 import "./ChartSettingsDialog.css";
+import { uiText } from "../uiText";
 
 /** Les pages de la fenêtre, dans l'ordre de la navigation. */
 export type ChartSettingsPage = "symbole" | "bougies" | "ligne-etat" | "echelles" | "toile" | "filigrane" | "evenements" | "integration";
@@ -28,54 +29,54 @@ export type ChartSettingsPage = "symbole" | "bougies" | "ligne-etat" | "echelles
 /** Échelle de l'axe des prix (même union que `PriceScaleMode`). */
 type PriceScale = "linear" | "log" | "percent";
 
-const PRICE_SCALE_OPTIONS: { mode: PriceScale; label: string; hint: string }[] = [
-  { mode: "linear", label: "Linéaire", hint: "L'écart de prix est proportionnel à la hauteur" },
-  { mode: "log", label: "Logarithmique", hint: "Une même variation en % a la même hauteur partout — utile sur un long historique" },
-  { mode: "percent", label: "Pourcentage", hint: "L'axe se lit en % de variation depuis la première bougie visible" },
+const priceScaleOptions = (): { mode: PriceScale; label: string; hint: string }[] => [
+  { mode: "linear", label: uiText("Linéaire", "Linear", "Lineal"), hint: uiText("L'écart de prix est proportionnel à la hauteur", "The price gap is proportional to the height", "La diferencia de precio es proporcional a la altura") },
+  { mode: "log", label: uiText("Logarithmique", "Logarithmic", "Logarítmica"), hint: uiText("Une même variation en % a la même hauteur partout — utile sur un long historique", "The same % change has the same height everywhere — useful over a long history", "Una misma variación en % tiene la misma altura en todas partes — útil en un historial largo") },
+  { mode: "percent", label: uiText("Pourcentage", "Percentage", "Porcentaje"), hint: uiText("L'axe se lit en % de variation depuis la première bougie visible", "The axis reads as % change since the first visible candle", "El eje se lee en % de variación desde la primera vela visible") },
 ];
 
-const LINE_STYLE_OPTIONS: { value: ChartLineStyle; label: string }[] = [
-  { value: "solid", label: "Plein" },
-  { value: "dashed", label: "Tirets" },
-  { value: "dotted", label: "Pointillés" },
+const lineStyleOptions = (): { value: ChartLineStyle; label: string }[] => [
+  { value: "solid", label: uiText("Plein", "Solid", "Sólido") },
+  { value: "dashed", label: uiText("Tirets", "Dashed", "Discontinuo") },
+  { value: "dotted", label: uiText("Pointillés", "Dotted", "Punteado") },
 ];
 
-const DATE_FORMAT_OPTIONS: { value: ChartDateFormat; label: string }[] = [
-  { value: "auto", label: "Automatique" },
-  { value: "dd MMM yyyy", label: "29 sept. 2026" },
-  { value: "dd MMM 'yy", label: "29 sept. '26" },
+const dateFormatOptions = (): { value: ChartDateFormat; label: string }[] => [
+  { value: "auto", label: uiText("Automatique", "Automatic", "Automático") },
+  { value: "dd MMM yyyy", label: uiText("29 sept. 2026", "29 Sep 2026", "29 sept. 2026") },
+  { value: "dd MMM 'yy", label: uiText("29 sept. '26", "29 Sep '26", "29 sept. '26") },
   { value: "dd/MM/yyyy", label: "29/09/2026" },
   { value: "dd/MM/yy", label: "29/09/26" },
   { value: "yyyy-MM-dd", label: "2026-09-29" },
-  { value: "MMM yyyy", label: "sept. 2026" },
+  { value: "MMM yyyy", label: uiText("sept. 2026", "Sep 2026", "sept. 2026") },
 ];
 
-const TIME_FORMAT_OPTIONS: { value: ChartTimeFormat; label: string }[] = [
-  { value: "auto", label: "Sans heure" },
-  { value: "24h", label: "24 heures (14:30)" },
-  { value: "12h", label: "12 heures (2:30 PM)" },
+const timeFormatOptions = (): { value: ChartTimeFormat; label: string }[] => [
+  { value: "auto", label: uiText("Sans heure", "No time", "Sin hora") },
+  { value: "24h", label: uiText("24 heures (14:30)", "24-hour (14:30)", "24 horas (14:30)") },
+  { value: "12h", label: uiText("12 heures (2:30 PM)", "12-hour (2:30 PM)", "12 horas (2:30 PM)") },
 ];
 
 const TEXT_SIZE_OPTIONS = ["10", "11", "12", "13", "14", "15", "16"].map((v) => ({ value: v, label: `${v} px` }));
 
 const AXIS_LABEL_KEYS = ["seriesLabelBg", "seriesLabelText", "seriesLabelBgDown", "seriesLabelTextDown", "crosshairPriceLabelBg", "crosshairPriceLabelText", "crosshairTimeLabelBg", "crosshairTimeLabelText"] as const;
 
-const COLOR_MODE_OPTIONS: { value: ChartColorMode | "auto"; label: string }[] = [
-  { value: "light", label: "Jour" },
-  { value: "dark", label: "Nuit" },
-  { value: "auto", label: "Suivre le thème du site" },
+const colorModeOptions = (): { value: ChartColorMode | "auto"; label: string }[] => [
+  { value: "light", label: uiText("Jour", "Day", "Día") },
+  { value: "dark", label: uiText("Nuit", "Night", "Noche") },
+  { value: "auto", label: uiText("Suivre le thème du site", "Follow the site theme", "Seguir el tema del sitio") },
 ];
 
-const BUTTONS_VISIBILITY_OPTIONS: { value: ChartButtonsVisibility; label: string }[] = [
-  { value: "always", label: "Toujours visibles" },
-  { value: "hover", label: "Visibles au survol" },
-  { value: "hidden", label: "Masqués" },
+const buttonsVisibilityOptions = (): { value: ChartButtonsVisibility; label: string }[] => [
+  { value: "always", label: uiText("Toujours visibles", "Always visible", "Siempre visibles") },
+  { value: "hover", label: uiText("Visibles au survol", "Visible on hover", "Visibles al pasar el ratón") },
+  { value: "hidden", label: uiText("Masqués", "Hidden", "Ocultos") },
 ];
 
-const WATERMARK_OPTIONS: { value: "hidden" | "symbol" | "replay"; label: string }[] = [
-  { value: "hidden", label: "Masqué" },
-  { value: "symbol", label: "Symbole" },
-  { value: "replay", label: "Symbole en mode replay" },
+const watermarkOptions = (): { value: "hidden" | "symbol" | "replay"; label: string }[] => [
+  { value: "hidden", label: uiText("Masqué", "Hidden", "Oculto") },
+  { value: "symbol", label: uiText("Symbole", "Symbol", "Símbolo") },
+  { value: "replay", label: uiText("Symbole en mode replay", "Symbol in replay mode", "Símbolo en modo replay") },
 ];
 
 /** `#rrggbb` et une opacité (0–1) en `#rrggbbaa` ; une autre écriture de couleur reste telle quelle. */
@@ -210,14 +211,14 @@ function UpDownPickers({
 }) {
   return (
     <span className="lq-chart-settings__pair">
-      <ColorPicker value={up} onChange={onUp} disabled={disabled} aria-label={`${label} haussières`} title="Hausse" />
-      <ColorPicker value={down} onChange={onDown} disabled={disabled} aria-label={`${label} baissières`} title="Baisse" />
+      <ColorPicker value={up} onChange={onUp} disabled={disabled} aria-label={uiText(`${label} haussières`, `${label}, up`, `${label}, alcistas`)} title={uiText("Hausse", "Up", "Alza")} />
+      <ColorPicker value={down} onChange={onDown} disabled={disabled} aria-label={uiText(`${label} baissières`, `${label}, down`, `${label}, bajistas`)} title={uiText("Baisse", "Down", "Baja")} />
     </span>
   );
 }
 
 const lineStyleSelect = (value: ChartLineStyle, onChange: (v: ChartLineStyle) => void, ariaLabel: string, disabled?: boolean) => (
-  <Select<ChartLineStyle> size="small" className="lq-chart-settings__select" options={LINE_STYLE_OPTIONS} value={value} onChange={onChange} ariaLabel={ariaLabel} disabled={disabled} />
+  <Select<ChartLineStyle> size="small" className="lq-chart-settings__select" options={lineStyleOptions()} value={value} onChange={onChange} ariaLabel={ariaLabel} disabled={disabled} />
 );
 
 /** Ce que la fenêtre remet en place sur « Annuler » : l'état de tous ses réglages à l'ouverture. */
@@ -335,14 +336,14 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
 
   const customWatermarkOn = props.setCustomWatermark !== undefined;
   const pages: { id: ChartSettingsPage; label: string; icon: ReactNode }[] = [
-    { id: "symbole", label: "Symbole", icon: <CandleModeIcon size={16} /> },
-    { id: "bougies", label: "Bougies", icon: <BarModeIcon size={16} /> },
-    { id: "ligne-etat", label: "Ligne d'état", icon: <AlignLeftIcon size={16} /> },
-    { id: "echelles", label: "Échelles et lignes", icon: <MeasureIcon size={16} /> },
-    { id: "toile", label: "Toile", icon: <BrushIcon size={16} /> },
-    ...(customWatermarkOn ? [{ id: "filigrane" as const, label: "Filigrane", icon: <WatermarkIcon size={16} /> }] : []),
-    ...(eventKinds.length > 0 ? [{ id: "evenements" as const, label: "Événements", icon: <CalendarIcon size={16} /> }] : []),
-    { id: "integration", label: "Intégration", icon: <CodeIcon size={16} /> },
+    { id: "symbole", label: uiText("Symbole", "Symbol", "Símbolo"), icon: <CandleModeIcon size={16} /> },
+    { id: "bougies", label: uiText("Bougies", "Candles", "Velas"), icon: <BarModeIcon size={16} /> },
+    { id: "ligne-etat", label: uiText("Ligne d'état", "Status line", "Línea de estado"), icon: <AlignLeftIcon size={16} /> },
+    { id: "echelles", label: uiText("Échelles et lignes", "Scales and lines", "Escalas y líneas"), icon: <MeasureIcon size={16} /> },
+    { id: "toile", label: uiText("Toile", "Canvas", "Lienzo"), icon: <BrushIcon size={16} /> },
+    ...(customWatermarkOn ? [{ id: "filigrane" as const, label: uiText("Filigrane", "Watermark", "Marca de agua"), icon: <WatermarkIcon size={16} /> }] : []),
+    ...(eventKinds.length > 0 ? [{ id: "evenements" as const, label: uiText("Événements", "Events", "Eventos"), icon: <CalendarIcon size={16} /> }] : []),
+    { id: "integration", label: uiText("Intégration", "Integration", "Integración"), icon: <CodeIcon size={16} /> },
   ];
   const current = (page === "evenements" && eventKinds.length === 0) || (page === "filigrane" && !customWatermarkOn) ? "symbole" : page;
   const currentLabel = pages.find((p) => p.id === current)?.label;
@@ -352,10 +353,10 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
       {advancedAppearance ? <TemplateMenu {...props} themeUp={theme.up} themeDown={theme.down} /> : <span />}
       <div className="lq-chart-settings__footer-actions">
         <Button variant="ghost" onClick={cancel}>
-          Annuler
+          {uiText("Annuler", "Cancel", "Cancelar")}
         </Button>
         <Button tone="primary" onClick={onClose}>
-          Valider
+          {uiText("Valider", "OK", "Aceptar")}
         </Button>
       </div>
     </div>
@@ -381,10 +382,10 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
   );
 
   return (
-    <Modal open onClose={onClose} title={mobileLayout && current ? currentLabel : "Paramètres système"} size="wide" footer={footer}>
+    <Modal open onClose={onClose} title={mobileLayout && current ? currentLabel : uiText("Paramètres système", "System settings", "Ajustes del sistema")} size="wide" footer={footer}>
       <div className={["lq-chart-settings", mobileLayout && "lq-chart-settings--mobile"].filter(Boolean).join(" ")}>
         {(!mobileLayout || current === null) && (
-          <nav className="lq-chart-settings__nav" aria-label="Sections des paramètres">
+          <nav className="lq-chart-settings__nav" aria-label={uiText("Sections des paramètres", "Settings sections", "Secciones de los ajustes")}>
             {pages.map((p) => (
               <button
                 key={p.id}
@@ -406,7 +407,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
           <div className="lq-chart-settings__page">
             {mobileLayout && (
               <button type="button" className="lq-chart-settings__back" onClick={() => setPage(null)}>
-                <ChevronLeftIcon size={14} /> Toutes les sections
+                <ChevronLeftIcon size={14} /> {uiText("Toutes les sections", "All sections", "Todas las secciones")}
               </button>
             )}
             {current === "symbole" && SymbolPage(props)}
@@ -452,19 +453,19 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
     };
     return (
       <>
-        <Section title="Symbole">
-          <Row illus="statusLine" label="Ligne d'état" hint="En haut à gauche du graphique">
-            <Toggle checked={!off} onChange={() => p.setSymbolInfoHidden(!off)} ariaLabel="Afficher la ligne d'état" />
+        <Section title={uiText("Symbole", "Symbol", "Símbolo")}>
+          <Row illus="statusLine" label={uiText("Ligne d'état", "Status line", "Línea de estado")} hint={uiText("En haut à gauche du graphique", "Top left of the chart", "Arriba a la izquierda del gráfico")}>
+            <Toggle checked={!off} onChange={() => p.setSymbolInfoHidden(!off)} ariaLabel={uiText("Afficher la ligne d'état", "Show the status line", "Mostrar la línea de estado")} />
           </Row>
-          {toggle("legendSymbol", "Symbole", true, off)}
-          {toggle("legendDescription", "Description (type de graphique)", true, off)}
-          {toggle("legendOhlc", "Valeurs OHLC", true, off)}
-          {toggle("legendChange", "Variation", true, off)}
-          {toggle("legendVolume", "Volume", false, off)}
+          {toggle("legendSymbol", uiText("Symbole", "Symbol", "Símbolo"), true, off)}
+          {toggle("legendDescription", uiText("Description (type de graphique)", "Description (chart type)", "Descripción (tipo de gráfico)"), true, off)}
+          {toggle("legendOhlc", uiText("Valeurs OHLC", "OHLC values", "Valores OHLC"), true, off)}
+          {toggle("legendChange", uiText("Variation", "Change", "Variación"), true, off)}
+          {toggle("legendVolume", uiText("Volume", "Volume", "Volumen"), false, off)}
         </Section>
-        <Section title="Indicateurs">
-          {toggle("legendIndicatorTitles", "Titres", true)}
-          {toggle("legendIndicatorValues", "Valeurs", false)}
+        <Section title={uiText("Indicateurs", "Indicators", "Indicadores")}>
+          {toggle("legendIndicatorTitles", uiText("Titres", "Titles", "Títulos"), true)}
+          {toggle("legendIndicatorValues", uiText("Valeurs", "Values", "Valores"), false)}
         </Section>
       </>
     );
@@ -480,11 +481,11 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
     const lastLine = chartStyle.lastPriceLine ?? p.livePrice;
     return (
       <>
-        <Section title="Échelle des prix">
+        <Section title={uiText("Échelle des prix", "Price scale", "Escala de precios")}>
           {p.priceScaleMode && p.setPriceScaleMode && (
-            <Row illus="priceScaleMode" label="Mode">
-              <div className="lq-chart-settings__segmented" role="radiogroup" aria-label="Échelle de l'axe des prix">
-                {PRICE_SCALE_OPTIONS.map((o) => (
+            <Row illus="priceScaleMode" label={uiText("Mode", "Mode", "Modo")}>
+              <div className="lq-chart-settings__segmented" role="radiogroup" aria-label={uiText("Échelle de l'axe des prix", "Price axis scale", "Escala del eje de precios")}>
+                {priceScaleOptions().map((o) => (
                   <button
                     key={o.mode}
                     type="button"
@@ -500,42 +501,42 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
               </div>
             </Row>
           )}
-          <Row illus="autoScale" label="Ajustement automatique" hint="L'axe suit les bougies visibles au zoom">
+          <Row illus="autoScale" label={uiText("Ajustement automatique", "Auto scale", "Ajuste automático")} hint={uiText("L'axe suit les bougies visibles au zoom", "The axis follows the visible candles when zooming", "El eje sigue las velas visibles al hacer zoom")}>
             <Toggle
               checked={p.yAutoScalingState}
               onChange={() => {
                 p.setYAutoScalingState(!p.yAutoScalingState);
                 p.onYAutoScalingChange?.(!p.yAutoScalingState);
               }}
-              ariaLabel="Ajustement automatique de l'axe des prix"
+              ariaLabel={uiText("Ajustement automatique de l'axe des prix", "Auto scale of the price axis", "Ajuste automático del eje de precios")}
             />
           </Row>
-          <Row illus="priceAxis" label="Axe des prix">
-            <Toggle checked={priceShown} onChange={() => flip("priceAxisVisible", true)} ariaLabel="Afficher l'axe des prix" />
+          <Row illus="priceAxis" label={uiText("Axe des prix", "Price axis", "Eje de precios")}>
+            <Toggle checked={priceShown} onChange={() => flip("priceAxisVisible", true)} ariaLabel={uiText("Afficher l'axe des prix", "Show the price axis", "Mostrar el eje de precios")} />
           </Row>
-          <Row illus="paneAxes" label="Axes des panneaux" hint="Volume et indicateurs">
-            <Toggle checked={bool("paneAxesVisible", true)} onChange={() => flip("paneAxesVisible", true)} ariaLabel="Afficher les axes des panneaux" />
+          <Row illus="paneAxes" label={uiText("Axes des panneaux", "Pane axes", "Ejes de los paneles")} hint={uiText("Volume et indicateurs", "Volume and indicators", "Volumen e indicadores")}>
+            <Toggle checked={bool("paneAxesVisible", true)} onChange={() => flip("paneAxesVisible", true)} ariaLabel={uiText("Afficher les axes des panneaux", "Show the pane axes", "Mostrar los ejes de los paneles")} />
           </Row>
-          <Row illus="scalePlacement" label="Placement de l'échelle">
+          <Row illus="scalePlacement" label={uiText("Placement de l'échelle", "Scale placement", "Posición de la escala")}>
             <Select<"right" | "left">
               size="small"
               className="lq-chart-settings__select"
               options={[
-                { value: "right", label: "À droite" },
-                { value: "left", label: "À gauche" },
+                { value: "right", label: uiText("À droite", "Right", "A la derecha") },
+                { value: "left", label: uiText("À gauche", "Left", "A la izquierda") },
               ]}
               value={chartStyle.priceAxisSide ?? "right"}
               onChange={(side) => set({ priceAxisSide: side === "right" ? undefined : side })}
-              ariaLabel="Placement de l'échelle des prix"
+              ariaLabel={uiText("Placement de l'échelle des prix", "Price scale placement", "Posición de la escala de precios")}
             />
           </Row>
         </Section>
-        <Section title="Étiquettes et lignes">
-          <Row illus="lastPriceLabel" label="Dernier prix" hint="Pastille sur l'axe" disabled={!priceShown}>
-            <Toggle checked={bool("lastPriceLabel", true)} onChange={() => flip("lastPriceLabel", true)} ariaLabel="Pastille du dernier prix" disabled={!priceShown} />
+        <Section title={uiText("Étiquettes et lignes", "Labels and lines", "Etiquetas y líneas")}>
+          <Row illus="lastPriceLabel" label={uiText("Dernier prix", "Last price", "Último precio")} hint={uiText("Pastille sur l'axe", "Label on the axis", "Etiqueta en el eje")} disabled={!priceShown}>
+            <Toggle checked={bool("lastPriceLabel", true)} onChange={() => flip("lastPriceLabel", true)} ariaLabel={uiText("Pastille du dernier prix", "Last price label", "Etiqueta del último precio")} disabled={!priceShown} />
           </Row>
-          <Row illus="lastPriceLine" label="Ligne du dernier prix">
-            {lineStyleSelect(chartStyle.lastPriceLineStyle ?? "dashed", (v) => set({ lastPriceLineStyle: v === "dashed" ? undefined : v }), "Style de la ligne du dernier prix", !lastLine)}
+          <Row illus="lastPriceLine" label={uiText("Ligne du dernier prix", "Last price line", "Línea del último precio")}>
+            {lineStyleSelect(chartStyle.lastPriceLineStyle ?? "dashed", (v) => set({ lastPriceLineStyle: v === "dashed" ? undefined : v }), uiText("Style de la ligne du dernier prix", "Last price line style", "Estilo de la línea del último precio"), !lastLine)}
             {/* Hausse (dernier prix au-dessus de la clôture précédente) et baisse : par défaut la couleur de la bougie ;
                 l'ancienne couleur unique vaut pour les deux sens. La pastille du dernier prix prend la même couleur. */}
             <UpDownPickers
@@ -544,33 +545,33 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
               onUp={(c) => set({ lastPriceLineUpColor: c })}
               onDown={(c) => set({ lastPriceLineDownColor: c })}
               disabled={!lastLine}
-              label="Couleur de la ligne du dernier prix, bougies"
+              label={uiText("Couleur de la ligne du dernier prix, bougies", "Last price line color, candles", "Color de la línea del último precio, velas")}
             />
             <Toggle
               checked={lastLine}
               onChange={() => set({ lastPriceLine: !lastLine === p.livePrice ? undefined : !lastLine })}
-              ariaLabel="Ligne du dernier prix"
+              ariaLabel={uiText("Ligne du dernier prix", "Last price line", "Línea del último precio")}
             />
           </Row>
-          <Row illus="highLow" label="Plus haut et plus bas visibles" disabled={!priceShown}>
-            <Toggle checked={bool("highLowLabels", false)} onChange={() => flip("highLowLabels", false)} ariaLabel="Plus haut et plus bas visibles" disabled={!priceShown} />
+          <Row illus="highLow" label={uiText("Plus haut et plus bas visibles", "Visible high and low", "Máximo y mínimo visibles")} disabled={!priceShown}>
+            <Toggle checked={bool("highLowLabels", false)} onChange={() => flip("highLowLabels", false)} ariaLabel={uiText("Plus haut et plus bas visibles", "Visible high and low", "Máximo y mínimo visibles")} disabled={!priceShown} />
           </Row>
-          <Row illus="indicatorValues" label="Valeurs des indicateurs" hint="Dernière valeur sur l'axe">
-            <Toggle checked={bool("indicatorAxisLabels", false)} onChange={() => flip("indicatorAxisLabels", false)} ariaLabel="Valeurs des indicateurs sur l'axe" />
+          <Row illus="indicatorValues" label={uiText("Valeurs des indicateurs", "Indicator values", "Valores de los indicadores")} hint={uiText("Dernière valeur sur l'axe", "Last value on the axis", "Último valor en el eje")}>
+            <Toggle checked={bool("indicatorAxisLabels", false)} onChange={() => flip("indicatorAxisLabels", false)} ariaLabel={uiText("Valeurs des indicateurs sur l'axe", "Indicator values on the axis", "Valores de los indicadores en el eje")} />
           </Row>
-          <Row illus="countdown" label="Compte à rebours jusqu'à la clôture" hint={p.livePrice ? undefined : "Avec les prix en direct"} disabled={!priceShown}>
-            <Toggle checked={bool("countdown", true)} onChange={() => flip("countdown", true)} ariaLabel="Compte à rebours de la bougie" disabled={!priceShown} />
+          <Row illus="countdown" label={uiText("Compte à rebours jusqu'à la clôture", "Countdown to the close", "Cuenta atrás hasta el cierre")} hint={p.livePrice ? undefined : uiText("Avec les prix en direct", "With live prices", "Con precios en directo")} disabled={!priceShown}>
+            <Toggle checked={bool("countdown", true)} onChange={() => flip("countdown", true)} ariaLabel={uiText("Compte à rebours de la bougie", "Candle countdown", "Cuenta atrás de la vela")} disabled={!priceShown} />
           </Row>
         </Section>
         {advancedAppearance && (
-          <Section title="Étiquettes des axes" id="etiquettes">
-            <Row illus="seriesLabels" label="Valeurs des séries" hint="Dernier cours et dernière valeur des indicateurs, sur l'axe">
+          <Section title={uiText("Étiquettes des axes", "Axis labels", "Etiquetas de los ejes")} id="etiquettes">
+            <Row illus="seriesLabels" label={uiText("Valeurs des séries", "Series values", "Valores de las series")} hint={uiText("Dernier cours et dernière valeur des indicateurs, sur l'axe", "Last price and last indicator values, on the axis", "Último precio y último valor de los indicadores, en el eje")}>
               <Select<"series" | "custom">
                 size="small"
                 className="lq-chart-settings__select lq-chart-settings__select--wide"
                 options={[
-                  { value: "series", label: "Couleur de la série" },
-                  { value: "custom", label: "Personnalisée" },
+                  { value: "series", label: uiText("Couleur de la série", "Series color", "Color de la serie") },
+                  { value: "custom", label: uiText("Personnalisée", "Custom", "Personalizado") },
                 ]}
                 value={chartStyle.seriesLabelBg ? "custom" : "series"}
                 onChange={(v) =>
@@ -581,75 +582,75 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                       : { seriesLabelBg: undefined, seriesLabelBgDown: undefined, seriesLabelTextDown: undefined },
                   )
                 }
-                ariaLabel="Fond des étiquettes des séries"
+                ariaLabel={uiText("Fond des étiquettes des séries", "Series label background", "Fondo de las etiquetas de las series")}
               />
               <ColorPicker
                 value={chartStyle.seriesLabelBg ?? themeColors.accent}
                 onChange={(c) => set({ seriesLabelBg: c })} onReset={() => set({ seriesLabelBg: styleDefaults.seriesLabelBg })}
                 disabled={!chartStyle.seriesLabelBg}
-                aria-label="Couleur de fond des étiquettes des séries"
-                title="Fond"
+                aria-label={uiText("Couleur de fond des étiquettes des séries", "Series label background color", "Color de fondo de las etiquetas de las series")}
+                title={uiText("Fond", "Background", "Fondo")}
               />
               <ColorPicker
                 value={chartStyle.seriesLabelText ?? themeColors.accentContrast}
                 onChange={(c) => set({ seriesLabelText: c })} onReset={() => set({ seriesLabelText: styleDefaults.seriesLabelText })}
-                aria-label="Couleur du texte des étiquettes des séries"
-                title="Texte"
+                aria-label={uiText("Couleur du texte des étiquettes des séries", "Series label text color", "Color del texto de las etiquetas de las series")}
+                title={uiText("Texte", "Text", "Texto")}
               />
             </Row>
-            <Row illus="crosshairPriceLabel" label="Réticule sur l'axe des prix" hint="Prix ou valeur survolé, fond et texte">
-              <ColorPicker value={chartStyle.crosshairPriceLabelBg ?? themeColors.accent} onChange={(c) => set({ crosshairPriceLabelBg: c })} onReset={() => set({ crosshairPriceLabelBg: styleDefaults.crosshairPriceLabelBg })} aria-label="Couleur de fond de l'étiquette du réticule (prix)" title="Fond" />
-              <ColorPicker value={chartStyle.crosshairPriceLabelText ?? themeColors.accentContrast} onChange={(c) => set({ crosshairPriceLabelText: c })} onReset={() => set({ crosshairPriceLabelText: styleDefaults.crosshairPriceLabelText })} aria-label="Couleur du texte de l'étiquette du réticule (prix)" title="Texte" />
+            <Row illus="crosshairPriceLabel" label={uiText("Réticule sur l'axe des prix", "Crosshair on the price axis", "Retícula en el eje de precios")} hint={uiText("Prix ou valeur survolé, fond et texte", "Hovered price or value, background and text", "Precio o valor bajo el cursor, fondo y texto")}>
+              <ColorPicker value={chartStyle.crosshairPriceLabelBg ?? themeColors.accent} onChange={(c) => set({ crosshairPriceLabelBg: c })} onReset={() => set({ crosshairPriceLabelBg: styleDefaults.crosshairPriceLabelBg })} aria-label={uiText("Couleur de fond de l'étiquette du réticule (prix)", "Crosshair label background color (price)", "Color de fondo de la etiqueta de la retícula (precio)")} title={uiText("Fond", "Background", "Fondo")} />
+              <ColorPicker value={chartStyle.crosshairPriceLabelText ?? themeColors.accentContrast} onChange={(c) => set({ crosshairPriceLabelText: c })} onReset={() => set({ crosshairPriceLabelText: styleDefaults.crosshairPriceLabelText })} aria-label={uiText("Couleur du texte de l'étiquette du réticule (prix)", "Crosshair label text color (price)", "Color del texto de la etiqueta de la retícula (precio)")} title={uiText("Texte", "Text", "Texto")} />
             </Row>
-            <Row illus="crosshairTimeLabel" label="Réticule sur l'axe du temps" hint="Date survolée, fond et texte">
-              <ColorPicker value={chartStyle.crosshairTimeLabelBg ?? themeColors.accent} onChange={(c) => set({ crosshairTimeLabelBg: c })} onReset={() => set({ crosshairTimeLabelBg: styleDefaults.crosshairTimeLabelBg })} aria-label="Couleur de fond de l'étiquette de date du réticule" title="Fond" />
-              <ColorPicker value={chartStyle.crosshairTimeLabelText ?? themeColors.accentContrast} onChange={(c) => set({ crosshairTimeLabelText: c })} onReset={() => set({ crosshairTimeLabelText: styleDefaults.crosshairTimeLabelText })} aria-label="Couleur du texte de l'étiquette de date du réticule" title="Texte" />
+            <Row illus="crosshairTimeLabel" label={uiText("Réticule sur l'axe du temps", "Crosshair on the time axis", "Retícula en el eje de tiempo")} hint={uiText("Date survolée, fond et texte", "Hovered date, background and text", "Fecha bajo el cursor, fondo y texto")}>
+              <ColorPicker value={chartStyle.crosshairTimeLabelBg ?? themeColors.accent} onChange={(c) => set({ crosshairTimeLabelBg: c })} onReset={() => set({ crosshairTimeLabelBg: styleDefaults.crosshairTimeLabelBg })} aria-label={uiText("Couleur de fond de l'étiquette de date du réticule", "Crosshair date label background color", "Color de fondo de la etiqueta de fecha de la retícula")} title={uiText("Fond", "Background", "Fondo")} />
+              <ColorPicker value={chartStyle.crosshairTimeLabelText ?? themeColors.accentContrast} onChange={(c) => set({ crosshairTimeLabelText: c })} onReset={() => set({ crosshairTimeLabelText: styleDefaults.crosshairTimeLabelText })} aria-label={uiText("Couleur du texte de l'étiquette de date du réticule", "Crosshair date label text color", "Color del texto de la etiqueta de fecha de la retícula")} title={uiText("Texte", "Text", "Texto")} />
             </Row>
             {AXIS_LABEL_KEYS.some((k) => chartStyle[k] !== undefined) && (
               <div className="lq-chart-settings__row lq-chart-settings__row--action">
                 <button type="button" className="lq-chart-settings__link" onClick={() => set(Object.fromEntries(AXIS_LABEL_KEYS.map((k) => [k, undefined])) as Partial<ChartStyleSettings>)}>
-                  Revenir aux couleurs des étiquettes du thème
+                  {uiText("Revenir aux couleurs des étiquettes du thème", "Back to the theme's label colors", "Volver a los colores de etiquetas del tema")}
                 </button>
               </div>
             )}
           </Section>
         )}
-        <Section title="Échelle de temps">
-          <Row illus="timeAxis" label="Axe du temps">
-            <Toggle checked={bool("timeAxisVisible", true)} onChange={() => flip("timeAxisVisible", true)} ariaLabel="Afficher l'axe du temps" />
+        <Section title={uiText("Échelle de temps", "Time scale", "Escala de tiempo")}>
+          <Row illus="timeAxis" label={uiText("Axe du temps", "Time axis", "Eje de tiempo")}>
+            <Toggle checked={bool("timeAxisVisible", true)} onChange={() => flip("timeAxisVisible", true)} ariaLabel={uiText("Afficher l'axe du temps", "Show the time axis", "Mostrar el eje de tiempo")} />
           </Row>
-          <Row illus="weekday" label="Jour de la semaine sur les étiquettes">
-            <Toggle checked={bool("weekdayOnLabels", false)} onChange={() => flip("weekdayOnLabels", false)} ariaLabel="Jour de la semaine sur les étiquettes" />
+          <Row illus="weekday" label={uiText("Jour de la semaine sur les étiquettes", "Day of the week on labels", "Día de la semana en las etiquetas")}>
+            <Toggle checked={bool("weekdayOnLabels", false)} onChange={() => flip("weekdayOnLabels", false)} ariaLabel={uiText("Jour de la semaine sur les étiquettes", "Day of the week on labels", "Día de la semana en las etiquetas")} />
           </Row>
-          <Row illus="dateFormat" label="Format de la date">
+          <Row illus="dateFormat" label={uiText("Format de la date", "Date format", "Formato de la fecha")}>
             <Select<ChartDateFormat>
               size="small"
               className="lq-chart-settings__select lq-chart-settings__select--wide"
-              options={DATE_FORMAT_OPTIONS}
+              options={dateFormatOptions()}
               value={chartStyle.dateFormat ?? "auto"}
               onChange={(v) => set({ dateFormat: v === "auto" ? undefined : v })}
-              ariaLabel="Format de la date"
+              ariaLabel={uiText("Format de la date", "Date format", "Formato de la fecha")}
             />
           </Row>
-          <Row illus="timeFormat" label="Format de l'heure" hint="Bougies de moins d'un jour">
+          <Row illus="timeFormat" label={uiText("Format de l'heure", "Time format", "Formato de la hora")} hint={uiText("Bougies de moins d'un jour", "Candles shorter than a day", "Velas de menos de un día")}>
             <Select<ChartTimeFormat>
               size="small"
               className="lq-chart-settings__select lq-chart-settings__select--wide"
-              options={TIME_FORMAT_OPTIONS}
+              options={timeFormatOptions()}
               value={chartStyle.timeFormat ?? "auto"}
               onChange={(v) => set({ timeFormat: v === "auto" ? undefined : v })}
-              ariaLabel="Format de l'heure"
+              ariaLabel={uiText("Format de l'heure", "Time format", "Formato de la hora")}
             />
           </Row>
         </Section>
-        <Section title="Mise en page">
-          <Row illus="touchLayout" label="Mise en page tactile" hint={p.layoutOverride === null ? "Choisie selon la largeur" : undefined}>
+        <Section title={uiText("Mise en page", "Layout", "Diseño")}>
+          <Row illus="touchLayout" label={uiText("Mise en page tactile", "Touch layout", "Diseño táctil")} hint={p.layoutOverride === null ? uiText("Choisie selon la largeur", "Chosen from the width", "Elegido según el ancho") : undefined}>
             {p.layoutOverride !== null && (
               <button type="button" className="lq-chart-settings__link" onClick={() => p.setLayoutOverride(null)}>
-                Automatique
+                {uiText("Automatique", "Automatic", "Automático")}
               </button>
             )}
-            <Toggle checked={p.mobileLayout} onChange={() => p.setLayoutOverride(p.mobileLayout ? "desktop" : "mobile")} ariaLabel="Mise en page tactile (mobile)" />
+            <Toggle checked={p.mobileLayout} onChange={() => p.setLayoutOverride(p.mobileLayout ? "desktop" : "mobile")} ariaLabel={uiText("Mise en page tactile (mobile)", "Touch layout (mobile)", "Diseño táctil (móvil)")} />
           </Row>
         </Section>
       </>
@@ -691,7 +692,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
       <Select<ChartButtonsVisibility>
         size="small"
         className="lq-chart-settings__select lq-chart-settings__select--wide"
-        options={BUTTONS_VISIBILITY_OPTIONS}
+        options={buttonsVisibilityOptions()}
         value={chartStyle[key] ?? def}
         onChange={(v) => set({ [key]: v === def ? undefined : v })}
         ariaLabel={label}
@@ -716,10 +717,10 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
     return (
       <IllustrationColorsProvider value={{ backgroundGradient: gradient }}>
         {advancedAppearance && (
-          <Section title="Mode">
-            <Row illus="colorMode" label="Mode du graphique" hint={chartStyle.colorMode === undefined ? `Le site est en mode ${host === "dark" ? "nuit" : "jour"}` : undefined}>
-              <div className="lq-chart-settings__segmented" role="radiogroup" aria-label="Mode jour ou nuit du graphique">
-                {COLOR_MODE_OPTIONS.map((o) => {
+          <Section title={uiText("Mode", "Mode", "Modo")}>
+            <Row illus="colorMode" label={uiText("Mode du graphique", "Chart mode", "Modo del gráfico")} hint={chartStyle.colorMode === undefined ? uiText(`Le site est en mode ${host === "dark" ? "nuit" : "jour"}`, `The site is in ${host === "dark" ? "night" : "day"} mode`, `El sitio está en modo ${host === "dark" ? "noche" : "día"}`) : undefined}>
+              <div className="lq-chart-settings__segmented" role="radiogroup" aria-label={uiText("Mode jour ou nuit du graphique", "Chart day or night mode", "Modo día o noche del gráfico")}>
+                {colorModeOptions().map((o) => {
                   const active = (chartStyle.colorMode ?? "auto") === o.value;
                   return (
                     <button
@@ -736,16 +737,16 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                 })}
               </div>
             </Row>
-            <Row illus="modeColors" label={`Couleurs du mode ${mode === "dark" ? "nuit" : "jour"}`} hint="Enregistrées à part pour le jour et pour la nuit">
+            <Row illus="modeColors" label={uiText(`Couleurs du mode ${mode === "dark" ? "nuit" : "jour"}`, `${mode === "dark" ? "Night" : "Day"} mode colors`, `Colores del modo ${mode === "dark" ? "noche" : "día"}`)} hint={uiText("Enregistrées à part pour le jour et pour la nuit", "Saved separately for day and night", "Guardados por separado para el día y la noche")}>
               <button type="button" className="lq-chart-settings__link" onClick={resetModeColors} disabled={!modeTouched}>
-                Revenir aux couleurs par défaut
+                {uiText("Revenir aux couleurs par défaut", "Back to the default colors", "Volver a los colores predeterminados")}
               </button>
             </Row>
           </Section>
         )}
-        <Section title="Styles de base du graphique">
+        <Section title={uiText("Styles de base du graphique", "Chart base styles", "Estilos básicos del gráfico")}>
           {/* Fond translucide : ce qui est derrière le graphique (halo animé de la page…) transparaît. */}
-          <Row illus="backgroundOpacity" label="Opacité du fond">
+          <Row illus="backgroundOpacity" label={uiText("Opacité du fond", "Background opacity", "Opacidad del fondo")}>
             <span className="lq-chart-settings__slider">
               <Slider
                 min={0}
@@ -753,57 +754,57 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                 step={5}
                 value={chartStyle.backgroundOpacity ?? 100}
                 onChange={(v) => set({ backgroundOpacity: v })}
-                aria-label="Opacité du fond du graphique"
+                aria-label={uiText("Opacité du fond du graphique", "Chart background opacity", "Opacidad del fondo del gráfico")}
               />
             </span>
             <span className="lq-chart-settings__slider-value">{chartStyle.backgroundOpacity ?? 100} %</span>
           </Row>
           {/* La page qui pose le graphique dans un cadre (marge, coins arrondis) l'étend jusqu'aux bords. */}
-          <Row illus="edgeToEdge" label="Bord à bord" hint="Sans espace ni coins arrondis autour du graphique en plein écran">
-            <Checkbox checked={chartStyle.edgeToEdge === true} onChange={(v) => set({ edgeToEdge: v })} ariaLabel="Bord à bord" />
+          <Row illus="edgeToEdge" label={uiText("Bord à bord", "Edge to edge", "De borde a borde")} hint={uiText("Sans espace ni coins arrondis autour du graphique en plein écran", "No space or rounded corners around the chart in full screen", "Sin espacio ni esquinas redondeadas alrededor del gráfico a pantalla completa")}>
+            <Checkbox checked={chartStyle.edgeToEdge === true} onChange={(v) => set({ edgeToEdge: v })} ariaLabel={uiText("Bord à bord", "Edge to edge", "De borde a borde")} />
           </Row>
           {advancedAppearance && (
             <>
-              <Row illus="background" label="Fond">
+              <Row illus="background" label={uiText("Fond", "Background", "Fondo")}>
                 <Select<"solid" | "gradient">
                   size="small"
                   className="lq-chart-settings__select"
                   options={[
-                    { value: "solid", label: "Uni" },
-                    { value: "gradient", label: "Dégradé" },
+                    { value: "solid", label: uiText("Uni", "Solid", "Liso") },
+                    { value: "gradient", label: uiText("Dégradé", "Gradient", "Degradado") },
                   ]}
                   value={gradient ? "gradient" : "solid"}
                   onChange={(v) =>
                     set({ backgroundType: v === "gradient" ? "gradient" : undefined, backgroundColor2: v === "gradient" ? (chartStyle.backgroundColor2 ?? tc.bg) : undefined })
                   }
-                  ariaLabel="Type de fond"
+                  ariaLabel={uiText("Type de fond", "Background type", "Tipo de fondo")}
                 />
-                <ColorPicker value={chartStyle.backgroundColor ?? tc.bg} onChange={(c) => set({ backgroundColor: c })} onReset={() => set({ backgroundColor: styleDefaults.backgroundColor })} aria-label={gradient ? "Couleur du haut du dégradé" : "Couleur du fond"} />
+                <ColorPicker value={chartStyle.backgroundColor ?? tc.bg} onChange={(c) => set({ backgroundColor: c })} onReset={() => set({ backgroundColor: styleDefaults.backgroundColor })} aria-label={gradient ? uiText("Couleur du haut du dégradé", "Gradient top color", "Color superior del degradado") : uiText("Couleur du fond", "Background color", "Color del fondo")} />
                 {gradient && (
-                  <ColorPicker value={chartStyle.backgroundColor2 ?? tc.bg} onChange={(c) => set({ backgroundColor2: c, backgroundColor: chartStyle.backgroundColor ?? tc.bg })} aria-label="Couleur du bas du dégradé" />
+                  <ColorPicker value={chartStyle.backgroundColor2 ?? tc.bg} onChange={(c) => set({ backgroundColor2: c, backgroundColor: chartStyle.backgroundColor ?? tc.bg })} aria-label={uiText("Couleur du bas du dégradé", "Gradient bottom color", "Color inferior del degradado")} />
                 )}
               </Row>
-              <Row illus="vertGrid" label="Lignes de grille verticales">
-                {lineStyleSelect(chartStyle.vertGridStyle ?? "dashed", (v) => set({ vertGridStyle: v }), "Style de la grille verticale", !vert)}
-                <ColorPicker value={chartStyle.vertGridColor ?? tc.grid} onChange={(c) => set({ vertGridColor: c })} onReset={() => set({ vertGridColor: styleDefaults.vertGridColor })} disabled={!vert} aria-label="Couleur de la grille verticale" />
-                <Checkbox checked={vert} onChange={() => set({ vertGridVisible: vert ? undefined : true })} ariaLabel="Lignes de grille verticales" />
+              <Row illus="vertGrid" label={uiText("Lignes de grille verticales", "Vertical grid lines", "Líneas de cuadrícula verticales")}>
+                {lineStyleSelect(chartStyle.vertGridStyle ?? "dashed", (v) => set({ vertGridStyle: v }), uiText("Style de la grille verticale", "Vertical grid style", "Estilo de la cuadrícula vertical"), !vert)}
+                <ColorPicker value={chartStyle.vertGridColor ?? tc.grid} onChange={(c) => set({ vertGridColor: c })} onReset={() => set({ vertGridColor: styleDefaults.vertGridColor })} disabled={!vert} aria-label={uiText("Couleur de la grille verticale", "Vertical grid color", "Color de la cuadrícula vertical")} />
+                <Checkbox checked={vert} onChange={() => set({ vertGridVisible: vert ? undefined : true })} ariaLabel={uiText("Lignes de grille verticales", "Vertical grid lines", "Líneas de cuadrícula verticales")} />
               </Row>
-              <Row illus="horzGrid" label="Lignes de grille horizontales">
-                {lineStyleSelect(chartStyle.horzGridStyle ?? "dashed", (v) => set({ horzGridStyle: v }), "Style de la grille horizontale", !horz)}
-                <ColorPicker value={chartStyle.horzGridColor ?? tc.grid} onChange={(c) => set({ horzGridColor: c })} onReset={() => set({ horzGridColor: styleDefaults.horzGridColor })} disabled={!horz} aria-label="Couleur de la grille horizontale" />
-                <Checkbox checked={horz} onChange={() => set({ horzGridVisible: horz ? false : undefined })} ariaLabel="Lignes de grille horizontales" />
+              <Row illus="horzGrid" label={uiText("Lignes de grille horizontales", "Horizontal grid lines", "Líneas de cuadrícula horizontales")}>
+                {lineStyleSelect(chartStyle.horzGridStyle ?? "dashed", (v) => set({ horzGridStyle: v }), uiText("Style de la grille horizontale", "Horizontal grid style", "Estilo de la cuadrícula horizontal"), !horz)}
+                <ColorPicker value={chartStyle.horzGridColor ?? tc.grid} onChange={(c) => set({ horzGridColor: c })} onReset={() => set({ horzGridColor: styleDefaults.horzGridColor })} disabled={!horz} aria-label={uiText("Couleur de la grille horizontale", "Horizontal grid color", "Color de la cuadrícula horizontal")} />
+                <Checkbox checked={horz} onChange={() => set({ horzGridVisible: horz ? false : undefined })} ariaLabel={uiText("Lignes de grille horizontales", "Horizontal grid lines", "Líneas de cuadrícula horizontales")} />
               </Row>
-              <Row illus="paneSeparators" label="Séparateurs de panneaux" hint="Couleur et épaisseur">
+              <Row illus="paneSeparators" label={uiText("Séparateurs de panneaux", "Pane separators", "Separadores de paneles")} hint={uiText("Couleur et épaisseur", "Color and thickness", "Color y grosor")}>
                 <ColorPicker
                   value={chartStyle.paneSeparatorColor ?? tc.grid}
                   onChange={(c) => set({ paneSeparatorColor: c })} onReset={() => set({ paneSeparatorColor: styleDefaults.paneSeparatorColor })}
                   thickness={chartStyle.paneSeparatorWidth ?? 2}
                   thicknessOptions={[1, 2, 3, 4, 6]}
                   onThicknessChange={(w) => set({ paneSeparatorWidth: w === 2 ? undefined : w })}
-                  aria-label="Couleur et épaisseur des séparateurs de panneaux"
+                  aria-label={uiText("Couleur et épaisseur des séparateurs de panneaux", "Pane separator color and thickness", "Color y grosor de los separadores de paneles")}
                 />
               </Row>
-              <Row illus="priceAxisSeparator" label="Séparateur de l'axe des prix" hint="Trait vertical entre le graphique et l'échelle des prix">
+              <Row illus="priceAxisSeparator" label={uiText("Séparateur de l'axe des prix", "Price axis separator", "Separador del eje de precios")} hint={uiText("Trait vertical entre le graphique et l'échelle des prix", "Vertical line between the chart and the price scale", "Línea vertical entre el gráfico y la escala de precios")}>
                 <ColorPicker
                   value={chartStyle.priceAxisSeparatorColor ?? chartStyle.paneSeparatorColor ?? tc.grid}
                   onChange={(c) => set({ priceAxisSeparatorColor: c })}
@@ -812,40 +813,40 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                   thicknessOptions={[1, 2, 3, 4]}
                   onThicknessChange={(w) => set({ priceAxisSeparatorWidth: w === 1 ? undefined : w })}
                   disabled={chartStyle.priceAxisSeparatorVisible !== true}
-                  aria-label="Couleur et épaisseur du séparateur de l'axe des prix"
+                  aria-label={uiText("Couleur et épaisseur du séparateur de l'axe des prix", "Price axis separator color and thickness", "Color y grosor del separador del eje de precios")}
                 />
                 <Checkbox
                   checked={chartStyle.priceAxisSeparatorVisible === true}
                   onChange={(v) => set({ priceAxisSeparatorVisible: v ? true : undefined })}
-                  ariaLabel="Séparateur de l'axe des prix"
+                  ariaLabel={uiText("Séparateur de l'axe des prix", "Price axis separator", "Separador del eje de precios")}
                 />
               </Row>
-              <Row illus="crosshair" label="Réticule" hint="Style, couleur et épaisseur">
-                {lineStyleSelect(chartStyle.crosshairStyle ?? "dashed", (v) => set({ crosshairStyle: v }), "Style du réticule")}
+              <Row illus="crosshair" label={uiText("Réticule", "Crosshair", "Retícula")} hint={uiText("Style, couleur et épaisseur", "Style, color and thickness", "Estilo, color y grosor")}>
+                {lineStyleSelect(chartStyle.crosshairStyle ?? "dashed", (v) => set({ crosshairStyle: v }), uiText("Style du réticule", "Crosshair style", "Estilo de la retícula"))}
                 <ColorPicker
                   value={chartStyle.crosshairColor ?? tc.muted}
                   onChange={(c) => set({ crosshairColor: c })} onReset={() => set({ crosshairColor: styleDefaults.crosshairColor })}
                   thickness={chartStyle.crosshairWidth ?? 1}
                   onThicknessChange={(w) => set({ crosshairWidth: w === 1 ? undefined : w })}
-                  aria-label="Couleur du réticule"
+                  aria-label={uiText("Couleur du réticule", "Crosshair color", "Color de la retícula")}
                 />
               </Row>
             </>
           )}
           {p.watermarkAvailable && (
             <>
-              <Row illus="watermark" label="Filigrane" hint="Le nom du symbole en fond du graphique">
+              <Row illus="watermark" label={uiText("Filigrane", "Watermark", "Marca de agua")} hint={uiText("Le nom du symbole en fond du graphique", "The symbol name in the chart background", "El nombre del símbolo en el fondo del gráfico")}>
                 <Select<"hidden" | "symbol" | "replay">
                   size="small"
                   className="lq-chart-settings__select lq-chart-settings__select--wide"
-                  options={WATERMARK_OPTIONS}
+                  options={watermarkOptions()}
                   value={watermarkMode}
                   onChange={(v) => {
                     if (v === "hidden") return p.setWatermark({ ...p.watermark, visible: false });
                     if (!p.watermark.visible) p.setWatermark({ ...p.watermark, visible: true });
                     set({ watermarkVisibility: v === "replay" ? "replay" : undefined });
                   }}
-                  ariaLabel="Visibilité du filigrane"
+                  ariaLabel={uiText("Visibilité du filigrane", "Watermark visibility", "Visibilidad de la marca de agua")}
                 />
                 <ColorPicker
                   value={watermarkColor}
@@ -855,13 +856,13 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                     set({ watermarkColor: hex });
                   }}
                   disabled={watermarkMode === "hidden"}
-                  aria-label="Couleur et opacité du filigrane"
+                  aria-label={uiText("Couleur et opacité du filigrane", "Watermark color and opacity", "Color y opacidad de la marca de agua")}
                 />
               </Row>
               {watermarkMode !== "hidden" && (
-                <Row illus="watermarkSize" label="Taille du filigrane">
+                <Row illus="watermarkSize" label={uiText("Taille du filigrane", "Watermark size", "Tamaño de la marca de agua")}>
                   <span className="lq-chart-settings__range">
-                    <input type="range" min={30} max={150} step={5} value={Math.round(p.watermark.size ?? 100)} onChange={(e) => p.setWatermark({ ...p.watermark, size: Number(e.target.value) })} aria-label="Taille du filigrane" />
+                    <input type="range" min={30} max={150} step={5} value={Math.round(p.watermark.size ?? 100)} onChange={(e) => p.setWatermark({ ...p.watermark, size: Number(e.target.value) })} aria-label={uiText("Taille du filigrane", "Watermark size", "Tamaño de la marca de agua")} />
                     <span>{Math.round(p.watermark.size ?? 100)} %</span>
                   </span>
                 </Row>
@@ -873,31 +874,31 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
         {p.fontSizeSettings !== false && <ChartFontSizeSettings chartStyle={chartStyle} set={set} />}
         {advancedAppearance && (
           <>
-            <Section title="Échelles">
-              <Row illus="scaleText" label="Texte">
+            <Section title={uiText("Échelles", "Scales", "Escalas")}>
+              <Row illus="scaleText" label={uiText("Texte", "Text", "Texto")}>
                 <Select<string>
                   size="small"
                   className="lq-chart-settings__select"
                   options={[{ value: "", label: "Auto" }, ...textSizes]}
                   value={chartStyle.scaleTextSize ? String(chartStyle.scaleTextSize) : ""}
                   onChange={(v) => set({ scaleTextSize: v ? Number(v) : undefined })}
-                  ariaLabel="Taille du texte des échelles"
+                  ariaLabel={uiText("Taille du texte des échelles", "Scale text size", "Tamaño del texto de las escalas")}
                 />
-                <ColorPicker value={chartStyle.scaleTextColor ?? tc.muted} onChange={(c) => set({ scaleTextColor: c })} onReset={() => set({ scaleTextColor: styleDefaults.scaleTextColor })} aria-label="Couleur du texte des échelles" />
+                <ColorPicker value={chartStyle.scaleTextColor ?? tc.muted} onChange={(c) => set({ scaleTextColor: c })} onReset={() => set({ scaleTextColor: styleDefaults.scaleTextColor })} aria-label={uiText("Couleur du texte des échelles", "Scale text color", "Color del texto de las escalas")} />
               </Row>
-              <Row illus="scaleLines" label="Lignes" hint="Axes et graduations">
-                <ColorPicker value={chartStyle.scaleLineColor ?? tc.grid} onChange={(c) => set({ scaleLineColor: c })} onReset={() => set({ scaleLineColor: styleDefaults.scaleLineColor })} aria-label="Couleur des lignes des échelles" />
+              <Row illus="scaleLines" label={uiText("Lignes", "Lines", "Líneas")} hint={uiText("Axes et graduations", "Axes and ticks", "Ejes y graduaciones")}>
+                <ColorPicker value={chartStyle.scaleLineColor ?? tc.grid} onChange={(c) => set({ scaleLineColor: c })} onReset={() => set({ scaleLineColor: styleDefaults.scaleLineColor })} aria-label={uiText("Couleur des lignes des échelles", "Scale line color", "Color de las líneas de las escalas")} />
               </Row>
             </Section>
-            <Section title="Boutons">
-              <Row illus="navigationButtons" label="Navigation" hint="Zoom et défilement en bas du graphique">
-                {buttonsSelect("navigationButtons", "hidden", "Boutons de navigation")}
+            <Section title={uiText("Boutons", "Buttons", "Botones")}>
+              <Row illus="navigationButtons" label={uiText("Navigation", "Navigation", "Navegación")} hint={uiText("Zoom et défilement en bas du graphique", "Zoom and scroll at the bottom of the chart", "Zoom y desplazamiento en la parte inferior del gráfico")}>
+                {buttonsSelect("navigationButtons", "hidden", uiText("Boutons de navigation", "Navigation buttons", "Botones de navegación"))}
               </Row>
-              <Row illus="paneButtons" label="Panneau" hint="Réglages, masquer, fermer des panneaux et indicateurs">
-                {buttonsSelect("paneButtons", "hover", "Boutons des panneaux")}
+              <Row illus="paneButtons" label={uiText("Panneau", "Pane", "Panel")} hint={uiText("Réglages, masquer, fermer des panneaux et indicateurs", "Settings, hide, close panes and indicators", "Ajustes, ocultar, cerrar paneles e indicadores")}>
+                {buttonsSelect("paneButtons", "hover", uiText("Boutons des panneaux", "Pane buttons", "Botones de los paneles"))}
               </Row>
               {/* Fond de la ligne de titre des panneaux : plus il est opaque, mieux elle se distingue des courbes. */}
-              <Row illus="paneButtons" label="Opacité de la barre des panneaux" hint="Fond de la ligne de titre d'un panneau (nom, valeurs, boutons)">
+              <Row illus="paneButtons" label={uiText("Opacité de la barre des panneaux", "Pane bar opacity", "Opacidad de la barra de los paneles")} hint={uiText("Fond de la ligne de titre d'un panneau (nom, valeurs, boutons)", "Background of a pane's title row (name, values, buttons)", "Fondo de la línea de título de un panel (nombre, valores, botones)")}>
                 <span className="lq-chart-settings__slider">
                   <Slider
                     min={0}
@@ -905,28 +906,28 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                     step={5}
                     value={chartStyle.paneHeaderOpacity ?? DEFAULT_PANE_HEADER_OPACITY}
                     onChange={(v) => set({ paneHeaderOpacity: v })}
-                    aria-label="Opacité de la barre des panneaux"
+                    aria-label={uiText("Opacité de la barre des panneaux", "Pane bar opacity", "Opacidad de la barra de los paneles")}
                   />
                 </span>
                 <span className="lq-chart-settings__slider-value">{chartStyle.paneHeaderOpacity ?? DEFAULT_PANE_HEADER_OPACITY} %</span>
               </Row>
             </Section>
-            <Section title="Marges">
-              {numberField("marginTop", "Haut", "%", 8, 60)}
-              {numberField("marginBottom", "Bas", "%", 8, 60)}
-              {numberField("marginRightBars", "Droite", "barres", undefined, 200, "Espace vide après la dernière bougie")}
+            <Section title={uiText("Marges", "Margins", "Márgenes")}>
+              {numberField("marginTop", uiText("Haut", "Top", "Arriba"), "%", 8, 60)}
+              {numberField("marginBottom", uiText("Bas", "Bottom", "Abajo"), "%", 8, 60)}
+              {numberField("marginRightBars", uiText("Droite", "Right", "Derecha"), uiText("barres", "bars", "barras"), undefined, 200, uiText("Espace vide après la dernière bougie", "Empty space after the last candle", "Espacio vacío tras la última vela"))}
             </Section>
-            <Section title="Zoom">
-              {numberField("resetZoomBars", "Réinitialisation du zoom", "barres", DEFAULT_RESET_ZOOM_BARS, 5000, "Espace ou double-clic : nombre de bougies de l'unité de temps affichées")}
+            <Section title={uiText("Zoom", "Zoom", "Zoom")}>
+              {numberField("resetZoomBars", uiText("Réinitialisation du zoom", "Zoom reset", "Restablecer el zoom"), uiText("barres", "bars", "barras"), DEFAULT_RESET_ZOOM_BARS, 5000, uiText("Espace ou double-clic : nombre de bougies de l'unité de temps affichées", "Space or double-click: number of candles of the timeframe shown", "Espacio o doble clic: número de velas de la temporalidad mostradas"))}
             </Section>
           </>
         )}
-        <Section title="Zones">
-          <Row illus="pastZone" label="Zone rayée avant la première bougie">
-            <Toggle checked={p.pastZoneVisible} onChange={() => p.setPastZoneVisible(!p.pastZoneVisible)} ariaLabel="Zone rayée avant la première bougie" />
+        <Section title={uiText("Zones", "Zones", "Zonas")}>
+          <Row illus="pastZone" label={uiText("Zone rayée avant la première bougie", "Hatched zone before the first candle", "Zona rayada antes de la primera vela")}>
+            <Toggle checked={p.pastZoneVisible} onChange={() => p.setPastZoneVisible(!p.pastZoneVisible)} ariaLabel={uiText("Zone rayée avant la première bougie", "Hatched zone before the first candle", "Zona rayada antes de la primera vela")} />
           </Row>
-          <Row illus="futureZone" label="Zone rayée après la dernière bougie">
-            <Toggle checked={p.futureZoneVisible} onChange={() => p.setFutureZoneVisible(!p.futureZoneVisible)} ariaLabel="Zone rayée après la dernière bougie" />
+          <Row illus="futureZone" label={uiText("Zone rayée après la dernière bougie", "Hatched zone after the last candle", "Zona rayada después de la última vela")}>
+            <Toggle checked={p.futureZoneVisible} onChange={() => p.setFutureZoneVisible(!p.futureZoneVisible)} ariaLabel={uiText("Zone rayée après la dernière bougie", "Hatched zone after the last candle", "Zona rayada después de la última vela")} />
           </Row>
         </Section>
         {advancedAppearance && touched && (
@@ -938,7 +939,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                 set(Object.fromEntries(CANVAS_STYLE_KEYS.filter((k) => k !== "colorMode").map((k) => [k, undefined])) as Partial<ChartStyleSettings>)
               }
             >
-              Revenir à la toile du thème
+              {uiText("Revenir à la toile du thème", "Back to the theme's canvas", "Volver al lienzo del tema")}
             </button>
           </div>
         )}
@@ -948,7 +949,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
 
   function EventsPage(p: ChartSettingsDialogProps) {
     return (
-      <Section title="Événements affichés">
+      <Section title={uiText("Événements affichés", "Events shown", "Eventos mostrados")}>
         {p.eventKinds.map((kind) => (
           <Row key={kind} illus="events" label={capitalize(kind)}>
             <Toggle
@@ -971,10 +972,10 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
 
   function IntegrationPage(p: ChartSettingsDialogProps) {
     return (
-      <Section title="Intégration">
-        <Row illus="integration" label="Props du graphique" hint="Ce que l'application peut passer à ce graphique, avec les types et les valeurs par défaut">
+      <Section title={uiText("Intégration", "Integration", "Integración")}>
+        <Row illus="integration" label={uiText("Props du graphique", "Chart props", "Props del gráfico")} hint={uiText("Ce que l'application peut passer à ce graphique, avec les types et les valeurs par défaut", "What the application can pass to this chart, with types and default values", "Lo que la aplicación puede pasar a este gráfico, con los tipos y los valores predeterminados")}>
           <button type="button" className="lq-chart__reset-button lq-chart__props-button" onClick={p.onOpenProps}>
-            <CodeIcon size={13} /> Voir
+            <CodeIcon size={13} /> {uiText("Voir", "View", "Ver")}
           </button>
         </Row>
       </Section>
@@ -1021,7 +1022,7 @@ export function ChartSymbolSettings(p: ChartSymbolSettingsProps) {
   const showParams = p.part !== "style";
   const showStyle = p.part !== "params";
   const type = (
-    <Row illus="chartType" label="Type de bougies">
+    <Row illus="chartType" label={uiText("Type de bougies", "Candle type", "Tipo de velas")}>
       <Select<ChartDisplayMode>
         size="small"
         className="lq-chart-settings__select lq-chart-settings__select--wide"
@@ -1031,18 +1032,18 @@ export function ChartSymbolSettings(p: ChartSymbolSettingsProps) {
           p.setChartDisplayMode(mode);
           p.onChartDisplayModeChange?.(mode);
         }}
-        ariaLabel="Type de bougies"
+        ariaLabel={uiText("Type de bougies", "Candle type", "Tipo de velas")}
       />
     </Row>
   );
   const pulse = (
     <Row
       illus="pulse"
-      label="Onde du dernier cours"
-      hint={p.chartDisplayMode === "line" ? "Une onde à chaque nouveau cours, en direct ou en replay" : "Seulement en mode Ligne"}
+      label={uiText("Onde du dernier cours", "Last price pulse", "Onda del último precio")}
+      hint={p.chartDisplayMode === "line" ? uiText("Une onde à chaque nouveau cours, en direct ou en replay", "A pulse on every new price, live or in replay", "Una onda con cada nuevo precio, en directo o en replay") : uiText("Seulement en mode Ligne", "Line mode only", "Solo en modo Línea")}
       disabled={p.chartDisplayMode !== "line"}
     >
-      <Toggle checked={p.closePulseVisible} onChange={() => p.setClosePulseVisible(!p.closePulseVisible)} ariaLabel="Onde sur le dernier point de la ligne" disabled={p.chartDisplayMode !== "line"} />
+      <Toggle checked={p.closePulseVisible} onChange={() => p.setClosePulseVisible(!p.closePulseVisible)} ariaLabel={uiText("Onde sur le dernier point de la ligne", "Pulse on the last point of the line", "Onda en el último punto de la línea")} disabled={p.chartDisplayMode !== "line"} />
     </Row>
   );
   // Les couleurs : le composant de l'onglet « Bougies », réduit au type affiché (un seul réglage par couleur).
@@ -1052,13 +1053,13 @@ export function ChartSymbolSettings(p: ChartSymbolSettingsProps) {
   if (p.part === undefined) {
     return (
       <>
-        <Section title="Type de graphique">
+        <Section title={uiText("Type de graphique", "Chart type", "Tipo de gráfico")}>
           {type}
           {pulse}
           {p.onOpenCandleColors && (
-            <Row illus="candleColors" label="Couleurs" hint="Celles de chaque type de graphique">
+            <Row illus="candleColors" label={uiText("Couleurs", "Colors", "Colores")} hint={uiText("Celles de chaque type de graphique", "Those of each chart type", "Los de cada tipo de gráfico")}>
               <button type="button" className="lq-chart-settings__link" onClick={p.onOpenCandleColors}>
-                Ouvrir l'onglet Bougies
+                {uiText("Ouvrir l'onglet Bougies", "Open the Candles tab", "Abrir la pestaña Velas")}
               </button>
             </Row>
           )}
@@ -1074,7 +1075,7 @@ export function ChartSymbolSettings(p: ChartSymbolSettingsProps) {
   return (
     <div className="lq-chart-settings-embedded">
       {showParams && (
-        <Section title="Tracé">
+        <Section title={uiText("Tracé", "Plot", "Trazado")}>
           {type}
           {pulse}
         </Section>
@@ -1090,7 +1091,7 @@ export function ChartSymbolSettings(p: ChartSymbolSettingsProps) {
 }
 
 /** Les sous-onglets de l'onglet « Bougies » : un par type de graphique du kit, dans l'ordre du sélecteur de type. */
-const CHART_TYPE_TABS = CHART_DISPLAY_MODES.map((m) => ({ mode: m.mode, label: m.label }));
+const chartTypeTabs = () => CHART_DISPLAY_MODES.map((m) => ({ mode: m.mode, label: m.label }));
 
 /** Les réglages de couleur propres à chaque type (pour « Revenir aux couleurs du thème » d'un sous-onglet). */
 const CHART_TYPE_KEYS: Record<Exclude<ChartDisplayMode, "candle">, (keyof ChartStyleSettings)[]> = {
@@ -1164,12 +1165,12 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
     const body = (side: "Up" | "Down") => (chartStyle[k(`${side}Color`)] as string | undefined) ?? (side === "Up" ? up : down);
     return (
       <>
-        <Row illus={prefix === "renko" ? "renkoBody" : "lineBreakBody"} label="Corps" hint="Hausse · baisse">
-          <UpDownPickers label={`Corps des ${noun}`} up={body("Up")} down={body("Down")} onUp={(c) => set({ [k("UpColor")]: c })} onDown={(c) => set({ [k("DownColor")]: c })} disabled={eink} />
+        <Row illus={prefix === "renko" ? "renkoBody" : "lineBreakBody"} label={uiText("Corps", "Body", "Cuerpo")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
+          <UpDownPickers label={uiText(`Corps des ${noun}`, `${noun} bodies`, `Cuerpos de ${noun}`)} up={body("Up")} down={body("Down")} onUp={(c) => set({ [k("UpColor")]: c })} onDown={(c) => set({ [k("DownColor")]: c })} disabled={eink} />
         </Row>
-        <Row illus={prefix === "renko" ? "renkoBorder" : "lineBreakBorder"} label="Bordures" hint="Hausse · baisse">
+        <Row illus={prefix === "renko" ? "renkoBorder" : "lineBreakBorder"} label={uiText("Bordures", "Borders", "Bordes")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
           <UpDownPickers
-            label={`Bordures des ${noun}`}
+            label={uiText(`Bordures des ${noun}`, `${noun} borders`, `Bordes de ${noun}`)}
             up={(chartStyle[k("BorderUpColor")] as string | undefined) ?? body("Up")}
             down={(chartStyle[k("BorderDownColor")] as string | undefined) ?? body("Down")}
             onUp={(c) => set({ [k("BorderUpColor")]: c })}
@@ -1189,14 +1190,14 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
       case "candle":
         return (
           <>
-            <Row illus="candleBody" label="Corps" hint="Hausse · baisse">
-              <UpDownPickers label="Corps des bougies" up={up} down={down} onUp={p.setUpColorOverride} onDown={p.setDownColorOverride} disabled={eink} />
+            <Row illus="candleBody" label={uiText("Corps", "Body", "Cuerpo")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
+              <UpDownPickers label={uiText("Corps des bougies", "Candle bodies", "Cuerpos de las velas")} up={up} down={down} onUp={p.setUpColorOverride} onDown={p.setDownColorOverride} disabled={eink} />
             </Row>
-            <Row illus="candleBorder" label="Bordures" hint="Hausse · baisse">
-              <UpDownPickers label="Bordures des bougies" up={chartStyle.borderUpColor ?? up} down={chartStyle.borderDownColor ?? down} onUp={(c) => set({ borderUpColor: c })} onDown={(c) => set({ borderDownColor: c })} disabled={eink} />
+            <Row illus="candleBorder" label={uiText("Bordures", "Borders", "Bordes")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
+              <UpDownPickers label={uiText("Bordures des bougies", "Candle borders", "Bordes de las velas")} up={chartStyle.borderUpColor ?? up} down={chartStyle.borderDownColor ?? down} onUp={(c) => set({ borderUpColor: c })} onDown={(c) => set({ borderDownColor: c })} disabled={eink} />
             </Row>
-            <Row illus="candleWick" label="Mèches" hint="Hausse · baisse">
-              <UpDownPickers label="Mèches des bougies" up={chartStyle.wickUpColor ?? up} down={chartStyle.wickDownColor ?? down} onUp={(c) => set({ wickUpColor: c })} onDown={(c) => set({ wickDownColor: c })} disabled={eink} />
+            <Row illus="candleWick" label={uiText("Mèches", "Wicks", "Mechas")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
+              <UpDownPickers label={uiText("Mèches des bougies", "Candle wicks", "Mechas de las velas")} up={chartStyle.wickUpColor ?? up} down={chartStyle.wickDownColor ?? down} onUp={(c) => set({ wickUpColor: c })} onDown={(c) => set({ wickDownColor: c })} disabled={eink} />
             </Row>
           </>
         );
@@ -1205,12 +1206,12 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
         const haDown = chartStyle.haDownColor ?? down;
         return (
           <>
-            <Row illus="haBody" label="Corps" hint="Hausse · baisse">
-              <UpDownPickers label="Corps Heikin Ashi" up={haUp} down={haDown} onUp={(c) => set({ haUpColor: c })} onDown={(c) => set({ haDownColor: c })} disabled={eink} />
+            <Row illus="haBody" label={uiText("Corps", "Body", "Cuerpo")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
+              <UpDownPickers label={uiText("Corps Heikin Ashi", "Heikin Ashi bodies", "Cuerpos Heikin Ashi")} up={haUp} down={haDown} onUp={(c) => set({ haUpColor: c })} onDown={(c) => set({ haDownColor: c })} disabled={eink} />
             </Row>
-            <Row illus="candleBorder" label="Bordures" hint="Hausse · baisse">
+            <Row illus="candleBorder" label={uiText("Bordures", "Borders", "Bordes")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
               <UpDownPickers
-                label="Bordures Heikin Ashi"
+                label={uiText("Bordures Heikin Ashi", "Heikin Ashi borders", "Bordes Heikin Ashi")}
                 up={chartStyle.haBorderUpColor ?? chartStyle.borderUpColor ?? haUp}
                 down={chartStyle.haBorderDownColor ?? chartStyle.borderDownColor ?? haDown}
                 onUp={(c) => set({ haBorderUpColor: c })}
@@ -1218,9 +1219,9 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
                 disabled={eink}
               />
             </Row>
-            <Row illus="candleWick" label="Mèches" hint="Hausse · baisse">
+            <Row illus="candleWick" label={uiText("Mèches", "Wicks", "Mechas")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
               <UpDownPickers
-                label="Mèches Heikin Ashi"
+                label={uiText("Mèches Heikin Ashi", "Heikin Ashi wicks", "Mechas Heikin Ashi")}
                 up={chartStyle.haWickUpColor ?? chartStyle.wickUpColor ?? haUp}
                 down={chartStyle.haWickDownColor ?? chartStyle.wickDownColor ?? haDown}
                 onUp={(c) => set({ haWickUpColor: c })}
@@ -1234,17 +1235,17 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
       case "bar":
         return (
           <>
-            <Row illus="bars" label="Barres" hint="Hausse · baisse">
-              <UpDownPickers label="Barres" up={chartStyle.barUpColor ?? up} down={chartStyle.barDownColor ?? down} onUp={(c) => set({ barUpColor: c })} onDown={(c) => set({ barDownColor: c })} disabled={eink} />
+            <Row illus="bars" label={uiText("Barres", "Bars", "Barras")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
+              <UpDownPickers label={uiText("Barres", "Bars", "Barras")} up={chartStyle.barUpColor ?? up} down={chartStyle.barDownColor ?? down} onUp={(c) => set({ barUpColor: c })} onDown={(c) => set({ barDownColor: c })} disabled={eink} />
             </Row>
-            <Row illus="barWidth" label="Épaisseur">
+            <Row illus="barWidth" label={uiText("Épaisseur", "Thickness", "Grosor")}>
               <Select<string>
                 size="small"
                 className="lq-chart-settings__select"
                 options={BAR_WIDTH_OPTIONS}
                 value={String(chartStyle.barWidth ?? 1)}
                 onChange={(v) => set({ barWidth: v === "1" ? undefined : Number(v) })}
-                ariaLabel="Épaisseur des barres"
+                ariaLabel={uiText("Épaisseur des barres", "Bar thickness", "Grosor de las barras")}
               />
             </Row>
           </>
@@ -1252,22 +1253,22 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
       case "line":
         return (
           <>
-            <Row illus="lineStroke" label="Ligne" hint="Style du trait">
-              {lineStyleSelect(chartStyle.lineStyle ?? "solid", (v) => set({ lineStyle: v === "solid" ? undefined : v }), "Style de la ligne de clôture")}
+            <Row illus="lineStroke" label={uiText("Ligne", "Line", "Línea")} hint={uiText("Style du trait", "Line style", "Estilo del trazo")}>
+              {lineStyleSelect(chartStyle.lineStyle ?? "solid", (v) => set({ lineStyle: v === "solid" ? undefined : v }), uiText("Style de la ligne de clôture", "Close line style", "Estilo de la línea de cierre"))}
             </Row>
             {/* La couleur se choisit sur sa propre rangée : unie (un sélecteur) ou en dégradé (haut · bas) ; l'épaisseur du
                 trait est dans le sélecteur (le premier en dégradé). */}
-            <Row illus="lineColorMode" label="Couleur de la ligne" hint={lineGradient ? "Haut · bas, et épaisseur" : "Couleur et épaisseur"}>
+            <Row illus="lineColorMode" label={uiText("Couleur de la ligne", "Line color", "Color de la línea")} hint={lineGradient ? uiText("Haut · bas, et épaisseur", "Top · bottom, and thickness", "Arriba · abajo, y grosor") : uiText("Couleur et épaisseur", "Color and thickness", "Color y grosor")}>
               <Select<"solid" | "gradient">
                 size="small"
                 className="lq-chart-settings__select"
                 options={[
-                  { value: "solid", label: "Unie" },
-                  { value: "gradient", label: "Dégradé" },
+                  { value: "solid", label: uiText("Unie", "Solid", "Liso") },
+                  { value: "gradient", label: uiText("Dégradé", "Gradient", "Degradado") },
                 ]}
                 value={lineGradient ? "gradient" : "solid"}
                 onChange={(v) => set({ lineGradient: v === "gradient" ? true : undefined })}
-                ariaLabel="Couleur de la ligne : unie ou en dégradé"
+                ariaLabel={uiText("Couleur de la ligne : unie ou en dégradé", "Line color: solid or gradient", "Color de la línea: liso o degradado")}
               />
               {lineGradient ? (
                 <>
@@ -1278,10 +1279,10 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
                     thickness={chartStyle.lineWidth ?? 1.5}
                     thicknessOptions={[1, 1.5, 2, 3, 4]}
                     onThicknessChange={(w) => set({ lineWidth: w === 1.5 ? undefined : w })}
-                    aria-label="Couleur du haut de la ligne"
-                    title="Haut"
+                    aria-label={uiText("Couleur du haut de la ligne", "Line top color", "Color superior de la línea")}
+                    title={uiText("Haut", "Top", "Arriba")}
                   />
-                  <ColorPicker value={chartStyle.lineBottomColor ?? lineColor} onChange={(c) => set({ lineBottomColor: c })} onReset={() => set({ lineBottomColor: styleDefaults.lineBottomColor })} aria-label="Couleur du bas de la ligne" title="Bas" />
+                  <ColorPicker value={chartStyle.lineBottomColor ?? lineColor} onChange={(c) => set({ lineBottomColor: c })} onReset={() => set({ lineBottomColor: styleDefaults.lineBottomColor })} aria-label={uiText("Couleur du bas de la ligne", "Line bottom color", "Color inferior de la línea")} title={uiText("Bas", "Bottom", "Abajo")} />
                 </>
               ) : (
                 <ColorPicker
@@ -1291,35 +1292,35 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
                   thickness={chartStyle.lineWidth ?? 1.5}
                   thicknessOptions={[1, 1.5, 2, 3, 4]}
                   onThicknessChange={(w) => set({ lineWidth: w === 1.5 ? undefined : w })}
-                  aria-label="Couleur de la ligne de clôture"
+                  aria-label={uiText("Couleur de la ligne de clôture", "Close line color", "Color de la línea de cierre")}
                 />
               )}
             </Row>
-            <Row illus="lineFill" label="Remplissage sous la courbe" hint={fill ? undefined : "Une simple ligne, sans aire"}>
-              <Toggle checked={fill} onChange={() => set({ lineFill: fill ? undefined : true })} ariaLabel="Remplissage sous la ligne de clôture" />
+            <Row illus="lineFill" label={uiText("Remplissage sous la courbe", "Fill under the curve", "Relleno bajo la curva")} hint={fill ? undefined : uiText("Une simple ligne, sans aire", "A plain line, no area", "Una línea simple, sin área")}>
+              <Toggle checked={fill} onChange={() => set({ lineFill: fill ? undefined : true })} ariaLabel={uiText("Remplissage sous la ligne de clôture", "Fill under the close line", "Relleno bajo la línea de cierre")} />
             </Row>
             {/* Type de remplissage : seulement quand le remplissage est activé. */}
             {fill && (
-              <Row illus="lineFillType" label="Type de remplissage sous la courbe des prix" disabled={!fill}>
+              <Row illus="lineFillType" label={uiText("Type de remplissage sous la courbe des prix", "Fill type under the price curve", "Tipo de relleno bajo la curva de precios")} disabled={!fill}>
                 <Select<"solid" | "gradient">
                   size="small"
                   className="lq-chart-settings__select"
                   options={[
-                    { value: "solid", label: "Uni" },
-                    { value: "gradient", label: "Dégradé" },
+                    { value: "solid", label: uiText("Uni", "Solid", "Liso") },
+                    { value: "gradient", label: uiText("Dégradé", "Gradient", "Degradado") },
                   ]}
                   value={gradient ? "gradient" : "solid"}
                   onChange={(v) => set({ lineFillGradient: v === "gradient" ? true : undefined })}
-                  ariaLabel="Type de remplissage sous la courbe des prix"
+                  ariaLabel={uiText("Type de remplissage sous la courbe des prix", "Fill type under the price curve", "Tipo de relleno bajo la curva de precios")}
                   disabled={!fill}
                 />
                 {gradient ? (
                   <>
-                    <ColorPicker value={chartStyle.lineFillTopColor ?? withAlpha(lineColor, 0.35)} onChange={(c) => set({ lineFillTopColor: c })} onReset={() => set({ lineFillTopColor: styleDefaults.lineFillTopColor })} disabled={!fill} aria-label="Couleur du haut du dégradé de la ligne" title="Haut" />
-                    <ColorPicker value={chartStyle.lineFillBottomColor ?? withAlpha(lineColor, 0)} onChange={(c) => set({ lineFillBottomColor: c })} onReset={() => set({ lineFillBottomColor: styleDefaults.lineFillBottomColor })} disabled={!fill} aria-label="Couleur du bas du dégradé de la ligne" title="Bas" />
+                    <ColorPicker value={chartStyle.lineFillTopColor ?? withAlpha(lineColor, 0.35)} onChange={(c) => set({ lineFillTopColor: c })} onReset={() => set({ lineFillTopColor: styleDefaults.lineFillTopColor })} disabled={!fill} aria-label={uiText("Couleur du haut du dégradé de la ligne", "Line gradient top color", "Color superior del degradado de la línea")} title={uiText("Haut", "Top", "Arriba")} />
+                    <ColorPicker value={chartStyle.lineFillBottomColor ?? withAlpha(lineColor, 0)} onChange={(c) => set({ lineFillBottomColor: c })} onReset={() => set({ lineFillBottomColor: styleDefaults.lineFillBottomColor })} disabled={!fill} aria-label={uiText("Couleur du bas du dégradé de la ligne", "Line gradient bottom color", "Color inferior del degradado de la línea")} title={uiText("Bas", "Bottom", "Abajo")} />
                   </>
                 ) : (
-                  <ColorPicker value={chartStyle.lineFillColor ?? withAlpha(lineColor, 0.08)} onChange={(c) => set({ lineFillColor: c })} onReset={() => set({ lineFillColor: styleDefaults.lineFillColor })} disabled={!fill} aria-label="Couleur du remplissage de la ligne" />
+                  <ColorPicker value={chartStyle.lineFillColor ?? withAlpha(lineColor, 0.08)} onChange={(c) => set({ lineFillColor: c })} onReset={() => set({ lineFillColor: styleDefaults.lineFillColor })} disabled={!fill} aria-label={uiText("Couleur du remplissage de la ligne", "Line fill color", "Color del relleno de la línea")} />
                 )}
               </Row>
             )}
@@ -1328,15 +1329,15 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
       case "renko":
         return (
           <>
-            {bricks("renko", "briques Renko")}
-            {numberRow("renkoAtrPeriod", "Période de l'ATR", "Taille des briques : l'ATR sur cette période", 14, 1, 200)}
+            {bricks("renko", uiText("briques Renko", "Renko bricks", "ladrillos Renko"))}
+            {numberRow("renkoAtrPeriod", uiText("Période de l'ATR", "ATR period", "Periodo del ATR"), uiText("Taille des briques : l'ATR sur cette période", "Brick size: the ATR over this period", "Tamaño de los ladrillos: el ATR en este periodo"), 14, 1, 200)}
           </>
         );
       case "lineBreak":
         return (
           <>
-            {bricks("lineBreak", "lignes Line Break")}
-            {numberRow("lineBreakLines", "Nombre de lignes", "Lignes à dépasser pour un renversement", 3, 2, 10)}
+            {bricks("lineBreak", uiText("lignes Line Break", "Line Break lines", "líneas Line Break"))}
+            {numberRow("lineBreakLines", uiText("Nombre de lignes", "Number of lines", "Número de líneas"), uiText("Lignes à dépasser pour un renversement", "Lines to break for a reversal", "Líneas a superar para un cambio de dirección"), 3, 2, 10)}
           </>
         );
     }
@@ -1351,8 +1352,8 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
     <IllustrationColorsProvider value={{ up: eink ? undefined : up, down: eink ? undefined : down, line: lineColor, lineFillGradient: gradient }}>
     <div ref={rootRef} className="lq-chart-settings__chart-types">
       {!p.single && (
-        <div className="lq-chart-settings__subtabs" role="tablist" aria-label="Types de graphique">
-          {CHART_TYPE_TABS.map((t) => (
+        <div className="lq-chart-settings__subtabs" role="tablist" aria-label={uiText("Types de graphique", "Chart types", "Tipos de gráfico")}>
+          {chartTypeTabs().map((t) => (
             <button
               key={t.mode}
               type="button"
@@ -1366,17 +1367,17 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
           ))}
         </div>
       )}
-      <Section title={CHART_TYPE_TABS.find((t) => t.mode === current)?.label ?? "Bougies"}>
+      <Section title={chartTypeTabs().find((t) => t.mode === current)?.label ?? uiText("Bougies", "Candles", "Velas")}>
         {eink && (
           <p className="lq-chart-settings__note">
-            La palette E-ink affiche ce type en creux ou plein plutôt qu'en couleur : les couleurs ci-dessous ne changent rien tant qu'elle est active.
+            {uiText("La palette E-ink affiche ce type en creux ou plein plutôt qu'en couleur : les couleurs ci-dessous ne changent rien tant qu'elle est active.", "The E-ink palette shows this type hollow or filled rather than in color: the colors below have no effect while it is active.", "La paleta E-ink muestra este tipo hueco o relleno en lugar de en color: los colores de abajo no cambian nada mientras esté activa.")}
           </p>
         )}
         {panel}
         {touched && (
           <div className="lq-chart-settings__row lq-chart-settings__row--action">
             <button type="button" className="lq-chart-settings__link" onClick={reset}>
-              Revenir aux couleurs du thème
+              {uiText("Revenir aux couleurs du thème", "Back to the theme colors", "Volver a los colores del tema")}
             </button>
           </div>
         )}
@@ -1430,7 +1431,7 @@ function TemplateMenu(p: ChartSettingsDialogProps & { themeUp: string; themeDown
   return (
     <div className="lq-chart-settings__templates" ref={ref}>
       <Button variant="ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" icon={<ChevronDownIcon size={13} />} iconPosition="trailing">
-        Modèle
+        {uiText("Modèle", "Template", "Plantilla")}
       </Button>
       {open && (
         <div className="lq-chart-settings__menu" role="menu">
@@ -1442,14 +1443,14 @@ function TemplateMenu(p: ChartSettingsDialogProps & { themeUp: string; themeDown
                 save();
               }}
             >
-              <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom du modèle" aria-label="Nom du modèle" maxLength={40} />
+              <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={uiText("Nom du modèle", "Template name", "Nombre de la plantilla")} aria-label={uiText("Nom du modèle", "Template name", "Nombre de la plantilla")} maxLength={40} />
               <Button type="submit" tone="primary" disabled={!name.trim()}>
                 OK
               </Button>
             </form>
           ) : (
             <button type="button" role="menuitem" className="lq-chart-settings__menu-item" onClick={() => setNaming(true)}>
-              Enregistrer sous…
+              {uiText("Enregistrer sous…", "Save as…", "Guardar como…")}
             </button>
           )}
           {p.styleTemplates.length > 0 && <div className="lq-chart-settings__menu-sep" />}
@@ -1467,8 +1468,8 @@ function TemplateMenu(p: ChartSettingsDialogProps & { themeUp: string; themeDown
                 type="button"
                 className="lq-chart-settings__menu-delete"
                 onClick={() => p.setStyleTemplates(p.styleTemplates.filter((x) => x.id !== t.id))}
-                aria-label={`Supprimer le modèle ${t.name}`}
-                title="Supprimer"
+                aria-label={uiText(`Supprimer le modèle ${t.name}`, `Delete the ${t.name} template`, `Eliminar la plantilla ${t.name}`)}
+                title={uiText("Supprimer", "Delete", "Eliminar")}
               >
                 ×
               </button>
@@ -1476,7 +1477,7 @@ function TemplateMenu(p: ChartSettingsDialogProps & { themeUp: string; themeDown
           ))}
           <div className="lq-chart-settings__menu-sep" />
           <button type="button" role="menuitem" className="lq-chart-settings__menu-item" onClick={() => apply(null)}>
-            Apparence par défaut
+            {uiText("Apparence par défaut", "Default appearance", "Apariencia predeterminada")}
           </button>
         </div>
       )}

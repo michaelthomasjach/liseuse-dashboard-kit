@@ -1,6 +1,7 @@
 import type { RenderCandlestickChartParams } from "./interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "./interfaces/ChartCanvasStyle.interface";
 import { textPx } from "./render/canvasTextScale";
+import { uiTable } from "./uiText";
 
 /**
  * Séparateurs de jours (outil du rail de gauche) : un trait vertical à chaque changement de jour et, entre deux traits,
@@ -34,7 +35,13 @@ export const DEFAULT_DAY_SEPARATORS: DaySeparatorSettings = {
   fontSize: 12,
 };
 
-const DAY_NAMES = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+/** Noms des jours, dans la langue de l'interface (voir `uiText`). */
+const dayNames = (): string[] =>
+  uiTable({
+    fr: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"],
+    en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    es: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
+  });
 const DASHES: Record<DaySeparatorSettings["lineStyle"], number[]> = { solid: [], dashed: [6, 4], dotted: [1.5, 3] };
 
 const dayKey = (d: Date): string => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -95,7 +102,7 @@ export function drawDaySeparators(ctx: CanvasRenderingContext2D, params: RenderC
     const b = k + 1 < starts.length ? starts[k + 1] : data.length;
     const xs = Math.max(0, zoomedXScale(a));
     const xe = Math.min(dims.boundedWidth, zoomedXScale(b));
-    const name = DAY_NAMES[data[a].date.getDay()];
+    const name = dayNames()[data[a].date.getDay()];
     const w = ctx.measureText(name).width;
     if (xe - xs < w + 12) continue;
     let x: number;

@@ -40,7 +40,7 @@ import { WorkspaceSideRail } from "./workspace/WorkspaceSideRail";
 import { WorkspaceLayoutMenu } from "./workspace/WorkspaceLayoutMenu";
 import { WorkspaceHelpModal, type WorkspaceHelpTab } from "./workspace/WorkspaceHelpModal";
 import { WorkspaceTour } from "./workspace/WorkspaceTour";
-import { WORKSPACE_TOUR_STEPS } from "./workspace/workspaceTourSteps";
+import { workspaceTourSteps } from "./workspace/workspaceTourSteps";
 import { currentSymbolProfile } from "./workspace/currentSymbolProfile";
 import { ScriptEditorPanel } from "./candlestick/scripting/components/ScriptEditorPanel";
 import { WatchlistIcon, AlarmClockIcon, PlusIcon, CandleModeIcon, LockIcon, SettingsIcon, SparkleIcon, CloseIcon } from "../icons";
@@ -89,6 +89,8 @@ import { Modal } from "../primitives/Modal";
 import { anthropicSend } from "./candlestick/ai/anthropicSend";
 import { askScriptDocsWithSend, type AskScriptDocs } from "./candlestick/scripting/docsSearch/scriptDocsAnswer";
 import { ColorPreferencesProvider, type ColorPreferences } from "../forms/ColorPreferences";
+import { getIndicatorLanguage, indicatorLanguageOf, setIndicatorLanguage, type IndicatorLanguage } from "./candlestick/indicatorLanguage";
+import { uiText } from "./candlestick/uiText";
 
 /** A stable empty list, so a workspace given no brokers does not hand `useBrokerState` a fresh
  *  array on every render and re-run everything that depends on it. */
@@ -394,6 +396,10 @@ export interface ChartWorkspaceProps {
   colorPreferences?: Partial<ColorPreferences> | null;
   /** Appelé à chaque changement de cette mémoire, avec l'ensemble à jour (à enregistrer sur le compte). */
   onColorPreferencesChange?: (preferences: ColorPreferences) => void;
+  /** Langue de l'interface de l'espace de travail (rails, panneaux, fenêtres, visite guidée) : français (défaut),
+   *  anglais, espagnol. Absente : celle du graphique modèle (`children` : son `indicatorLanguage` ou sa `locale`).
+   *  Posée avant le rendu des rails, qui précèdent les graphiques dans l'arbre. */
+  indicatorLanguage?: IndicatorLanguage;
 }
 
 /** A split-screen grid of `CandlestickChart`s (1 to 8 panels, side by side, stacked or a mix of
@@ -412,6 +418,11 @@ export interface ChartWorkspaceProps {
  *  opens one shared "Graphiques liés" modal (see `LinkGroupsModal`) regardless of which panel's
  *  button was clicked, since the groups themselves are workspace-wide, not per-panel. */
 export function ChartWorkspace(props: ChartWorkspaceProps) {
+  // Langue de l'interface, posée avant le rendu des rails (voir `indicatorLanguage`) : la prop, sinon celle du
+  // graphique modèle.
+  const template = (Array.isArray(props.children) ? props.children[0] : props.children) as ReactElement<CandlestickChartProps> | undefined;
+  const language = props.indicatorLanguage ?? template?.props?.indicatorLanguage ?? (template?.props?.locale ? indicatorLanguageOf(template.props.locale) : undefined);
+  if (language) setIndicatorLanguage(language);
   // Couleurs récentes et jeux de couleurs : les mêmes dans tous les graphiques de l'espace de travail.
   return (
     <ColorPreferencesProvider value={props.colorPreferences} onChange={props.onColorPreferencesChange}>
@@ -567,7 +578,7 @@ function ChartWorkspaceBody({
         row.assetType ?? "",
         row.logoUrl ?? "",
         row.label || row.name || "",
-        row.onSettings ? (row.settingsLabel ?? "Réglages") : "",
+        row.onSettings ? (row.settingsLabel ?? uiText("Réglages", "Settings", "Ajustes")) : "",
       ]),
     ]) ?? null,
   );
@@ -655,6 +666,10 @@ function ChartWorkspaceBody({
       return false;
     }
   });
+  // Étapes de la visite dans la langue de l'interface, recalculées seulement quand elle change (la visite repart de
+  // zéro à chaque nouvelle liste).
+  const tourLanguage = getIndicatorLanguage();
+  const tourSteps = useMemo(() => workspaceTourSteps(tourLanguage), [tourLanguage]);
   // Relance demandée par l'application : chaque nouvelle valeur rouvre la visite.
   const handledTourRequestRef = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -1104,7 +1119,7 @@ function ChartWorkspaceBody({
   // one choice), so this array existing unconditionally costs nothing in the common case.
   const scriptPanelChoices = Array.from({ length: panels }, (_, i) => {
     const symbol = resolvedSymbol(i, panelElements[i]);
-    return { index: i, label: symbol ? `Panneau ${i + 1} (${symbol})` : `Panneau ${i + 1}` };
+    return { index: i, label: symbol ? uiText(`Panneau ${i + 1} (${symbol})`, `Panel ${i + 1} (${symbol})`, `Panel ${i + 1} (${symbol})`) : uiText(`Panneau ${i + 1}`, `Panel ${i + 1}`, `Panel ${i + 1}`) };
   });
   // « Demander à la documentation » : l'IA de l'application si elle en donne une ; sinon, avec une
   // clé Anthropic seulement, le même transport que l'assistant. Un `ai.send` quelconque ne sert pas
@@ -1220,8 +1235,8 @@ function ChartWorkspaceBody({
               type="button"
               className="lq-chart__icon-button"
               onClick={requestAddSymbol}
-              aria-label="Ajouter un symbole"
-              title="Ajouter un symbole"
+              aria-label={uiText("Ajouter un symbole", "Add a symbol", "Añadir un símbolo")}
+              title={uiText("Ajouter un symbole", "Add a symbol", "Añadir un símbolo")}
             >
               <PlusIcon size={16} />
             </button>
@@ -1233,8 +1248,8 @@ function ChartWorkspaceBody({
                 .filter(Boolean)
                 .join(" ")}
               onClick={() => toggleTab("alerts")}
-              aria-label="Alertes"
-              title="Alertes"
+              aria-label={uiText("Alertes", "Alerts", "Alertas")}
+              title={uiText("Alertes", "Alerts", "Alertas")}
             >
               <AlarmClockIcon size={16} />
             </button>
@@ -1382,7 +1397,7 @@ function ChartWorkspaceBody({
             settingsOpen: settingsPanelIndex === i,
             onSettingsOpenChange: (open: boolean) => setSettingsPanelIndex(open ? i : null),
             // Sur téléphone, le bouton « Quitter le graphique » en bas de cette fenêtre (voir `onExit`).
-            settingsExit: isMobileWorkspace && onExit ? { label: exitLabel ?? "Quitter le graphique", onExit } : undefined,
+            settingsExit: isMobileWorkspace && onExit ? { label: exitLabel ?? uiText("Quitter le graphique", "Leave the chart", "Salir del gráfico"), onExit } : undefined,
             // The side rail (and its whole-workspace fullscreen button) is hidden on the mobile
             // layout: each panel's bottom tools row carries that same button instead.
             workspaceFullscreen,
@@ -1503,7 +1518,7 @@ function ChartWorkspaceBody({
                 one for a two-second overlay would be more inconsistency than it buys. The verb
                 below carries the direction instead. */}
             <LockIcon size={20} />
-            <span className="lq-chart-workspace__lock-hold-label">{lockHold.locked ? "Déverrouiller" : "Verrouiller"}</span>
+            <span className="lq-chart-workspace__lock-hold-label">{lockHold.locked ? uiText("Déverrouiller", "Unlock", "Desbloquear") : uiText("Verrouiller", "Lock", "Bloquear")}</span>
             <div className="lq-chart-workspace__lock-hold-track">
               <div className="lq-chart-workspace__lock-hold-fill" style={{ width: `${Math.round(lockHold.progress * 100)}%` }} />
             </div>
@@ -1536,7 +1551,7 @@ function ChartWorkspaceBody({
                       size="sm"
                       className="lq-chart-workspace__app-panel-close"
                       icon={<CloseIcon size={16} />}
-                      ariaLabel={appPanel.closeLabel ?? `Fermer ${appPanel.label}`}
+                      ariaLabel={appPanel.closeLabel ?? uiText(`Fermer ${appPanel.label}`, `Close ${appPanel.label}`, `Cerrar ${appPanel.label}`)}
                       onClick={() => {
                         setMobileProfileTicker(null);
                         sidePanelState.commitOpen(false);
@@ -1638,8 +1653,8 @@ function ChartWorkspaceBody({
                         // out mid-frame. `requestClose` plays the same downward slide a released
                         // drag does, and nulls the ticker only once it has finished.
                         onClick={profileDrag.onGrabberClick}
-                        aria-label="Fermer les détails du symbole"
-                        title="Glisser vers le bas pour fermer"
+                        aria-label={uiText("Fermer les détails du symbole", "Close the symbol details", "Cerrar los detalles del símbolo")}
+                        title={uiText("Glisser vers le bas pour fermer", "Drag down to close", "Deslizar hacia abajo para cerrar")}
                       >
                         <span className="lq-chart-workspace__side-page-grabber-bar" aria-hidden="true" />
                       </button>
@@ -1727,7 +1742,7 @@ function ChartWorkspaceBody({
               onHelp={() => setBrokerHelpOpen(true)}
             />
           ) : (
-            <Modal open={brokerModalOpen} onClose={() => setBrokerModalOpen(false)} title="Courtier" footer={null}>
+            <Modal open={brokerModalOpen} onClose={() => setBrokerModalOpen(false)} title={uiText("Courtier", "Broker", "Bróker")} footer={null}>
               <BrokerPanel
                 broker={broker}
                 currency={broker.activeAccount?.currency ?? "EUR"}
@@ -1804,7 +1819,7 @@ function ChartWorkspaceBody({
             aria-current={sidePanelState.open ? undefined : "page"}
           >
             <CandleModeIcon size={18} />
-            Graphique
+            {uiText("Graphique", "Chart", "Gráfico")}
           </button>
           {/* Juste à droite de « Graphique » : le même menu que le bouton « Disposition des fenêtres »
               du rail, absent sur mobile — un téléphone n'avait aucun moyen d'afficher une ou
@@ -1845,7 +1860,7 @@ function ChartWorkspaceBody({
                 watchlists has only one thing it can ever be — naming it "Listes" there would
                 promise a page that doesn't exist. */}
             {hasWatchlists ? <WatchlistIcon size={18} /> : <AlarmClockIcon size={18} />}
-            {hasWatchlists ? "Listes" : "Alertes"}
+            {hasWatchlists ? uiText("Listes", "Lists", "Listas") : uiText("Alertes", "Alerts", "Alertas")}
           </button>
           {/* Third, as asked, and an action rather than a page in the same sense the settings
               button below is: it opens the assistant over whichever page you were on, as a sheet
@@ -1865,7 +1880,7 @@ function ChartWorkspaceBody({
               aria-pressed={assistantOpen}
             >
               <SparkleIcon size={18} animated />
-              IA
+              {uiText("IA", "AI", "IA")}
             </button>
           )}
           {/* An action, not a third page — hence no `aria-current` and no active state: it opens
@@ -1900,10 +1915,10 @@ function ChartWorkspaceBody({
             type="button"
             className="lq-chart-workspace__mobile-bottomnav-item"
             onClick={() => setSettingsPanelIndex(effectiveFocusedPanelIndex ?? 0)}
-            aria-label="Paramètres du graphique"
+            aria-label={uiText("Paramètres du graphique", "Chart settings", "Ajustes del gráfico")}
           >
             <SettingsIcon size={18} />
-            Paramètres
+            {uiText("Paramètres", "Settings", "Ajustes")}
           </button>
         </div>
       )}
@@ -1918,7 +1933,7 @@ function ChartWorkspaceBody({
           setTourOpen(true);
         }}
       />
-      <WorkspaceTour open={tourOpen} steps={WORKSPACE_TOUR_STEPS} onClose={() => setTourOpen(false)} scope={tourScope} />
+      <WorkspaceTour open={tourOpen} steps={tourSteps} onClose={() => setTourOpen(false)} scope={tourScope} />
 
       <LinkGroupsModal
         open={linkModalOpen}
@@ -1995,7 +2010,7 @@ function ChartWorkspaceBody({
           ) : (
             <DetachedWindow
               target={scriptEditorWindow}
-              title="Éditeur de script"
+              title={uiText("Éditeur de script", "Script editor", "Editor de scripts")}
               themeSource={typeof document === "undefined" ? null : (document.querySelector(".lq-root") as HTMLElement | null)}
               onClose={() => setScriptEditorWindow(null)}
             >

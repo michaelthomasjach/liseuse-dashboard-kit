@@ -12,6 +12,7 @@ import type {
 import type { ScriptCandleColorOutput } from "./scripting/interfaces/ScriptRunResult.interface";
 import { indicatorCatalogEntry, indicatorLabel } from "./indicatorCatalog";
 import { indicatorSeriesFields, resolvedRuleIcon, seriesFieldValue } from "./styleRules";
+import { uiText } from "./uiText";
 
 /**
  * Style conditionnel des bougies (Paramètres du graphique → Bougies, et `plot.candleColor` d'un script) : ce que
@@ -44,20 +45,21 @@ export function metricUsesSeries(metric: CandleColorMetric): boolean {
   return metric === "closeAbove" || metric === "closeBelow";
 }
 
-/** Libellés des mesures, dans l'ordre du menu. `unit` : ce que vaut le seuil. */
+/** Libellés des mesures, dans l'ordre du menu. `unit` : ce que vaut le seuil. Libellés lus à la demande, dans la
+ *  langue de l'interface (`uiText`). */
 export const CANDLE_COLOR_METRICS: { value: CandleColorMetric; label: string; unit?: string }[] = [
-  { value: "changeOpen", label: "Variation (clôture vs ouverture)", unit: "%" },
-  { value: "changePrev", label: "Variation (vs clôture précédente)", unit: "%" },
-  { value: "range", label: "Amplitude (haut − bas)", unit: "%" },
-  { value: "body", label: "Corps en % de l'amplitude", unit: "%" },
-  { value: "gap", label: "Gap à l'ouverture", unit: "%" },
-  { value: "volume", label: "Volume / moyenne", unit: "×" },
-  { value: "closeAbove", label: "Clôture au-dessus de" },
-  { value: "closeBelow", label: "Clôture en dessous de" },
-  { value: "highest", label: "Plus haut des N bougies" },
-  { value: "lowest", label: "Plus bas des N bougies" },
-  { value: "bullish", label: "Bougie haussière" },
-  { value: "bearish", label: "Bougie baissière" },
+  { value: "changeOpen", get label() { return uiText("Variation (clôture vs ouverture)", "Change (close vs open)", "Variación (cierre vs apertura)"); }, unit: "%" },
+  { value: "changePrev", get label() { return uiText("Variation (vs clôture précédente)", "Change (vs previous close)", "Variación (vs cierre anterior)"); }, unit: "%" },
+  { value: "range", get label() { return uiText("Amplitude (haut − bas)", "Range (high − low)", "Rango (máximo − mínimo)"); }, unit: "%" },
+  { value: "body", get label() { return uiText("Corps en % de l'amplitude", "Body as % of range", "Cuerpo en % del rango"); }, unit: "%" },
+  { value: "gap", get label() { return uiText("Gap à l'ouverture", "Opening gap", "Gap en la apertura"); }, unit: "%" },
+  { value: "volume", get label() { return uiText("Volume / moyenne", "Volume / average", "Volumen / media"); }, unit: "×" },
+  { value: "closeAbove", get label() { return uiText("Clôture au-dessus de", "Close above", "Cierre por encima de"); } },
+  { value: "closeBelow", get label() { return uiText("Clôture en dessous de", "Close below", "Cierre por debajo de"); } },
+  { value: "highest", get label() { return uiText("Plus haut des N bougies", "Highest of N candles", "Máximo de N velas"); } },
+  { value: "lowest", get label() { return uiText("Plus bas des N bougies", "Lowest of N candles", "Mínimo de N velas"); } },
+  { value: "bullish", get label() { return uiText("Bougie haussière", "Bullish candle", "Vela alcista"); } },
+  { value: "bearish", get label() { return uiText("Bougie baissière", "Bearish candle", "Vela bajista"); } },
 ];
 
 /** Une courbe du panneau principal qu'une condition « clôture au-dessus / en dessous de » peut citer. */
@@ -132,13 +134,17 @@ export interface CandleColorRuleTemplate {
 export const CANDLE_COLOR_RULE_TEMPLATES: CandleColorRuleTemplate[] = [
   {
     id: "strong-up",
-    label: "Forte hausse > +0,3 %",
-    rule: () => ({ id: newCandleColorRuleId(), name: "Forte hausse", conditions: [{ metric: "changeOpen", operator: "gt", value: 0.3 }], color: "#00c853" }),
+    get label() {
+      return uiText("Forte hausse > +0,3 %", "Strong rise > +0.3%", "Fuerte subida > +0,3 %");
+    },
+    rule: () => ({ id: newCandleColorRuleId(), name: uiText("Forte hausse", "Strong rise", "Fuerte subida"), conditions: [{ metric: "changeOpen", operator: "gt", value: 0.3 }], color: "#00c853" }),
   },
   {
     id: "strong-down",
-    label: "Forte baisse < −0,3 %",
-    rule: () => ({ id: newCandleColorRuleId(), name: "Forte baisse", conditions: [{ metric: "changeOpen", operator: "lt", value: -0.3 }], color: "#d50000" }),
+    get label() {
+      return uiText("Forte baisse < −0,3 %", "Strong fall < −0.3%", "Fuerte bajada < −0,3 %");
+    },
+    rule: () => ({ id: newCandleColorRuleId(), name: uiText("Forte baisse", "Strong fall", "Fuerte bajada"), conditions: [{ metric: "changeOpen", operator: "lt", value: -0.3 }], color: "#d50000" }),
   },
   {
     id: "volume-x2",
@@ -152,8 +158,10 @@ export const CANDLE_COLOR_RULE_TEMPLATES: CandleColorRuleTemplate[] = [
   },
   {
     id: "new-high",
-    label: "Plus haut sur 20 bougies",
-    rule: () => ({ id: newCandleColorRuleId(), name: "Plus haut 20", conditions: [{ metric: "highest", period: 20 }], color: "#ffab00" }),
+    get label() {
+      return uiText("Plus haut sur 20 bougies", "20-candle high", "Máximo de 20 velas");
+    },
+    rule: () => ({ id: newCandleColorRuleId(), name: uiText("Plus haut 20", "High 20", "Máximo 20"), conditions: [{ metric: "highest", period: 20 }], color: "#ffab00" }),
   },
 ];
 

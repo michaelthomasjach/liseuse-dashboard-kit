@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangleIcon, HelpIcon, LockIcon, RefreshIcon, SettingsIcon } from "../../../../icons";
-import { ENVIRONMENT_LABEL, type BrokerMode } from "../brokerSafety";
+import { environmentLabel, type BrokerMode } from "../brokerSafety";
+import { uiLocale, uiText } from "../../uiText";
 import type { BrokerAccount, BrokerEnvironment } from "../interfaces/Broker.interface";
 import type { BrokerState } from "../useBrokerState";
 import "./Broker.css";
@@ -25,7 +26,7 @@ export interface BrokerPanelProps {
  *  line would be noise at the brokers whose demo and live books are separate logins — which is most
  *  of them — and the panel already states the environment right above. */
 function accountOptionLabel(account: BrokerAccount, environment: BrokerEnvironment): string {
-  const nature = account.kind === undefined ? null : account.kind === "real" ? "réel" : "démo";
+  const nature = account.kind === undefined ? null : account.kind === "real" ? uiText("réel", "live", "real") : uiText("démo", "demo", "demo");
   // Deliberately unused beyond the guard above: named so the signature says what decides the
   // fallback, and so a future panel that wants to state it has the value in hand.
   void environment;
@@ -34,21 +35,38 @@ function accountOptionLabel(account: BrokerAccount, environment: BrokerEnvironme
 
 /** The active account's own line: what it is, and what is free to trade with. */
 function accountLine(account: BrokerAccount, fmt: (value: number) => string): string {
-  const money = account.available === undefined ? null : `${fmt(account.available)} ${account.currency} disponibles`;
+  const money = account.available === undefined ? null : uiText(`${fmt(account.available)} ${account.currency} disponibles`, `${fmt(account.available)} ${account.currency} available`, `${fmt(account.available)} ${account.currency} disponibles`);
   return [account.type, account.label, money].filter(Boolean).join(" · ");
 }
 
-const MODES: { mode: BrokerMode; label: string; what: string }[] = [
-  { mode: "manual", label: "Manuel", what: "Un signal prépare un ticket. Rien ne part sans un clic de votre part." },
+/** Les trois modes, libellés dans la langue de l'interface. */
+const modes = (): { mode: BrokerMode; label: string; what: string }[] => [
+  {
+    mode: "manual",
+    label: uiText("Manuel", "Manual", "Manual"),
+    what: uiText(
+      "Un signal prépare un ticket. Rien ne part sans un clic de votre part.",
+      "A signal prepares a ticket. Nothing goes out without a click from you.",
+      "Una señal prepara un ticket. Nada sale sin un clic tuyo.",
+    ),
+  },
   {
     mode: "confirm",
-    label: "Confirmation",
-    what: "Un signal ouvre un ordre en attente avec un compte à rebours. Non confirmé à temps, il est abandonné — jamais envoyé en retard.",
+    label: uiText("Confirmation", "Confirmation", "Confirmación"),
+    what: uiText(
+      "Un signal ouvre un ordre en attente avec un compte à rebours. Non confirmé à temps, il est abandonné — jamais envoyé en retard.",
+      "A signal opens a pending order with a countdown. Not confirmed in time, it is dropped — never sent late.",
+      "Una señal abre una orden pendiente con cuenta atrás. Si no se confirma a tiempo, se abandona: nunca se envía tarde.",
+    ),
   },
   {
     mode: "auto",
-    label: "Automatique",
-    what: "Un signal envoie l'ordre, tant que l'automatisation est armée. Le seul mode qui peut engager de l'argent sans personne devant l'écran.",
+    label: uiText("Automatique", "Automatic", "Automático"),
+    what: uiText(
+      "Un signal envoie l'ordre, tant que l'automatisation est armée. Le seul mode qui peut engager de l'argent sans personne devant l'écran.",
+      "A signal sends the order, as long as automation is armed. The only mode that can commit money with nobody in front of the screen.",
+      "Una señal envía la orden mientras la automatización esté armada. El único modo que puede comprometer dinero sin nadie delante de la pantalla.",
+    ),
   },
 ];
 
@@ -78,16 +96,17 @@ function PendingCountdown({ expiresAt, onExpire }: { expiresAt: number; onExpire
 export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPending, currency }: BrokerPanelProps) {
   const { session, adapter, accounts, activeAccount, selectAccount, mode, setMode, armed, setArmed, limits, day, dailyLossUnknown, journal, positions, pending } = broker;
   const live = session?.environment === "live";
-  const fmt = (value: number) => value.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const MODES = modes();
+  const fmt = (value: number) => value.toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
-    <section className="lq-broker-panel" aria-label="Courtier">
+    <section className="lq-broker-panel" aria-label={uiText("Courtier", "Broker", "Bróker")}>
       <header className="lq-broker-panel__head">
-        <span className="lq-broker-panel__title">COURTIER</span>
-        <button type="button" onClick={onHelp} aria-label="Comprendre le passage d'ordres" title="Comprendre le passage d'ordres">
+        <span className="lq-broker-panel__title">{uiText("COURTIER", "BROKER", "BRÓKER")}</span>
+        <button type="button" onClick={onHelp} aria-label={uiText("Comprendre le passage d'ordres", "Understand order placement", "Entender el envío de órdenes")} title={uiText("Comprendre le passage d'ordres", "Understand order placement", "Entender el envío de órdenes")}>
           <HelpIcon size={11} />
         </button>
-        <button type="button" onClick={onConnect} aria-label="Connexion au courtier" title="Connexion au courtier">
+        <button type="button" onClick={onConnect} aria-label={uiText("Connexion au courtier", "Broker connection", "Conexión con el bróker")} title={uiText("Connexion au courtier", "Broker connection", "Conexión con el bróker")}>
           <SettingsIcon size={11} />
         </button>
       </header>
@@ -98,19 +117,19 @@ export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPe
         <div className={["lq-broker-panel__armed", live && "lq-broker-panel__armed--live"].filter(Boolean).join(" ")} role="status">
           <AlertTriangleIcon size={14} animated />
           <span>
-            Automatisation <strong>armée</strong> — {ENVIRONMENT_LABEL[session?.environment ?? "demo"]}
+            {uiText("Automatisation", "Automation", "Automatización")} <strong>{uiText("armée", "armed", "armada")}</strong> — {environmentLabel(session?.environment ?? "demo")}
           </span>
           <button type="button" className="lq-broker-panel__kill" onClick={broker.killSwitch}>
-            <LockIcon size={12} /> Tout couper
+            <LockIcon size={12} /> {uiText("Tout couper", "Kill switch", "Cortar todo")}
           </button>
         </div>
       )}
 
       {session === null ? (
         <div className="lq-broker-panel__disconnected">
-          <p>Aucun courtier connecté.</p>
+          <p>{uiText("Aucun courtier connecté.", "No broker connected.", "Ningún bróker conectado.")}</p>
           <button type="button" className="lq-chart__confirm-button" onClick={onConnect}>
-            Se connecter
+            {uiText("Se connecter", "Connect", "Conectar")}
           </button>
         </div>
       ) : (
@@ -118,10 +137,10 @@ export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPe
           <div className="lq-broker-panel__session">
             <span className="lq-broker-panel__broker">{adapter?.label}</span>
             <span className={["lq-broker-panel__env", live && "lq-broker-panel__env--live"].filter(Boolean).join(" ")}>
-              {ENVIRONMENT_LABEL[session.environment]}
+              {environmentLabel(session.environment)}
             </span>
             <button type="button" className="lq-broker-panel__disconnect" onClick={() => void broker.disconnect()}>
-              Déconnecter
+              {uiText("Déconnecter", "Disconnect", "Desconectar")}
             </button>
           </div>
 
@@ -135,7 +154,7 @@ export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPe
               ) : (
                 <>
                   <label className="lq-broker-panel__account-label" htmlFor="lq-broker-account">
-                    Compte
+                    {uiText("Compte", "Account", "Cuenta")}
                   </label>
                   <select
                     id="lq-broker-account"
@@ -159,7 +178,7 @@ export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPe
             </div>
           )}
 
-          <div className="lq-broker-panel__modes" role="group" aria-label="Mode de passage d'ordres">
+          <div className="lq-broker-panel__modes" role="group" aria-label={uiText("Mode de passage d'ordres", "Order placement mode", "Modo de envío de órdenes")}>
             {MODES.map((entry) => (
               <button
                 key={entry.mode}
@@ -182,39 +201,43 @@ export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPe
 
           {mode === "auto" && !armed && (
             <button type="button" className="lq-broker-panel__arm" onClick={() => setArmed(true)}>
-              Armer l&apos;automatisation
+              {uiText("Armer l'automatisation", "Arm automation", "Armar la automatización")}
             </button>
           )}
 
           {pending && (
             <div className="lq-broker-panel__pending">
               <span>
-                {pending.order.side === "buy" ? "Achat" : "Vente"} {pending.order.size} {pending.market.label}
+                {pending.order.side === "buy" ? uiText("Achat", "Buy", "Compra") : uiText("Vente", "Sell", "Venta")} {pending.order.size} {pending.market.label}
               </span>
               <PendingCountdown expiresAt={pending.expiresAt} onExpire={() => broker.setPending(null)} />
               <button type="button" className="lq-chart__confirm-button" onClick={onConfirmPending}>
-                Confirmer
+                {uiText("Confirmer", "Confirm", "Confirmar")}
               </button>
               <button type="button" className="lq-chart__reset-button" onClick={() => broker.setPending(null)}>
-                Abandonner
+                {uiText("Abandonner", "Discard", "Descartar")}
               </button>
             </div>
           )}
 
           <div className="lq-broker-panel__counters">
             <span>
-              {day.ordersToday}/{limits.maxOrdersPerDay} ordres aujourd&apos;hui
+              {day.ordersToday}/{limits.maxOrdersPerDay} {uiText("ordres aujourd'hui", "orders today", "órdenes hoy")}
             </span>
             <span>
               {dailyLossUnknown ? (
                 <abbr
                   className="lq-broker__missing"
-                  title="Votre application ne transmet pas le résultat du jour, donc ce plafond ne peut pas se déclencher."
+                  title={uiText(
+                    "Votre application ne transmet pas le résultat du jour, donc ce plafond ne peut pas se déclencher.",
+                    "Your application does not report the day's P&L, so this limit cannot trigger.",
+                    "Tu aplicación no transmite el resultado del día, así que este límite no puede activarse.",
+                  )}
                 >
-                  perte du jour inconnue
+                  {uiText("perte du jour inconnue", "daily loss unknown", "pérdida diaria desconocida")}
                 </abbr>
               ) : (
-                `${fmt(day.pnlToday)} ${currency} aujourd'hui`
+                `${fmt(day.pnlToday)} ${currency} ${uiText("aujourd'hui", "today", "hoy")}`
               )}
             </span>
           </div>
@@ -222,11 +245,11 @@ export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPe
           <div className="lq-broker-panel__actions">
             {onNewOrder && (
               <button type="button" className="lq-chart__reset-button" onClick={onNewOrder}>
-                Nouvel ordre
+                {uiText("Nouvel ordre", "New order", "Nueva orden")}
               </button>
             )}
             <button type="button" className="lq-chart__reset-button" onClick={() => void broker.refreshPositions()}>
-              <RefreshIcon size={12} /> Positions
+              <RefreshIcon size={12} /> {uiText("Positions", "Positions", "Posiciones")}
             </button>
           </div>
 
@@ -243,7 +266,7 @@ export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPe
                     <span className={position.profit >= 0 ? "lq-broker__buy" : "lq-broker__sell"}>{fmt(position.profit)}</span>
                   )}
                   <button type="button" onClick={() => void broker.closePosition(position.id)}>
-                    Fermer
+                    {uiText("Fermer", "Close", "Cerrar")}
                   </button>
                 </li>
               ))}
@@ -254,24 +277,30 @@ export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPe
 
       {journal.length > 0 && (
         <details className="lq-broker-panel__journal">
-          <summary>Journal · {journal.length}</summary>
+          <summary>
+            {uiText("Journal", "Log", "Registro")} · {journal.length}
+          </summary>
           <ul>
             {journal.slice(0, 40).map((entry) => (
               <li key={entry.id} className={entry.blocked ? "lq-broker-panel__journal-blocked" : undefined}>
                 <span className="lq-broker-panel__journal-time">
-                  {new Date(entry.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                  {new Date(entry.at).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                 </span>
                 <span>
-                  {entry.order.side === "buy" ? "Achat" : "Vente"} {entry.order.size} {entry.order.epic}
+                  {entry.order.side === "buy" ? uiText("Achat", "Buy", "Compra") : uiText("Vente", "Sell", "Venta")} {entry.order.size} {entry.order.epic}
                 </span>
                 {entry.blocked ? (
-                  <span className="lq-broker__missing">refusé ici — {entry.blocked[0]}</span>
+                  <span className="lq-broker__missing">
+                    {uiText("refusé ici", "rejected here", "rechazada aquí")} — {entry.blocked[0]}
+                  </span>
                 ) : entry.result ? (
                   <span className={entry.result.status === "accepted" ? "lq-broker__buy" : "lq-broker__sell"}>
-                    {entry.result.status === "accepted" ? "accepté" : `rejeté — ${entry.result.reason ?? "sans motif"}`}
+                    {entry.result.status === "accepted"
+                      ? uiText("accepté", "accepted", "aceptada")
+                      : `${uiText("rejeté", "rejected", "rechazada")} — ${entry.result.reason ?? uiText("sans motif", "no reason given", "sin motivo")}`}
                   </span>
                 ) : (
-                  <span className="lq-broker__missing">en cours…</span>
+                  <span className="lq-broker__missing">{uiText("en cours…", "pending…", "en curso…")}</span>
                 )}
               </li>
             ))}

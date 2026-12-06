@@ -1,4 +1,5 @@
 import type { DrawingToolType } from "./interfaces/DrawingToolType.interface";
+import { getIndicatorLanguage } from "./indicatorLanguage";
 
 /** Plain-language "how this works" text for each drawing tool's own info icon (see ToolsRail.tsx)
  *  — same role `INDICATOR_DESCRIPTIONS` already plays for indicators, just for the tool-picker
@@ -848,6 +849,70 @@ La distinction entre bougies et jours calendaires a son importance : **week-ends
 Sans armer l'outil, **Maj + clic** dans le vide de la zone des prix pose le premier point ; l'aperçu suit la souris, et un second clic, avec ou sans Maj, fixe la mesure. **Maj + glisser** fait la même chose d'un seul geste. Cette mesure-là est **temporaire**, comme dans TradingView : le clic suivant ailleurs, ou Échap, l'efface. Maj + clic sur un dessin garde son effet habituel.`,
 };
 
+/** English version of each tool's explanation: the opening paragraph only (gesture and purpose), shown in English and
+ *  Spanish interfaces in the rail's hover hint and the info modal. The long French explanation above stays the
+ *  reference text for the French interface. */
+const DRAWING_TOOL_DESCRIPTIONS_EN: Partial<Record<DrawingToolType, string>> = {
+  trendline: "**Two clicks: the first sets the start, the second the end.** The segment stops exactly on those two points.",
+  extended: "**A trend line that doesn't stop at its two points**, but runs on to the left and right edges of the price area.",
+  channel: "**Three clicks.** The first two draw the main line, exactly like a trend line. The third sets the offset of the second line.",
+  flatTopBottom: "**A channel with one flat edge.** The first two clicks draw the sloping edge (a series of peaks or troughs); the third only gives a price: that of the horizontal edge, a support or resistance that doesn't move.",
+  regressionTrend: "**The line that best fits prices between two dates, with its standard-deviation channel.** Pick the start and the end (only the dates matter); the tool computes the linear regression of the closes (or another price) over the candles in between.",
+  disjointChannel: "**Three clicks, like the parallel channel — but the second line isn't a shifted copy.** The offset builds a line whose slope is *inverted* relative to the first.",
+  horizontal: "**One click sets a price level across the whole chart**, past and future.",
+  ray: "**A horizontal level that starts at the clicked date** and runs only to the right, up to the chart's edge.",
+  vertical: "**One click sets a vertical line across the full height of the chart, at a precise date.**",
+  pitchfork: "**Three clicks — A, B and C — placed on three successive pivots**: a major trough, the following peak, then the next trough.",
+  schiffPitchfork: "**An Andrews' pitchfork whose median no longer starts at A**, but halfway between A and B — at A's date. The shift is therefore **vertical only**.",
+  modifiedSchiffPitchfork: "**Schiff's logic taken one step further: the median starts at the exact middle of the A-B segment** — shifted by half **in both price and date**, where the classic Schiff only shifts in price.",
+  insidePitchfork: "**The only variant whose geometry really changes**, not just the origin of the median.",
+  rectangle: "**Two clicks set two opposite corners**, with an outline and a light fill of the same color.",
+  zones: "**Two clicks set two corners, but the result isn't a box: it's a split into three horizontal bands.**",
+  elbowArrow: "**A multi-segment broken arrow, built click by click.** Each click adds a vertex, and the tool **stays active indefinitely** — unlike every other drawing, which closes after a fixed number of points.",
+  circle: "**Two clicks: the first sets the center, the second a point on the circle**, which sets its radius.",
+  rotatedRectangle: "**Three clicks: the middle of the left side, the middle of the right side, then the width.** The first two points form the rectangle's axis, which can be tilted any way; the third sets the distance between the axis and the long sides.",
+  ellipse: "**Three clicks: the two ends of the major axis, then the thickness.** The first and second points give the ellipse's width and tilt, the third its height (the distance between the axis and the edge).",
+  triangle: "**Three clicks set the three vertices.** The triangle closes and fills lightly with its color.",
+  arc: "**Three clicks: the start, the end, then a point the arc must pass through.** The arc follows the circle that passes exactly through those three points.",
+  curve: "**Three clicks: the start, the end, then the control point.** The curve starts at the first point and ends on the second; the third pulls it toward itself without the curve necessarily passing through it (Bézier curve).",
+  doubleCurve: "**Four clicks: the start, the end, then two control points.** Each control pulls one half of the curve: placed on either side, they give an S-shaped curve.",
+  highlighter: "**Freehand drawing, like the brush, but wide and translucent**: hold the button down and sweep over the area to highlight, as with a highlighter pen.",
+  brush: "**Freehand drawing: hold the button down and draw**, the stroke following the cursor by sampling its path.",
+  arrowUp: "**One click sets a small triangle pointing up**, just below the chosen spot.",
+  arrowDown: "**One click sets a small triangle pointing down**, just above the chosen spot — the exact mirror of the up arrow.",
+  arrowLine: "**Two clicks draw a straight segment ending in an arrowhead.** Direction matters: the first click is the origin, the second the target.",
+  fibonacci: "**Two clicks define the move to analyze: the first point (start of the move) is 100%, the second (its end) 0%.**",
+  fibonacciExtension: "**Three clicks — A, B then C — to project a target beyond a move already made.**",
+  elliottImpulse: "**Six clicks set points 0 to 5**, forming the five segments of an impulse wave in Elliott wave theory: three waves in the direction of the trend (1, 3 and 5), separated by two corrections (2 and 4).",
+  elliottCorrection: "**Four clicks set points 0, A, B and C**, forming the three segments of a corrective wave — the counter-move that follows an impulse. Each vertex carries its letter.",
+  headShoulders: "**Seven clicks set the full pattern**, in drawing order: the low before the left shoulder, the left shoulder, the first trough, the head, the second trough, the right shoulder, then the confirmation point.",
+  cupHandle: "**Five clicks set the pattern**, each labeled on the chart: A cup start, B cup bottom, C cup end / handle start, D handle bottom, E handle end.",
+  doubleBottom: "**Five clicks set the pattern**: the start, **trough 1**, the **peak** in between, **trough 2**, then the exit.",
+  tripleBottom: "**Seven clicks set the pattern**: the start, **trough 1**, **peak 1**, **trough 2**, **peak 2**, **trough 3**, then the exit.",
+  forecast: "**Two clicks — a start, an end — draw not a straight line but a curved arc**, ending in an arrowhead.",
+  rangeForecast: "**Two clicks: the first sets the start, the second gives the direction and the horizon.**",
+  longPosition: "**One click sets a complete long position.** The clicked point becomes the entry price; the target and the stop are computed immediately on either side.",
+  shortPosition: "**One click sets a complete short position**, the mirror of the long position: the target below the entry, the stop above — since a short sale gains when the price falls.",
+  text: "**One click opens a text field right on the chart**: type, and the text is placed. No intermediate window.",
+  comment: "**One click opens a text field, and the result shows in a rounded bubble whose tip points precisely at the clicked spot.**",
+  note: "**Two clicks: the first places the anchor** — a small hollow marker on the element to comment — **the second sets where the text field opens**, and so where the text will go. A straight line joins the two.",
+  priceNote: "**A note whose label always shows the anchor's price**, before the typed text.",
+  pin: "**One click plants a pin whose tip touches exactly the chosen spot.**",
+  callout: "**Two clicks: the point you want to show, then where the bubble goes.** A text field opens in the bubble; type the text, Enter to confirm.",
+  emoji: "**Pick an emoji in the picker, then click on the chart: it lands there, centered on the clicked point.** It stays attached to that date and price when you scroll or zoom.",
+  flagMark: "**One click plants a small flag whose foot rests on the chosen spot.** Like the pin, a purely visual marker, with no text or value.",
+  signpost: "**One click opens a text field, and the resulting label is joined by a dotted vertical line to the close of the candle at that date**, where a small dot marks the attachment.",
+  priceLabel: "**Two clicks: the first sets the origin point, the second where the label shows.**",
+  table: "**Two clicks set the two opposite corners of a table**, split into equal-size cells — three rows and three columns by default.",
+  measure: "**Two clicks mark out the measurement — a start, an end — after which the tool turns itself off**, unlike the others, which stay active until you leave them.",
+};
+
+/** Explication d'un outil dans la langue de l'interface : le texte complet en français, le premier paragraphe traduit
+ *  en anglais (et en espagnol, faute de traduction espagnole). */
+export function drawingToolDescription(tool: DrawingToolType): string | undefined {
+  return getIndicatorLanguage() === "fr" ? DRAWING_TOOL_DESCRIPTIONS[tool] : (DRAWING_TOOL_DESCRIPTIONS_EN[tool] ?? DRAWING_TOOL_DESCRIPTIONS[tool]);
+}
+
 /** The first paragraph of a tool's own explanation, with the formatting markers taken out.
  *
  *  Derived rather than written again, and that is the point: the long text opens, by the
@@ -859,7 +924,7 @@ Sans armer l'outil, **Maj + clic** dans le vide de la zone des prix pose le prem
  *  `null` for a tool with no explanation at all, which is how the caller knows to show nothing
  *  rather than an empty box. */
 export function drawingToolSummary(tool: DrawingToolType): string | null {
-  const full = DRAWING_TOOL_DESCRIPTIONS[tool];
+  const full = drawingToolDescription(tool);
   if (full === undefined) return null;
   const firstParagraph = full.split("\n\n")[0]?.trim() ?? "";
   if (firstParagraph === "") return null;

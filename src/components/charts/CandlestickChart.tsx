@@ -145,7 +145,8 @@ import { useIndicatorTemplates } from "./candlestick/hooks/useIndicatorPresets";
 import { dayMonthYearFormat } from "./internal/dateFormat";
 import { axisLabelsAttribute, chartStyleCssVars, chartStyleDateFormatter, DEFAULT_RESET_ZOOM_BARS, effectiveChartStyle, isTranslucentChart, type ChartYAxisGutter } from "./candlestick/chartStyle";
 import { paneValueFormatter } from "./candlestick/indicatorCatalog";
-import { indicatorLanguageOf, setIndicatorLanguage } from "./candlestick/indicatorLanguage";
+import { indicatorLanguageOf, setIndicatorLanguage, volumeLabel } from "./candlestick/indicatorLanguage";
+import { uiText } from "./candlestick/uiText";
 import { formatCompactNumber } from "./candlestick/formatting";
 import { DEFAULT_MARGIN, MOBILE_LAYOUT_BREAKPOINT, NARROW_EMBED_BREAKPOINT, PRICE_AXIS_WIDTH_MOBILE, SUB_PANE_COLLAPSED_HEIGHT, TOOLS_RAIL_HEIGHT_MOBILE, TOOLS_RAIL_WIDTH } from "./candlestick/constants";
 import { formatPercentFromReference, computeOhlcReadout, toDayInputValue, candleIndexForDay, formatVolumeValue } from "./candlestick/formatting";
@@ -1100,7 +1101,7 @@ function CandlestickChartBody({
         y2: customToolFirst.price,
         lineStyle: "dashed",
         strokeWidth: 1,
-        text: "1er point — cliquez le second",
+        text: uiText("1er point — cliquez le second", "1st point — click the second", "1.er punto — haga clic en el segundo"),
       });
     return list;
   }, [overlayDrawings, overlayDrag, selectedOverlayId, customToolFirst]);
@@ -2387,7 +2388,7 @@ function CandlestickChartBody({
     return (
       <div className={["lq-chart", isFullscreen && "lq-chart--fullscreen", className].filter(Boolean).join(" ")} style={{ width: isFullscreen ? undefined : width, height: isFullscreen ? undefined : height }}>
         <div ref={ref} className="lq-chart__main">
-          {data.length === 0 && <div className="lq-chart__empty">{emptyWithChrome ? emptyLabel : "Aucune donnée"}</div>}
+          {data.length === 0 && <div className="lq-chart__empty">{emptyWithChrome ? emptyLabel : uiText("Aucune donnée", "No data", "Sin datos")}</div>}
         </div>
         {sidePanel && sidePanelState.open && (
           <ChartSidePanel panelRef={sidePanelState.panelRef} widthPx={sidePanelState.widthPx} startResize={sidePanelState.startResize}>
@@ -2683,8 +2684,8 @@ function CandlestickChartBody({
     const attachedTo = (paneId: string) => indicators.filter((ind) => ind.sourceId === paneId).map((ind) => indicatorItem(ind, <OverlayBadgeIcon size={14} />, true));
     const volumeItem = (onPrice: boolean): ObjectTreeItem => ({
       id: VOLUME_PANE_ID,
-      label: "Volume",
-      ...(onPrice ? { detail: "sur les prix" } : {}),
+      label: volumeLabel(),
+      ...(onPrice ? { detail: uiText("sur les prix", "on prices", "en los precios") } : {}),
       icon: <BarChartIcon size={14} />,
       hidden: volumePaneState === "collapsed",
       onToggleHidden: () => setVolumePaneState(volumePaneState === "collapsed" ? "expanded" : "collapsed"),
@@ -2697,11 +2698,11 @@ function CandlestickChartBody({
     const ModeIcon = currentModeEntry.icon;
     const price: ObjectTreeZone = {
       id: "price",
-      title: "Graphique des prix",
+      title: uiText("Graphique des prix", "Price chart", "Gráfico de precios"),
       items: [
         {
           id: "__symbol",
-          label: symbol ?? "Série principale",
+          label: symbol ?? uiText("Série principale", "Main series", "Serie principal"),
           detail: currentModeEntry.label,
           icon: <ModeIcon size={14} />,
           onSettings: () => setPriceSettingsOpen(true),
@@ -2731,7 +2732,7 @@ function CandlestickChartBody({
     };
     const bottom = bottomPanesSequence.flatMap((paneId): ObjectTreeZone[] => {
       if (paneId === VOLUME_PANE_ID) {
-        return [{ id: paneId, title: "Volume", movable: true, items: [volumeItem(false), ...attachedTo(paneId), ...drawingsOf(paneId)] }];
+        return [{ id: paneId, title: volumeLabel(), movable: true, items: [volumeItem(false), ...attachedTo(paneId), ...drawingsOf(paneId)] }];
       }
       const ind = byId.get(paneId);
       if (!ind) return [];
@@ -2744,17 +2745,17 @@ function CandlestickChartBody({
         },
       ];
     });
-    const side = (list: Indicator[], title: string): ObjectTreeZone[] =>
+    const side = (list: Indicator[], key: string, title: string): ObjectTreeZone[] =>
       list.length === 0
         ? []
         : [
             {
-              id: `__side-${title}`,
+              id: `__side-${key}`,
               title,
               items: list.flatMap((ind) => [indicatorItem(ind, <PaneBadgeIcon size={14} />, false), ...attachedTo(ind.id), ...drawingsOf(ind.id)]),
             },
           ];
-    return [price, ...bottom, ...side(leftPaneIndicators, "Panneau latéral gauche"), ...side(rightPaneIndicators, "Panneau latéral droit")];
+    return [price, ...bottom, ...side(leftPaneIndicators, "Panneau latéral gauche", uiText("Panneau latéral gauche", "Left side pane", "Panel lateral izquierdo")), ...side(rightPaneIndicators, "Panneau latéral droit", uiText("Panneau latéral droit", "Right side pane", "Panel lateral derecho"))];
   }
   const indicatorLegendValue = (indicator: Indicator): string | null => {
     const entry = indicatorValues.find((e) => e.indicator.id === indicator.id);
@@ -2863,7 +2864,7 @@ function CandlestickChartBody({
       {showHeader && !seasonalityOpen && (
         <StableChartHeader
           headerActions={headerActions}
-          {...(onSymbolSelect ? { symbolButtonLabel: symbol ?? "Symbole", onSymbolButtonClick: () => openSymbolSearch("select") } : {})}
+          {...(onSymbolSelect ? { symbolButtonLabel: symbol ?? uiText("Symbole", "Symbol", "Símbolo"), onSymbolButtonClick: () => openSymbolSearch("select") } : {})}
           timeframes={timeframes}
           timeframe={timeframe}
           onTimeframeChange={onTimeframeChange}
@@ -3120,7 +3121,7 @@ function CandlestickChartBody({
               hidden: priceHidden,
               onToggleHidden: () => setPriceHidden(!priceHidden),
               onSettings: () => setSettingsOpen(true),
-              ...(onCreateAlert ? { onAlert: () => alertFlow.openForIndicator("price", symbol ?? "Prix", data[data.length - 1]?.close), hasAlert: alertFlow.alertedIndicatorIds.has("price") } : {}),
+              ...(onCreateAlert ? { onAlert: () => alertFlow.openForIndicator("price", symbol ?? uiText("Prix", "Price", "Precio"), data[data.length - 1]?.close), hasAlert: alertFlow.alertedIndicatorIds.has("price") } : {}),
               onObjectTree: () => setObjectTreeOpen(true),
               fullscreen: fullscreenPaneId === "price",
               onToggleFullscreen: () => togglePaneFullscreen("price"),
@@ -3195,7 +3196,11 @@ function CandlestickChartBody({
             role="status"
             style={{ top: Math.max(dims.margin.top + 8, priceHeight - 72), left: dims.margin.left + dims.boundedWidth / 2 }}
           >
-            Cliquez sur le graphique pour choisir le point de départ du replay · Échap pour annuler
+            {uiText(
+              "Cliquez sur le graphique pour choisir le point de départ du replay · Échap pour annuler",
+              "Click on the chart to choose the replay starting point · Esc to cancel",
+              "Haga clic en el gráfico para elegir el punto de partida del replay · Esc para cancelar",
+            )}
           </div>
         )}
         {priceHeight > 0 && scriptingState.scriptLabels.length > 0 && (
@@ -3491,7 +3496,7 @@ function CandlestickChartBody({
               return {
                 presets: drawingStyles.presetsFor(tool).map((p) => ({ id: p.id, name: p.name })),
                 activeId: sel ? (matched?.id ?? null) : drawingStyles.activeFor(tool),
-                ...(sel && !matched ? { customLabel: "Personnalisé" } : {}),
+                ...(sel && !matched ? { customLabel: uiText("Personnalisé", "Custom", "Personalizado") } : {}),
                 toolLabel: sel ? drawingToolMeta(sel).label : undefined,
                 canSave: sel !== null,
                 onSelect: (id: string | null) => {
@@ -3569,10 +3574,11 @@ function CandlestickChartBody({
       {placementActive && activeTool && (
         <div className="lq-chart__placement-banner" role="status">
           <span>
-            <strong>{toolMetaForType(activeTool).label}</strong> : touchez le graphique pour placer le point
+            <strong>{toolMetaForType(activeTool).label}</strong>
+            {uiText(" : touchez le graphique pour placer le point", ": tap the chart to place the point", ": toque el gráfico para colocar el punto")}
           </span>
           <button type="button" className="lq-chart__placement-cancel" onClick={() => cancelDrawingTool()}>
-            Annuler
+            {uiText("Annuler", "Cancel", "Cancelar")}
           </button>
         </div>
       )}

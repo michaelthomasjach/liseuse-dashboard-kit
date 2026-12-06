@@ -412,7 +412,11 @@ async function setColor(c: UiControl, color: string): Promise<UiActionResult> {
   if (!panel) return { ok: false, message: "Le sélecteur de couleur ne s'est pas ouvert." };
   let input = panel.querySelector<HTMLInputElement>(".lq-color-picker__hex input");
   if (!input) {
-    const fine = Array.from(panel.querySelectorAll<HTMLElement>("button")).find((b) => norm(b.getAttribute("aria-label") ?? "").includes("couleur personnalisee"));
+    const fine = Array.from(panel.querySelectorAll<HTMLElement>("button")).find((b) => {
+      // Libellé du bouton du sélecteur fin en français, anglais ou espagnol (langue de l'interface).
+      const label = norm(b.getAttribute("aria-label") ?? "");
+      return label.includes("couleur personnalisee") || label.includes("custom color") || label.includes("color personalizado");
+    });
     fine?.click();
     await nextFrame();
     input = panel.querySelector<HTMLInputElement>(".lq-color-picker__hex input");
@@ -447,7 +451,7 @@ export async function typeValue(c: UiControl, value: string | number | boolean):
 
 /** Ferme la fenêtre : sa croix, sinon Échap. */
 export async function closeDialog(dialog: HTMLElement): Promise<void> {
-  const close = dialog.querySelector<HTMLElement>(".lq-modal__close-icon, .lq-modal__close-button, [aria-label='Fermer']");
+  const close = dialog.querySelector<HTMLElement>(".lq-modal__close-icon, .lq-modal__close-button, [aria-label='Fermer'], [aria-label='Close'], [aria-label='Cerrar']");
   if (close) close.click();
   else dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
   await nextFrame();

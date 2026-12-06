@@ -20,6 +20,7 @@ import {
   supportsStyleRules,
   type StyleSeriesOption,
 } from "../styleRules";
+import { uiText } from "../uiText";
 
 /** Valeur du menu « la base du panneau (0) ». */
 const ZERO_KEY = "zero";
@@ -85,13 +86,13 @@ export function IndicatorAreaFillsEditor({
       {zeroAllowed && (
         <button type="button" className={["lq-ind-settings__button", primary && "lq-ind-settings__button--primary"].filter(Boolean).join(" ")} onClick={addZero}>
           <PlusIcon size={14} />
-          Zone jusqu&apos;à 0
+          {uiText("Zone jusqu'à 0", "Zone down to 0", "Zona hasta 0")}
         </button>
       )}
       {otherCurve && (
         <button type="button" className={["lq-ind-settings__button", primary && !zeroAllowed && "lq-ind-settings__button--primary"].filter(Boolean).join(" ")} onClick={addBetween}>
           <PlusIcon size={14} />
-          Zone entre deux courbes
+          {uiText("Zone entre deux courbes", "Zone between two curves", "Zona entre dos curvas")}
         </button>
       )}
     </div>
@@ -102,12 +103,16 @@ export function IndicatorAreaFillsEditor({
 
   return (
     <SettingsSection
-      title="Zones remplies"
-      help="Colorez l'espace entre cette courbe et la base 0 du panneau, ou entre elle et une autre courbe du panneau : une couleur quand elle est au-dessus, une autre quand elle est en dessous. Les zones se dessinent derrière les lignes ; l'opacité se règle dans le sélecteur de couleur."
+      title={uiText("Zones remplies", "Filled zones", "Zonas rellenas")}
+      help={uiText(
+        "Colorez l'espace entre cette courbe et la base 0 du panneau, ou entre elle et une autre courbe du panneau : une couleur quand elle est au-dessus, une autre quand elle est en dessous. Les zones se dessinent derrière les lignes ; l'opacité se règle dans le sélecteur de couleur.",
+        "Color the space between this curve and the pane's 0 baseline, or between it and another curve of the pane: one color when it is above, another when it is below. Zones are drawn behind the lines; opacity is set in the color picker.",
+        "Colorea el espacio entre esta curva y la base 0 del panel, o entre ella y otra curva del panel: un color cuando está por encima, otro cuando está por debajo. Las zonas se dibujan detrás de las líneas; la opacidad se ajusta en el selector de color."
+      )}
     >
       {fills.length === 0 && (
         <div className="lq-ind-settings__empty-state">
-          <p className="lq-ind-settings__empty">Aucune zone. Remplissez sous la courbe, ou entre elle et une autre courbe du panneau.</p>
+          <p className="lq-ind-settings__empty">{uiText("Aucune zone. Remplissez sous la courbe, ou entre elle et une autre courbe du panneau.", "No zone. Fill below the curve, or between it and another curve of the pane.", "Ninguna zona. Rellena bajo la curva, o entre ella y otra curva del panel.")}</p>
           {addButtons(true)}
         </div>
       )}
@@ -151,29 +156,29 @@ function AreaFillRow({
   const n = index + 1;
   const enabled = fill.enabled !== false;
   const aKey = ownLineKey(fill.field);
-  const aLabel = series.find((s) => s.key === aKey)?.label ?? ownFields.find((f) => f.field === fill.field)?.label ?? "la courbe";
+  const aLabel = series.find((s) => s.key === aKey)?.label ?? ownFields.find((f) => f.field === fill.field)?.label ?? uiText("la courbe", "the curve", "la curva");
   const bKey = operandKey(fill.to, ownerId);
   const bOption = series.find((s) => s.key === bKey);
   const isLevel = fill.to.source === "value";
   const levelText = fill.to.source === "value" ? (fill.to.value === 0 ? "0" : String(fill.to.value)) : "";
-  const bLabel = isLevel ? levelText : (bOption?.label ?? "l'autre courbe");
+  const bLabel = isLevel ? levelText : (bOption?.label ?? uiText("l'autre courbe", "the other curve", "la otra curva"));
 
   const aOptions: SelectOption[] = ownFields.map((f) => ({ value: f.field ?? "", label: f.label }));
   const bOptions: SelectOption[] = [
-    ...(zeroAllowed || bKey === ZERO_KEY ? [{ value: ZERO_KEY, label: "0 (base du panneau)" }] : []),
-    ...(isLevel && bKey !== ZERO_KEY ? [{ value: bKey, label: `Niveau ${levelText}` }] : []),
+    ...(zeroAllowed || bKey === ZERO_KEY ? [{ value: ZERO_KEY, label: uiText("0 (base du panneau)", "0 (pane baseline)", "0 (base del panel)") }] : []),
+    ...(isLevel && bKey !== ZERO_KEY ? [{ value: bKey, label: uiText(`Niveau ${levelText}`, `Level ${levelText}`, `Nivel ${levelText}`) }] : []),
     ...series.filter((s) => s.key !== aKey).map((s) => ({ value: s.key, label: s.label })),
-    ...(!isLevel && !bOption ? [{ value: bKey, label: "(courbe retirée)" }] : []),
+    ...(!isLevel && !bOption ? [{ value: bKey, label: uiText("(courbe retirée)", "(curve removed)", "(curva eliminada)") }] : []),
   ];
-  const aboveText = isLevel ? `Au-dessus de ${levelText}` : `${aLabel} > ${bLabel}`;
-  const belowText = isLevel ? `En dessous de ${levelText}` : `${aLabel} < ${bLabel}`;
+  const aboveText = isLevel ? uiText(`Au-dessus de ${levelText}`, `Above ${levelText}`, `Por encima de ${levelText}`) : `${aLabel} > ${bLabel}`;
+  const belowText = isLevel ? uiText(`En dessous de ${levelText}`, `Below ${levelText}`, `Por debajo de ${levelText}`) : `${aLabel} < ${bLabel}`;
 
   const side = (key: "aboveColor" | "belowColor", text: string, fallback: string) => {
     const color = fill[key];
     return (
       <span className="lq-chart__rule-else">
-        <Checkbox label={text} checked={!!color} onChange={(checked) => onPatch({ [key]: checked ? fallback : null })} ariaLabel={`${text} (zone ${n})`} />
-        {color && <ColorPicker className="lq-chart__color-input" value={color} onChange={(c) => onPatch({ [key]: c })} aria-label={`Couleur « ${text} » de la zone ${n}`} />}
+        <Checkbox label={text} checked={!!color} onChange={(checked) => onPatch({ [key]: checked ? fallback : null })} ariaLabel={uiText(`${text} (zone ${n})`, `${text} (zone ${n})`, `${text} (zona ${n})`)} />
+        {color && <ColorPicker className="lq-chart__color-input" value={color} onChange={(c) => onPatch({ [key]: c })} aria-label={uiText(`Couleur « ${text} » de la zone ${n}`, `"${text}" color of zone ${n}`, `Color «${text}» de la zona ${n}`)} />}
       </span>
     );
   };
@@ -181,28 +186,28 @@ function AreaFillRow({
   return (
     <div className={["lq-chart__rule", !enabled && "lq-chart__rule--disabled"].filter(Boolean).join(" ")} data-area-fill={fill.id}>
       <div className="lq-chart__rule-head">
-        <Checkbox label={`Zone ${n}`} checked={enabled} onChange={(checked) => onPatch({ enabled: checked ? undefined : false })} ariaLabel={`Activer la zone ${n}`} />
+        <Checkbox label={uiText(`Zone ${n}`, `Zone ${n}`, `Zona ${n}`)} checked={enabled} onChange={(checked) => onPatch({ enabled: checked ? undefined : false })} ariaLabel={uiText(`Activer la zone ${n}`, `Enable zone ${n}`, `Activar la zona ${n}`)} />
         <span className="lq-chart__rule-tools">
-          <button type="button" className="lq-ind-settings__icon-button" onClick={onRemove} aria-label={`Supprimer la zone ${n}`} title="Supprimer">
+          <button type="button" className="lq-ind-settings__icon-button" onClick={onRemove} aria-label={uiText(`Supprimer la zone ${n}`, `Delete zone ${n}`, `Eliminar la zona ${n}`)} title={uiText("Supprimer", "Delete", "Eliminar")}>
             <TrashIcon size={14} />
           </button>
         </span>
       </div>
       <div className="lq-chart__rule-sentence">
-        <span className="lq-chart__rule-word">Entre</span>
+        <span className="lq-chart__rule-word">{uiText("Entre", "Between", "Entre")}</span>
         {aOptions.length > 1 ? (
           <span className="lq-chart__rule-pick lq-chart__rule-pick--series">
-            <Select size="small" ariaLabel={`Courbe de la zone ${n}`} value={fill.field ?? ""} options={aOptions} onChange={(field) => onPatch({ field: field || undefined })} />
+            <Select size="small" ariaLabel={uiText(`Courbe de la zone ${n}`, `Curve of zone ${n}`, `Curva de la zona ${n}`)} value={fill.field ?? ""} options={aOptions} onChange={(field) => onPatch({ field: field || undefined })} />
           </span>
         ) : (
           <span className="lq-chart__rule-word lq-chart__rule-word--strong">{aLabel}</span>
         )}
         <span className="lq-chart__rule-group">
-          <span className="lq-chart__rule-word">et</span>
+          <span className="lq-chart__rule-word">{uiText("et", "and", "y")}</span>
           <span className="lq-chart__rule-pick lq-chart__rule-pick--series">
             <Select
               size="small"
-              ariaLabel={`Autre bord de la zone ${n}`}
+              ariaLabel={uiText(`Autre bord de la zone ${n}`, `Other edge of zone ${n}`, `Otro borde de la zona ${n}`)}
               value={bKey}
               options={bOptions}
               onChange={(key) => {

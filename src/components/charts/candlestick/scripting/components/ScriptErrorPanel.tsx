@@ -1,6 +1,7 @@
 import { ErrorIcon } from "../../../../icons";
 import type { ScriptError } from "../interfaces/ScriptRunResult.interface";
 import "./ScriptErrorPanel.css";
+import { uiText } from "../../uiText";
 
 export interface ScriptErrorPanelProps {
   error: ScriptError;
@@ -17,11 +18,11 @@ export function ScriptErrorPanel({ error }: ScriptErrorPanelProps) {
     <div className="lq-script-error-panel" role="alert">
       <ErrorIcon size={14} />
       <div className="lq-script-error-panel__body">
-        <div className="lq-script-error-panel__title">ERREUR</div>
+        <div className="lq-script-error-panel__title">{uiText("ERREUR", "ERROR", "ERROR")}</div>
         <div className="lq-script-error-panel__message">{error.message}</div>
         {error.line !== undefined && (
           <div className="lq-script-error-panel__location">
-            Ligne {error.line}
+            {uiText("Ligne", "Line", "Línea")} {error.line}
             {error.column !== undefined ? ` : ${error.column}` : ""}
           </div>
         )}

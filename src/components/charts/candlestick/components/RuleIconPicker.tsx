@@ -13,6 +13,7 @@ import {
 } from "../../../icons/markerIcons";
 import type { RuleIcon, RuleIconPosition } from "../interfaces/IndicatorStyleRule.interface";
 import { RULE_ICON_MAX_SIZE, RULE_ICON_MIN_SIZE, resolvedRuleIcon } from "../styleRules";
+import { uiText } from "../uiText";
 
 /**
  * Le choix de l'icône d'une règle de style conditionnel (« Ajouter une icône ») : un bouton qui montre l'icône choisie,
@@ -40,9 +41,9 @@ export function RuleIconPicker({
         type="button"
         className="lq-chart__rule-icon-button"
         onClick={() => setOpen(true)}
-        aria-label={`${ariaLabel} : ${def.label}`}
+        aria-label={uiText(`${ariaLabel} : ${def.label}`, `${ariaLabel}: ${def.label}`, `${ariaLabel}: ${def.label}`)}
         aria-haspopup="dialog"
-        title={`${def.label} — changer d'icône`}
+        title={uiText(`${def.label} — changer d'icône`, `${def.label} — change icon`, `${def.label} — cambiar de icono`)}
       >
         <span className="lq-chart__rule-icon-preview" style={color ? { color } : undefined}>
           <MarkerIcon icon={def.id} size={16} />
@@ -79,20 +80,20 @@ export function RuleIconModal({ value, color, onClose, onPick }: { value: string
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [onClose]);
-  const chips: { value: MarkerIconCategory | null; label: string }[] = [{ value: null, label: "Toutes" }, ...MARKER_ICON_CATEGORIES];
+  const chips: { value: MarkerIconCategory | null; label: string }[] = [{ value: null, label: uiText("Toutes", "All", "Todas") }, ...MARKER_ICON_CATEGORIES];
   return (
-    <Modal open onClose={onClose} title="Choisir une icône" footer={null} className="lq-chart__icon-modal">
+    <Modal open onClose={onClose} title={uiText("Choisir une icône", "Choose an icon", "Elegir un icono")} footer={null} className="lq-chart__icon-modal">
       <div className="lq-chart__icon-picker">
         <Input
           size="small"
           autoFocus
           leadingIcon={<SearchIcon size={14} />}
-          placeholder="Rechercher (flèche, étoile, €…)"
-          aria-label="Rechercher une icône"
+          placeholder={uiText("Rechercher (flèche, étoile, €…)", "Search (arrow, star, €…)", "Buscar (flecha, estrella, €…)")}
+          aria-label={uiText("Rechercher une icône", "Search for an icon", "Buscar un icono")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <div className="lq-chart__icon-categories" role="group" aria-label="Catégories d'icônes">
+        <div className="lq-chart__icon-categories" role="group" aria-label={uiText("Catégories d'icônes", "Icon categories", "Categorías de iconos")}>
           {chips.map((c) => (
             <button
               key={c.value ?? "all"}
@@ -106,9 +107,9 @@ export function RuleIconModal({ value, color, onClose, onPick }: { value: string
           ))}
         </div>
         {icons.length === 0 ? (
-          <p className="lq-chart__icon-empty">Aucune icône ne correspond à « {query} ».</p>
+          <p className="lq-chart__icon-empty">{uiText(`Aucune icône ne correspond à « ${query} ».`, `No icon matches "${query}".`, `Ningún icono coincide con «${query}».`)}</p>
         ) : (
-          <div className="lq-chart__icon-grid" role="listbox" aria-label="Icônes">
+          <div className="lq-chart__icon-grid" role="listbox" aria-label={uiText("Icônes", "Icons", "Iconos")}>
             {icons.map((icon) => (
               <button
                 key={icon.id}
@@ -149,15 +150,15 @@ export function RuleIconSettings({
 }) {
   const resolved = resolvedRuleIcon(icon);
   const options: SelectOption<RuleIconPosition>[] = [
-    { value: "above", label: onCurve ? "Au-dessus du point" : "Au-dessus de la bougie" },
-    ...(onCurve ? [{ value: "on" as const, label: "Sur la courbe" }] : []),
-    { value: "below", label: onCurve ? "En dessous du point" : "En dessous de la bougie" },
+    { value: "above", label: onCurve ? uiText("Au-dessus du point", "Above the point", "Por encima del punto") : uiText("Au-dessus de la bougie", "Above the candle", "Por encima de la vela") },
+    ...(onCurve ? [{ value: "on" as const, label: uiText("Sur la courbe", "On the curve", "Sobre la curva") }] : []),
+    { value: "below", label: onCurve ? uiText("En dessous du point", "Below the point", "Por debajo del punto") : uiText("En dessous de la bougie", "Below the candle", "Por debajo de la vela") },
   ];
   const position = !onCurve && resolved.position === "on" ? "above" : resolved.position;
   return (
     <div className="lq-chart__rule-sentence lq-chart__rule-icon-settings">
       <span className="lq-chart__rule-group">
-        <span className="lq-chart__rule-word">Taille</span>
+        <span className="lq-chart__rule-word">{uiText("Taille", "Size", "Tamaño")}</span>
         <span className="lq-chart__rule-pick lq-chart__rule-pick--number">
           <InputNumber
             size="small"
@@ -165,14 +166,14 @@ export function RuleIconSettings({
             min={RULE_ICON_MIN_SIZE}
             max={RULE_ICON_MAX_SIZE}
             value={resolved.size}
-            aria-label={`Taille de l'icône, ${ariaPrefix}`}
+            aria-label={uiText(`Taille de l'icône, ${ariaPrefix}`, `Icon size, ${ariaPrefix}`, `Tamaño del icono, ${ariaPrefix}`)}
             onChange={(v) => onChange({ size: v === "" ? undefined : Math.min(RULE_ICON_MAX_SIZE, Math.max(RULE_ICON_MIN_SIZE, Math.round(v))) })}
           />
         </span>
         <span className="lq-chart__rule-word">px</span>
       </span>
       <span className="lq-chart__rule-pick lq-chart__rule-pick--position">
-        <Select size="small" ariaLabel={`Position de l'icône, ${ariaPrefix}`} value={position} options={options} onChange={(p) => onChange({ position: p })} />
+        <Select size="small" ariaLabel={uiText(`Position de l'icône, ${ariaPrefix}`, `Icon position, ${ariaPrefix}`, `Posición del icono, ${ariaPrefix}`)} value={position} options={options} onChange={(p) => onChange({ position: p })} />
       </span>
     </div>
   );

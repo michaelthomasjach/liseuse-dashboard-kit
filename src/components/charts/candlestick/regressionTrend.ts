@@ -1,17 +1,18 @@
 import type { Candle } from "./interfaces/Candle.interface";
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
+import { uiText } from "./uiText";
 
 /** Prix pris pour la régression linéaire (outil « Régression linéaire »). */
 export type RegressionSource = "close" | "open" | "high" | "low" | "hl2" | "hlc3" | "ohlc4";
 
 export const REGRESSION_SOURCES: { value: RegressionSource; label: string }[] = [
-  { value: "close", label: "Clôture" },
-  { value: "open", label: "Ouverture" },
-  { value: "high", label: "Plus haut" },
-  { value: "low", label: "Plus bas" },
-  { value: "hl2", label: "(H + B) / 2" },
-  { value: "hlc3", label: "(H + B + C) / 3" },
-  { value: "ohlc4", label: "(O + H + B + C) / 4" },
+  { value: "close", get label() { return uiText("Clôture", "Close", "Cierre"); } },
+  { value: "open", get label() { return uiText("Ouverture", "Open", "Apertura"); } },
+  { value: "high", get label() { return uiText("Plus haut", "High", "Máximo"); } },
+  { value: "low", get label() { return uiText("Plus bas", "Low", "Mínimo"); } },
+  { value: "hl2", get label() { return uiText("(H + B) / 2", "(H + L) / 2", "(H + L) / 2"); } },
+  { value: "hlc3", get label() { return uiText("(H + B + C) / 3", "(H + L + C) / 3", "(H + L + C) / 3"); } },
+  { value: "ohlc4", get label() { return uiText("(O + H + B + C) / 4", "(O + H + L + C) / 4", "(O + H + L + C) / 4"); } },
 ];
 
 export const DEFAULT_REGRESSION_UPPER_DEV = 2;

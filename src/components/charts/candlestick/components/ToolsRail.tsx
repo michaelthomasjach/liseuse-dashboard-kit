@@ -14,6 +14,7 @@ import { drawingToolSummary } from "../drawingDescriptions";
 import { capitalize } from "../formatting";
 import { TOOLS_RAIL_HEIGHT_MOBILE } from "../constants";
 import { SparkleIcon } from "../../../icons";
+import { uiText } from "../uiText";
 
 export interface ToolsRailProps {
   drawingTools: boolean;
@@ -325,7 +326,7 @@ export function ToolsRail({
                     // Survol prolongé : le nom de l'outil sélectionné, comme sur le bouton lui-même.
                     onPointerEnter={(e) => armHint(selectedInCategory.type, selectedInCategory.label, e)}
                     onPointerLeave={cancelHint}
-                    aria-label={`Autres outils — ${category.label}`}
+                    aria-label={`${uiText("Autres outils", "More tools", "Más herramientas")} — ${category.label}`}
                   >
                     <ChevronRightIcon size={9} />
                   </button>
@@ -367,7 +368,7 @@ export function ToolsRail({
                                 type="button"
                                 className="lq-chart__pane-header-action"
                                 onClick={() => onOpenToolInfo(opt.type)}
-                                aria-label={`À propos de ${opt.label}`}
+                                aria-label={`${uiText("À propos de", "About", "Acerca de")} ${opt.label}`}
                               >
                                 <InfoIcon size={13} />
                               </button>
@@ -428,9 +429,9 @@ export function ToolsRail({
             // Bordure aux couleurs de l'IA, comme le bouton de l'assistant : c'est un outil d'IA.
             className={["lq-chart__icon-button lq-chart__ai-button", activeTool === "rangeAsk" && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
             onClick={() => handleToolClick("rangeAsk")}
-            aria-label="Interroger l'IA sur une zone"
+            aria-label={uiText("Interroger l'IA sur une zone", "Ask the AI about a range", "Preguntar a la IA sobre una zona")}
             aria-pressed={activeTool === "rangeAsk"}
-            title="Interroger l'IA sur une zone : cliquer au début puis à la fin de la zone"
+            title={uiText("Interroger l'IA sur une zone : cliquer au début puis à la fin de la zone", "Ask the AI about a range: click at the start, then at the end of the range", "Preguntar a la IA sobre una zona: haz clic al inicio y luego al final de la zona")}
           >
             <RangeAskIcon size={14} />
           </button>
@@ -448,8 +449,8 @@ export function ToolsRail({
               onOpenDaySeparatorsSettings?.();
             }}
             aria-pressed={daySeparatorsEnabled}
-            aria-label="Séparateurs de jours"
-            title="Séparateurs de jours (clic droit : réglages)"
+            aria-label={uiText("Séparateurs de jours", "Day separators", "Separadores de días")}
+            title={uiText("Séparateurs de jours (clic droit : réglages)", "Day separators (right-click: settings)", "Separadores de días (clic derecho: ajustes)")}
           >
             <DaySeparatorsIcon size={14} />
           </button>
@@ -470,7 +471,7 @@ export function ToolsRail({
                 className={["lq-chart__icon-button", activeTool === "measure" && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
                 onClick={() => handleToolClick("measure")}
                 aria-label={measureTool.label}
-                title="Mesurer (Maj + clic)"
+                title={uiText("Mesurer (Maj + clic)", "Measure (Shift + click)", "Medir (Mayús + clic)")}
                 aria-pressed={activeTool === "measure"}
               >
                 <MeasureToolIcon size={14} />
@@ -484,7 +485,7 @@ export function ToolsRail({
                 type="button"
                 className="lq-chart__tool-chevron"
                 onClick={() => onOpenToolInfo("measure")}
-                aria-label={`À propos de ${measureTool.label}`}
+                aria-label={`${uiText("À propos de", "About", "Acerca de")} ${measureTool.label}`}
               >
                 <InfoIcon size={8} />
               </button>
@@ -498,9 +499,9 @@ export function ToolsRail({
           type="button"
           className={["lq-chart__icon-button", magnetActive && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => setMagnetActive((a) => !a)}
-          aria-label="Aimant"
+          aria-label={uiText("Aimant", "Magnet", "Imán")}
           aria-pressed={magnetActive}
-          title="Aimant : accroche les nouveaux points au prix (O/H/L/C) le plus proche"
+          title={uiText("Aimant : accroche les nouveaux points au prix (O/H/L/C) le plus proche", "Magnet: snaps new points to the nearest price (O/H/L/C)", "Imán: ajusta los nuevos puntos al precio (O/H/L/C) más cercano")}
         >
           <MagnetIcon size={14} />
         </button>
@@ -513,9 +514,9 @@ export function ToolsRail({
           type="button"
           className={["lq-chart__icon-button", drawingsHidden && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => setDrawingsHidden((h) => !h)}
-          aria-label={drawingsHidden ? "Afficher les dessins" : "Masquer les dessins"}
+          aria-label={drawingsHidden ? uiText("Afficher les dessins", "Show drawings", "Mostrar los dibujos") : uiText("Masquer les dessins", "Hide drawings", "Ocultar los dibujos")}
           aria-pressed={drawingsHidden}
-          title="Masquer/afficher tous les dessins"
+          title={uiText("Masquer/afficher tous les dessins", "Hide/show all drawings", "Ocultar/mostrar todos los dibujos")}
         >
           {drawingsHidden ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}
         </button>
@@ -526,9 +527,9 @@ export function ToolsRail({
           type="button"
           className={["lq-chart__icon-button", drawingsLocked && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => setDrawingsLocked((l) => !l)}
-          aria-label={drawingsLocked ? "Déverrouiller les dessins" : "Verrouiller les dessins"}
+          aria-label={drawingsLocked ? uiText("Déverrouiller les dessins", "Unlock drawings", "Desbloquear los dibujos") : uiText("Verrouiller les dessins", "Lock drawings", "Bloquear los dibujos")}
           aria-pressed={drawingsLocked}
-          title="Verrouiller/déverrouiller le déplacement des dessins"
+          title={uiText("Verrouiller/déverrouiller le déplacement des dessins", "Lock/unlock moving drawings", "Bloquear/desbloquear el movimiento de los dibujos")}
         >
           <LockIcon size={14} />
         </button>
@@ -546,9 +547,9 @@ export function ToolsRail({
             type="button"
             className={["lq-chart__icon-button", activeTool === "zoomIn" && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
             onClick={() => handleToolClick("zoomIn")}
-            aria-label="Zoomer sur une zone"
+            aria-label={uiText("Zoomer sur une zone", "Zoom into a range", "Ampliar una zona")}
             aria-pressed={activeTool === "zoomIn"}
-            title="Zoomer sur une zone : cliquer deux fois pour délimiter un rectangle"
+            title={uiText("Zoomer sur une zone : cliquer deux fois pour délimiter un rectangle", "Zoom into a range: click twice to draw a rectangle", "Ampliar una zona: haz clic dos veces para delimitar un rectángulo")}
           >
             <ZoomInIcon size={14} />
           </button>
@@ -558,7 +559,7 @@ export function ToolsRail({
             entirely — this is also exactly the "only appears once a zoom has actually happened"
             behavior asked for, already true before this reorder and unchanged by it. */}
         {zoomable && isZoomed && (
-          <button type="button" className="lq-chart__icon-button" onClick={resetZoom} aria-label="Réinitialiser le zoom" title="Réinitialiser le zoom">
+          <button type="button" className="lq-chart__icon-button" onClick={resetZoom} aria-label={uiText("Réinitialiser le zoom", "Reset zoom", "Restablecer el zoom")} title={uiText("Réinitialiser le zoom", "Reset zoom", "Restablecer el zoom")}>
             <ZoomOutIcon size={14} />
           </button>
         )}
@@ -578,12 +579,12 @@ export function ToolsRail({
               type="button"
               className={["lq-chart__icon-button lq-chart__tools-rail-bottom-button", timeframeScoped && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
               onClick={onToggleTimeframeScoped}
-              aria-label="Masquer les dessins et indicateurs des autres unités de temps"
+              aria-label={uiText("Masquer les dessins et indicateurs des autres unités de temps", "Hide drawings and indicators from other timeframes", "Ocultar los dibujos e indicadores de otras temporalidades")}
               aria-pressed={timeframeScoped}
               title={
                 timeframeScoped
-                  ? "Affichage par unité de temps : activé (chaque dessin et indicateur n'apparaît que sur l'unité où il a été ajouté)"
-                  : "Affichage par unité de temps : désactivé (dessins et indicateurs visibles sur chaque unité)"
+                  ? uiText("Affichage par unité de temps : activé (chaque dessin et indicateur n'apparaît que sur l'unité où il a été ajouté)", "Per-timeframe display: on (each drawing and indicator only appears on the timeframe it was added on)", "Visualización por temporalidad: activada (cada dibujo e indicador solo aparece en la temporalidad donde se añadió)")
+                  : uiText("Affichage par unité de temps : désactivé (dessins et indicateurs visibles sur chaque unité)", "Per-timeframe display: off (drawings and indicators visible on every timeframe)", "Visualización por temporalidad: desactivada (dibujos e indicadores visibles en cada temporalidad)")
               }
             >
               <TimeframeLayersIcon size={14} />
@@ -599,9 +600,9 @@ export function ToolsRail({
             type="button"
             className={["lq-chart__icon-button", trailingLead === "fullscreen" && "lq-chart__tools-rail-bottom-button"].filter(Boolean).join(" ")}
             onClick={onToggleWorkspaceFullscreen}
-            aria-label={workspaceFullscreen ? "Quitter le plein écran de l'espace de travail" : "Plein écran de l'espace de travail"}
+            aria-label={workspaceFullscreen ? uiText("Quitter le plein écran de l'espace de travail", "Exit workspace full screen", "Salir de la pantalla completa del espacio de trabajo") : uiText("Plein écran de l'espace de travail", "Workspace full screen", "Pantalla completa del espacio de trabajo")}
             aria-pressed={workspaceFullscreen}
-            title={workspaceFullscreen ? "Quitter le plein écran de l'espace de travail" : "Plein écran de l'espace de travail"}
+            title={workspaceFullscreen ? uiText("Quitter le plein écran de l'espace de travail", "Exit workspace full screen", "Salir de la pantalla completa del espacio de trabajo") : uiText("Plein écran de l'espace de travail", "Workspace full screen", "Pantalla completa del espacio de trabajo")}
           >
             {workspaceFullscreen ? <MinimizeIcon size={14} /> : <MaximizeIcon size={14} />}
           </button>
@@ -629,9 +630,9 @@ export function ToolsRail({
                 .filter(Boolean)
                 .join(" ")}
               onClick={() => setEventsMenuOpen((o) => !o)}
-              aria-label="Visibilité des évènements"
+              aria-label={uiText("Visibilité des évènements", "Event visibility", "Visibilidad de los eventos")}
               aria-pressed={eventsMenuOpen}
-              title="Afficher/masquer les évènements par type"
+              title={uiText("Afficher/masquer les évènements par type", "Show/hide events by type", "Mostrar/ocultar los eventos por tipo")}
             >
               <BellIcon size={14} />
             </button>
@@ -674,9 +675,9 @@ export function ToolsRail({
             .filter(Boolean)
             .join(" ")}
           onClick={() => setIndicatorsManagerOpen((o) => !o)}
-          aria-label="Dessins et indicateurs"
+          aria-label={uiText("Dessins et indicateurs", "Drawings and indicators", "Dibujos e indicadores")}
           aria-pressed={indicatorsManagerOpen}
-          title="Voir et gérer tous les dessins et indicateurs actifs"
+          title={uiText("Voir et gérer tous les dessins et indicateurs actifs", "View and manage all active drawings and indicators", "Ver y gestionar todos los dibujos e indicadores activos")}
         >
           <LayersIcon size={14} />
         </button>
@@ -686,9 +687,9 @@ export function ToolsRail({
           type="button"
           className={["lq-chart__icon-button", marketStateOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => setMarketStateOpen((o) => !o)}
-          aria-label="État du marché"
+          aria-label={uiText("État du marché", "Market state", "Estado del mercado")}
           aria-pressed={marketStateOpen}
-          title="Résumer les indicateurs affichés en cinq scores et un signal"
+          title={uiText("Résumer les indicateurs affichés en cinq scores et un signal", "Sum up the displayed indicators in five scores and a signal", "Resumir los indicadores mostrados en cinco puntuaciones y una señal")}
         >
           <GaugeIcon size={14} />
         </button>
@@ -702,7 +703,7 @@ export function ToolsRail({
             onClick={() => setAiOpen(!aiOpen)}
             aria-label="Assistant"
             aria-pressed={aiOpen === true}
-            title="Poser une question sur ce graphique, ou lui demander d'agir dessus"
+            title={uiText("Poser une question sur ce graphique, ou lui demander d'agir dessus", "Ask a question about this chart, or ask it to act on it", "Hacer una pregunta sobre este gráfico, o pedirle que actúe sobre él")}
           >
             <SparkleIcon size={13} />
           </button>

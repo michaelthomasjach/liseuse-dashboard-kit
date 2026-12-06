@@ -6,6 +6,7 @@ import { TagInput } from "../../../../forms/TagInput";
 import { Checkbox } from "../../../../forms/Checkbox";
 import type { ScriptParam, ScriptParamValue } from "../../interfaces/ScriptParam.interface";
 import "./ScriptParamsFields.css";
+import { uiText } from "../../uiText";
 
 /** How long a keystroke sits before it re-runs the script. Every edit here triggers a full re-run
  *  (the whole script, every bar), which on something like the KDE example is real work — without
@@ -64,8 +65,9 @@ export function ScriptParamsFields({ params, values, onChange }: ScriptParamsFie
   if (params.length === 0) {
     return (
       <p className="lq-script-params__empty">
-        Ce script ne déclare aucun paramètre. Ajoutez{" "}
-        <code>const NOM = new Variable("number", 1, {'{'} description: "…" {'}'})</code> pour en créer un.
+        {uiText("Ce script ne déclare aucun paramètre. Ajoutez", "This script declares no parameter. Add", "Este script no declara ningún parámetro. Añade")}{" "}
+        <code>const {uiText("NOM", "NAME", "NOMBRE")} = new Variable("number", 1, {'{'} description: "…" {'}'})</code>{" "}
+        {uiText("pour en créer un.", "to create one.", "para crear uno.")}
       </p>
     );
   }
@@ -137,8 +139,8 @@ export function ScriptParamsFields({ params, values, onChange }: ScriptParamsFie
             key={param.name}
             label={param.name}
             value={asStrings}
-            placeholder={param.type === "Array[number]" ? "Nombre puis Entrée" : "Valeur puis Entrée"}
-            helperText={[param.description, param.type === "Array[number]" ? "Les entrées non numériques sont ignorées." : null].filter(Boolean).join(" ") || undefined}
+            placeholder={param.type === "Array[number]" ? uiText("Nombre puis Entrée", "Number then Enter", "Número y luego Intro") : uiText("Valeur puis Entrée", "Value then Enter", "Valor y luego Intro")}
+            helperText={[param.description, param.type === "Array[number]" ? uiText("Les entrées non numériques sont ignorées.", "Non-numeric entries are ignored.", "Las entradas no numéricas se ignoran.") : null].filter(Boolean).join(" ") || undefined}
             onChange={(tags) =>
               setDraft(
                 param.name,

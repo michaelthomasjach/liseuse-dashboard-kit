@@ -1,6 +1,7 @@
 import { TrashIcon } from "../icons";
 import type { ChartAlert } from "./CandlestickChart";
 import "./charts-shared.css";
+import { uiText } from "./candlestick/uiText";
 
 export interface AlertsPanelProps {
   alerts: ChartAlert[];
@@ -15,7 +16,9 @@ export interface AlertsPanelProps {
  *  self-contained (no modal needed); *editing* an alert stays scoped to the drawing/indicator's
  *  own toolbar it was created from (see `AlertListModal`) — this panel is purely for visibility
  *  across the whole chart, not a second place to edit from. */
-export function AlertsPanel({ alerts, onDeleteAlert, emptyMessage = "Aucune alerte configurée pour le moment.", className }: AlertsPanelProps) {
+export function AlertsPanel({ alerts, onDeleteAlert, emptyMessage, className }: AlertsPanelProps) {
+  emptyMessage ??= uiText("Aucune alerte configurée pour le moment.", "No alerts set up yet.", "Todavía no hay alertas configuradas.");
+  const deleteLabel = uiText("Supprimer l'alerte", "Delete the alert", "Eliminar la alerta");
   if (alerts.length === 0) {
     return <p className={["lq-alerts-panel__empty", className].filter(Boolean).join(" ")}>{emptyMessage}</p>;
   }
@@ -27,7 +30,7 @@ export function AlertsPanel({ alerts, onDeleteAlert, emptyMessage = "Aucune aler
           <span className="lq-alert-list__message">{alert.message}</span>
           {onDeleteAlert && (
             <div className="lq-alert-list__actions">
-              <button type="button" className="lq-chart__icon-button" onClick={() => onDeleteAlert(alert.id)} aria-label="Supprimer l'alerte" title="Supprimer l'alerte">
+              <button type="button" className="lq-chart__icon-button" onClick={() => onDeleteAlert(alert.id)} aria-label={deleteLabel} title={deleteLabel}>
                 <TrashIcon size={14} />
               </button>
             </div>

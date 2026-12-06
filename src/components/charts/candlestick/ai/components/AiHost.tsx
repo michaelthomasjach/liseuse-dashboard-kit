@@ -5,6 +5,7 @@ import { LqThemeProvider, useLqTheme } from "../../../../../theme";
 import { DetachedWindow } from "../../components/DetachedWindow";
 import { ScriptEditorWindow } from "../../scripting/components/ScriptEditorWindow";
 import { AiPanel, type AiPanelProps } from "./AiPanel";
+import { uiText } from "../../uiText";
 
 export type AiView = "docked" | "window" | "detached";
 
@@ -102,8 +103,8 @@ export function AiHost({
           className="lq-ai-sheet__grabber"
           onPointerDown={drag.startDrag}
           onClick={drag.onGrabberClick}
-          aria-label="Fermer l'assistant"
-          title="Glisser vers le bas pour fermer"
+          aria-label={uiText("Fermer l'assistant", "Close the assistant", "Cerrar el asistente")}
+          title={uiText("Glisser vers le bas pour fermer", "Drag down to close", "Desliza hacia abajo para cerrar")}
         >
           <span className="lq-ai-sheet__grabber-bar" aria-hidden="true" />
         </button>

@@ -34,17 +34,20 @@ import {
   supportsStyleRules,
   type StyleSeriesOption,
 } from "../styleRules";
+import { uiText } from "../uiText";
 
-const CONDITION_OPTIONS: SelectOption<StyleRuleCondition>[] = [
-  { value: "above", label: "Au-dessus de" },
-  { value: "below", label: "En dessous de" },
-  { value: "gte", label: "≥" },
-  { value: "lte", label: "≤" },
-  { value: "crossUp", label: "Croise à la hausse" },
-  { value: "crossDown", label: "Croise à la baisse" },
-  { value: "between", label: "Entre" },
-  { value: "outside", label: "Hors de" },
-];
+function conditionOptions(): SelectOption<StyleRuleCondition>[] {
+  return [
+    { value: "above", label: uiText("Au-dessus de", "Above", "Por encima de") },
+    { value: "below", label: uiText("En dessous de", "Below", "Por debajo de") },
+    { value: "gte", label: "≥" },
+    { value: "lte", label: "≤" },
+    { value: "crossUp", label: uiText("Croise à la hausse", "Crosses up", "Cruza al alza") },
+    { value: "crossDown", label: uiText("Croise à la baisse", "Crosses down", "Cruza a la baja") },
+    { value: "between", label: uiText("Entre", "Between", "Entre") },
+    { value: "outside", label: uiText("Hors de", "Outside", "Fuera de") },
+  ];
+}
 
 /** Valeur du menu « une valeur fixe » dans le choix d'une référence. */
 const VALUE_KEY = "value";
@@ -58,15 +61,15 @@ const capitalize = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : 
 function effectOptions(condition: StyleRuleCondition, aLabel: string): SelectOption<StyleRuleEffect>[] {
   if (isCrossCondition(condition)) {
     return [
-      { value: "icon", label: "Ajouter une icône" },
-      { value: "background", label: "Bande sur la bougie" },
+      { value: "icon", label: uiText("Ajouter une icône", "Add an icon", "Añadir un icono") },
+      { value: "background", label: uiText("Bande sur la bougie", "Band on the candle", "Banda sobre la vela") },
     ];
   }
   return [
-    { value: "fill", label: isRangeCondition(condition) ? "Remplir la zone" : "Remplir entre les deux" },
-    { value: "line", label: `Colorer ${aLabel}` },
-    { value: "background", label: "Colorer le fond" },
-    { value: "icon", label: "Ajouter une icône" },
+    { value: "fill", label: isRangeCondition(condition) ? uiText("Remplir la zone", "Fill the zone", "Rellenar la zona") : uiText("Remplir entre les deux", "Fill between the two", "Rellenar entre ambas") },
+    { value: "line", label: uiText(`Colorer ${aLabel}`, `Color ${aLabel}`, `Colorear ${aLabel}`) },
+    { value: "background", label: uiText("Colorer le fond", "Color the background", "Colorear el fondo") },
+    { value: "icon", label: uiText("Ajouter une icône", "Add an icon", "Añadir un icono") },
   ];
 }
 
@@ -110,24 +113,24 @@ export function IndicatorStyleRulesEditor({
 
   const add = () => onChange([...rules, defaultStyleRule(indicator, indicators)]);
   const fromTemplate = (
-    <ActionMenu label="Partir d'un modèle" items={templates.map((t) => ({ id: t.id, label: t.label, onSelect: () => onChange([...rules, ...t.rules()]) }))} />
+    <ActionMenu label={uiText("Partir d'un modèle", "Start from a template", "Partir de una plantilla")} items={templates.map((t) => ({ id: t.id, label: t.label, onSelect: () => onChange([...rules, ...t.rules()]) }))} />
   );
 
   // Repliée tant qu'il n'y a pas de règle : la section se résume alors à son titre.
   return (
     <CollapsibleSection
-      title="Style conditionnel"
+      title={uiText("Style conditionnel", "Conditional style", "Estilo condicional")}
       count={styleRulesCountLabel(rules.length, linkedCount)}
       defaultOpen={rules.length + linkedCount > 0}
-      help="Colorez l'espace entre deux courbes, une courbe ou le fond selon une condition, ou posez une icône sur la courbe là où elle est vraie (un croisement, un franchissement de seuil). Chaque règle se lit comme une phrase ; les règles se peignent dans l'ordre, la dernière passe par-dessus."
+      help={uiText("Colorez l'espace entre deux courbes, une courbe ou le fond selon une condition, ou posez une icône sur la courbe là où elle est vraie (un croisement, un franchissement de seuil). Chaque règle se lit comme une phrase ; les règles se peignent dans l'ordre, la dernière passe par-dessus.", "Color the space between two curves, a curve or the background according to a condition, or place an icon on the curve where it is true (a cross, a threshold break). Each rule reads like a sentence; rules are painted in order, the last one on top.", "Colorea el espacio entre dos curvas, una curva o el fondo según una condición, o coloca un icono en la curva donde se cumple (un cruce, un paso de umbral). Cada regla se lee como una frase; las reglas se pintan en orden, la última por encima.")}
     >
       {rules.length === 0 && (
         <div className="lq-ind-settings__empty-state">
-          <p className="lq-ind-settings__empty">Aucune règle. Colorez une zone, une courbe ou le fond, ou posez une icône, selon une condition.</p>
+          <p className="lq-ind-settings__empty">{uiText("Aucune règle. Colorez une zone, une courbe ou le fond, ou posez une icône, selon une condition.", "No rule. Color a zone, a curve or the background, or place an icon, according to a condition.", "Ninguna regla. Colorea una zona, una curva o el fondo, o coloca un icono, según una condición.")}</p>
           <div className="lq-ind-settings__actions">
             <button type="button" className="lq-ind-settings__button lq-ind-settings__button--primary" onClick={add}>
               <PlusIcon size={14} />
-              Ajouter une règle
+              {uiText("Ajouter une règle", "Add a rule", "Añadir una regla")}
             </button>
             {fromTemplate}
           </div>
@@ -151,7 +154,7 @@ export function IndicatorStyleRulesEditor({
         <div className="lq-ind-settings__actions">
           <button type="button" className="lq-ind-settings__button" onClick={add}>
             <PlusIcon size={14} />
-            Ajouter une règle
+            {uiText("Ajouter une règle", "Add a rule", "Añadir una regla")}
           </button>
           {fromTemplate}
         </div>
@@ -181,10 +184,10 @@ export function LinkedStyleRulesSection({
   if (count === 0) return null;
   return (
     <CollapsibleSection
-      title="Style conditionnel"
+      title={uiText("Style conditionnel", "Conditional style", "Estilo condicional")}
       count={styleRulesCountLabel(0, count)}
       defaultOpen
-      help="Les règles de style conditionnel des indicateurs qui citent cette série. Elles se modifient ici, et sont enregistrées avec l'indicateur qui les porte."
+      help={uiText("Les règles de style conditionnel des indicateurs qui citent cette série. Elles se modifient ici, et sont enregistrées avec l'indicateur qui les porte.", "The conditional style rules of the indicators that reference this series. They can be edited here, and are saved with the indicator that holds them.", "Las reglas de estilo condicional de los indicadores que citan esta serie. Se modifican aquí y se guardan con el indicador que las lleva.")}
     >
       <LinkedStyleRules groups={groups} indicators={indicators} onChangeOwnerRules={onChangeOwnerRules} onOpenIndicator={onOpenIndicator} />
     </CollapsibleSection>
@@ -217,13 +220,13 @@ function LinkedStyleRules({
         const levels = styleLevelOptions(owner);
         const write = (next: IndicatorStyleRule[]) => onChangeOwnerRules(owner.id, next);
         return (
-          <div key={owner.id} className="lq-chart__linked-rules" role="group" aria-label={`Règles liées, définies sur ${name}`}>
+          <div key={owner.id} className="lq-chart__linked-rules" role="group" aria-label={uiText(`Règles liées, définies sur ${name}`, `Linked rules, defined on ${name}`, `Reglas vinculadas, definidas en ${name}`)}>
             <div className="lq-chart__linked-rules-head">
-              <span className="lq-chart__linked-rules-title">Règles liées (définies sur {name})</span>
+              <span className="lq-chart__linked-rules-title">{uiText(`Règles liées (définies sur ${name})`, `Linked rules (defined on ${name})`, `Reglas vinculadas (definidas en ${name})`)}</span>
               {onOpenIndicator && (
                 <button type="button" className="lq-ind-settings__link lq-chart__linked-rules-open" onClick={() => onOpenIndicator(owner.id)}>
                   <SettingsIcon size={13} />
-                  Ouvrir {name}
+                  {uiText(`Ouvrir ${name}`, `Open ${name}`, `Abrir ${name}`)}
                 </button>
               )}
             </div>
@@ -278,13 +281,13 @@ function RuleRow({
   onRemove: () => void;
 }) {
   const n = index + 1;
-  const ref = linkedTo ? `la règle ${n} de ${linkedTo}` : `la règle ${n}`;
+  const ref = linkedTo ? uiText(`la règle ${n} de ${linkedTo}`, `rule ${n} of ${linkedTo}`, `la regla ${n} de ${linkedTo}`) : uiText(`la règle ${n}`, `rule ${n}`, `la regla ${n}`);
   const aKey = seriesRefKey(rule.a, ownerId);
   const aOption = series.find((s) => s.key === aKey);
-  const aLabel = capitalize(aOption?.label ?? "la courbe");
+  const aLabel = capitalize(aOption?.label ?? uiText("la courbe", "the curve", "la curva"));
   // Une courbe citée qui n'est plus dans le panneau (indicateur retiré) reste choisie, sous un nom qui le dit, plutôt
   // que d'être remplacée en silence.
-  const missing = (key: string): SelectOption[] => (series.some((s) => s.key === key) ? [] : [{ value: key, label: "(Courbe retirée)" }]);
+  const missing = (key: string): SelectOption[] => (series.some((s) => s.key === key) ? [] : [{ value: key, label: uiText("(Courbe retirée)", "(Curve removed)", "(Curva eliminada)") }]);
   const aOptions: SelectOption[] = [...series.map((s) => ({ value: s.key, label: capitalize(s.label) })), ...missing(aKey)];
   const cross = isCrossCondition(rule.condition);
   const range = isRangeCondition(rule.condition);
@@ -318,29 +321,29 @@ function RuleRow({
   return (
     <div className={["lq-chart__rule", !enabled && "lq-chart__rule--disabled"].filter(Boolean).join(" ")}>
       <div className="lq-chart__rule-head">
-        <Checkbox label={`Règle ${n}`} checked={enabled} onChange={(checked) => onPatch({ enabled: checked })} ariaLabel={`Activer ${ref}`} />
+        <Checkbox label={uiText(`Règle ${n}`, `Rule ${n}`, `Regla ${n}`)} checked={enabled} onChange={(checked) => onPatch({ enabled: checked })} ariaLabel={uiText(`Activer ${ref}`, `Enable ${ref}`, `Activar ${ref}`)} />
         <span className="lq-chart__rule-tools">
           {!linkedTo && (
             <>
-              <button type="button" className="lq-ind-settings__icon-button" onClick={() => onMove(-1)} disabled={index === 0} aria-label={`Monter ${ref}`} title="Monter">
+              <button type="button" className="lq-ind-settings__icon-button" onClick={() => onMove(-1)} disabled={index === 0} aria-label={uiText(`Monter ${ref}`, `Move ${ref} up`, `Subir ${ref}`)} title={uiText("Monter", "Move up", "Subir")}>
                 <ArrowUpIcon size={14} />
               </button>
-              <button type="button" className="lq-ind-settings__icon-button" onClick={() => onMove(1)} disabled={index === count - 1} aria-label={`Descendre ${ref}`} title="Descendre">
+              <button type="button" className="lq-ind-settings__icon-button" onClick={() => onMove(1)} disabled={index === count - 1} aria-label={uiText(`Descendre ${ref}`, `Move ${ref} down`, `Bajar ${ref}`)} title={uiText("Descendre", "Move down", "Bajar")}>
                 <ArrowDownIcon size={14} />
               </button>
             </>
           )}
-          <button type="button" className="lq-ind-settings__icon-button" onClick={onRemove} aria-label={`Supprimer ${ref}`} title="Supprimer">
+          <button type="button" className="lq-ind-settings__icon-button" onClick={onRemove} aria-label={uiText(`Supprimer ${ref}`, `Delete ${ref}`, `Eliminar ${ref}`)} title={uiText("Supprimer", "Delete", "Eliminar")}>
             <TrashIcon size={14} />
           </button>
         </span>
       </div>
       <div className="lq-chart__rule-sentence lq-chart__rule-sentence--condition">
-        <span className="lq-chart__rule-word">Quand</span>
+        <span className="lq-chart__rule-word">{uiText("Quand", "When", "Cuando")}</span>
         <span className="lq-chart__rule-pick lq-chart__rule-pick--series">
           <Select
             size="small"
-            ariaLabel={`Courbe A de ${ref}`}
+            ariaLabel={uiText(`Courbe A de ${ref}`, `Curve A of ${ref}`, `Curva A de ${ref}`)}
             value={aKey}
             options={aOptions}
             onChange={(key) => {
@@ -351,9 +354,9 @@ function RuleRow({
         </span>
         {/* « est » reste collé à sa condition quand la phrase passe à la ligne. */}
         <span className="lq-chart__rule-group lq-chart__rule-pick--condition">
-          <span className="lq-chart__rule-word">est</span>
+          <span className="lq-chart__rule-word">{uiText("est", "is", "está")}</span>
           <span className="lq-chart__rule-pick">
-            <Select size="small" ariaLabel={`Condition de ${ref}`} value={rule.condition} options={CONDITION_OPTIONS} onChange={setCondition} />
+            <Select size="small" ariaLabel={uiText(`Condition de ${ref}`, `Condition of ${ref}`, `Condición de ${ref}`)} value={rule.condition} options={conditionOptions()} onChange={setCondition} />
           </span>
         </span>
         <OperandPicker
@@ -362,18 +365,18 @@ function RuleRow({
           series={series}
           levels={levels}
           excludeKey={range ? undefined : aKey}
-          ariaLabel={range ? `Première borne de ${ref}` : `Référence de ${ref}`}
+          ariaLabel={range ? uiText(`Première borne de ${ref}`, `First bound of ${ref}`, `Primer límite de ${ref}`) : uiText(`Référence de ${ref}`, `Reference of ${ref}`, `Referencia de ${ref}`)}
           onChange={(b) => onPatch({ b })}
         />
         {range && (
           <span className="lq-chart__rule-group">
-            <span className="lq-chart__rule-word">et</span>
+            <span className="lq-chart__rule-word">{uiText("et", "and", "y")}</span>
             <OperandPicker
               operand={rule.c ?? { source: "value", value: 0 }}
               ownerId={ownerId}
               series={series}
               levels={levels}
-              ariaLabel={`Deuxième borne de ${ref}`}
+              ariaLabel={uiText(`Deuxième borne de ${ref}`, `Second bound of ${ref}`, `Segundo límite de ${ref}`)}
               onChange={(c) => onPatch({ c })}
             />
           </span>
@@ -384,37 +387,37 @@ function RuleRow({
           →
         </span>
         <span className="lq-chart__rule-pick lq-chart__rule-pick--effect">
-          <Select size="small" ariaLabel={`Effet de ${ref}`} value={rule.effect} options={effects} onChange={setEffect} />
+          <Select size="small" ariaLabel={uiText(`Effet de ${ref}`, `Effect of ${ref}`, `Efecto de ${ref}`)} value={rule.effect} options={effects} onChange={setEffect} />
         </span>
         {isIcon && (
           <RuleIconPicker
             value={rule.icon?.name ?? "circle-filled"}
             color={rule.color}
-            ariaLabel={`Icône de ${ref}`}
+            ariaLabel={uiText(`Icône de ${ref}`, `Icon of ${ref}`, `Icono de ${ref}`)}
             onChange={(name) => onPatch({ icon: { ...(rule.icon ?? defaultRuleIcon(rule.condition)), name } })}
           />
         )}
-        <span className="lq-chart__rule-word">en</span>
+        <span className="lq-chart__rule-word">{uiText("en", "in", "en")}</span>
         <ColorPicker
           className="lq-chart__color-input"
           value={rule.color}
           onChange={(color) => onPatch({ color })}
-          aria-label={`Couleur de ${ref}`}
+          aria-label={uiText(`Couleur de ${ref}`, `Color of ${ref}`, `Color de ${ref}`)}
         />
         {!cross && !isIcon && (
           <span className="lq-chart__rule-else">
             <Checkbox
-              label="sinon"
+              label={uiText("sinon", "otherwise", "si no")}
               checked={!!rule.elseColor}
               onChange={(checked) => onPatch({ elseColor: checked ? (rule.color === RULE_DOWN ? RULE_UP : RULE_DOWN) : null })}
-              ariaLabel={`Couleur quand la condition de ${ref} est fausse`}
+              ariaLabel={uiText(`Couleur quand la condition de ${ref} est fausse`, `Color when the condition of ${ref} is false`, `Color cuando la condición de ${ref} es falsa`)}
             />
             {rule.elseColor && (
               <ColorPicker
                 className="lq-chart__color-input"
                 value={rule.elseColor}
                 onChange={(color) => onPatch({ elseColor: color })}
-                aria-label={`Couleur « sinon » de ${ref}`}
+                aria-label={uiText(`Couleur « sinon » de ${ref}`, `"Otherwise" color of ${ref}`, `Color «si no» de ${ref}`)}
               />
             )}
           </span>
@@ -429,7 +432,7 @@ function RuleRow({
         />
       )}
       <label className="lq-chart__rule-opacity">
-        <span className="lq-chart__rule-word">Opacité</span>
+        <span className="lq-chart__rule-word">{uiText("Opacité", "Opacity", "Opacidad")}</span>
         <input
           type="range"
           className="lq-ind-settings__range"
@@ -438,31 +441,31 @@ function RuleRow({
           step={5}
           value={opacity}
           onChange={(e) => onPatch({ opacity: Number(e.target.value) })}
-          aria-label={`Opacité de ${ref}`}
+          aria-label={uiText(`Opacité de ${ref}`, `Opacity of ${ref}`, `Opacidad de ${ref}`)}
         />
-        <output className="lq-ind-settings__range-value">{opacity} %</output>
+        <output className="lq-ind-settings__range-value">{opacity}{uiText(" %", "%", " %")}</output>
       </label>
       {/* Dégradé : remplissages et fonds. Part de la couleur de la règle (côté courbe, ou haut du panneau) et va vers
           une couleur et une opacité d'arrivée. */}
       {(rule.effect === "fill" || rule.effect === "background") && !cross && (
         <div className="lq-chart__rule-gradient">
           <Checkbox
-            label="Dégradé"
+            label={uiText("Dégradé", "Gradient", "Degradado")}
             checked={!!rule.gradient}
             onChange={(checked) => onPatch({ gradient: checked ? { toOpacity: 0 } : null })}
-            ariaLabel={`Dégradé de ${ref}`}
+            ariaLabel={uiText(`Dégradé de ${ref}`, `Gradient of ${ref}`, `Degradado de ${ref}`)}
           />
           {rule.gradient && (
             <>
-              <span className="lq-chart__rule-word">vers</span>
+              <span className="lq-chart__rule-word">{uiText("vers", "to", "hacia")}</span>
               <ColorPicker
                 className="lq-chart__color-input"
                 value={rule.gradient.toColor ?? rule.color}
                 onChange={(color) => onPatch({ gradient: { ...rule.gradient, toColor: color } })}
-                aria-label={`Couleur d'arrivée du dégradé de ${ref}`}
+                aria-label={uiText(`Couleur d'arrivée du dégradé de ${ref}`, `End color of the gradient of ${ref}`, `Color final del degradado de ${ref}`)}
               />
               <label className="lq-chart__rule-opacity">
-                <span className="lq-chart__rule-word">Opacité d'arrivée</span>
+                <span className="lq-chart__rule-word">{uiText("Opacité d'arrivée", "End opacity", "Opacidad final")}</span>
                 <input
                   type="range"
                   className="lq-ind-settings__range"
@@ -471,9 +474,9 @@ function RuleRow({
                   step={5}
                   value={rule.gradient.toOpacity ?? 0}
                   onChange={(e) => onPatch({ gradient: { ...rule.gradient, toOpacity: Number(e.target.value) } })}
-                  aria-label={`Opacité d'arrivée du dégradé de ${ref}`}
+                  aria-label={uiText(`Opacité d'arrivée du dégradé de ${ref}`, `End opacity of the gradient of ${ref}`, `Opacidad final del degradado de ${ref}`)}
                 />
-                <output className="lq-ind-settings__range-value">{rule.gradient.toOpacity ?? 0} %</output>
+                <output className="lq-ind-settings__range-value">{rule.gradient.toOpacity ?? 0}{uiText(" %", "%", " %")}</output>
               </label>
             </>
           )}
@@ -505,10 +508,10 @@ function OperandPicker({
   const key = operand.source === "value" ? VALUE_KEY : seriesRefKey(operand, ownerId);
   const choices = series.filter((s) => s.key !== excludeKey);
   const options: SelectOption[] = [
-    { value: VALUE_KEY, label: "Une valeur" },
+    { value: VALUE_KEY, label: uiText("Une valeur", "A value", "Un valor") },
     ...levels.map((l) => ({ value: l.key, label: capitalize(l.label) })),
     ...choices.map((s) => ({ value: s.key, label: capitalize(s.label) })),
-    ...(key === VALUE_KEY || choices.some((s) => s.key === key) || levels.some((l) => l.key === key) ? [] : [{ value: key, label: "(Courbe retirée)" }]),
+    ...(key === VALUE_KEY || choices.some((s) => s.key === key) || levels.some((l) => l.key === key) ? [] : [{ value: key, label: uiText("(Courbe retirée)", "(Curve removed)", "(Curva eliminada)") }]),
   ];
   // Le menu et son champ de valeur restent ensemble quand la phrase passe à la ligne.
   return (
@@ -531,7 +534,7 @@ function OperandPicker({
       </span>
       {operand.source === "value" && (
         <span className="lq-chart__rule-pick lq-chart__rule-pick--number">
-          <InputNumber size="small" step={1} value={operand.value} aria-label={`${ariaLabel} (valeur)`} onChange={(v) => onChange({ source: "value", value: v === "" ? 0 : v })} />
+          <InputNumber size="small" step={1} value={operand.value} aria-label={uiText(`${ariaLabel} (valeur)`, `${ariaLabel} (value)`, `${ariaLabel} (valor)`)} onChange={(v) => onChange({ source: "value", value: v === "" ? 0 : v })} />
         </span>
       )}
     </span>

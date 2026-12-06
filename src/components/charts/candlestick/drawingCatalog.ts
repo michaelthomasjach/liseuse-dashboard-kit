@@ -53,6 +53,8 @@ import {
   DoubleCurveShapeIcon,
   HighlighterIcon,
 } from "../../icons";
+import { uiTable, uiText } from "./uiText";
+import { getIndicatorLanguage } from "./indicatorLanguage";
 import type { DrawingToolType } from "./interfaces/DrawingToolType.interface";
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 
@@ -78,19 +80,19 @@ export const FIBONACCI_EXTENSION_LEVELS = [0, 0.382, 0.618, 1, 1.382, 1.618, 2, 
  *  points total; channel: 3, but its 3rd click sets `channelOffset` instead of a raw point,
  *  handled separately) don't use this at all. */
 export const MULTI_POINT_TOOLS: Partial<Record<DrawingToolType, { extraPoints: number; labels: string[] }>> = {
-  fibonacciExtension: { extraPoints: 1, labels: ["Point A", "Point B", "Point C"] },
-  elliottCorrection: { extraPoints: 2, labels: ["Point 0", "Point A", "Point B", "Point C"] },
-  elliottImpulse: { extraPoints: 4, labels: ["Point 0", "Point 1", "Point 2", "Point 3", "Point 4", "Point 5"] },
-  disjointChannel: { extraPoints: 2, labels: ["Point 1", "Point 2", "Point 3", "Point 4"] },
+  fibonacciExtension: { extraPoints: 1, get labels() { return uiTable({ fr: ["Point A", "Point B", "Point C"], en: ["Point A", "Point B", "Point C"], es: ["Punto A", "Punto B", "Punto C"] }); } },
+  elliottCorrection: { extraPoints: 2, get labels() { return uiTable({ fr: ["Point 0", "Point A", "Point B", "Point C"], en: ["Point 0", "Point A", "Point B", "Point C"], es: ["Punto 0", "Punto A", "Punto B", "Punto C"] }); } },
+  elliottImpulse: { extraPoints: 4, get labels() { return uiTable({ fr: ["Point 0", "Point 1", "Point 2", "Point 3", "Point 4", "Point 5"], en: ["Point 0", "Point 1", "Point 2", "Point 3", "Point 4", "Point 5"], es: ["Punto 0", "Punto 1", "Punto 2", "Punto 3", "Punto 4", "Punto 5"] }); } },
+  disjointChannel: { extraPoints: 2, get labels() { return uiTable({ fr: ["Point 1", "Point 2", "Point 3", "Point 4"], en: ["Point 1", "Point 2", "Point 3", "Point 4"], es: ["Punto 1", "Punto 2", "Punto 3", "Punto 4"] }); } },
   // Bord en pente (points 1 et 2), puis le niveau du bord plat (3e clic : seul son prix compte).
-  flatTopBottom: { extraPoints: 1, labels: ["Point 1", "Point 2", "Niveau plat"] },
+  flatTopBottom: { extraPoints: 1, get labels() { return uiTable({ fr: ["Point 1", "Point 2", "Niveau plat"], en: ["Point 1", "Point 2", "Flat level"], es: ["Punto 1", "Punto 2", "Nivel plano"] }); } },
   // Deux clics comme une ligne : seules leurs dates comptent, la droite est calculée sur les bougies entre elles.
-  regressionTrend: { extraPoints: 0, labels: ["Début", "Fin"] },
+  regressionTrend: { extraPoints: 0, get labels() { return uiTable({ fr: ["Début", "Fin"], en: ["Start", "End"], es: ["Inicio", "Fin"] }); } },
   // The pattern's own 7 vertices in path order — 1 (the low right before the left shoulder), 2
   // (Épaule gauche), 3 (the trough between the two peaks), 4 (Tête), 5 (the trough after it,
   // paired with point 1 to derive the neckline — see drawHeadShoulders.ts), 6 (Épaule droite), 7
   // (the pattern's own confirmation point — below the neckline there confirms the breakout).
-  headShoulders: { extraPoints: 5, labels: ["Point 1", "Épaule gauche", "Creux 1", "Tête", "Creux 2", "Épaule droite", "Point 7"] },
+  headShoulders: { extraPoints: 5, get labels() { return uiTable({ fr: ["Point 1", "Épaule gauche", "Creux 1", "Tête", "Creux 2", "Épaule droite", "Point 7"], en: ["Point 1", "Left shoulder", "Trough 1", "Head", "Trough 2", "Right shoulder", "Point 7"], es: ["Punto 1", "Hombro izquierdo", "Valle 1", "Cabeza", "Valle 2", "Hombro derecho", "Punto 7"] }); } },
   // The pattern's own 5 points, per the user's own definitions: A début de la tasse, B fond de la
   // tasse, C fin de la tasse / début de l'anse, D fond de l'anse, E fin de l'anse. Reaches the
   // generic multiPoint click-collection branch in useDrawingInteractions.ts same as every other
@@ -98,10 +100,10 @@ export const MULTI_POINT_TOOLS: Partial<Record<DrawingToolType, { extraPoints: n
   // (each excluded from it for its own reason — see their own doc above); cupHandle has no such
   // reason (no computed point, no special preview beyond the generic polyline-to-cursor one) so
   // it needs nothing beyond this entry.
-  cupHandle: { extraPoints: 3, labels: ["A — Début de la tasse", "B — Fond de la tasse", "C — Fin de la tasse / début de l'anse", "D — Fond de l'anse", "E — Fin de l'anse"] },
+  cupHandle: { extraPoints: 3, get labels() { return uiTable({ fr: ["A — Début de la tasse", "B — Fond de la tasse", "C — Fin de la tasse / début de l'anse", "D — Fond de l'anse", "E — Fin de l'anse"], en: ["A — Cup start", "B — Cup bottom", "C — Cup end / handle start", "D — Handle bottom", "E — Handle end"], es: ["A — Inicio de la taza", "B — Fondo de la taza", "C — Fin de la taza / inicio del asa", "D — Fondo del asa", "E — Fin del asa"] }); } },
   // Double / triple bottom : départ, puis creux et sommets en alternance, puis la sortie (cassure de la ligne de cou).
-  doubleBottom: { extraPoints: 3, labels: ["Départ", "Creux 1", "Sommet", "Creux 2", "Sortie"] },
-  tripleBottom: { extraPoints: 5, labels: ["Départ", "Creux 1", "Sommet 1", "Creux 2", "Sommet 2", "Creux 3", "Sortie"] },
+  doubleBottom: { extraPoints: 3, get labels() { return uiTable({ fr: ["Départ", "Creux 1", "Sommet", "Creux 2", "Sortie"], en: ["Start", "Trough 1", "Peak", "Trough 2", "Exit"], es: ["Salida", "Valle 1", "Cima", "Valle 2", "Salida"] }); } },
+  tripleBottom: { extraPoints: 5, get labels() { return uiTable({ fr: ["Départ", "Creux 1", "Sommet 1", "Creux 2", "Sommet 2", "Creux 3", "Sortie"], en: ["Start", "Trough 1", "Peak 1", "Trough 2", "Peak 2", "Trough 3", "Exit"], es: ["Salida", "Valle 1", "Cima 1", "Valle 2", "Cima 2", "Valle 3", "Salida"] }); } },
   // The 3 pitchfork points — labeled A/B/C to match the standard Andrews' Pitchfork reference
   // diagrams (and the same lettering drawPitchfork.ts itself now draws next to each point on the
   // chart). A (x1/y1) is the handle every variant's own median starts from or targets; B/C (x2/y2,
@@ -118,33 +120,33 @@ export const MULTI_POINT_TOOLS: Partial<Record<DrawingToolType, { extraPoints: n
   // hand afterward like any other point. Avg is never one of this drawing's own stored points —
   // always the midpoint of Max/Min, recomputed wherever it's needed (rendering, hit-testing) so
   // it never drifts out of sync after Max/Min are redragged.
-  rangeForecast: { extraPoints: 1, labels: ["Point de départ", "Max", "Min"] },
+  rangeForecast: { extraPoints: 1, get labels() { return uiTable({ fr: ["Point de départ", "Max", "Min"], en: ["Starting point", "Max", "Min"], es: ["Punto de partida", "Max", "Min"] }); } },
   // Listed here *only* for these labels too — "longPosition"/"shortPosition" are single-click
   // tools (see TrendLineDrawing.lineType's own doc): entry is the click itself, target/stop are
   // both derived immediately from it (see longShortPositionDefaults), then freely draggable by
   // hand afterward like any other point.
-  longPosition: { extraPoints: 1, labels: ["Entrée", "Objectif", "Stop"] },
-  shortPosition: { extraPoints: 1, labels: ["Entrée", "Objectif", "Stop"] },
+  longPosition: { extraPoints: 1, get labels() { return uiTable({ fr: ["Entrée", "Objectif", "Stop"], en: ["Entry", "Target", "Stop"], es: ["Entrada", "Objetivo", "Stop"] }); } },
+  shortPosition: { extraPoints: 1, get labels() { return uiTable({ fr: ["Entrée", "Objectif", "Stop"], en: ["Entry", "Target", "Stop"], es: ["Entrada", "Objetivo", "Stop"] }); } },
   // "note"/"priceNote": a plain 2-point line like a regular trend line, just with custom labels
   // here (0 extraPoints — x1/y1 and x2/y2 alone) so the edit modal reads "Ancre"/"Note" instead
   // of the generic "Point 1"/"Point 2" a bare 2-point line with no catalog entry falls back to.
-  note: { extraPoints: 0, labels: ["Ancre", "Note"] },
-  priceNote: { extraPoints: 0, labels: ["Ancre", "Note"] },
-  callout: { extraPoints: 0, labels: ["Ancre", "Bulle"] },
+  note: { extraPoints: 0, get labels() { return uiTable({ fr: ["Ancre", "Note"], en: ["Anchor", "Note"], es: ["Ancla", "Nota"] }); } },
+  priceNote: { extraPoints: 0, get labels() { return uiTable({ fr: ["Ancre", "Note"], en: ["Anchor", "Note"], es: ["Ancla", "Nota"] }); } },
+  callout: { extraPoints: 0, get labels() { return uiTable({ fr: ["Ancre", "Bulle"], en: ["Anchor", "Bubble"], es: ["Ancla", "Bocadillo"] }); } },
   // Same "labels only" reasoning as "note"/"priceNote" above — "table" is a plain 2-point box
   // like "rectangle", just with these nicer corner names in the edit modal instead of the
   // generic "Point 1"/"Point 2" a bare 2-point line with no catalog entry falls back to.
-  table: { extraPoints: 0, labels: ["Coin supérieur gauche", "Coin inférieur droit"] },
+  table: { extraPoints: 0, get labels() { return uiTable({ fr: ["Coin supérieur gauche", "Coin inférieur droit"], en: ["Top-left corner", "Bottom-right corner"], es: ["Esquina superior izquierda", "Esquina inferior derecha"] }); } },
   // Onglet « Formes » (voir shapeGeometry.ts) : rectangle orientable et ellipse sur un axe (deux clics) puis une
   // épaisseur (3e clic) ; triangle, arc et courbe en trois clics ; double courbe en quatre. Le cercle (deux clics)
   // passe par la pose générique à deux points, avec ces libellés seulement.
-  circle: { extraPoints: 0, labels: ["Centre", "Bord"] },
-  rotatedRectangle: { extraPoints: 1, labels: ["Milieu du côté gauche", "Milieu du côté droit", "Largeur"] },
-  ellipse: { extraPoints: 1, labels: ["Bout de l'axe 1", "Bout de l'axe 2", "Épaisseur"] },
-  triangle: { extraPoints: 1, labels: ["Sommet 1", "Sommet 2", "Sommet 3"] },
-  arc: { extraPoints: 1, labels: ["Départ", "Arrivée", "Point de passage"] },
-  curve: { extraPoints: 1, labels: ["Départ", "Arrivée", "Contrôle"] },
-  doubleCurve: { extraPoints: 2, labels: ["Départ", "Arrivée", "Contrôle 1", "Contrôle 2"] },
+  circle: { extraPoints: 0, get labels() { return uiTable({ fr: ["Centre", "Bord"], en: ["Center", "Edge"], es: ["Centro", "Borde"] }); } },
+  rotatedRectangle: { extraPoints: 1, get labels() { return uiTable({ fr: ["Milieu du côté gauche", "Milieu du côté droit", "Largeur"], en: ["Left side midpoint", "Right side midpoint", "Width"], es: ["Centro del lado izquierdo", "Centro del lado derecho", "Anchura"] }); } },
+  ellipse: { extraPoints: 1, get labels() { return uiTable({ fr: ["Bout de l'axe 1", "Bout de l'axe 2", "Épaisseur"], en: ["Axis end 1", "Axis end 2", "Thickness"], es: ["Extremo del eje 1", "Extremo del eje 2", "Grosor"] }); } },
+  triangle: { extraPoints: 1, get labels() { return uiTable({ fr: ["Sommet 1", "Sommet 2", "Sommet 3"], en: ["Vertex 1", "Vertex 2", "Vertex 3"], es: ["Vértice 1", "Vértice 2", "Vértice 3"] }); } },
+  arc: { extraPoints: 1, get labels() { return uiTable({ fr: ["Départ", "Arrivée", "Point de passage"], en: ["Start", "End", "Through point"], es: ["Salida", "Llegada", "Punto de paso"] }); } },
+  curve: { extraPoints: 1, get labels() { return uiTable({ fr: ["Départ", "Arrivée", "Contrôle"], en: ["Start", "End", "Control"], es: ["Salida", "Llegada", "Control"] }); } },
+  doubleCurve: { extraPoints: 2, get labels() { return uiTable({ fr: ["Départ", "Arrivée", "Contrôle 1", "Contrôle 2"], en: ["Start", "End", "Control 1", "Control 2"], es: ["Salida", "Llegada", "Control 1", "Control 2"] }); } },
 };
 
 // Short vertex labels drawn directly on the chart next to each point — distinct from
@@ -174,7 +176,11 @@ export interface DrawingToolDef {
 
 /** Titres des sections d'un menu d'outils (voir `DrawingToolDef.subgroup`) : affichés au-dessus de la première ligne de
  *  la section. Une section sans titre n'a que le filet qui la sépare de la précédente. */
-export const DRAWING_TOOL_SUBGROUP_LABELS: Record<string, string> = { channels: "Canaux" };
+export const DRAWING_TOOL_SUBGROUP_LABELS: Record<string, string> = {
+  get channels() {
+    return uiText("Canaux", "Channels", "Canales");
+  },
+};
 
 export interface DrawingToolCategory {
   /** Stable key — also what tracks each category's own "last picked tool" and open/closed
@@ -199,78 +205,78 @@ export interface DrawingToolCategory {
 export const DRAWING_TOOL_CATEGORIES: DrawingToolCategory[] = [
   {
     id: "lines",
-    label: "Lignes",
+get label() { return uiText("Lignes", "Lines", "Líneas"); },
     tools: [
       // subgroup "trend": the original free/constrained trend-line family.
-      { type: "trendline", label: "Ligne de tendance", icon: TrendLineIcon, subgroup: "trend" },
-      { type: "extended", label: "Ligne étendue", icon: ExtendedLineIcon, subgroup: "trend" },
-      { type: "horizontal", label: "Ligne horizontale", icon: HorizontalLineIcon, subgroup: "trend" },
-      { type: "ray", label: "Ligne horizontale (à partir d'une date)", icon: HorizontalRayIcon, subgroup: "trend" },
-      { type: "vertical", label: "Ligne verticale", icon: VerticalLineIcon, subgroup: "trend" },
+      { type: "trendline", get label() { return uiText("Ligne de tendance", "Trend line", "Línea de tendencia"); }, icon: TrendLineIcon, subgroup: "trend" },
+      { type: "extended", get label() { return uiText("Ligne étendue", "Extended line", "Línea extendida"); }, icon: ExtendedLineIcon, subgroup: "trend" },
+      { type: "horizontal", get label() { return uiText("Ligne horizontale", "Horizontal line", "Línea horizontal"); }, icon: HorizontalLineIcon, subgroup: "trend" },
+      { type: "ray", get label() { return uiText("Ligne horizontale (à partir d'une date)", "Horizontal ray", "Rayo horizontal"); }, icon: HorizontalRayIcon, subgroup: "trend" },
+      { type: "vertical", get label() { return uiText("Ligne verticale", "Vertical line", "Línea vertical"); }, icon: VerticalLineIcon, subgroup: "trend" },
       // subgroup "channels" (section « Canaux ») : les canaux, parallèle, disjoint, à bord plat et de régression.
-      { type: "channel", label: "Canal parallèle", icon: ChannelIcon, subgroup: "channels" },
-      { type: "disjointChannel", label: "Canal disjoint", icon: DisjointChannelIcon, subgroup: "channels" },
-      { type: "flatTopBottom", label: "Flat top/bottom", icon: FlatTopBottomIcon, subgroup: "channels" },
-      { type: "regressionTrend", label: "Régression linéaire", icon: RegressionTrendIcon, subgroup: "channels" },
+      { type: "channel", get label() { return uiText("Canal parallèle", "Parallel channel", "Canal paralelo"); }, icon: ChannelIcon, subgroup: "channels" },
+      { type: "disjointChannel", get label() { return uiText("Canal disjoint", "Disjoint channel", "Canal disjunto"); }, icon: DisjointChannelIcon, subgroup: "channels" },
+      { type: "flatTopBottom", get label() { return uiText("Flat top/bottom", "Flat top/bottom", "Techo/suelo plano"); }, icon: FlatTopBottomIcon, subgroup: "channels" },
+      { type: "regressionTrend", get label() { return uiText("Régression linéaire", "Linear regression", "Regresión lineal"); }, icon: RegressionTrendIcon, subgroup: "channels" },
       // subgroup "pitchfork": the 4 Andrews' Pitchfork variants.
-      { type: "pitchfork", label: "Pitchfork", icon: PitchforkIcon, subgroup: "pitchfork" },
-      { type: "schiffPitchfork", label: "Schiff Pitchfork", icon: SchiffPitchforkIcon, subgroup: "pitchfork" },
-      { type: "modifiedSchiffPitchfork", label: "Modified Schiff Pitchfork", icon: ModifiedSchiffPitchforkIcon, subgroup: "pitchfork" },
-      { type: "insidePitchfork", label: "Inside Pitchfork", icon: InsidePitchforkIcon, subgroup: "pitchfork" },
+      { type: "pitchfork", get label() { return uiText("Pitchfork", "Pitchfork", "Pitchfork"); }, icon: PitchforkIcon, subgroup: "pitchfork" },
+      { type: "schiffPitchfork", get label() { return uiText("Schiff Pitchfork", "Schiff Pitchfork", "Schiff Pitchfork"); }, icon: SchiffPitchforkIcon, subgroup: "pitchfork" },
+      { type: "modifiedSchiffPitchfork", get label() { return uiText("Modified Schiff Pitchfork", "Modified Schiff Pitchfork", "Modified Schiff Pitchfork"); }, icon: ModifiedSchiffPitchforkIcon, subgroup: "pitchfork" },
+      { type: "insidePitchfork", get label() { return uiText("Inside Pitchfork", "Inside Pitchfork", "Inside Pitchfork"); }, icon: InsidePitchforkIcon, subgroup: "pitchfork" },
       // subgroup "regions": bounded-area shapes.
-      { type: "zones", label: "Zones (positif/neutre/négatif)", icon: ZonesIcon, subgroup: "regions" },
+      { type: "zones", get label() { return uiText("Zones (positif/neutre/négatif)", "Zones (positive/neutral/negative)", "Zonas (positiva/neutra/negativa)"); }, icon: ZonesIcon, subgroup: "regions" },
     ],
   },
   {
     // « Formes » : formes géométriques, flèches et tracés à main levée (rectangle, flèches et pinceau venus des
     // Lignes, plus cercle, rectangle orientable, ellipse, triangle, arc, courbes et surligneur).
     id: "shapes",
-    label: "Formes",
+get label() { return uiText("Formes", "Shapes", "Formas"); },
     tools: [
-      { type: "rectangle", label: "Rectangle", icon: RectangleShapeIcon, subgroup: "shapes" },
-      { type: "rotatedRectangle", label: "Rectangle orientable", icon: RotatedRectangleIcon, subgroup: "shapes" },
-      { type: "circle", label: "Cercle", icon: CircleShapeIcon, subgroup: "shapes" },
-      { type: "ellipse", label: "Ellipse", icon: EllipseShapeIcon, subgroup: "shapes" },
-      { type: "triangle", label: "Triangle", icon: TriangleShapeIcon, subgroup: "shapes" },
-      { type: "arc", label: "Arc", icon: ArcShapeIcon, subgroup: "curves" },
-      { type: "curve", label: "Courbe", icon: CurveShapeIcon, subgroup: "curves" },
-      { type: "doubleCurve", label: "Double courbe", icon: DoubleCurveShapeIcon, subgroup: "curves" },
-      { type: "elbowArrow", label: "Flèche coudée", icon: ElbowArrowIcon, subgroup: "markers" },
-      { type: "arrowLine", label: "Ligne fléchée", icon: ArrowLineIcon, subgroup: "markers" },
-      { type: "arrowUp", label: "Flèche haut", icon: ArrowUpIcon, subgroup: "markers" },
-      { type: "arrowDown", label: "Flèche bas", icon: ArrowDownIcon, subgroup: "markers" },
-      { type: "brush", label: "Pinceau", icon: BrushIcon, subgroup: "freehand" },
-      { type: "highlighter", label: "Surligneur", icon: HighlighterIcon, subgroup: "freehand" },
+      { type: "rectangle", get label() { return uiText("Rectangle", "Rectangle", "Rectángulo"); }, icon: RectangleShapeIcon, subgroup: "shapes" },
+      { type: "rotatedRectangle", get label() { return uiText("Rectangle orientable", "Rotated rectangle", "Rectángulo girado"); }, icon: RotatedRectangleIcon, subgroup: "shapes" },
+      { type: "circle", get label() { return uiText("Cercle", "Circle", "Círculo"); }, icon: CircleShapeIcon, subgroup: "shapes" },
+      { type: "ellipse", get label() { return uiText("Ellipse", "Ellipse", "Elipse"); }, icon: EllipseShapeIcon, subgroup: "shapes" },
+      { type: "triangle", get label() { return uiText("Triangle", "Triangle", "Triángulo"); }, icon: TriangleShapeIcon, subgroup: "shapes" },
+      { type: "arc", get label() { return uiText("Arc", "Arc", "Arco"); }, icon: ArcShapeIcon, subgroup: "curves" },
+      { type: "curve", get label() { return uiText("Courbe", "Curve", "Curva"); }, icon: CurveShapeIcon, subgroup: "curves" },
+      { type: "doubleCurve", get label() { return uiText("Double courbe", "Double curve", "Curva doble"); }, icon: DoubleCurveShapeIcon, subgroup: "curves" },
+      { type: "elbowArrow", get label() { return uiText("Flèche coudée", "Elbow arrow", "Flecha acodada"); }, icon: ElbowArrowIcon, subgroup: "markers" },
+      { type: "arrowLine", get label() { return uiText("Ligne fléchée", "Arrow line", "Línea con flecha"); }, icon: ArrowLineIcon, subgroup: "markers" },
+      { type: "arrowUp", get label() { return uiText("Flèche haut", "Arrow up", "Flecha arriba"); }, icon: ArrowUpIcon, subgroup: "markers" },
+      { type: "arrowDown", get label() { return uiText("Flèche bas", "Arrow down", "Flecha abajo"); }, icon: ArrowDownIcon, subgroup: "markers" },
+      { type: "brush", get label() { return uiText("Pinceau", "Brush", "Pincel"); }, icon: BrushIcon, subgroup: "freehand" },
+      { type: "highlighter", get label() { return uiText("Surligneur", "Highlighter", "Resaltador"); }, icon: HighlighterIcon, subgroup: "freehand" },
     ],
   },
   {
     id: "fibonacci",
-    label: "Fibonacci",
+get label() { return uiText("Fibonacci", "Fibonacci", "Fibonacci"); },
     tools: [
-      { type: "fibonacci", label: "Retracement de Fibonacci", icon: FibonacciIcon },
-      { type: "fibonacciExtension", label: "Extension de Fibonacci", icon: FibonacciExtensionIcon },
+      { type: "fibonacci", get label() { return uiText("Retracement de Fibonacci", "Fibonacci retracement", "Retroceso de Fibonacci"); }, icon: FibonacciIcon },
+      { type: "fibonacciExtension", get label() { return uiText("Extension de Fibonacci", "Fibonacci extension", "Extensión de Fibonacci"); }, icon: FibonacciExtensionIcon },
     ],
   },
   {
     id: "chartPatterns",
-    label: "Figures chartistes",
+get label() { return uiText("Figures chartistes", "Chart patterns", "Patrones gráficos"); },
     tools: [
-      { type: "elliottImpulse", label: "Vague d'Elliott (impulsive)", icon: ElliottImpulseIcon },
-      { type: "elliottCorrection", label: "Vague d'Elliott (correctrice)", icon: ElliottCorrectionIcon },
-      { type: "headShoulders", label: "ETE (Épaule-Tête-Épaule)", icon: HeadShouldersIcon },
-      { type: "cupHandle", label: "Tasse avec anse", icon: CupHandleIcon },
-      { type: "doubleBottom", label: "Double bottom (ou top)", icon: DoubleBottomIcon },
-      { type: "tripleBottom", label: "Triple bottom (ou top)", icon: TripleBottomIcon },
+      { type: "elliottImpulse", get label() { return uiText("Vague d'Elliott (impulsive)", "Elliott impulse wave", "Onda de Elliott (impulsiva)"); }, icon: ElliottImpulseIcon },
+      { type: "elliottCorrection", get label() { return uiText("Vague d'Elliott (correctrice)", "Elliott correction wave", "Onda de Elliott (correctiva)"); }, icon: ElliottCorrectionIcon },
+      { type: "headShoulders", get label() { return uiText("ETE (Épaule-Tête-Épaule)", "Head and shoulders", "Hombro-cabeza-hombro (HCH)"); }, icon: HeadShouldersIcon },
+      { type: "cupHandle", get label() { return uiText("Tasse avec anse", "Cup and handle", "Taza con asa"); }, icon: CupHandleIcon },
+      { type: "doubleBottom", get label() { return uiText("Double bottom (ou top)", "Double bottom (or top)", "Doble suelo (o techo)"); }, icon: DoubleBottomIcon },
+      { type: "tripleBottom", get label() { return uiText("Triple bottom (ou top)", "Triple bottom (or top)", "Triple suelo (o techo)"); }, icon: TripleBottomIcon },
     ],
   },
   {
     id: "forecasting",
-    label: "Projections",
+get label() { return uiText("Projections", "Forecasting", "Proyecciones"); },
     tools: [
-      { type: "forecast", label: "Projection de prix", icon: ForecastIcon },
-      { type: "rangeForecast", label: "Projection de plage", icon: RangeForecastIcon },
-      { type: "longPosition", label: "Position longue", icon: LongPositionIcon },
-      { type: "shortPosition", label: "Position courte", icon: ShortPositionIcon },
+      { type: "forecast", get label() { return uiText("Projection de prix", "Price forecast", "Proyección de precio"); }, icon: ForecastIcon },
+      { type: "rangeForecast", get label() { return uiText("Projection de plage", "Range forecast", "Proyección de rango"); }, icon: RangeForecastIcon },
+      { type: "longPosition", get label() { return uiText("Position longue", "Long position", "Posición larga"); }, icon: LongPositionIcon },
+      { type: "shortPosition", get label() { return uiText("Position courte", "Short position", "Posición corta"); }, icon: ShortPositionIcon },
     ],
   },
   {
@@ -279,31 +285,31 @@ export const DRAWING_TOOL_CATEGORIES: DrawingToolCategory[] = [
     // instead of a click-collection sequence, so this category grows independently of the
     // click-based ones above.
     id: "textNotes",
-    label: "Texte et notes",
+get label() { return uiText("Texte et notes", "Text and notes", "Texto y notas"); },
     tools: [
-      { type: "text", label: "Texte", icon: TextIcon },
-      { type: "callout", label: "Bulle légende", icon: CalloutIcon },
-      { type: "comment", label: "Commentaire", icon: CommentIcon },
-      { type: "note", label: "Note", icon: NoteIcon },
-      { type: "priceNote", label: "Note de prix", icon: PriceNoteIcon },
-      { type: "pin", label: "Pin", icon: PinIcon },
-      { type: "flagMark", label: "Marque drapeau", icon: FlagMarkIcon },
-      { type: "signpost", label: "Panneau indicateur", icon: SignpostIcon },
-      { type: "priceLabel", label: "Étiquette de prix", icon: PriceLabelIcon },
-      { type: "table", label: "Tableau", icon: TableIcon },
+      { type: "text", get label() { return uiText("Texte", "Text", "Texto"); }, icon: TextIcon },
+      { type: "callout", get label() { return uiText("Bulle légende", "Callout", "Bocadillo"); }, icon: CalloutIcon },
+      { type: "comment", get label() { return uiText("Commentaire", "Comment", "Comentario"); }, icon: CommentIcon },
+      { type: "note", get label() { return uiText("Note", "Note", "Nota"); }, icon: NoteIcon },
+      { type: "priceNote", get label() { return uiText("Note de prix", "Price note", "Nota de precio"); }, icon: PriceNoteIcon },
+      { type: "pin", get label() { return uiText("Pin", "Pin", "Pin"); }, icon: PinIcon },
+      { type: "flagMark", get label() { return uiText("Marque drapeau", "Flag mark", "Marca de bandera"); }, icon: FlagMarkIcon },
+      { type: "signpost", get label() { return uiText("Panneau indicateur", "Signpost", "Señal"); }, icon: SignpostIcon },
+      { type: "priceLabel", get label() { return uiText("Étiquette de prix", "Price label", "Etiqueta de precio"); }, icon: PriceLabelIcon },
+      { type: "table", get label() { return uiText("Tableau", "Table", "Tabla"); }, icon: TableIcon },
     ],
   },
   {
     // Its own rail button, right under « Texte et notes » — ToolsRail renders it specially: the
     // button opens the emoji picker (EmojiPicker), and choosing an emoji is what arms the tool.
     id: "emoji",
-    label: "Émojis",
-    tools: [{ type: "emoji", label: "Émojis", icon: EmojiIcon }],
+get label() { return uiText("Émojis", "Emojis", "Emojis"); },
+    tools: [{ type: "emoji", get label() { return uiText("Émojis", "Emojis", "Emojis"); }, icon: EmojiIcon }],
   },
   {
     id: "measure",
-    label: "Mesure",
-    tools: [{ type: "measure", label: "Mesure", icon: MeasureIcon }],
+get label() { return uiText("Mesure", "Measure", "Medición"); },
+    tools: [{ type: "measure", get label() { return uiText("Mesure", "Measure", "Medición"); }, icon: MeasureIcon }],
   },
 ];
 
@@ -333,7 +339,7 @@ export function drawingToolMeta(dr: TrendLineDrawing): { label: string; icon: ty
   // OverlayBadgeIcon (already means "drawn directly over the price candles" elsewhere) rather
   // than a new icon just for this.
   if (dr.lineType === "symbolOverlay") {
-    return { label: [dr.overlaySymbol, dr.overlaySymbolName].filter(Boolean).join(" · ") || "Symbole", icon: OverlayBadgeIcon };
+    return { label: [dr.overlaySymbol, dr.overlaySymbolName].filter(Boolean).join(" · ") || uiText("Symbole", "Symbol", "Símbolo"), icon: OverlayBadgeIcon };
   }
   return toolMetaForType(dr.lineType ?? (dr.arrowLeft || dr.arrowRight ? "arrowLine" : "trendline"));
 }
@@ -368,8 +374,49 @@ export interface DrawingNoun {
   bare: string;
 }
 
+/** Mêmes noms en anglais (sans article : « line », « rectangle ») et en espagnol (avec article). */
+const DRAWING_NOUNS_EN: Record<string, string> = {
+  trendline: "line", extended: "line", horizontal: "line", ray: "line", vertical: "line", arrowLine: "line",
+  channel: "channel", disjointChannel: "channel", flatTopBottom: "channel", regressionTrend: "regression",
+  pitchfork: "pitchfork", schiffPitchfork: "pitchfork", modifiedSchiffPitchfork: "pitchfork", insidePitchfork: "pitchfork",
+  rectangle: "rectangle", zones: "zone",
+  rotatedRectangle: "rectangle", circle: "circle", ellipse: "ellipse", triangle: "triangle", arc: "arc", curve: "curve", doubleCurve: "curve", highlighter: "highlight",
+  elbowArrow: "arrow", arrowUp: "arrow", arrowDown: "arrow", brush: "stroke",
+  fibonacci: "Fibonacci", fibonacciExtension: "Fibonacci",
+  elliottImpulse: "wave", elliottCorrection: "wave", headShoulders: "pattern", cupHandle: "pattern", doubleBottom: "pattern", tripleBottom: "pattern",
+  forecast: "forecast", rangeForecast: "forecast", longPosition: "position", shortPosition: "position",
+  text: "text", comment: "comment", note: "note", priceNote: "note", pin: "pin", flagMark: "mark",
+  signpost: "signpost", priceLabel: "label", table: "table", callout: "callout", emoji: "emoji", symbolOverlay: "symbol",
+};
+
+const DRAWING_NOUNS_ES: Record<string, string> = {
+  trendline: "la línea", extended: "la línea", horizontal: "la línea", ray: "la línea", vertical: "la línea", arrowLine: "la línea",
+  channel: "el canal", disjointChannel: "el canal", flatTopBottom: "el canal", regressionTrend: "la regresión",
+  pitchfork: "el pitchfork", schiffPitchfork: "el pitchfork", modifiedSchiffPitchfork: "el pitchfork", insidePitchfork: "el pitchfork",
+  rectangle: "el rectángulo", zones: "la zona",
+  rotatedRectangle: "el rectángulo", circle: "el círculo", ellipse: "la elipse", triangle: "el triángulo", arc: "el arco", curve: "la curva", doubleCurve: "la curva", highlighter: "el resaltado",
+  elbowArrow: "la flecha", arrowUp: "la flecha", arrowDown: "la flecha", brush: "el trazo",
+  fibonacci: "el Fibonacci", fibonacciExtension: "el Fibonacci",
+  elliottImpulse: "la onda", elliottCorrection: "la onda", headShoulders: "el patrón", cupHandle: "el patrón", doubleBottom: "el patrón", tripleBottom: "el patrón",
+  forecast: "la proyección", rangeForecast: "la proyección", longPosition: "la posición", shortPosition: "la posición",
+  text: "el texto", comment: "el comentario", note: "la nota", priceNote: "la nota", pin: "el pin", flagMark: "la marca",
+  signpost: "la señal", priceLabel: "la etiqueta", table: "la tabla", callout: "el bocadillo", emoji: "el emoji", symbolOverlay: "el símbolo",
+};
+
+/** Nom du dessin dans la langue de l'interface. En anglais : `the` « the line », `of` « line » (« Line settings… »
+ *  se construit côté appelant), `bare` « line ». En espagnol : « la línea », « de la línea » / « del canal », « línea ». */
 export function drawingNoun(dr: Pick<TrendLineDrawing, "lineType" | "arrowLeft" | "arrowRight">): DrawingNoun {
   const type = dr.lineType ?? (dr.arrowLeft || dr.arrowRight ? "arrowLine" : "trendline");
+  const language = getIndicatorLanguage();
+  if (language === "en") {
+    const bare = DRAWING_NOUNS_EN[type] ?? "drawing";
+    return { the: `the ${bare}`, of: `of the ${bare}`, bare };
+  }
+  if (language === "es") {
+    const the = DRAWING_NOUNS_ES[type] ?? "el dibujo";
+    const of = the.startsWith("el ") ? `del ${the.slice(3)}` : `de ${the}`;
+    return { the, of, bare: the.replace(/^(el |la )/, "") };
+  }
   const the = DRAWING_NOUNS[type] ?? "le dessin";
   const of = the.startsWith("le ") ? `du ${the.slice(3)}` : `de ${the}`;
   const bare = the.replace(/^(le |la |l')/, "");

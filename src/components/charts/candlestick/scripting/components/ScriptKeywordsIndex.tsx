@@ -2,6 +2,7 @@ import { PinIcon } from "../../../../icons";
 import { SCRIPT_API_COMPLETIONS } from "../scriptApiCompletions";
 import { keywordAnchorId } from "../scriptDocsNav";
 import "./ScriptKeywordsIndex.css";
+import { uiText } from "../../uiText";
 
 export interface ScriptKeywordsIndexProps {
   query: string;
@@ -50,22 +51,29 @@ export function ScriptKeywordsIndex({ query, pinned, onTogglePin, onKeywordClick
     <div className="lq-script-keywords">
       <div className="lq-script-keywords__header">
         <span className="lq-script-keywords__count">
-          {filtered.length} mot{filtered.length !== 1 ? "s" : ""}-clé{filtered.length !== 1 ? "s" : ""}
-          {normalizedQuery ? ` correspondant${filtered.length !== 1 ? "s" : ""}` : " au total"}
+          {uiText(
+            `${filtered.length} mot${filtered.length !== 1 ? "s" : ""}-clé${filtered.length !== 1 ? "s" : ""}${normalizedQuery ? ` correspondant${filtered.length !== 1 ? "s" : ""}` : " au total"}`,
+            `${filtered.length} ${normalizedQuery ? "matching " : ""}keyword${filtered.length !== 1 ? "s" : ""}${normalizedQuery ? "" : " in total"}`,
+            `${filtered.length} palabra${filtered.length !== 1 ? "s" : ""} clave${normalizedQuery ? ` coincidente${filtered.length !== 1 ? "s" : ""}` : " en total"}`,
+          )}
         </span>
         <button
           type="button"
           className={["lq-script-keywords__pin", pinned && "lq-script-keywords__pin--active"].filter(Boolean).join(" ")}
           onClick={onTogglePin}
           aria-pressed={pinned}
-          title={pinned ? "Détacher cette section (elle redevient une section normale)" : "Épingler cette section en haut pendant le défilement"}
+          title={
+            pinned
+              ? uiText("Détacher cette section (elle redevient une section normale)", "Unpin this section (it becomes a normal section again)", "Desanclar esta sección (vuelve a ser una sección normal)")
+              : uiText("Épingler cette section en haut pendant le défilement", "Pin this section to the top while scrolling", "Anclar esta sección arriba durante el desplazamiento")
+          }
         >
           <PinIcon size={13} />
-          {pinned ? "Épinglé" : "Épingler"}
+          {pinned ? uiText("Épinglé", "Pinned", "Anclado") : uiText("Épingler", "Pin", "Anclar")}
         </button>
       </div>
       {filtered.length === 0 ? (
-        <p className="lq-script-keywords__empty">Aucun mot-clé ne correspond à « {query} ».</p>
+        <p className="lq-script-keywords__empty">{uiText(`Aucun mot-clé ne correspond à « ${query} ».`, `No keyword matches “${query}”.`, `Ninguna palabra clave coincide con «${query}».`)}</p>
       ) : (
         GROUP_ORDER.filter((group) => groups.has(group)).map((group) => (
           <div key={group} className="lq-script-keywords__group">

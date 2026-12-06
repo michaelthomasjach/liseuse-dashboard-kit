@@ -15,6 +15,7 @@ import { macdZoneLevelsFor, macdZonesActive } from "../macdZones";
 import { divergencesActive, divergencesFor } from "../divergences";
 import type { IndicatorPaneExtras } from "../interfaces/IndicatorPaneExtras.interface";
 import { usePaneStackScales } from "./usePaneStackScales";
+import { uiText } from "../uiText";
 
 export interface UseIndicatorPaneScalesArgs {
   data: Candle[];
@@ -169,10 +170,10 @@ export function useIndicatorPaneScales({
 
   // Human-readable name for a valueAxis value, for the edit modal's own field label.
   function valueAxisLabel(valueAxis: string | undefined): string {
-    if (!valueAxis || valueAxis === "price") return "Prix";
+    if (!valueAxis || valueAxis === "price") return uiText("Prix", "Price", "Precio");
     if (valueAxis === "volume") return "Volume";
     const ind = ownPaneIndicators.find((i) => i.id === valueAxis);
-    return ind ? indicatorLabel(ind) : "Prix";
+    return ind ? indicatorLabel(ind) : uiText("Prix", "Price", "Precio");
   }
 
   // The inverse: given a mouseY (relative to the plot's own top, e.clientY - rect.top — same

@@ -2,6 +2,7 @@ import * as d3 from "d3";
 import { memo, useMemo } from "react";
 import type { StrategyTrade } from "../interfaces/StrategyResult.interface";
 import { tradeAtTime } from "./markedTrade";
+import { uiText } from "../uiText";
 
 export interface StrategyDistributionChartProps {
   trades: StrategyTrade[];
@@ -61,11 +62,11 @@ function StrategyDistributionChartImpl({ trades, width, height = 150, markedTime
   }, [trades, innerWidth, innerHeight]);
 
   if (trades.length === 0 || innerWidth <= 0) {
-    return <p className="lq-strategy__empty">Aucun trade clôturé : rien à distribuer.</p>;
+    return <p className="lq-strategy__empty">{uiText("Aucun trade clôturé : rien à distribuer.", "No closed trade: nothing to distribute.", "Ninguna operación cerrada: nada que distribuir.")}</p>;
   }
 
   return (
-    <svg className="lq-strategy__distribution" onMouseLeave={() => onHoverTrades?.(null)} width={width} height={height} role="img" aria-label="Distribution des résultats par trade">
+    <svg className="lq-strategy__distribution" onMouseLeave={() => onHoverTrades?.(null)} width={width} height={height} role="img" aria-label={uiText("Distribution des résultats par trade", "Distribution of results per trade", "Distribución de los resultados por operación")}>
       <g transform={`translate(${margin.left}, ${margin.top})`}>
         {bins.map((bin, i) => {
           const x0 = xScale(bin.x0 ?? 0);
@@ -86,7 +87,13 @@ function StrategyDistributionChartImpl({ trades, width, height = 150, markedTime
               }
               onMouseLeave={() => onHoverTrades?.(null)}
             >
-              <title>{`${bin.length} trade${bin.length > 1 ? "s" : ""} entre ${(bin.x0 ?? 0).toFixed(2)} % et ${(bin.x1 ?? 0).toFixed(2)} %`}</title>
+              <title>
+                {uiText(
+                  `${bin.length} trade${bin.length > 1 ? "s" : ""} entre ${(bin.x0 ?? 0).toFixed(2)} % et ${(bin.x1 ?? 0).toFixed(2)} %`,
+                  `${bin.length} trade${bin.length === 1 ? "" : "s"} between ${(bin.x0 ?? 0).toFixed(2)} % and ${(bin.x1 ?? 0).toFixed(2)} %`,
+                  `${bin.length} operaci${bin.length === 1 ? "ón" : "ones"} entre ${(bin.x0 ?? 0).toFixed(2)} % y ${(bin.x1 ?? 0).toFixed(2)} %`,
+                )}
+              </title>
             </rect>
           );
         })}

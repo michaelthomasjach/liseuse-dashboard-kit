@@ -9,6 +9,7 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
 import { paneValueFormatter } from "../indicatorCatalog";
 import { formatCompactNumber } from "../formatting";
+import { uiText } from "../uiText";
 
 export interface SidePaneHeadersProps {
   /** Which side this column is docked to — decides which way the collapse chevron points (a pane
@@ -99,7 +100,7 @@ export function SidePaneHeaders({
               type="button"
               className="lq-chart__pane-header-action"
               onClick={() => toggleSidePaneCollapsed(ind.id, true)}
-              aria-label={`Réduire le panneau ${indicatorLabel(ind)}`}
+              aria-label={uiText(`Réduire le panneau ${indicatorLabel(ind)}`, `Collapse ${indicatorLabel(ind)} pane`, `Reducir el panel ${indicatorLabel(ind)}`)}
             >
               <CollapseIcon size={12} />
             </button>
@@ -130,7 +131,7 @@ export function SidePaneHeaders({
                 );
               })()}
             <div className="lq-chart__pane-header-actions lq-chart__pane-header-actions--visible">
-                <button type="button" className="lq-chart__pane-header-action" onClick={() => onOpenIndicatorInfo(infoTargetFor(ind))} aria-label={`À propos de ${indicatorLabel(ind)}`}>
+                <button type="button" className="lq-chart__pane-header-action" onClick={() => onOpenIndicatorInfo(infoTargetFor(ind))} aria-label={uiText(`À propos de ${indicatorLabel(ind)}`, `About ${indicatorLabel(ind)}`, `Acerca de ${indicatorLabel(ind)}`)}>
                   <InfoIcon size={11} />
                 </button>
                 {!ind.customData && <IndicatorHelpButton kind={ind.kind} />}
@@ -143,17 +144,17 @@ export function SidePaneHeaders({
                         type="button"
                         className="lq-chart__pane-header-action"
                         onClick={() => onEditScript(scriptId)}
-                        aria-label={`Modifier le script de ${indicatorLabel(ind)}`}
-                        title="Modifier le script"
+                        aria-label={uiText(`Modifier le script de ${indicatorLabel(ind)}`, `Edit ${indicatorLabel(ind)} script`, `Editar el script de ${indicatorLabel(ind)}`)}
+                        title={uiText("Modifier le script", "Edit script", "Editar el script")}
                       >
                         <CodeIcon size={11} />
                       </button>
                     );
                   })()}
-                <button type="button" className="lq-chart__pane-header-action" onClick={() => openIndicatorSettings(ind.id)} aria-label={`Paramètres ${indicatorLabel(ind)}`}>
+                <button type="button" className="lq-chart__pane-header-action" onClick={() => openIndicatorSettings(ind.id)} aria-label={uiText(`Paramètres ${indicatorLabel(ind)}`, `${indicatorLabel(ind)} settings`, `Configuración de ${indicatorLabel(ind)}`)}>
                   <SettingsIcon size={11} />
                 </button>
-              <button type="button" className="lq-chart__pane-header-action" onClick={() => removeIndicator(ind.id)} aria-label={`Supprimer ${indicatorLabel(ind)}`}>
+              <button type="button" className="lq-chart__pane-header-action" onClick={() => removeIndicator(ind.id)} aria-label={`${uiText("Supprimer", "Remove", "Eliminar")} ${indicatorLabel(ind)}`}>
                 <TrashIcon size={12} />
               </button>
             </div>

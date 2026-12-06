@@ -9,8 +9,9 @@ import type { DonutDatum } from "../DonutChart";
 import { WorldExposureMap } from "../WorldExposureMap";
 import { defaultSymbolLogoColor } from "../candlestick/symbolSearchCatalog";
 import type { ChartWorkspaceWatchlist, ChartWorkspaceWatchlistRow } from "./ChartWorkspaceWatchlist.interface";
+import { uiText } from "../candlestick/uiText";
 
-const UNASSIGNED = "Autre";
+const unassigned = () => uiText("Autre", "Other", "Otro");
 
 type ExposureTab = "overview" | "earnings" | "dividends" | "news";
 
@@ -79,7 +80,7 @@ function SymbolCell({ ticker, logoUrl, logoColor, index, subtitle }: { ticker: s
 function countBy(rows: ChartWorkspaceWatchlistRow[], pick: (row: ChartWorkspaceWatchlistRow) => string | undefined): DonutDatum[] {
   const counts = new Map<string, number>();
   for (const row of rows) {
-    const key = pick(row) ?? UNASSIGNED;
+    const key = pick(row) ?? unassigned();
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return Array.from(counts, ([label, value]) => ({ id: label, label, value }));
@@ -136,10 +137,12 @@ export function WatchlistExposureModal({ open, onClose, watchlist, earnings, div
 
   if (!open || !watchlist) return null;
 
+  const symbolHeader = uiText("Symbole", "Symbol", "Símbolo");
+  const timeHeader = uiText("Heure", "Time", "Hora");
   const tableColumns: DataTableColumn<ChartWorkspaceWatchlistRow>[] = [
     {
       id: "symbol",
-      header: "Symbole",
+      header: symbolHeader,
       sortValue: (r) => r.ticker,
       accessor: (r) => (
         <span className="lq-watchlist-exposure__symbol">
@@ -154,77 +157,77 @@ export function WatchlistExposureModal({ open, onClose, watchlist, earnings, div
       ),
     },
     ...watchlist.columns.map((c) => ({ id: c.id, header: c.label, accessor: (r: ChartWorkspaceWatchlistRow) => r.values[c.id] })),
-    { id: "region", header: "Région", sortValue: (r) => r.region ?? "", accessor: (r) => r.region ?? "—" },
-    { id: "sector", header: "Secteur", sortValue: (r) => r.sector ?? "", accessor: (r) => r.sector ?? "—" },
-    { id: "assetType", header: "Type", sortValue: (r) => r.assetType ?? "", accessor: (r) => r.assetType ?? "—" },
+    { id: "region", header: uiText("Région", "Region", "Región"), sortValue: (r) => r.region ?? "", accessor: (r) => r.region ?? "—" },
+    { id: "sector", header: uiText("Secteur", "Sector", "Sector"), sortValue: (r) => r.sector ?? "", accessor: (r) => r.sector ?? "—" },
+    { id: "assetType", header: uiText("Type", "Type", "Tipo"), sortValue: (r) => r.assetType ?? "", accessor: (r) => r.assetType ?? "—" },
   ];
 
   const earningsList = earnings ?? [];
   const earningsColumns: DataTableColumn<WatchlistEarningsRow>[] = [
     {
       id: "symbol",
-      header: "Symbole",
+      header: symbolHeader,
       sortValue: (r) => r.ticker,
       accessor: (r) => <SymbolCell ticker={r.ticker} logoUrl={r.logoUrl} logoColor={r.logoColor} index={earningsList.indexOf(r)} subtitle={r.companyName} />,
     },
-    { id: "date", header: "Date", sortValue: (r) => r.date, accessor: (r) => r.date },
-    { id: "time", header: "Heure", accessor: (r) => r.time ?? "—" },
-    { id: "estimateEps", header: "BPA estimé", align: "right", accessor: (r) => r.estimateEps ?? "—" },
-    { id: "actualEps", header: "BPA réel", align: "right", accessor: (r) => r.actualEps ?? "—" },
-    { id: "surprise", header: "Surprise", align: "right", accessor: (r) => r.surprise ?? "—" },
-    { id: "marketCap", header: "Capitalisation", align: "right", accessor: (r) => r.marketCap ?? "—" },
+    { id: "date", header: uiText("Date", "Date", "Fecha"), sortValue: (r) => r.date, accessor: (r) => r.date },
+    { id: "time", header: timeHeader, accessor: (r) => r.time ?? "—" },
+    { id: "estimateEps", header: uiText("BPA estimé", "Estimated EPS", "BPA estimado"), align: "right", accessor: (r) => r.estimateEps ?? "—" },
+    { id: "actualEps", header: uiText("BPA réel", "Actual EPS", "BPA real"), align: "right", accessor: (r) => r.actualEps ?? "—" },
+    { id: "surprise", header: uiText("Surprise", "Surprise", "Sorpresa"), align: "right", accessor: (r) => r.surprise ?? "—" },
+    { id: "marketCap", header: uiText("Capitalisation", "Market cap", "Capitalización"), align: "right", accessor: (r) => r.marketCap ?? "—" },
   ];
 
   const dividendColumns: DataTableColumn<WatchlistDividendRow>[] = [
     {
       id: "symbol",
-      header: "Symbole",
+      header: symbolHeader,
       sortValue: (r) => r.ticker,
       accessor: (r) => <SymbolCell ticker={r.ticker} logoUrl={r.logoUrl} logoColor={r.logoColor} index={sortedDividends.indexOf(r)} subtitle={r.companyName} />,
     },
-    { id: "exDividendDate", header: "Date ex-dividende", sortValue: (r) => r.exDividendDate, accessor: (r) => r.exDividendDate },
-    { id: "paymentDate", header: "Date de paiement", sortValue: (r) => r.paymentDate, accessor: (r) => r.paymentDate },
-    { id: "amount", header: "Montant", align: "right", accessor: (r) => r.amount ?? "—" },
-    { id: "yield", header: "Rendement", align: "right", accessor: (r) => r.yield ?? "—" },
+    { id: "exDividendDate", header: uiText("Date ex-dividende", "Ex-dividend date", "Fecha ex-dividendo"), sortValue: (r) => r.exDividendDate, accessor: (r) => r.exDividendDate },
+    { id: "paymentDate", header: uiText("Date de paiement", "Payment date", "Fecha de pago"), sortValue: (r) => r.paymentDate, accessor: (r) => r.paymentDate },
+    { id: "amount", header: uiText("Montant", "Amount", "Importe"), align: "right", accessor: (r) => r.amount ?? "—" },
+    { id: "yield", header: uiText("Rendement", "Yield", "Rentabilidad"), align: "right", accessor: (r) => r.yield ?? "—" },
   ];
 
   const newsColumns: DataTableColumn<WatchlistNewsItem>[] = [
-    { id: "time", header: "Heure", sortValue: (r) => r.time, accessor: (r) => r.time },
+    { id: "time", header: timeHeader, sortValue: (r) => r.time, accessor: (r) => r.time },
     {
       id: "instrument",
-      header: "Instrument",
+      header: uiText("Instrument", "Instrument", "Instrumento"),
       accessor: (r) => (r.ticker ? <SymbolCell ticker={r.ticker} logoUrl={r.logoUrl} logoColor={r.logoColor} index={filteredNews.indexOf(r)} /> : "—"),
     },
-    { id: "headline", header: "Titre", accessor: (r) => r.headline },
-    { id: "provider", header: "Fournisseur", accessor: (r) => r.provider ?? "—" },
+    { id: "headline", header: uiText("Titre", "Headline", "Titular"), accessor: (r) => r.headline },
+    { id: "provider", header: uiText("Fournisseur", "Provider", "Proveedor"), accessor: (r) => r.provider ?? "—" },
   ];
 
   return (
-    <Modal open onClose={onClose} title={`Répartition — ${watchlist.name}`} size="fullscreen">
+    <Modal open onClose={onClose} title={uiText(`Répartition — ${watchlist.name}`, `Breakdown — ${watchlist.name}`, `Distribución — ${watchlist.name}`)} size="fullscreen">
       <div className="lq-watchlist-exposure">
         <SegmentedControl
           value={activeTab}
           onChange={setActiveTab}
           options={[
-            { value: "overview", label: "Aperçu" },
-            { value: "earnings", label: "Résultats" },
-            { value: "dividends", label: "Dividendes" },
-            { value: "news", label: "Actualités" },
+            { value: "overview", label: uiText("Aperçu", "Overview", "Resumen") },
+            { value: "earnings", label: uiText("Résultats", "Earnings", "Resultados") },
+            { value: "dividends", label: uiText("Dividendes", "Dividends", "Dividendos") },
+            { value: "news", label: uiText("Actualités", "News", "Noticias") },
           ]}
         />
 
         {activeTab === "overview" && (
           <>
-            <DataTable columns={tableColumns} rows={rows} rowKey={(r) => r.id} emptyMessage="Cette liste ne contient aucun symbole" />
+            <DataTable columns={tableColumns} rows={rows} rowKey={(r) => r.id} emptyMessage={uiText("Cette liste ne contient aucun symbole", "This list contains no symbols", "Esta lista no contiene ningún símbolo")} />
             {rows.length > 0 && (
               <>
-                <h3 className="lq-watchlist-exposure__section-title">Exposition par région</h3>
+                <h3 className="lq-watchlist-exposure__section-title">{uiText("Exposition par région", "Exposure by region", "Exposición por región")}</h3>
                 <WorldExposureMap data={regionData} />
 
-                <h3 className="lq-watchlist-exposure__section-title">Exposition par secteur et type</h3>
+                <h3 className="lq-watchlist-exposure__section-title">{uiText("Exposition par secteur et type", "Exposure by sector and type", "Exposición por sector y tipo")}</h3>
                 <div className="lq-watchlist-exposure__charts">
-                  <DonutChart data={sectorData} centerValue={sectorData.length} centerCaption="Secteurs" legendPosition="left" />
-                  <DonutChart data={typeData} centerValue={typeData.length} centerCaption="Types de symboles" legendPosition="left" />
+                  <DonutChart data={sectorData} centerValue={sectorData.length} centerCaption={uiText("Secteurs", "Sectors", "Sectores")} legendPosition="left" />
+                  <DonutChart data={typeData} centerValue={typeData.length} centerCaption={uiText("Types de symboles", "Symbol types", "Tipos de símbolos")} legendPosition="left" />
                 </div>
               </>
             )}
@@ -232,7 +235,7 @@ export function WatchlistExposureModal({ open, onClose, watchlist, earnings, div
         )}
 
         {activeTab === "earnings" && (
-          <DataTable columns={earningsColumns} rows={earningsList} rowKey={(r) => r.id} emptyMessage="Aucun résultat à venir" />
+          <DataTable columns={earningsColumns} rows={earningsList} rowKey={(r) => r.id} emptyMessage={uiText("Aucun résultat à venir", "No upcoming earnings", "No hay resultados próximos")} />
         )}
 
         {activeTab === "dividends" && (
@@ -242,11 +245,11 @@ export function WatchlistExposureModal({ open, onClose, watchlist, earnings, div
               value={dividendSort}
               onChange={setDividendSort}
               options={[
-                { value: "ex", label: "Par date ex-dividende" },
-                { value: "payment", label: "Par date de paiement" },
+                { value: "ex", label: uiText("Par date ex-dividende", "By ex-dividend date", "Por fecha ex-dividendo") },
+                { value: "payment", label: uiText("Par date de paiement", "By payment date", "Por fecha de pago") },
               ]}
             />
-            <DataTable columns={dividendColumns} rows={sortedDividends} rowKey={(r) => r.id} emptyMessage="Aucun dividende à venir" />
+            <DataTable columns={dividendColumns} rows={sortedDividends} rowKey={(r) => r.id} emptyMessage={uiText("Aucun dividende à venir", "No upcoming dividends", "No hay dividendos próximos")} />
           </>
         )}
 
@@ -257,11 +260,11 @@ export function WatchlistExposureModal({ open, onClose, watchlist, earnings, div
               value={newsFilter}
               onChange={setNewsFilter}
               options={[
-                { value: "all", label: "Tout" },
-                { value: "reports", label: "Rapports financiers" },
+                { value: "all", label: uiText("Tout", "All", "Todo") },
+                { value: "reports", label: uiText("Rapports financiers", "Financial reports", "Informes financieros") },
               ]}
             />
-            <DataTable columns={newsColumns} rows={filteredNews} rowKey={(r) => r.id} emptyMessage="Aucune actualité" />
+            <DataTable columns={newsColumns} rows={filteredNews} rowKey={(r) => r.id} emptyMessage={uiText("Aucune actualité", "No news", "Sin noticias")} />
           </>
         )}
       </div>

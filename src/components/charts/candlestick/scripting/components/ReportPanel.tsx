@@ -3,6 +3,7 @@ import type { ScriptReport } from "../interfaces/ScriptReport.interface";
 import { ReportView } from "./ReportView";
 import { ReportPrintWindow } from "./ReportPrintWindow";
 import "./ReportPanel.css";
+import { uiText } from "../../uiText";
 
 export interface ReportPanelProps {
   /** Null when this `@report` script has not been run in this session. */
@@ -28,15 +29,15 @@ export function ReportPanel({ report }: ReportPanelProps) {
   return (
     <section className="lq-report-panel">
       <div className="lq-report-panel__header">
-        <h3 className="lq-report-panel__title">Rapport</h3>
+        <h3 className="lq-report-panel__title">{uiText("Rapport", "Report", "Informe")}</h3>
         {report !== null && (
           <button type="button" className="lq-report-panel__print" onClick={openPrintWindow}>
-            Exporter en PDF
+            {uiText("Exporter en PDF", "Export as PDF", "Exportar en PDF")}
           </button>
         )}
       </div>
       {report === null ? (
-        <p className="lq-report-panel__empty">Exécutez le script pour produire le rapport.</p>
+        <p className="lq-report-panel__empty">{uiText("Exécutez le script pour produire le rapport.", "Run the script to produce the report.", "Ejecuta el script para generar el informe.")}</p>
       ) : (
         <div className="lq-report-panel__body">
           <ReportView report={report} />

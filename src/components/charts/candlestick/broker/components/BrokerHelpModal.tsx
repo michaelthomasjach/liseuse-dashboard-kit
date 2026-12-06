@@ -2,6 +2,7 @@ import { Modal } from "../../../../primitives/Modal";
 import { DetachWindowIcon } from "../../../../icons";
 import { DetachedWindow } from "../../components/DetachedWindow";
 import "./Broker.css";
+import { uiTable, uiText } from "../../uiText";
 
 export interface BrokerHelpModalProps {
   open: boolean;
@@ -20,25 +21,25 @@ export interface BrokerHelpModalProps {
  *  is easier to see than to read. */
 function ModesDiagram() {
   return (
-    <svg className="lq-broker-help__figure" viewBox="0 0 460 150" role="img" aria-label="Les trois modes de passage d'ordres">
+    <svg className="lq-broker-help__figure" viewBox="0 0 460 150" role="img" aria-label={uiText("Les trois modes de passage d'ordres", "The three order placement modes", "Los tres modos de envío de órdenes")}>
       <rect x="0" y="62" width="92" height="30" className="lq-broker-help__box" />
       <text x="46" y="81" textAnchor="middle" className="lq-broker-help__box-title">
-        signal
+        {uiText("signal", "signal", "señal")}
       </text>
 
       <path d="M96 77 H132" className="lq-broker-help__arrow" markerEnd="url(#lq-broker-arrow)" />
 
       <rect x="136" y="8" width="150" height="30" className="lq-broker-help__box" />
       <text x="211" y="27" textAnchor="middle" className="lq-broker-help__box-title">
-        Manuel
+        {uiText("Manuel", "Manual", "Manual")}
       </text>
       <rect x="136" y="62" width="150" height="30" className="lq-broker-help__box" />
       <text x="211" y="81" textAnchor="middle" className="lq-broker-help__box-title">
-        Confirmation
+        {uiText("Confirmation", "Confirmation", "Confirmación")}
       </text>
       <rect x="136" y="116" width="150" height="30" className="lq-broker-help__box lq-broker-help__box--live" />
       <text x="211" y="135" textAnchor="middle" className="lq-broker-help__box-title">
-        Automatique
+        {uiText("Automatique", "Automatic", "Automático")}
       </text>
 
       <path d="M290 23 H336" className="lq-broker-help__arrow" markerEnd="url(#lq-broker-arrow)" />
@@ -46,16 +47,16 @@ function ModesDiagram() {
       <path d="M290 131 H336" className="lq-broker-help__arrow" markerEnd="url(#lq-broker-arrow)" />
 
       <text x="342" y="27" className="lq-broker-help__box-sub">
-        un ticket, vous cliquez
+        {uiText("un ticket, vous cliquez", "a ticket, you click", "un ticket, haces clic")}
       </text>
       <text x="342" y="72" className="lq-broker-help__box-sub">
-        un compte à rebours,
+        {uiText("un compte à rebours,", "a countdown,", "una cuenta atrás,")}
       </text>
       <text x="342" y="85" className="lq-broker-help__box-sub">
-        abandonné s&apos;il expire
+        {uiText("abandonné s'il expire", "dropped if it expires", "abandonada si expira")}
       </text>
       <text x="342" y="135" className="lq-broker-help__box-sub">
-        parti, si armé
+        {uiText("parti, si armé", "sent, if armed", "enviada, si está armado")}
       </text>
 
       <defs>
@@ -67,7 +68,12 @@ function ModesDiagram() {
   );
 }
 
+/** L'explication dans la langue de l'interface (l'anglais pour l'espagnol, pas encore traduit). */
 function HelpBody() {
+  return uiTable({ fr: <HelpBodyFr />, en: <HelpBodyEn /> });
+}
+
+function HelpBodyFr() {
   return (
     <div className="lq-broker-help">
       <p className="lq-broker-help__lead">
@@ -193,12 +199,133 @@ function HelpBody() {
   );
 }
 
+/** The same explanation in English (also shown for Spanish, which has no translation of this article yet). */
+function HelpBodyEn() {
+  return (
+    <div className="lq-broker-help">
+      <p className="lq-broker-help__lead">
+        This library <strong>connects to no broker</strong> and ships none.
+      </p>
+
+      <section className="lq-broker-help__section">
+        <h4 className="lq-broker-help__title">1 · Who does what</h4>
+        <p>
+          It shows the forms, builds the orders, applies your limits and keeps the log. Every call that leaves the
+          browser belongs to the application using it, through an <strong>adapter</strong> that application provides.
+        </p>
+        <p>
+          This is not a limitation to work around, it is the design. A front-end library that kept your credentials
+          would keep them <strong>in a browser</strong>, readable by anyone who opens the developer tools. And a
+          front-end library that placed orders itself would place them from a page anyone can inspect.
+        </p>
+        <p className="lq-broker-help__note">
+          What you type in the connection window goes straight to that adapter. Nothing is kept here: neither beyond
+          the window nor in the browser.
+        </p>
+      </section>
+
+      <section className="lq-broker-help__section">
+        <h4 className="lq-broker-help__title">2 · The three modes</h4>
+        <ModesDiagram />
+        <p>
+          <strong>Manual</strong> — a signal prepares a pre-filled ticket. Nothing goes out without a click.
+        </p>
+        <p>
+          <strong>Confirmation</strong> — a signal opens a pending order with a countdown. Not confirmed in time, it is{" "}
+          <strong>dropped, never sent late</strong>: the market it was computed on no longer exists.
+        </p>
+        <p>
+          <strong>Automatic</strong> — a signal goes out, as long as automation is <strong>armed</strong>. It is the
+          only mode that can commit money with nobody in front of the screen.
+        </p>
+      </section>
+
+      <section className="lq-broker-help__section">
+        <h4 className="lq-broker-help__title">3 · Arming</h4>
+        <p>
+          Automatic mode is not enough: it has to be armed. Arming <strong>survives a page reload</strong> — a
+          deliberate configuration choice, which means a reopened tab can start placing orders again without any action
+          on your part.
+        </p>
+        <p>
+          That is why the armed banner is the most visible thing in the panel, and why it states the environment. It
+          disarms on its own in four cases:
+        </p>
+        <ul className="lq-broker-help__list">
+          <li>a limit exceeded,</li>
+          <li>an order rejected by the broker,</li>
+          <li>a change of mode,</li>
+          <li>a disconnection.</li>
+        </ul>
+        <p className="lq-broker-help__note">
+          The <strong>“Kill switch”</strong> button disarms, drops whatever was pending and returns to manual. It does{" "}
+          <em>not</em> close your positions: closing is a market operation in its own right, and a safety button that
+          sells on its own is no safety.
+        </p>
+      </section>
+
+      <section className="lq-broker-help__section">
+        <h4 className="lq-broker-help__title">4 · Limits</h4>
+        <p>They apply to everything, whatever the mode, and are asked for at connection time.</p>
+        <ul className="lq-broker-help__list">
+          <li>
+            <strong>Max. size per order</strong> — beyond it, rejected.
+          </li>
+          <li>
+            <strong>Orders per day</strong> — attempts included: an order rejected by the broker still used up an
+            attempt, and a strategy that gets rejected fifty times is exactly what this limit is for.
+          </li>
+          <li>
+            <strong>Max. daily loss</strong> — computed on the P&amp;L that <em>your</em> application reports. This
+            library sees no fills; if the information is not passed on, the panel shows “daily loss unknown” rather than
+            suggest a safeguard that cannot trigger.
+          </li>
+          <li>
+            <strong>Max. risk per order</strong> — size × distance to the stop. Unknown if the broker does not report the
+            tick value, and an unknown risk is shown as such, never as zero.
+          </li>
+        </ul>
+        <p>
+          In automatic mode, two more things are <strong>required</strong>: a stop, and a risk that can be computed.
+          They are the two things someone in front of the screen would have noticed.
+        </p>
+        <p className="lq-broker-help__note">
+          Both requirements hold as long as the mode is automatic, including for an order you type yourself: the mode
+          describes the regime the connection is in, not only where an order comes from.
+        </p>
+      </section>
+
+      <section className="lq-broker-help__section">
+        <h4 className="lq-broker-help__title">5 · Duplicates and retries</h4>
+        <p>
+          Each order carries a <strong>client identifier</strong> generated once. Sent back unchanged with every
+          attempt, it lets a broker that honours it avoid opening two positions from a single intention — a double
+          click, a retry after a timeout.
+        </p>
+        <p>
+          <strong>No automatic retry.</strong> A failed order is reported and stops there: this library cannot know
+          whether an expired order actually went through, and getting that wrong costs money.
+        </p>
+      </section>
+
+      <section className="lq-broker-help__section">
+        <h4 className="lq-broker-help__title">6 · The log</h4>
+        <p>
+          Every attempt is listed, <strong>including those rejected here</strong>, before reaching the broker. “Why did
+          nothing happen?” is the question this feature will get most often, and a log that records only successes
+          cannot answer it.
+        </p>
+      </section>
+    </div>
+  );
+}
+
 export function BrokerHelpModal({ open, onClose, detachedWindow = null, onDetach, onDetachedClose, themeSource = null }: BrokerHelpModalProps) {
   // Both, not just the window: the detached view needs somewhere to report its own closing, and a
   // host that gave a window but no `onDetachedClose` would leave it unclosable from inside.
   if (detachedWindow !== null && onDetachedClose !== undefined) {
     return (
-      <DetachedWindow target={detachedWindow} themeSource={themeSource} title="Passage d'ordres" onClose={onDetachedClose} layout="page">
+      <DetachedWindow target={detachedWindow} themeSource={themeSource} title={uiText("Passage d'ordres", "Order placement", "Envío de órdenes")} onClose={onDetachedClose} layout="page">
         <HelpBody />
       </DetachedWindow>
     );
@@ -208,7 +335,7 @@ export function BrokerHelpModal({ open, onClose, detachedWindow = null, onDetach
     <Modal
       open
       onClose={onClose}
-      title="Passer des ordres depuis une stratégie"
+      title={uiText("Passer des ordres depuis une stratégie", "Placing orders from a strategy", "Enviar órdenes desde una estrategia")}
       size="wide"
       headerActions={
         // No button at all when the host did not offer detaching — an affordance for a feature
@@ -219,8 +346,8 @@ export function BrokerHelpModal({ open, onClose, detachedWindow = null, onDetach
             className="lq-broker__header-help"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={onDetach}
-            aria-label="Ouvrir dans une nouvelle fenêtre"
-            title="Ouvrir dans une nouvelle fenêtre"
+            aria-label={uiText("Ouvrir dans une nouvelle fenêtre", "Open in a new window", "Abrir en una nueva ventana")}
+            title={uiText("Ouvrir dans une nouvelle fenêtre", "Open in a new window", "Abrir en una nueva ventana")}
           >
             <DetachWindowIcon size={14} />
           </button>
@@ -229,7 +356,7 @@ export function BrokerHelpModal({ open, onClose, detachedWindow = null, onDetach
       footer={
         <div className="lq-chart__edit-drawing-footer">
           <button type="button" className="lq-chart__confirm-button" onClick={onClose}>
-            Fermer
+            {uiText("Fermer", "Close", "Cerrar")}
           </button>
         </div>
       }

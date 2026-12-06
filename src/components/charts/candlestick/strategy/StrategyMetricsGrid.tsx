@@ -2,6 +2,7 @@ import { memo, useState } from "react";
 import { InfoIcon } from "../../../icons";
 import { Modal } from "../../../primitives/Modal";
 import type { StrategyMetrics } from "../interfaces/StrategyResult.interface";
+import { uiLocale, uiTable, uiText } from "../uiText";
 
 export interface StrategyMetricsGridProps {
   metrics: StrategyMetrics;
@@ -9,7 +10,7 @@ export interface StrategyMetricsGridProps {
 }
 
 function money(value: number, currency: string): string {
-  return `${value >= 0 ? "" : "−"}${Math.abs(value).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  return `${value >= 0 ? "" : "−"}${Math.abs(value).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 }
 
 function percent(value: number): string {
@@ -45,90 +46,111 @@ const EXPLANATIONS: Record<string, { title: string; body: string }> = {
   },
 };
 
+/** Explications en anglais (l'espagnol les reprend). */
+const EXPLANATIONS_EN: Record<string, { title: string; body: string }> = {
+  sharpe: {
+    title: "Sharpe ratio",
+    body: "The annualized return divided by its volatility: how much the strategy earns per unit of risk taken.\n\nIt is computed on the equity curve bar by bar, not on the trades — an account is just as exposed between two trades as during one. The annualization is measured on your own data (how many candles actually fall in a year), not assumed to be 252 or 365, so it is just as right on daily data as on 15 minutes. A risk-free rate of 0 is assumed.\n\nAs a guide: above 1 the return pays for the risk, above 2 it is very good, below 0 the strategy loses money. Beware though: Sharpe penalizes good surprises as much as bad ones, since the standard deviation cannot tell them apart.",
+  },
+  sortino: {
+    title: "Sortino ratio",
+    body: "The same ratio as Sharpe, but divided by the volatility of the losses only.\n\nIt fixes Sharpe's flaw: a strategy that rises in jumps is punished by the standard deviation although those jumps cost nothing. Sortino only counts the volatility that hurts.\n\nWorth knowing: on a profitable strategy, Sortino is almost always HIGHER than Sharpe — with a positive average return, a losing bar is further from the mean than it is from zero. What to read is the gap between the two. Wide, the volatility was mostly upward and cost nothing. Narrow, the jumps were losses, and Sharpe is low for the reason that matters.",
+  },
+  drawdown: {
+    title: "Maximum drawdown",
+    body: "The largest fall of the account between a peak and the trough that followed it, before a new peak was reached.\n\nIt is the most useful risk figure of a backtest, and the most often ignored: two strategies with the same profit are not the same strategy if one halved the account along the way. It is also what you must have been able to sit through without stopping the strategy — that is where most people give up.",
+  },
+  profitFactor: {
+    title: "Profit factor",
+    body: "Gross profit divided by gross loss. Above 1, the strategy wins more than it loses.\n\nThe ratio alone hides the scale: 1.2 over a handful of trades and 1.2 over a thousand are not the same evidence. That is why gross profit and gross loss are shown beside it rather than summed up by their ratio alone.",
+  },
+};
+
 function StrategyMetricsGridImpl({ metrics, currency }: StrategyMetricsGridProps) {
+  const explanations = uiTable({ fr: EXPLANATIONS, en: EXPLANATIONS_EN });
   const [explaining, setExplaining] = useState<string | null>(null);
   const cells: { label: string; value: string; hint?: string; tone?: "up" | "down"; info?: string }[] = [
     {
-      label: "P&L total",
+      label: uiText("P&L total", "Total P&L", "P&L total"),
       value: money(metrics.totalPnl, currency),
       hint: percent(metrics.totalPnlPercent),
       tone: metrics.totalPnl >= 0 ? "up" : "down",
     },
     {
-      label: "Drawdown max",
+      label: uiText("Drawdown max", "Max drawdown", "Drawdown máx."),
       value: money(-metrics.maxDrawdown, currency),
-      hint: `${metrics.maxDrawdownPercent.toFixed(2)} % du pic`,
+      hint: `${metrics.maxDrawdownPercent.toFixed(2)} ${uiText("% du pic", "% from peak", "% desde el máximo")}`,
       info: "drawdown",
       tone: metrics.maxDrawdown > 0 ? "down" : undefined,
     },
     {
-      label: "Facteur de profit",
+      label: uiText("Facteur de profit", "Profit factor", "Factor de beneficio"),
       info: "profitFactor",
       value: metrics.profitFactor === null ? "—" : metrics.profitFactor.toFixed(3),
-      hint: metrics.profitFactor === null ? "aucune perte à diviser" : "profit brut / perte brute",
+      hint: metrics.profitFactor === null ? uiText("aucune perte à diviser", "no loss to divide by", "ninguna pérdida que dividir") : uiText("profit brut / perte brute", "gross profit / gross loss", "beneficio bruto / pérdida bruta"),
       tone: metrics.profitFactor === null ? undefined : metrics.profitFactor >= 1 ? "up" : "down",
     },
     {
-      label: "Trades gagnants",
+      label: uiText("Trades gagnants", "Winning trades", "Operaciones ganadoras"),
       value: metrics.tradeCount === 0 ? "—" : `${metrics.winningTrades} / ${metrics.tradeCount}`,
-      hint: metrics.winRate === null ? "aucun trade clôturé" : `${(metrics.winRate * 100).toFixed(1)} %`,
+      hint: metrics.winRate === null ? uiText("aucun trade clôturé", "no closed trade", "ninguna operación cerrada") : `${(metrics.winRate * 100).toFixed(1)} %`,
     },
     {
-      label: "Ratio de Sharpe",
+      label: uiText("Ratio de Sharpe", "Sharpe ratio", "Ratio de Sharpe"),
       info: "sharpe",
       value: metrics.sharpeRatio === null ? "—" : metrics.sharpeRatio.toFixed(2),
-      hint: "rendement annualisé / volatilité",
+      hint: uiText("rendement annualisé / volatilité", "annualized return / volatility", "rendimiento anualizado / volatilidad"),
       tone: metrics.sharpeRatio === null ? undefined : metrics.sharpeRatio >= 1 ? "up" : metrics.sharpeRatio >= 0 ? undefined : "down",
     },
     {
-      label: "Ratio de Sortino",
+      label: uiText("Ratio de Sortino", "Sortino ratio", "Ratio de Sortino"),
       info: "sortino",
       value: metrics.sortinoRatio === null ? "—" : metrics.sortinoRatio.toFixed(2),
-      hint: "idem, volatilité des pertes seules",
+      hint: uiText("idem, volatilité des pertes seules", "same, volatility of losses only", "ídem, volatilidad de las pérdidas solamente"),
       tone: metrics.sortinoRatio === null ? undefined : metrics.sortinoRatio >= 1 ? "up" : metrics.sortinoRatio >= 0 ? undefined : "down",
     },
-    { label: "Profit brut", value: money(metrics.grossProfit, currency), tone: "up" },
-    { label: "Perte brute", value: money(-metrics.grossLoss, currency), tone: "down" },
+    { label: uiText("Profit brut", "Gross profit", "Beneficio bruto"), value: money(metrics.grossProfit, currency), tone: "up" },
+    { label: uiText("Perte brute", "Gross loss", "Pérdida bruta"), value: money(-metrics.grossLoss, currency), tone: "down" },
     {
-      label: "Gain moyen / trade",
+      label: uiText("Gain moyen / trade", "Average gain / trade", "Ganancia media / operación"),
       value: metrics.expectedPayoff === null ? "—" : money(metrics.expectedPayoff, currency),
-      hint: "espérance par trade",
+      hint: uiText("espérance par trade", "expectancy per trade", "esperanza por operación"),
       tone: metrics.expectedPayoff === null ? undefined : metrics.expectedPayoff >= 0 ? "up" : "down",
     },
     {
-      label: "Commissions",
+      label: uiText("Commissions", "Commissions", "Comisiones"),
       value: money(metrics.totalCommission, currency),
-      hint: `${metrics.commissionLoadPercent.toFixed(2)} % du profit brut`,
+      hint: `${metrics.commissionLoadPercent.toFixed(2)} ${uiText("% du profit brut", "% of gross profit", "% del beneficio bruto")}`,
     },
     {
-      label: "Meilleur trade",
+      label: uiText("Meilleur trade", "Best trade", "Mejor operación"),
       value: metrics.bestTrade === null ? "—" : money(metrics.bestTrade, currency),
       tone: "up",
     },
     {
-      label: "Pire trade",
+      label: uiText("Pire trade", "Worst trade", "Peor operación"),
       value: metrics.worstTrade === null ? "—" : money(metrics.worstTrade, currency),
       tone: "down",
     },
     {
       label: "MAE max",
       value: metrics.worstAdverseExcursion === null ? "—" : money(-metrics.worstAdverseExcursion, currency),
-      hint: "pire excursion contre un trade",
+      hint: uiText("pire excursion contre un trade", "worst excursion against a trade", "peor excursión en contra de una operación"),
       tone: "down",
     },
     {
       label: "MFE max",
       value: metrics.bestFavorableExcursion === null ? "—" : money(metrics.bestFavorableExcursion, currency),
-      hint: "meilleure excursion en faveur",
+      hint: uiText("meilleure excursion en faveur", "best excursion in favor", "mejor excursión a favor"),
       tone: "up",
     },
-    { label: "Équité finale", value: money(metrics.finalEquity, currency) },
+    { label: uiText("Équité finale", "Final equity", "Capital final"), value: money(metrics.finalEquity, currency) },
     ...(metrics.rejectedOrders > 0
       ? [
           {
-            label: "Ordres refusés",
+            label: uiText("Ordres refusés", "Rejected orders", "Órdenes rechazadas"),
             value: String(metrics.rejectedOrders),
-            hint: "marge insuffisante au capital et au levier courants",
+            hint: uiText("marge insuffisante au capital et au levier courants", "insufficient margin at the current capital and leverage", "margen insuficiente con el capital y el apalancamiento actuales"),
             tone: "down" as const,
           },
         ]
@@ -146,8 +168,8 @@ function StrategyMetricsGridImpl({ metrics, currency }: StrategyMetricsGridProps
                 type="button"
                 className="lq-strategy__metric-info"
                 onClick={() => setExplaining(cell.info!)}
-                aria-label={`Que représente « ${cell.label} » ?`}
-                title={`Que représente « ${cell.label} » ?`}
+                aria-label={uiText(`Que représente « ${cell.label} » ?`, `What does “${cell.label}” mean?`, `¿Qué representa «${cell.label}»?`)}
+                title={uiText(`Que représente « ${cell.label} » ?`, `What does “${cell.label}” mean?`, `¿Qué representa «${cell.label}»?`)}
               >
                 <InfoIcon size={11} />
               </button>
@@ -159,9 +181,9 @@ function StrategyMetricsGridImpl({ metrics, currency }: StrategyMetricsGridProps
           {cell.hint && <span className="lq-strategy__metric-hint">{cell.hint}</span>}
         </div>
       ))}
-      {explaining && EXPLANATIONS[explaining] && (
-        <Modal open onClose={() => setExplaining(null)} title={EXPLANATIONS[explaining].title}>
-          <p className="lq-chart__indicator-info-text">{EXPLANATIONS[explaining].body}</p>
+      {explaining && explanations[explaining] && (
+        <Modal open onClose={() => setExplaining(null)} title={explanations[explaining].title}>
+          <p className="lq-chart__indicator-info-text">{explanations[explaining].body}</p>
         </Modal>
       )}
     </div>

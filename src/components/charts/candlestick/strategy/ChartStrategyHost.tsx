@@ -1,6 +1,7 @@
 import { Modal } from "../../../primitives/Modal";
 import { DetachedWindow } from "../components/DetachedWindow";
 import { ChartStrategyPanel, type ChartStrategyPanelProps } from "./ChartStrategyPanel";
+import { uiText } from "../uiText";
 
 export interface ChartStrategyHostProps {
   /** Null when no strategy's tester is open — the host then renders nothing at all. */
@@ -63,7 +64,7 @@ export function ChartStrategyHost({
       <DetachedWindow
         target={detachedWindow}
         themeSource={themeSource}
-        title={`Testeur de stratégie — ${scriptName ?? ""}`}
+        title={`${uiText("Testeur de stratégie", "Strategy tester", "Probador de estrategias")} — ${scriptName ?? ""}`}
         onClose={() => {
           setView("docked");
           setDetachedWindow(null);

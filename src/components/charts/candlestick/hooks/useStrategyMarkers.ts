@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import type { StrategyTrade } from "../interfaces/StrategyResult.interface";
+import { uiText } from "../uiText";
 
 export interface UseStrategyMarkersArgs {
   data: Candle[];
@@ -77,13 +78,13 @@ export function useStrategyMarkers({ data, drawings, hoverIndex, indexForDate }:
           key: `${t.id}-entry`,
           index: indexForDate(new Date(t.entryTime)),
           direction: (entryUp ? "up" : "down") as "up" | "down",
-          label: named ? `${entryUp ? "Achat" : "Vente"} ${t.entryPrice.toFixed(2)}` : undefined,
+          label: named ? `${entryUp ? uiText("Achat", "Buy", "Compra") : uiText("Vente", "Sell", "Venta")} ${t.entryPrice.toFixed(2)}` : undefined,
         },
         {
           key: `${t.id}-exit`,
           index: indexForDate(new Date(t.exitTime)),
           direction: (entryUp ? "down" : "up") as "up" | "down",
-          label: named ? `Sortie ${t.exitPrice.toFixed(2)}` : undefined,
+          label: named ? `${uiText("Sortie", "Exit", "Salida")} ${t.exitPrice.toFixed(2)}` : undefined,
         },
       ];
     });

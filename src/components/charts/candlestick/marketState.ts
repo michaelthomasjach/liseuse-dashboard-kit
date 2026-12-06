@@ -16,6 +16,7 @@ import {
   sourceSetting,
   type MarketStateSettings,
 } from "./marketStateSettings";
+import { uiText } from "./uiText";
 
 /** The "Market State" panel's own model: five 0-100 readings of the market, computed from
  *  whatever indicators are actually on the chart, plus a single long-side signal blended from
@@ -709,11 +710,11 @@ export function computeMarketState({
   // either way — it is shown as its own reading instead. The reader can overrule every one of
   // these, which is why they are read from the settings rather than written here.
   const weights: { axis: MarketStateAxis; label: string; invert?: boolean }[] = [
-    { axis: "trend", label: "Tendance" },
+    { axis: "trend", label: uiText("Tendance", "Trend", "Tendencia") },
     { axis: "momentum", label: "Momentum" },
-    { axis: "flow", label: "Flux" },
-    { axis: "risk", label: "Risque (inversé)", invert: true },
-    { axis: "volatility", label: "Volatilité" },
+    { axis: "flow", label: uiText("Flux", "Flow", "Flujo") },
+    { axis: "risk", label: uiText("Risque (inversé)", "Risk (inverted)", "Riesgo (invertido)"), invert: true },
+    { axis: "volatility", label: uiText("Volatilité", "Volatility", "Volatilidad") },
   ];
   const signalParts: MarketStateSignalPart[] = [];
   for (const { axis, label, invert } of weights) {
@@ -796,35 +797,35 @@ function buildScores(
     {
       axis: "trend",
       label: "TREND",
-      hint: "Dans quel sens le marché est orienté, et avec quelle conviction. 50 = sans direction.",
+      hint: uiText("Dans quel sens le marché est orienté, et avec quelle conviction. 50 = sans direction.", "Which way the market leans, and with what conviction. 50 = no direction.", "En qué sentido se orienta el mercado, y con qué convicción. 50 = sin dirección."),
       score: weightedMean(t),
       contributions: t,
     },
     {
       axis: "volatility",
       label: "VOL",
-      hint: "L'amplitude des mouvements, rapportée à l'habitude de cet instrument. 100 = agité comme jamais sur la fenêtre.",
+      hint: uiText("L'amplitude des mouvements, rapportée à l'habitude de cet instrument. 100 = agité comme jamais sur la fenêtre.", "The size of the moves, relative to what is usual for this instrument. 100 = as choppy as ever over the window.", "La amplitud de los movimientos, respecto a lo habitual en este instrumento. 100 = tan agitado como nunca en la ventana."),
       score: weightedMean(v),
       contributions: v,
     },
     {
       axis: "flow",
       label: "FLOW",
-      hint: "Si les échanges accompagnent le mouvement ou le subissent. 50 = volume ordinaire.",
+      hint: uiText("Si les échanges accompagnent le mouvement ou le subissent. 50 = volume ordinaire.", "Whether trading drives the move or just goes along. 50 = ordinary volume.", "Si los intercambios acompañan el movimiento o lo sufren. 50 = volumen normal."),
       score: weightedMean(f),
       contributions: f,
     },
     {
       axis: "momentum",
       label: "MOM",
-      hint: "La vitesse du mouvement en cours, indépendamment de sa direction de fond. 50 = à l'équilibre.",
+      hint: uiText("La vitesse du mouvement en cours, indépendamment de sa direction de fond. 50 = à l'équilibre.", "The speed of the current move, regardless of its underlying direction. 50 = balanced.", "La velocidad del movimiento en curso, independientemente de su dirección de fondo. 50 = en equilibrio."),
       score: weightedMean(m),
       contributions: m,
     },
     {
       axis: "risk",
       label: "RISK",
-      hint: "Ce qui joue contre une position : volatilité, repli, absence de tendance, proximité d'un niveau. Bas vaut mieux que haut.",
+      hint: uiText("Ce qui joue contre une position : volatilité, repli, absence de tendance, proximité d'un niveau. Bas vaut mieux que haut.", "What works against a position: volatility, drawdown, lack of trend, nearness to a level. Low is better than high.", "Lo que juega en contra de una posición: volatilidad, retroceso, ausencia de tendencia, cercanía a un nivel. Bajo es mejor que alto."),
       score: weightedMean(r),
       contributions: r,
     },

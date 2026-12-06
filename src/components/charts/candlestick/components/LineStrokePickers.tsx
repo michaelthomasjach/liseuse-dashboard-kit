@@ -1,10 +1,24 @@
 import { useRef, useState } from "react";
 import { Popover } from "../../../forms/Popover";
+import { uiText } from "../uiText";
 
 /** Styles de trait proposés par la barre d'un dessin et par les lignes de niveau des indicateurs. */
 export type DrawingLineStyle = "solid" | "dashed" | "dotted";
 export const LINE_STYLE_OPTIONS: readonly DrawingLineStyle[] = ["solid", "dashed", "dotted"];
-export const LINE_STYLE_LABELS: Record<DrawingLineStyle, string> = { solid: "Trait plein", dashed: "Tirets", dotted: "Pointillés rapprochés" };
+/** Noms des styles de trait, dans la langue de l'interface (lus à chaque accès). */
+export const LINE_STYLE_LABELS: Record<DrawingLineStyle, string> = {
+  get solid() {
+    return uiText("Trait plein", "Solid", "Línea continua");
+  },
+  get dashed() {
+    return uiText("Tirets", "Dashed", "Discontinua");
+  },
+  get dotted() {
+    return uiText("Pointillés rapprochés", "Dotted", "Punteada");
+  },
+};
+/** Séparateur entre un nom et sa valeur dans une infobulle (« Style du trait : Tirets », « Line style: Dashed »). */
+const labelSep = () => uiText(" : ", ": ", ": ");
 const LINE_STYLE_DASH: Record<DrawingLineStyle, string | undefined> = { solid: undefined, dashed: "5 3", dotted: "1.5 2" };
 
 /** Épaisseurs proposées pour une ligne de niveau, en px. */
@@ -20,7 +34,7 @@ export function LineStylePreview({ style, width = 2 }: { style: DrawingLineStyle
 }
 
 /** Bouton « Style du trait » (aperçu du trait choisi) et son menu : trait plein, tirets, pointillés rapprochés. */
-export function LineStylePicker({ value, onChange, ariaLabel = "Style du trait" }: { value: DrawingLineStyle; onChange: (style: DrawingLineStyle) => void; ariaLabel?: string }) {
+export function LineStylePicker({ value, onChange, ariaLabel = uiText("Style du trait", "Line style", "Estilo de línea") }: { value: DrawingLineStyle; onChange: (style: DrawingLineStyle) => void; ariaLabel?: string }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   return (
@@ -33,7 +47,7 @@ export function LineStylePicker({ value, onChange, ariaLabel = "Style du trait" 
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-pressed={open}
-        title={`${ariaLabel} : ${LINE_STYLE_LABELS[value]}`}
+        title={`${ariaLabel}${labelSep()}${LINE_STYLE_LABELS[value]}`}
       >
         <LineStylePreview style={value} />
       </button>
@@ -66,7 +80,7 @@ export function LineWidthPicker({
   value,
   onChange,
   options = LEVEL_LINE_WIDTH_OPTIONS,
-  ariaLabel = "Épaisseur du trait",
+  ariaLabel = uiText("Épaisseur du trait", "Line thickness", "Grosor de la línea"),
 }: {
   value: number;
   onChange: (width: number) => void;
@@ -75,7 +89,7 @@ export function LineWidthPicker({
 }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const shown = String(value).replace(".", ",");
+  const shown = uiText(String(value).replace(".", ","), String(value), String(value).replace(".", ","));
   return (
     <>
       <button
@@ -86,7 +100,7 @@ export function LineWidthPicker({
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-pressed={open}
-        title={`${ariaLabel} : ${shown} px`}
+        title={`${ariaLabel}${labelSep()}${shown} px`}
       >
         <span>{shown}px</span>
       </button>

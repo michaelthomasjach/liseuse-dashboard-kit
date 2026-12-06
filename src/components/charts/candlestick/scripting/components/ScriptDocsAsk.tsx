@@ -7,6 +7,7 @@ import { SearchIcon } from "../../../../icons";
 import { searchScriptDocs, type ScriptDocsExcerpt, type ScriptDocsSearchResult } from "../docsSearch/scriptDocsSearch";
 import { checkScriptDocsAnswer, type AskScriptDocs, type CheckedScriptDocsAnswer, type ScriptDocsVerdict } from "../docsSearch/scriptDocsAnswer";
 import "./ScriptDocsAsk.css";
+import { uiTable, uiText } from "../../uiText";
 
 export interface ScriptDocsAskProps {
   /** L'IA de l'application. Absente, la question passe seulement par la recherche locale, et les
@@ -29,6 +30,15 @@ const VERDICT_LABEL: Record<ScriptDocsVerdict, string> = {
   partiel: "Partiellement",
   absent: "N'existe pas",
 };
+
+/** Verdict dans la langue de l'interface (français : `VERDICT_LABEL`). */
+function verdictLabel(verdict: ScriptDocsVerdict): string {
+  return uiTable<Record<ScriptDocsVerdict, string>>({
+    fr: VERDICT_LABEL,
+    en: { existe: "Exists", partiel: "Partly", absent: "Does not exist" },
+    es: { existe: "Existe", partiel: "Parcialmente", absent: "No existe" },
+  })[verdict];
+}
 
 const DEFAULT_SUGGESTIONS = ["Peut-on utiliser plusieurs unités de temps ?", "Comment mémoriser une valeur d'une bougie à l'autre ?"];
 
@@ -79,7 +89,7 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
       setAnswer(checkScriptDocsAnswer(raw, found.excerpts, found.unknownNames));
     } catch (err) {
       if (controller.signal.aborted) return;
-      setError(err instanceof Error && err.message ? err.message : "erreur inconnue");
+      setError(err instanceof Error && err.message ? err.message : uiText("erreur inconnue", "unknown error", "error desconocido"));
     } finally {
       if (!controller.signal.aborted) setPending(false);
     }
@@ -92,7 +102,7 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
 
   const link = (excerpt: ScriptDocsExcerpt, label: ReactNode) =>
     onNavigate ? (
-      <button type="button" className="lq-script-docs-ask__link" onClick={() => onNavigate(excerpt.id)} title={`Aller à « ${excerpt.title} »`}>
+      <button type="button" className="lq-script-docs-ask__link" onClick={() => onNavigate(excerpt.id)} title={uiText(`Aller à « ${excerpt.title} »`, `Go to “${excerpt.title}”`, `Ir a «${excerpt.title}»`)}>
         {label}
       </button>
     ) : (
@@ -103,11 +113,21 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
   const others = answer?.references.filter((r) => !r.signature) ?? [];
 
   return (
-    <section className={["lq-script-docs-ask", className].filter(Boolean).join(" ")} aria-label="Demander à la documentation">
+    <section className={["lq-script-docs-ask", className].filter(Boolean).join(" ")} aria-label={uiText("Demander à la documentation", "Ask the documentation", "Preguntar a la documentación")}>
       <div className="lq-script-docs-ask__head">
-        <span className="lq-script-docs-ask__title">Demander à la documentation</span>
+        <span className="lq-script-docs-ask__title">{uiText("Demander à la documentation", "Ask the documentation", "Preguntar a la documentación")}</span>
         <span className="lq-script-docs-ask__hint">
-          {onAskDocs ? "Une question en français : la réponse dit si la fonctionnalité existe et cite les fonctions documentées." : "Une question en français : les passages de la documentation qui y répondent."}
+          {onAskDocs
+            ? uiText(
+                "Une question en français : la réponse dit si la fonctionnalité existe et cite les fonctions documentées.",
+                "A question in French (the documentation is in French): the answer says whether the feature exists and cites the documented functions.",
+                "Una pregunta en francés (la documentación está en francés): la respuesta dice si la función existe y cita las funciones documentadas.",
+              )
+            : uiText(
+                "Une question en français : les passages de la documentation qui y répondent.",
+                "A question in French (the documentation is in French): the passages of the documentation that answer it.",
+                "Una pregunta en francés (la documentación está en francés): los pasajes de la documentación que la responden.",
+              )}
         </span>
       </div>
       <form className="lq-script-docs-ask__form" onSubmit={onSubmit}>
@@ -116,12 +136,12 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ex. : peut-on utiliser plusieurs unités de temps ?"
-          aria-label="Question sur la documentation"
+          aria-label={uiText("Question sur la documentation", "Question about the documentation", "Pregunta sobre la documentación")}
           leadingIcon={<SearchIcon size={14} />}
           maxLength={400}
         />
-        <Button type="submit" tone="primary" loading={pending} loadingLabel="Réponse en cours" disabled={!question.trim()}>
-          Demander
+        <Button type="submit" tone="primary" loading={pending} loadingLabel={uiText("Réponse en cours", "Answering", "Respondiendo")} disabled={!question.trim()}>
+          {uiText("Demander", "Ask", "Preguntar")}
         </Button>
       </form>
 
@@ -147,13 +167,13 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
         <div className="lq-script-docs-ask__result" aria-live="polite">
           {pending && (
             <p className="lq-script-docs-ask__status">
-              <Spinner size={14} label="Réponse en cours" /> L'IA lit les passages trouvés…
+              <Spinner size={14} label={uiText("Réponse en cours", "Answering", "Respondiendo")} /> {uiText("L'IA lit les passages trouvés…", "The AI is reading the passages found…", "La IA está leyendo los pasajes encontrados…")}
             </p>
           )}
 
           {answer && (
             <div className={`lq-script-docs-ask__answer lq-script-docs-ask__answer--${answer.verdict}`}>
-              <span className={`lq-script-docs-ask__verdict lq-script-docs-ask__verdict--${answer.verdict}`}>{VERDICT_LABEL[answer.verdict]}</span>
+              <span className={`lq-script-docs-ask__verdict lq-script-docs-ask__verdict--${answer.verdict}`}>{verdictLabel(answer.verdict)}</span>
               <p className="lq-script-docs-ask__explanation">{answer.explanation}</p>
               {/* Un nom déjà signalé depuis la question (plus bas) ne l'est pas deux fois. */}
               {answer.warnings.filter((w) => !result.unknownNames.some((u) => w.includes(`« ${u.name} »`))).map((w) => (
@@ -163,7 +183,7 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
               ))}
               {functions.length > 0 && (
                 <>
-                  <div className="lq-script-docs-ask__label">Fonctions concernées</div>
+                  <div className="lq-script-docs-ask__label">{uiText("Fonctions concernées", "Related functions", "Funciones relacionadas")}</div>
                   <ul className="lq-script-docs-ask__functions">
                     {functions.map((r) => (
                       <li key={r.id}>
@@ -176,7 +196,7 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
               )}
               {others.length > 0 && (
                 <>
-                  <div className="lq-script-docs-ask__label">Voir aussi</div>
+                  <div className="lq-script-docs-ask__label">{uiText("Voir aussi", "See also", "Ver también")}</div>
                   <ul className="lq-script-docs-ask__functions">
                     {others.map((r) => (
                       <li key={r.id}>
@@ -189,31 +209,36 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
               )}
               {answer.example && (
                 <>
-                  <div className="lq-script-docs-ask__label">Exemple tiré de la documentation</div>
+                  <div className="lq-script-docs-ask__label">{uiText("Exemple tiré de la documentation", "Example from the documentation", "Ejemplo de la documentación")}</div>
                   <CodeBlock code={answer.example} language="JavaScript" highlight="javascript" className="lq-script-docs-ask__code" />
                 </>
               )}
-              <p className="lq-script-docs-ask__footnote">Réponse rédigée par l'IA à partir des seuls passages de la documentation listés ci-dessous.</p>
+              <p className="lq-script-docs-ask__footnote">{uiText("Réponse rédigée par l'IA à partir des seuls passages de la documentation listés ci-dessous.", "Answer written by the AI from the documentation passages listed below only.", "Respuesta redactada por la IA solo a partir de los pasajes de la documentación listados abajo.")}</p>
             </div>
           )}
 
-          {error && <p className="lq-script-docs-ask__error">L'IA n'a pas pu répondre : {error} Voici les passages trouvés par la recherche.</p>}
+          {error && <p className="lq-script-docs-ask__error">{uiText(`L'IA n'a pas pu répondre : ${error} Voici les passages trouvés par la recherche.`, `The AI could not answer: ${error} Here are the passages the search found.`, `La IA no pudo responder: ${error} Estos son los pasajes encontrados por la búsqueda.`)}</p>}
           {!onAskDocs && aiNotice && result.excerpts.length > 0 && <p className="lq-script-docs-ask__status">{aiNotice}</p>}
 
           {result.unknownNames.map((u) => (
             <p key={u.name} className="lq-script-docs-ask__warning">
-              « {u.name} » : pas trouvé dans la documentation.
-              {u.suggestions.length > 0 && ` Noms proches qui existent : ${u.suggestions.join(", ")}.`}
+              {uiText(`« ${u.name} » : pas trouvé dans la documentation.`, `“${u.name}”: not found in the documentation.`, `«${u.name}»: no encontrado en la documentación.`)}
+              {u.suggestions.length > 0 &&
+                uiText(` Noms proches qui existent : ${u.suggestions.join(", ")}.`, ` Close names that exist: ${u.suggestions.join(", ")}.`, ` Nombres parecidos que existen: ${u.suggestions.join(", ")}.`)}
             </p>
           ))}
 
           {result.excerpts.length === 0 ? (
             <p className="lq-script-docs-ask__empty">
-              Pas trouvé dans la documentation. Essayez d'autres mots (le nom d'une fonction, « unité de temps », « alerte »…), ou parcourez le sommaire.
+              {uiText(
+                "Pas trouvé dans la documentation. Essayez d'autres mots (le nom d'une fonction, « unité de temps », « alerte »…), ou parcourez le sommaire.",
+                "Not found in the documentation. Try other words (a function name, « unité de temps », « alerte »…), or browse the contents.",
+                "No encontrado en la documentación. Prueba otras palabras (el nombre de una función, « unité de temps », « alerte »…), o recorre el índice.",
+              )}
             </p>
           ) : (
             <div className="lq-script-docs-ask__found">
-              <div className="lq-script-docs-ask__label">{answer || pending ? "Passages lus par l'IA" : "Passages trouvés dans la documentation"}</div>
+              <div className="lq-script-docs-ask__label">{answer || pending ? uiText("Passages lus par l'IA", "Passages read by the AI", "Pasajes leídos por la IA") : uiText("Passages trouvés dans la documentation", "Passages found in the documentation", "Pasajes encontrados en la documentación")}</div>
               <ul>
                 {result.excerpts.map((e) => (
                   <li key={e.id}>

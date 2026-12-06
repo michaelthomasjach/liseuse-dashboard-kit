@@ -20,6 +20,7 @@ import {
 import { SCRIPT_BLOCK_TEMPLATES, scriptBlockTemplateGroups, type ScriptBlockTemplate } from "../scriptBlockTemplates";
 import { ScriptGraphHelp } from "./ScriptGraphHelp";
 import "./ScriptGraphEditor.css";
+import { uiText } from "../../uiText";
 
 /** Fixed, so an arrow can be anchored to a node's own middle without measuring it. Variable-height
  *  nodes would mean a ResizeObserver per node just to draw a line — and a diagram whose boxes are
@@ -412,7 +413,11 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
     <div className="lq-script-graph">
       <div className="lq-script-graph__palette">
         <p className="lq-script-graph__palette-intro">
-          Glissez un bloc sur la zone, ou cliquez-le pour l'ajouter à la suite du bloc sélectionné.
+          {uiText(
+            "Glissez un bloc sur la zone, ou cliquez-le pour l'ajouter à la suite du bloc sélectionné.",
+            "Drag a block onto the canvas, or click it to add it after the selected block.",
+            "Arrastra un bloque a la zona, o haz clic en él para añadirlo tras el bloque seleccionado.",
+          )}
         </p>
         {scriptBlockTemplateGroups().map(({ group, templates }) => (
           <section key={group} className="lq-script-graph__palette-group">
@@ -450,21 +455,25 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
 
       <div className="lq-script-graph__stage">
         <div className="lq-script-graph__toolbar">
-          <button type="button" onClick={() => setView((v) => ({ ...v, scale: Math.max(MIN_SCALE, v.scale - 0.15) }))} aria-label="Dézoomer">
+          <button type="button" onClick={() => setView((v) => ({ ...v, scale: Math.max(MIN_SCALE, v.scale - 0.15) }))} aria-label={uiText("Dézoomer", "Zoom out", "Alejar")}>
             −
           </button>
           <span className="lq-script-graph__zoom">{Math.round(view.scale * 100)} %</span>
-          <button type="button" onClick={() => setView((v) => ({ ...v, scale: Math.min(MAX_SCALE, v.scale + 0.15) }))} aria-label="Zoomer">
+          <button type="button" onClick={() => setView((v) => ({ ...v, scale: Math.min(MAX_SCALE, v.scale + 0.15) }))} aria-label={uiText("Zoomer", "Zoom in", "Acercar")}>
             +
           </button>
-          <button type="button" onClick={fitToContent} title="Tout afficher (Espace)">
-            Recadrer
+          <button type="button" onClick={fitToContent} title={uiText("Tout afficher (Espace)", "Show everything (Space)", "Mostrar todo (Espacio)")}>
+            {uiText("Recadrer", "Fit", "Encuadrar")}
           </button>
-          <button type="button" onClick={addFrame} title="Ajouter un groupe — un cadre derrière les blocs">
-            Groupe
+          <button type="button" onClick={addFrame} title={uiText("Ajouter un groupe — un cadre derrière les blocs", "Add a group — a frame behind the blocks", "Añadir un grupo: un marco detrás de los bloques")}>
+            {uiText("Groupe", "Group", "Grupo")}
           </button>
           <span className="lq-script-graph__count">
-            {graph.nodes.length} bloc{graph.nodes.length > 1 ? "s" : ""}
+            {uiText(
+              `${graph.nodes.length} bloc${graph.nodes.length > 1 ? "s" : ""}`,
+              `${graph.nodes.length} block${graph.nodes.length === 1 ? "" : "s"}`,
+              `${graph.nodes.length} bloque${graph.nodes.length === 1 ? "" : "s"}`,
+            )}
           </span>
           {/* Last in the bar and last in the tab order: it explains the canvas, so it belongs after
               the things it explains. */}
@@ -472,8 +481,8 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
             type="button"
             className="lq-script-graph__help-button"
             onClick={() => setHelpOpen(true)}
-            aria-label="Aide et raccourcis clavier"
-            title="Aide et raccourcis clavier"
+            aria-label={uiText("Aide et raccourcis clavier", "Help and keyboard shortcuts", "Ayuda y atajos de teclado")}
+            title={uiText("Aide et raccourcis clavier", "Help and keyboard shortcuts", "Ayuda y atajos de teclado")}
           >
             <HelpIcon size={13} />
           </button>
@@ -678,8 +687,8 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
                             className="lq-script-graph__port-remove"
                             onPointerDown={(e) => e.stopPropagation()}
                             onClick={() => removeInput(node.id, input)}
-                            aria-label={`Supprimer l'entrée ${input} de ${node.title}`}
-                            title="Supprimer cette entrée"
+                            aria-label={uiText(`Supprimer l'entrée ${input} de ${node.title}`, `Delete input ${input} of ${node.title}`, `Eliminar la entrada ${input} de ${node.title}`)}
+                            title={uiText("Supprimer cette entrée", "Delete this input", "Eliminar esta entrada")}
                           >
                             ×
                           </button>
@@ -696,15 +705,15 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
                       />
                     ))}
                   <div className="lq-script-graph__node-head">
-                    <span className="lq-script-graph__node-title">{node.title || "Sans titre"}</span>
+                    <span className="lq-script-graph__node-title">{node.title || uiText("Sans titre", "Untitled", "Sin título")}</span>
                     <span className="lq-script-graph__node-actions">
                       <button
                         type="button"
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={() => onRunBlock(codeForRunPath(graph, node.id))}
                         disabled={running}
-                        title="Exécuter ce bloc et tout ce dont il dépend"
-                        aria-label={`Exécuter ${node.title}`}
+                        title={uiText("Exécuter ce bloc et tout ce dont il dépend", "Run this block and everything it depends on", "Ejecutar este bloque y todo aquello de lo que depende")}
+                        aria-label={uiText(`Exécuter ${node.title}`, `Run ${node.title}`, `Ejecutar ${node.title}`)}
                       >
                         <PlayIcon size={11} />
                       </button>
@@ -713,11 +722,11 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
                           type="button"
                           onPointerDown={(e) => e.stopPropagation()}
                           onClick={() => {
-                            const name = window.prompt("Nom de la nouvelle entrée", `entrée ${(node.inputs?.length ?? 1) + 1}`);
+                            const name = window.prompt(uiText("Nom de la nouvelle entrée", "Name of the new input", "Nombre de la nueva entrada"), `entrée ${(node.inputs?.length ?? 1) + 1}`);
                             if (name !== null) addInput(node.id, name);
                           }}
-                          title="Ajouter une entrée nommée à ce bloc"
-                          aria-label={`Ajouter une entrée à ${node.title}`}
+                          title={uiText("Ajouter une entrée nommée à ce bloc", "Add a named input to this block", "Añadir una entrada con nombre a este bloque")}
+                          aria-label={uiText(`Ajouter une entrée à ${node.title}`, `Add an input to ${node.title}`, `Añadir una entrada a ${node.title}`)}
                         >
                           <PlusIcon size={11} />
                         </button>
@@ -727,21 +736,21 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
                           type="button"
                           onPointerDown={(e) => e.stopPropagation()}
                           onClick={() => removeNode(node.id)}
-                          title="Supprimer ce bloc"
-                          aria-label={`Supprimer ${node.title}`}
+                          title={uiText("Supprimer ce bloc", "Delete this block", "Eliminar este bloque")}
+                          aria-label={uiText(`Supprimer ${node.title}`, `Delete ${node.title}`, `Eliminar ${node.title}`)}
                         >
                           <CloseIcon size={10} />
                         </button>
                       )}
                     </span>
                   </div>
-                  <pre className="lq-script-graph__node-body">{node.body.trim() || "// vide"}</pre>
+                  <pre className="lq-script-graph__node-body">{node.body.trim() || uiText("// vide", "// empty", "// vacío")}</pre>
                   <span
                     className="lq-script-graph__port lq-script-graph__port--out"
                     // Where arrows leave from — but on the preamble it is only that: a block cannot
                     // be made to depend on the preamble, since it already depends on it (see
                     // `connect`), so there is nothing to drag out of it.
-                    title={node.preamble ? undefined : "Glisser vers un autre bloc pour le faire suivre celui-ci"}
+                    title={node.preamble ? undefined : uiText("Glisser vers un autre bloc pour le faire suivre celui-ci", "Drag onto another block to make it follow this one", "Arrastra hacia otro bloque para que siga a este")}
                     onPointerDown={
                       node.preamble
                         ? undefined
@@ -777,14 +786,14 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
         size="wide"
         title={
           editing === null ? null : editing.preamble ? (
-            "Préambule — s'exécute avant tous les blocs"
+            uiText("Préambule — s'exécute avant tous les blocs", "Preamble — runs before every block", "Preámbulo: se ejecuta antes que todos los bloques")
           ) : (
             <input
               className="lq-script-graph__inspector-name"
               value={editing.title}
               onChange={(e) => setNodeTitle(editing.id, e.target.value)}
-              placeholder="Titre du bloc"
-              aria-label="Titre du bloc"
+              placeholder={uiText("Titre du bloc", "Block title", "Título del bloque")}
+              aria-label={uiText("Titre du bloc", "Block title", "Título del bloque")}
             />
           )
         }
@@ -796,7 +805,7 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
               onClick={() => onRunBlock(codeForRunPath(graph, editing.id))}
               disabled={running}
             >
-              <PlayIcon size={12} /> Exécuter jusqu'ici
+              <PlayIcon size={12} /> {uiText("Exécuter jusqu'ici", "Run up to here", "Ejecutar hasta aquí")}
             </button>
           )
         }
@@ -812,13 +821,13 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
           drawing: the thing is on the canvas, so its controls come to it rather than sending the
           user to a panel elsewhere. */}
       {selectedFrame !== null && (
-        <div className="lq-script-graph__frame-bar" role="group" aria-label={`Groupe ${selectedFrame.title}`}>
+        <div className="lq-script-graph__frame-bar" role="group" aria-label={`${uiText("Groupe", "Group", "Grupo")} ${selectedFrame.title}`}>
           <input
             className="lq-script-graph__frame-title-input"
             value={selectedFrame.title}
             onChange={(e) => updateFrame(selectedFrame.id, { title: e.target.value })}
-            placeholder="Titre du groupe"
-            aria-label="Titre du groupe"
+            placeholder={uiText("Titre du groupe", "Group title", "Título del grupo")}
+            aria-label={uiText("Titre du groupe", "Group title", "Título del grupo")}
           />
           <span className="lq-script-graph__frame-swatches">
             {FRAME_FILLS.map((fill) => (
@@ -833,7 +842,7 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
                   .join(" ")}
                 style={{ backgroundColor: fill }}
                 onClick={() => updateFrame(selectedFrame.id, { fill })}
-                aria-label={`Couleur ${fill}`}
+                aria-label={`${uiText("Couleur", "Color", "Color")} ${fill}`}
                 aria-pressed={selectedFrame.fill === fill}
               />
             ))}
@@ -842,8 +851,8 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
             type="button"
             className="lq-script-graph__frame-delete"
             onClick={() => removeFrame(selectedFrame.id)}
-            aria-label="Supprimer le groupe"
-            title="Supprimer le groupe"
+            aria-label={uiText("Supprimer le groupe", "Delete the group", "Eliminar el grupo")}
+            title={uiText("Supprimer le groupe", "Delete the group", "Eliminar el grupo")}
           >
             <TrashIcon size={13} />
           </button>

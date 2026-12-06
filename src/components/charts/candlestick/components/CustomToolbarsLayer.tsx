@@ -3,6 +3,7 @@ import { Modal } from "../../../primitives/Modal";
 import { Input } from "../../../forms/Input";
 import type { CustomToolbarsLayerState } from "../hooks/useCustomToolbars";
 import { CustomToolbar } from "./CustomToolbar";
+import { uiText } from "../uiText";
 
 export interface CustomToolbarsLayerProps extends CustomToolbarsLayerState {
   plotWidth: number;
@@ -66,20 +67,20 @@ export function CustomToolbarsLayer({
         <Modal
           open
           onClose={cancelRename}
-          title="Renommer la barre d'outils"
+          title={uiText("Renommer la barre d'outils", "Rename toolbar", "Renombrar la barra de herramientas")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={cancelRename}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               <button type="button" className="lq-chart__confirm-button" onClick={() => rename(renaming.id, nameValue)} disabled={!nameValue.trim()}>
-                Renommer
+                {uiText("Renommer", "Rename", "Renombrar")}
               </button>
             </div>
           }
         >
           <Input
-            label="Nom de la barre"
+            label={uiText("Nom de la barre", "Toolbar name", "Nombre de la barra")}
             value={nameValue}
             onChange={(e) => setNameValue(e.target.value)}
             maxLength={40}

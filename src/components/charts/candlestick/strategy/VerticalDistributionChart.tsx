@@ -3,6 +3,7 @@ import { memo, useMemo, useState } from "react";
 import type { StrategyTrade } from "../interfaces/StrategyResult.interface";
 import { tradeAtTime } from "./markedTrade";
 import { ChartTooltip } from "../../ChartTooltip";
+import { uiLocale, uiText } from "../uiText";
 
 export interface VerticalDistributionChartProps {
   trades: StrategyTrade[];
@@ -61,7 +62,7 @@ const MAX_ROW_HEIGHT = 22;
 const MIN_HIGHLIGHT_HEIGHT = 3;
 
 function money(value: number, currency: string): string {
-  return `${value.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  return `${value.toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 }
 
 /** What the chart's three marks mean and what to conclude from where they land.
@@ -78,37 +79,56 @@ export function VerticalDistributionLegend({ defaultOpen = false }: { defaultOpe
   return (
     <div className="lq-strategy__excursion-legend">
       <p className="lq-strategy__hint">
-        Une ligne par trade, mesurée depuis son prix d&apos;entrée — le trait vertical du milieu. <strong>MAE</strong> : jusqu&apos;où
-        il est descendu contre vous. <strong>MFE</strong> : le meilleur gain qu&apos;il a affiché.
+        {uiText(
+          "Une ligne par trade, mesurée depuis son prix d'entrée — le trait vertical du milieu. ",
+          "One line per trade, measured from its entry price — the vertical line in the middle. ",
+          "Una línea por operación, medida desde su precio de entrada: la línea vertical del centro. ",
+        )}
+        <strong>MAE</strong>
+        {uiText(" : jusqu'où il est descendu contre vous. ", ": how far it went against you. ", ": hasta dónde fue en tu contra. ")}
+        <strong>MFE</strong>
+        {uiText(" : le meilleur gain qu'il a affiché.", ": the best gain it showed.", ": la mejor ganancia que mostró.")}
       </p>
       <ul className="lq-strategy__legend">
         <li>
           <span className="lq-strategy__legend-key lq-strategy__legend-key--adverse" aria-hidden="true" />
-          Bras gauche : la chaleur encaissée (MAE)
+          {uiText("Bras gauche : la chaleur encaissée (MAE)", "Left arm: the heat taken (MAE)", "Brazo izquierdo: el calor aguantado (MAE)")}
         </li>
         <li>
           <span className="lq-strategy__legend-key lq-strategy__legend-key--favorable" aria-hidden="true" />
-          Bras droit : ce que le trade offrait (MFE)
+          {uiText("Bras droit : ce que le trade offrait (MFE)", "Right arm: what the trade offered (MFE)", "Brazo derecho: lo que ofrecía la operación (MFE)")}
         </li>
         <li>
           <span className="lq-strategy__legend-key lq-strategy__legend-key--dot" aria-hidden="true" />
-          Le point : votre sortie réelle
+          {uiText("Le point : votre sortie réelle", "The dot: your actual exit", "El punto: tu salida real")}
         </li>
       </ul>
       <details className="lq-strategy__disclosure" open={defaultOpen}>
-        <summary>Comment la lire</summary>
+        <summary>{uiText("Comment la lire", "How to read it", "Cómo leerlo")}</summary>
         <p className="lq-strategy__hint">
-          <em>Maximum adverse excursion</em> et <em>maximum favorable excursion</em> : le pire et le meilleur moment traversés
-          pendant que le trade était ouvert. Ni l&apos;un ni l&apos;autre n&apos;apparaît dans le prix d&apos;entrée et de sortie, qui ne
-          disent que les deux bouts du trajet — un trade clôturé à +50 après être descendu de 400 et un trade monté tout droit
-          ont le même résultat et ne sont pas le même trade.
+          <em>Maximum adverse excursion</em> {uiText("et", "and", "y")} <em>maximum favorable excursion</em>
+          {uiText(
+            " : le pire et le meilleur moment traversés pendant que le trade était ouvert. Ni l'un ni l'autre n'apparaît dans le prix d'entrée et de sortie, qui ne disent que les deux bouts du trajet — un trade clôturé à +50 après être descendu de 400 et un trade monté tout droit ont le même résultat et ne sont pas le même trade.",
+            ": the worst and best moments the trade went through while it was open. Neither shows in the entry and exit prices, which only tell the two ends of the journey — a trade closed at +50 after falling 400 and a trade that went straight up have the same result and are not the same trade.",
+            ": el peor y el mejor momento atravesados mientras la operación estaba abierta. Ninguno aparece en el precio de entrada y de salida, que solo dicen los dos extremos del trayecto: una operación cerrada a +50 tras caer 400 y una que subió en línea recta tienen el mismo resultado y no son la misma operación.",
+          )}
         </p>
         <p className="lq-strategy__hint">
-          Trois lectures. Un point <strong>collé au bout droit</strong> : la sortie prend presque tout ce qui était offert. Un
-          point <strong>revenu vers zéro alors que le bras droit est long</strong> : le gain a été rendu — c&apos;est la règle de
-          sortie qu&apos;il faut revoir, et ni un P&amp;L total ni un taux de réussite ne le montrent. Un{" "}
-          <strong>long bras gauche</strong> : le trade a été sous l&apos;eau avant de fonctionner, et cette distance est la marge
-          dont votre stop a besoin pour ne pas le couper.
+          {uiText("Trois lectures. Un point ", "Three readings. A dot ", "Tres lecturas. Un punto ")}
+          <strong>{uiText("collé au bout droit", "stuck to the right end", "pegado al extremo derecho")}</strong>
+          {uiText(" : la sortie prend presque tout ce qui était offert. Un point ", ": the exit takes almost everything on offer. A dot ", ": la salida toma casi todo lo que se ofrecía. Un punto ")}
+          <strong>{uiText("revenu vers zéro alors que le bras droit est long", "back near zero while the right arm is long", "de vuelta hacia cero cuando el brazo derecho es largo")}</strong>
+          {uiText(
+            " : le gain a été rendu — c'est la règle de sortie qu'il faut revoir, et ni un P&L total ni un taux de réussite ne le montrent. Un ",
+            ": the gain was given back — the exit rule is what needs reviewing, and neither a total P&L nor a win rate shows it. A ",
+            ": la ganancia se devolvió: es la regla de salida la que hay que revisar, y ni un P&L total ni una tasa de acierto lo muestran. Un ",
+          )}
+          <strong>{uiText("long bras gauche", "long left arm", "brazo izquierdo largo")}</strong>
+          {uiText(
+            " : le trade a été sous l'eau avant de fonctionner, et cette distance est la marge dont votre stop a besoin pour ne pas le couper.",
+            ": the trade was under water before working, and that distance is the room your stop needs so as not to cut it.",
+            ": la operación estuvo en pérdidas antes de funcionar, y esa distancia es el margen que tu stop necesita para no cortarla.",
+          )}
         </p>
       </details>
     </div>
@@ -138,7 +158,7 @@ function VerticalDistributionChartImpl({ trades, currency, width, height = 180, 
   }, [trades, innerWidth]);
 
   if (trades.length === 0 || innerWidth <= 0) {
-    return <p className="lq-strategy__empty">Aucun trade clôturé : rien à représenter.</p>;
+    return <p className="lq-strategy__empty">{uiText("Aucun trade clôturé : rien à représenter.", "No closed trade: nothing to show.", "Ninguna operación cerrada: nada que representar.")}</p>;
   }
 
   const zero = xScale(0);
@@ -172,7 +192,7 @@ function VerticalDistributionChartImpl({ trades, currency, width, height = 180, 
 
   return (
     <div className="lq-strategy__excursion-wrap">
-      <svg className="lq-strategy__excursion" width={width} height={svgHeight} role="img" aria-label="Excursions maximales par trade">
+      <svg className="lq-strategy__excursion" width={width} height={svgHeight} role="img" aria-label={uiText("Excursions maximales par trade", "Maximum excursions per trade", "Excursiones máximas por operación")}>
         <g transform={`translate(${margin.left}, ${margin.top})`}>
           {ticks.map((t) => (
             <g key={t}>
@@ -295,17 +315,17 @@ function VerticalDistributionChartImpl({ trades, currency, width, height = 180, 
           </div>
           <div className="lq-chart-tooltip__row">
             <span className="lq-chart-tooltip__swatch lq-strategy__legend-key--adverse" />
-            <span>Contre vous (MAE)</span>
+            <span>{uiText("Contre vous (MAE)", "Against you (MAE)", "En tu contra (MAE)")}</span>
             <strong>{money(hoveredTrade.maxAdverse, currency)}</strong>
           </div>
           <div className="lq-chart-tooltip__row">
             <span className="lq-chart-tooltip__swatch lq-strategy__legend-key--favorable" />
-            <span>Pour vous (MFE)</span>
+            <span>{uiText("Pour vous (MFE)", "For you (MFE)", "A tu favor (MFE)")}</span>
             <strong>{money(hoveredTrade.maxFavorable, currency)}</strong>
           </div>
           <div className="lq-chart-tooltip__row">
             <span className={`lq-chart-tooltip__swatch lq-strategy__legend-key--${hoveredTrade.profit >= 0 ? "up" : "down"}`} />
-            <span>Sortie</span>
+            <span>{uiText("Sortie", "Exit", "Salida")}</span>
             <strong>
               {hoveredTrade.profit >= 0 ? "+" : "−"}
               {money(Math.abs(hoveredTrade.profit), currency)}

@@ -4,6 +4,7 @@ import { SearchIcon, CloseIcon } from "../../../icons";
 import { CHART_PROPS_REFERENCE } from "../chartPropsReference";
 import type { PropShotImage } from "../propShots/propShotImages";
 import "./ChartPropsModal.css";
+import { uiText } from "../uiText";
 
 export interface ChartPropsModalProps {
   open: boolean;
@@ -61,7 +62,7 @@ export function ChartPropsModal({ open, onClose }: ChartPropsModalProps) {
   if (!open) return null;
 
   return (
-    <Modal open={open} onClose={onClose} title="Props du graphique" size="fullscreen" footer={null}>
+    <Modal open={open} onClose={onClose} title={uiText("Props du graphique", "Chart props", "Props del gráfico")} size="fullscreen" footer={null}>
       <div className="lq-chart-props">
         <div className="lq-chart-props__toolbar">
           <div className="lq-chart-props__search">
@@ -70,22 +71,22 @@ export function ChartPropsModal({ open, onClose }: ChartPropsModalProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un nom, un type, une description…"
-              aria-label="Rechercher dans les props"
+              placeholder={uiText("Rechercher un nom, un type, une description…", "Search a name, a type, a description…", "Buscar un nombre, un tipo, una descripción…")}
+              aria-label={uiText("Rechercher dans les props", "Search the props", "Buscar en las props")}
               autoFocus
             />
             {query !== "" && (
-              <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche">
+              <button type="button" onClick={() => setQuery("")} aria-label={uiText("Effacer la recherche", "Clear search", "Borrar la búsqueda")}>
                 <CloseIcon size={11} />
               </button>
             )}
           </div>
           <span className="lq-chart-props__count">
-            {shown === total ? `${total} props` : `${shown} sur ${total}`}
+            {shown === total ? `${total} props` : uiText(`${shown} sur ${total}`, `${shown} of ${total}`, `${shown} de ${total}`)}
           </span>
         </div>
 
-        {sections.length === 0 && <p className="lq-chart-props__empty">Aucune prop ne correspond à cette recherche.</p>}
+        {sections.length === 0 && <p className="lq-chart-props__empty">{uiText("Aucune prop ne correspond à cette recherche.", "No prop matches this search.", "Ninguna prop coincide con esta búsqueda.")}</p>}
 
         {sections.map((section) => (
           <section key={section.title} className="lq-chart-props__section">
@@ -97,7 +98,7 @@ export function ChartPropsModal({ open, onClose }: ChartPropsModalProps) {
                     <code className="lq-chart-props__name">{prop.name}</code>
                     {/* Only "requis" is marked. Nearly every prop is optional, so labelling those
                         would be a badge on almost every row saying nothing. */}
-                    {prop.required && <span className="lq-chart-props__required">requis</span>}
+                    {prop.required && <span className="lq-chart-props__required">{uiText("requis", "required", "obligatorio")}</span>}
                   </div>
                   <code className="lq-chart-props__type">{prop.type}</code>
                   <p className="lq-chart-props__doc">{prop.doc}</p>

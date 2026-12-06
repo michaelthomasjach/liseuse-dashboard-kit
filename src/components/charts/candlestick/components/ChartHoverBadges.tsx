@@ -14,6 +14,7 @@ import { EVENT_MARKER_OFFSET, EVENT_MARKER_RADIUS, EVENT_TOOLTIP_WIDTH, EVENT_TO
 import { candleRemainingMs, formatCountdown, formatCompactNumber } from "../formatting";
 import { paneValueFormatter, indicatorCatalogEntry, defaultIndicatorColor } from "../indicatorCatalog";
 import { defaultYAxisGutter, type ChartStyleSettings, type ChartYAxisGutter } from "../chartStyle";
+import { uiText } from "../uiText";
 
 export interface ChartHoverBadgesProps {
   /** Colonne des axes Y (côté, largeur, axes visibles) — voir ChartCanvasOverlay. */
@@ -330,7 +331,7 @@ export function ChartHoverBadges({
           className={"lq-chart__axis-value lq-chart__axis-value--y lq-chart__axis-value--cursor" + sideClass}
           style={{ top: dims.margin.top + hoverY, left: axisLeft, minWidth: gutter.width }}
         >
-          <button type="button" className="lq-chart__axis-value-add" onClick={addPriceLine} aria-label="Ajouter une ligne de prix horizontale">
+          <button type="button" className="lq-chart__axis-value-add" onClick={addPriceLine} aria-label={uiText("Ajouter une ligne de prix horizontale", "Add a horizontal price line", "Añadir una línea de precio horizontal")}>
             <PlusIcon size={9} />
           </button>
           <span className="lq-chart__axis-value-text">{priceAxisFmt(zoomedPriceScale.invert(hoverY))}</span>
@@ -345,7 +346,7 @@ export function ChartHoverBadges({
             minWidth: gutter.width,
           }}
         >
-          <button type="button" className="lq-chart__axis-value-add" onClick={addVolumeLine} aria-label="Ajouter une ligne de volume horizontale">
+          <button type="button" className="lq-chart__axis-value-add" onClick={addVolumeLine} aria-label={uiText("Ajouter une ligne de volume horizontale", "Add a horizontal volume line", "Añadir una línea de volumen horizontal")}>
             <PlusIcon size={9} />
           </button>
           <span className="lq-chart__axis-value-text">{vFmt(zoomedVolumeScale.invert(hoverVolumeY))}</span>
@@ -369,7 +370,7 @@ export function ChartHoverBadges({
                 minWidth: gutter.width,
               }}
             >
-              <button type="button" className="lq-chart__axis-value-add" onClick={addIndicatorPaneLine} aria-label="Ajouter une ligne horizontale">
+              <button type="button" className="lq-chart__axis-value-add" onClick={addIndicatorPaneLine} aria-label={uiText("Ajouter une ligne horizontale", "Add a horizontal line", "Añadir una línea horizontal")}>
                 <PlusIcon size={9} />
               </button>
               <span className="lq-chart__axis-value-text">{(() => {
@@ -404,7 +405,7 @@ export function ChartHoverBadges({
                 addDateLine();
               }}
               onPointerDown={(e) => e.stopPropagation()}
-              title="Ajouter une ligne de date verticale"
+              title={uiText("Ajouter une ligne de date verticale", "Add a vertical date line", "Añadir una línea de fecha vertical")}
             >
               <span className="lq-chart__axis-value-text">{dFmt(crosshairDate)}</span>
               <button
@@ -414,7 +415,7 @@ export function ChartHoverBadges({
                   e.stopPropagation();
                   addDateLine();
                 }}
-                aria-label="Ajouter une ligne de date verticale"
+                aria-label={uiText("Ajouter une ligne de date verticale", "Add a vertical date line", "Añadir una línea de fecha vertical")}
               >
                 <PlusIcon size={9} />
               </button>
@@ -425,7 +426,7 @@ export function ChartHoverBadges({
               className="lq-chart__crosshair-add lq-chart__crosshair-add--x"
               style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight - CROSSHAIR_ADD_INSET }}
               onClick={addDateLine}
-              aria-label="Ajouter une ligne de date verticale"
+              aria-label={uiText("Ajouter une ligne de date verticale", "Add a vertical date line", "Añadir una línea de fecha vertical")}
             >
               <PlusIcon size={9} />
             </button>

@@ -4,6 +4,7 @@ import { Popover } from "../../../forms/Popover";
 import { InputDropdown } from "../../../forms/InputDropdown";
 import { Modal } from "../../../primitives/Modal";
 import { BrushIcon, CheckIcon, PencilIcon, TrashIcon } from "../../../icons";
+import { uiText } from "../uiText";
 
 /** Ce que la barre flottante sait des styles enregistrés de l'outil courant. */
 export interface DrawingStylesMenuProps {
@@ -42,9 +43,9 @@ export function SaveStyleField({ placeholder, onSave }: { placeholder: string; o
         setName("");
       }}
     >
-      <input className="lq-chart__styles-menu-input" value={name} placeholder={placeholder} aria-label="Nom du nouveau style" onChange={(e) => setName(e.target.value)} />
+      <input className="lq-chart__styles-menu-input" value={name} placeholder={placeholder} aria-label={uiText("Nom du nouveau style", "New style name", "Nombre del nuevo estilo")} onChange={(e) => setName(e.target.value)} />
       <button type="submit" className="lq-chart__styles-menu-action">
-        Enregistrer ce style
+        {uiText("Enregistrer ce style", "Save this style", "Guardar este estilo")}
       </button>
     </form>
   );
@@ -79,7 +80,7 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
   const [saveOpen, setSaveOpen] = useState(false);
   const [name, setName] = useState("");
   const sorted = useMemo(() => [...presets].sort(byName), [presets]);
-  const activeName = presets.find((p) => p.id === activeId)?.name ?? customLabel ?? "Défaut";
+  const activeName = presets.find((p) => p.id === activeId)?.name ?? customLabel ?? uiText("Défaut", "Default", "Predeterminado");
   const existing = name.trim() ? sorted.find((p) => sameName(p.name, name)) : undefined;
 
   const closeMenu = () => {
@@ -123,8 +124,8 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
         onClick={() => (open ? closeMenu() : setOpen(true))}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Styles enregistrés (style du dessin : ${activeName})`}
-        title={`Styles enregistrés — style du dessin : ${activeName}`}
+        aria-label={uiText(`Styles enregistrés (style du dessin : ${activeName})`, `Saved styles (drawing style: ${activeName})`, `Estilos guardados (estilo del dibujo: ${activeName})`)}
+        title={uiText(`Styles enregistrés — style du dessin : ${activeName}`, `Saved styles — drawing style: ${activeName}`, `Estilos guardados — estilo del dibujo: ${activeName}`)}
       >
         {compact ? <BrushIcon size={14} /> : <>Style · {activeName}</>}
       </button>
@@ -135,16 +136,16 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
         placement="bottom"
         initialFocus={(panel) => panel.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]') ?? panel.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')}
       >
-        <div ref={menuRef} className="lq-chart__tool-menu lq-chart__styles-menu" role="menu" aria-label={toolLabel ? `Styles · ${toolLabel}` : "Styles enregistrés"} onKeyDown={onMenuKeyDown}>
+        <div ref={menuRef} className="lq-chart__tool-menu lq-chart__styles-menu" role="menu" aria-label={toolLabel ? `${uiText("Styles", "Styles", "Estilos")} · ${toolLabel}` : uiText("Styles enregistrés", "Saved styles", "Estilos guardados")} onKeyDown={onMenuKeyDown}>
           <button
             type="button"
             role="menuitem"
             className="lq-chart__tool-menu-option"
             disabled={!canSave}
             onClick={openSave}
-            title={canSave ? "Enregistrer le style de ce dessin sous un nom, nouveau ou existant" : "Sélectionnez un dessin pour enregistrer son style"}
+            title={canSave ? uiText("Enregistrer le style de ce dessin sous un nom, nouveau ou existant", "Save this drawing's style under a new or existing name", "Guardar el estilo de este dibujo con un nombre, nuevo o existente") : uiText("Sélectionnez un dessin pour enregistrer son style", "Select a drawing to save its style", "Selecciona un dibujo para guardar su estilo")}
           >
-            Enregistrer le style sous…
+            {uiText("Enregistrer le style sous…", "Save style as…", "Guardar estilo como…")}
           </button>
           <button
             type="button"
@@ -154,13 +155,13 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
               onSelect(null);
               closeMenu();
             }}
-            title="Rend au dessin le style par défaut, repris aussi par les prochains dessins de cet outil"
+            title={uiText("Rend au dessin le style par défaut, repris aussi par les prochains dessins de cet outil", "Gives the drawing the default style, also used by the next drawings of this tool", "Devuelve al dibujo el estilo predeterminado, usado también por los próximos dibujos de esta herramienta")}
           >
-            Appliquer le style par défaut
+            {uiText("Appliquer le style par défaut", "Apply default style", "Aplicar el estilo predeterminado")}
           </button>
           {sorted.length > 0 && <div className="lq-chart__tool-menu-divider" role="separator" />}
           {sorted.length > 0 && (
-            <div className="lq-chart__styles-menu-list" role="group" aria-label="Styles enregistrés pour cet outil">
+            <div className="lq-chart__styles-menu-list" role="group" aria-label={uiText("Styles enregistrés pour cet outil", "Saved styles for this tool", "Estilos guardados para esta herramienta")}>
               {sorted.map((p) => {
                 const checked = p.id === activeId;
                 if (renaming?.id === p.id) {
@@ -179,7 +180,7 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
                         value={renaming.name}
                         autoFocus
                         onFocus={(e) => e.currentTarget.select()}
-                        aria-label={`Nouveau nom de « ${p.name} »`}
+                        aria-label={uiText(`Nouveau nom de « ${p.name} »`, `New name for “${p.name}”`, `Nuevo nombre de «${p.name}»`)}
                         onChange={(e) => setRenaming({ id: p.id, name: e.target.value })}
                         onKeyDown={(e) => {
                           if (e.key === "Escape") {
@@ -191,7 +192,7 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
                           }
                         }}
                       />
-                      <button type="submit" className="lq-chart__styles-menu-tool" aria-label="Valider le nom" title="Valider (Entrée)" disabled={!renaming.name.trim()}>
+                      <button type="submit" className="lq-chart__styles-menu-tool" aria-label={uiText("Valider le nom", "Confirm the name", "Confirmar el nombre")} title={uiText("Valider (Entrée)", "Confirm (Enter)", "Confirmar (Intro)")} disabled={!renaming.name.trim()}>
                         <CheckIcon size={12} />
                       </button>
                     </form>
@@ -203,7 +204,7 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
                       key={p.id}
                       className="lq-chart__styles-menu-confirm"
                       role="alertdialog"
-                      aria-label={`Supprimer le style « ${p.name} » ?`}
+                      aria-label={uiText(`Supprimer le style « ${p.name} » ?`, `Delete the “${p.name}” style?`, `¿Eliminar el estilo «${p.name}»?`)}
                       onKeyDown={(e) => {
                         if (e.key === "Escape") {
                           consume(e);
@@ -211,7 +212,7 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
                         }
                       }}
                     >
-                      <span className="lq-chart__styles-menu-label">Supprimer « {p.name} » ?</span>
+                      <span className="lq-chart__styles-menu-label">{uiText(`Supprimer « ${p.name} » ?`, `Delete “${p.name}”?`, `¿Eliminar «${p.name}»?`)}</span>
                       <button
                         type="button"
                         className="lq-chart__styles-menu-action"
@@ -221,10 +222,10 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
                           setConfirmDelete(null);
                         }}
                       >
-                        Supprimer
+                        {uiText("Supprimer", "Delete", "Eliminar")}
                       </button>
                       <button type="button" className="lq-chart__styles-menu-action" onClick={() => setConfirmDelete(null)}>
-                        Annuler
+                        {uiText("Annuler", "Cancel", "Cancelar")}
                       </button>
                     </div>
                   );
@@ -277,8 +278,8 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
                         tabIndex={-1}
                         className="lq-chart__styles-menu-tool"
                         onClick={() => setRenaming({ id: p.id, name: p.name })}
-                        aria-label={`Renommer « ${p.name} »`}
-                        title="Renommer (F2)"
+                        aria-label={uiText(`Renommer « ${p.name} »`, `Rename “${p.name}”`, `Renombrar «${p.name}»`)}
+                        title={uiText("Renommer (F2)", "Rename (F2)", "Renombrar (F2)")}
                       >
                         <PencilIcon size={12} />
                       </button>
@@ -287,8 +288,8 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
                         tabIndex={-1}
                         className="lq-chart__styles-menu-tool"
                         onClick={() => setConfirmDelete(p.id)}
-                        aria-label={`Supprimer « ${p.name} »`}
-                        title="Supprimer (Suppr)"
+                        aria-label={uiText(`Supprimer « ${p.name} »`, `Delete “${p.name}”`, `Eliminar «${p.name}»`)}
+                        title={uiText("Supprimer (Suppr)", "Delete (Del)", "Eliminar (Supr)")}
                       >
                         <TrashIcon size={12} />
                       </button>
@@ -321,15 +322,15 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
           <Modal
             open
             onClose={() => setSaveOpen(false)}
-            title="Enregistrer le style de dessin"
+            title={uiText("Enregistrer le style de dessin", "Save drawing style", "Guardar el estilo de dibujo")}
             className="lq-chart__save-style-modal"
             footer={
               <div className="lq-chart__edit-drawing-footer">
                 <button type="button" className="lq-chart__reset-button" onClick={() => setSaveOpen(false)}>
-                  Annuler
+                  {uiText("Annuler", "Cancel", "Cancelar")}
                 </button>
                 <button type="button" className="lq-chart__confirm-button" onClick={submitSave} disabled={!name.trim()}>
-                  {existing ? "Remplacer" : "Enregistrer"}
+                  {existing ? uiText("Remplacer", "Replace", "Reemplazar") : uiText("Enregistrer", "Save", "Guardar")}
                 </button>
               </div>
             }
@@ -341,20 +342,20 @@ export function DrawingStylesMenu({ compact, presets, activeId, customLabel, too
               }}
             >
               <InputDropdown
-                label="Nom du style"
-                placeholder="Nouveau nom de style"
+                label={uiText("Nom du style", "Style name", "Nombre del estilo")}
+                placeholder={uiText("Nouveau nom de style", "New style name", "Nuevo nombre de estilo")}
                 inputValue={name}
                 onInputChange={setName}
-                options={sorted.map((p) => ({ value: p.id, label: p.name, description: p.id === activeId ? "Style actuel de ce dessin" : undefined }))}
+                options={sorted.map((p) => ({ value: p.id, label: p.name, description: p.id === activeId ? uiText("Style actuel de ce dessin", "Current style of this drawing", "Estilo actual de este dibujo") : undefined }))}
                 value={existing?.id ?? null}
                 onChange={(_id, option) => setName(option.label)}
-                emptyMessage="Nouveau nom : le style sera créé"
+                emptyMessage={uiText("Nouveau nom : le style sera créé", "New name: the style will be created", "Nombre nuevo: se creará el estilo")}
                 helperText={
                   existing
-                    ? `« ${existing.name} » existe déjà : il sera remplacé par le style de ce dessin.`
+                    ? uiText(`« ${existing.name} » existe déjà : il sera remplacé par le style de ce dessin.`, `“${existing.name}” already exists: it will be replaced by this drawing's style.`, `«${existing.name}» ya existe: se reemplazará por el estilo de este dibujo.`)
                     : toolLabel
-                      ? `Proposé sur les dessins « ${toolLabel} ». La flèche liste les styles existants, pour en remplacer un.`
-                      : "La flèche liste les styles existants, pour en remplacer un."
+                      ? uiText(`Proposé sur les dessins « ${toolLabel} ». La flèche liste les styles existants, pour en remplacer un.`, `Offered on “${toolLabel}” drawings. The arrow lists existing styles, to replace one.`, `Propuesto en los dibujos «${toolLabel}». La flecha lista los estilos existentes, para reemplazar uno.`)
+                      : uiText("La flèche liste les styles existants, pour en remplacer un.", "The arrow lists existing styles, to replace one.", "La flecha lista los estilos existentes, para reemplazar uno.")
                 }
               />
             </form>

@@ -5,6 +5,16 @@ import { CHART_CAPTURE_ACTIONS, type ChartCaptureActionKind } from "../candlesti
 import type { ChartWorkspaceSidePanelTab } from "./useWorkspaceSidePanelState";
 import type { ChartWorkspaceGridLayout } from "./gridLayouts";
 import { WorkspaceLayoutMenu } from "./WorkspaceLayoutMenu";
+import { uiText } from "../candlestick/uiText";
+
+/** Noms accessibles des boutons du rail, dans la langue de l'interface (aussi lus par la visite guidée). */
+export const railLabels = () => ({
+  watchlist: uiText("Liste de surveillance", "Watchlist", "Lista de seguimiento"),
+  alerts: uiText("Alertes", "Alerts", "Alertas"),
+  scriptEditor: uiText("Éditeur de script", "Script editor", "Editor de scripts"),
+  assistant: "Assistant",
+  layout: uiText("Disposition des fenêtres", "Window layout", "Disposición de ventanas"),
+});
 
 /** Un bouton de l'application dans le rail de droite (au-dessus de l'aide). */
 export interface WorkspaceRailAction {
@@ -76,6 +86,16 @@ export function WorkspaceSideRail({
   onOpenHelp,
 }: WorkspaceSideRailProps) {
   const [captureOpen, setCaptureOpen] = useState(false);
+  const labels = railLabels();
+  const brokerLabel = broker
+    ? broker.connected > 0
+      ? uiText(`Brokers (${broker.connected} connecté${broker.connected > 1 ? "s" : ""})`, `Brokers (${broker.connected} connected)`, `Brokers (${broker.connected} conectado${broker.connected > 1 ? "s" : ""})`)
+      : uiText("Se connecter à un broker", "Connect to a broker", "Conectarse a un broker")
+    : "";
+  const fullscreenLabel = workspaceFullscreen
+    ? uiText("Quitter le plein écran de l'espace de travail", "Exit workspace full screen", "Salir de la pantalla completa del espacio de trabajo")
+    : uiText("Plein écran de l'espace de travail", "Workspace full screen", "Pantalla completa del espacio de trabajo");
+  const captureLabel = uiText("Capturer le graphique", "Capture the chart", "Capturar el gráfico");
   const captureRef = useRef<HTMLButtonElement>(null);
   return (
     <div className="lq-chart-workspace__side-rail">
@@ -84,8 +104,8 @@ export function WorkspaceSideRail({
           type="button"
           className={["lq-chart__icon-button", panelOpen && activeTab === "watchlist" && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => onToggleTab("watchlist")}
-          aria-label="Liste de surveillance"
-          title="Liste de surveillance"
+          aria-label={labels.watchlist}
+          title={labels.watchlist}
         >
           <WatchlistIcon size={16} />
         </button>
@@ -95,8 +115,8 @@ export function WorkspaceSideRail({
           type="button"
           className={["lq-chart__icon-button", panelOpen && activeTab === "alerts" && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => onToggleTab("alerts")}
-          aria-label="Alertes"
-          title="Alertes"
+          aria-label={labels.alerts}
+          title={labels.alerts}
         >
           <AlarmClockIcon size={16} />
         </button>
@@ -109,8 +129,8 @@ export function WorkspaceSideRail({
           type="button"
           className={["lq-chart__icon-button", scripting.editorOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => scripting.setEditorOpen(!scripting.editorOpen)}
-          aria-label="Éditeur de script"
-          title="Éditeur de script"
+          aria-label={labels.scriptEditor}
+          title={labels.scriptEditor}
         >
           <CodeIcon size={16} />
         </button>
@@ -122,9 +142,9 @@ export function WorkspaceSideRail({
           type="button"
           className={["lq-chart__icon-button lq-chart__ai-button", assistant.open && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={() => assistant.setOpen(!assistant.open)}
-          aria-label="Assistant"
+          aria-label={labels.assistant}
           aria-pressed={assistant.open}
-          title="Poser une question sur le graphique, ou lui demander d'agir dessus"
+          title={uiText("Poser une question sur le graphique, ou lui demander d'agir dessus", "Ask a question about the chart, or ask it to act on it", "Hacer una pregunta sobre el gráfico, o pedirle que actúe sobre él")}
         >
           <SparkleIcon size={13} />
         </button>
@@ -138,8 +158,8 @@ export function WorkspaceSideRail({
           type="button"
           className={["lq-chart__icon-button", broker.connected > 0 && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={broker.onOpen}
-          aria-label={broker.connected > 0 ? `Brokers (${broker.connected} connecté${broker.connected > 1 ? "s" : ""})` : "Se connecter à un broker"}
-          title={broker.connected > 0 ? `Brokers (${broker.connected} connecté${broker.connected > 1 ? "s" : ""})` : "Se connecter à un broker"}
+          aria-label={brokerLabel}
+          title={brokerLabel}
         >
           <PlugIcon size={16} />
         </button>
@@ -157,8 +177,8 @@ export function WorkspaceSideRail({
           type="button"
           className="lq-chart__icon-button"
           onClick={onToggleWorkspaceFullscreen}
-          aria-label={workspaceFullscreen ? "Quitter le plein écran de l'espace de travail" : "Plein écran de l'espace de travail"}
-          title={workspaceFullscreen ? "Quitter le plein écran de l'espace de travail" : "Plein écran de l'espace de travail"}
+          aria-label={fullscreenLabel}
+          title={fullscreenLabel}
         >
           {workspaceFullscreen ? <MinimizeIcon size={16} /> : <MaximizeIcon size={16} />}
         </button>
@@ -173,7 +193,7 @@ export function WorkspaceSideRail({
             type="button"
             className={["lq-chart__icon-button lq-chart-workspace__app-panel-button", on && "lq-chart__icon-button--active", p.attention && !on && "lq-chart-workspace__app-panel-button--attention"].filter(Boolean).join(" ")}
             onClick={() => onToggleTab(tab)}
-            aria-label={p.badge ? `${p.label} (${p.badge} nouveau${p.badge > 1 ? "x" : ""})` : p.label}
+            aria-label={p.badge ? uiText(`${p.label} (${p.badge} nouveau${p.badge > 1 ? "x" : ""})`, `${p.label} (${p.badge} new)`, `${p.label} (${p.badge} nuevo${p.badge > 1 ? "s" : ""})`) : p.label}
             aria-pressed={on}
             title={p.label}
           >
@@ -192,10 +212,10 @@ export function WorkspaceSideRail({
             type="button"
             className={["lq-chart__icon-button", captureOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
             onClick={() => setCaptureOpen((o) => !o)}
-            aria-label="Capturer le graphique"
+            aria-label={captureLabel}
             aria-haspopup="menu"
             aria-expanded={captureOpen}
-            title="Capturer le graphique"
+            title={captureLabel}
           >
             <CameraIcon size={16} />
           </button>
@@ -252,8 +272,8 @@ export function WorkspaceSideRail({
         type="button"
         className={["lq-chart__icon-button", !actions?.length && "lq-chart-workspace__help-button"].filter(Boolean).join(" ")}
         onClick={onOpenHelp}
-        aria-label="Aide"
-        title="Aide"
+        aria-label={uiText("Aide", "Help", "Ayuda")}
+        title={uiText("Aide", "Help", "Ayuda")}
       >
         <HelpIcon size={16} />
       </button>

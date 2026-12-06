@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 import { Popover } from "../../forms/Popover";
 import { GridLayoutIcon } from "./GridLayoutIcon";
+import { uiText } from "../candlestick/uiText";
 import { GRID_LAYOUTS_BY_PANELS, gridLayoutLabel, type ChartWorkspaceGridLayout } from "./gridLayouts";
 
 export interface WorkspaceLayoutMenuProps {
@@ -29,6 +30,7 @@ export function WorkspaceLayoutMenu({ layout, onLayoutChange, variant = "rail" }
   const triggerRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   const currentLabel = gridLayoutLabel(layout);
+  const menuLabel = uiText("Disposition des fenêtres", "Window layout", "Disposición de ventanas");
 
   function moveFocus(e: KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
@@ -66,15 +68,15 @@ export function WorkspaceLayoutMenu({ layout, onLayoutChange, variant = "rail" }
           .filter(Boolean)
           .join(" ")}
         onClick={() => setOpen((o) => !o)}
-        aria-label={`Disposition des fenêtres (${currentLabel})`}
+        aria-label={`${menuLabel} (${currentLabel})`}
         aria-haspopup="true"
         aria-expanded={open}
-        title={`Disposition des fenêtres — ${currentLabel}`}
+        title={`${menuLabel} — ${currentLabel}`}
       >
         {bottomnav ? (
           <>
             <GridLayoutIcon layout={layout} width={22} height={16} />
-            Disposition
+            {uiText("Disposition", "Layout", "Disposición")}
           </>
         ) : (
           <GridLayoutIcon layout={layout} width={16} height={12} />
@@ -87,9 +89,9 @@ export function WorkspaceLayoutMenu({ layout, onLayoutChange, variant = "rail" }
         placement={bottomnav ? "top" : "bottom"}
         initialFocus={(panel) => panel.querySelector<HTMLElement>(`.${OPTION_CLASS}--selected`)}
       >
-        <div className={["lq-chart-workspace__layout-menu", bottomnav && "lq-chart-workspace__layout-menu--compact"].filter(Boolean).join(" ")} role="group" aria-label="Disposition des fenêtres" onKeyDown={moveFocus}>
+        <div className={["lq-chart-workspace__layout-menu", bottomnav && "lq-chart-workspace__layout-menu--compact"].filter(Boolean).join(" ")} role="group" aria-label={menuLabel} onKeyDown={moveFocus}>
           {GRID_LAYOUTS_BY_PANELS.map(({ panels, layouts }) => (
-            <div key={panels} className="lq-chart-workspace__layout-menu-row" role="group" aria-label={panels === 1 ? "1 fenêtre" : `${panels} fenêtres`}>
+            <div key={panels} className="lq-chart-workspace__layout-menu-row" role="group" aria-label={panels === 1 ? uiText("1 fenêtre", "1 window", "1 ventana") : uiText(`${panels} fenêtres`, `${panels} windows`, `${panels} ventanas`)}>
               <span className="lq-chart-workspace__layout-menu-count" aria-hidden="true">
                 {panels}
               </span>

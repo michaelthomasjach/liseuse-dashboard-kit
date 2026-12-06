@@ -13,6 +13,7 @@ import {
 import type { MarketStateAxis, MarketStateContribution } from "../marketState";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import "./MarketStateSettingsModal.css";
+import { uiText } from "../uiText";
 
 export interface MarketStateSettingsModalProps {
   open: boolean;
@@ -26,20 +27,20 @@ export interface MarketStateSettingsModalProps {
 }
 
 /** The five value columns, and one sentence each. */
-const COLUMNS: { label: string; what: string }[] = [
-  { label: "Lit", what: "Ce que cette source vaut actuellement, sur 100. Coloré du côté où ses seuils la placent." },
-  { label: "Compte", what: "Décochée, la source quitte son axe : elle ne vote pas et ne pèse rien. Ce n'est pas la même chose qu'un vote neutre." },
-  { label: "Poids", what: "Multiplie l'influence de la source dans son axe. 0,5 la divise par deux, 2 la double." },
-  { label: "Long ≥", what: "À partir de ce score, la source vote long." },
-  { label: "Short ≤", what: "À ce score ou en dessous, elle vote short. Entre les deux seuils, elle est neutre." },
+const columns = (): { label: string; what: string }[] => [
+  { label: uiText("Lit", "Reads", "Lee"), what: uiText("Ce que cette source vaut actuellement, sur 100. Coloré du côté où ses seuils la placent.", "What this source is worth right now, out of 100. Colored on the side its thresholds put it.", "Lo que vale esta fuente ahora mismo, sobre 100. Coloreado del lado en el que la colocan sus umbrales.") },
+  { label: uiText("Compte", "Counts", "Cuenta"), what: uiText("Décochée, la source quitte son axe : elle ne vote pas et ne pèse rien. Ce n'est pas la même chose qu'un vote neutre.", "Unchecked, the source leaves its axis: it does not vote and weighs nothing. That is not the same as a neutral vote.", "Desmarcada, la fuente sale de su eje: no vota y no pesa nada. No es lo mismo que un voto neutral.") },
+  { label: uiText("Poids", "Weight", "Peso"), what: uiText("Multiplie l'influence de la source dans son axe. 0,5 la divise par deux, 2 la double.", "Multiplies the source's influence in its axis. 0.5 halves it, 2 doubles it.", "Multiplica la influencia de la fuente en su eje. 0,5 la divide por dos, 2 la duplica.") },
+  { label: uiText("Long ≥", "Long ≥", "Long ≥"), what: uiText("À partir de ce score, la source vote long.", "From this score up, the source votes long.", "A partir de esta puntuación, la fuente vota long.") },
+  { label: uiText("Short ≤", "Short ≤", "Short ≤"), what: uiText("À ce score ou en dessous, elle vote short. Entre les deux seuils, elle est neutre.", "At or below this score, it votes short. Between the two thresholds, it is neutral.", "Con esta puntuación o menos, vota short. Entre los dos umbrales, es neutral.") },
 ];
 
-const AXIS_LABELS: { axis: MarketStateAxis; label: string; note: string }[] = [
-  { axis: "trend", label: "Tendance", note: "Dans quel sens, et avec quelle conviction." },
-  { axis: "momentum", label: "Momentum", note: "La vitesse du mouvement en cours." },
-  { axis: "flow", label: "Flux", note: "Si les échanges accompagnent le mouvement." },
-  { axis: "risk", label: "Risque", note: "Compte à l'envers : un risque élevé pousse vers le short." },
-  { axis: "volatility", label: "Volatilité", note: "À 0 par défaut : elle amplifie autant un bon signal qu'un mauvais." },
+const axisLabels = (): { axis: MarketStateAxis; label: string; note: string }[] => [
+  { axis: "trend", label: uiText("Tendance", "Trend", "Tendencia"), note: uiText("Dans quel sens, et avec quelle conviction.", "Which way, and with what conviction.", "En qué sentido, y con qué convicción.") },
+  { axis: "momentum", label: uiText("Momentum", "Momentum", "Momentum"), note: uiText("La vitesse du mouvement en cours.", "The speed of the current move.", "La velocidad del movimiento en curso.") },
+  { axis: "flow", label: uiText("Flux", "Flow", "Flujo"), note: uiText("Si les échanges accompagnent le mouvement.", "Whether trading volume backs the move.", "Si los intercambios acompañan el movimiento.") },
+  { axis: "risk", label: uiText("Risque", "Risk", "Riesgo"), note: uiText("Compte à l'envers : un risque élevé pousse vers le short.", "Counts in reverse: high risk pushes towards short.", "Cuenta al revés: un riesgo alto empuja hacia el short.") },
+  { axis: "volatility", label: uiText("Volatilité", "Volatility", "Volatilidad"), note: uiText("À 0 par défaut : elle amplifie autant un bon signal qu'un mauvais.", "0 by default: it amplifies a good signal as much as a bad one.", "A 0 por defecto: amplifica tanto una buena señal como una mala.") },
 ];
 
 function InputNumber({
@@ -125,7 +126,7 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
     <Modal
       open
       onClose={onClose}
-      title="Réglages de l'état du marché"
+      title={uiText("Réglages de l'état du marché", "Market state settings", "Ajustes del estado del mercado")}
       size="wide"
       footer={
         <div className="lq-chart__edit-drawing-footer">
@@ -135,54 +136,57 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
             disabled={isDefaultMarketStateSettings(settings)}
             onClick={() => onChange(DEFAULT_MARKET_STATE_SETTINGS)}
           >
-            Tout réinitialiser
+            {uiText("Tout réinitialiser", "Reset all", "Restablecer todo")}
           </button>
           <button type="button" className="lq-chart__confirm-button" onClick={onClose}>
-            Fermer
+            {uiText("Fermer", "Close", "Cerrar")}
           </button>
         </div>
       }
     >
       <div className="lq-ms-settings">
         <section className="lq-ms-settings__section">
-          <h4 className="lq-ms-settings__title">Lecture</h4>
+          <h4 className="lq-ms-settings__title">{uiText("Lecture", "Reading", "Lectura")}</h4>
           <div className="lq-ms-settings__fields">
             <InputNumber
-              label="Fenêtre"
+              label={uiText("Fenêtre", "Window", "Ventana")}
               value={settings.lookback}
               min={20}
               max={1000}
               step={10}
-              hint="Barres sur lesquelles « haut pour cet instrument » est jugé."
+              hint={uiText("Barres sur lesquelles « haut pour cet instrument » est jugé.", "Bars over which “high for this instrument” is judged.", "Barras sobre las que se juzga «alto para este instrumento».")}
               onChange={(lookback) => onChange({ ...settings, lookback })}
             />
             <InputNumber
-              label="Bande neutre"
+              label={uiText("Bande neutre", "Neutral band", "Banda neutral")}
               value={settings.neutralBand}
               min={0}
               max={40}
-              hint="Écart au milieu en deçà duquel le signal n'a pas de camp."
+              hint={uiText("Écart au milieu en deçà duquel le signal n'a pas de camp.", "Distance from the middle below which the signal takes no side.", "Distancia al centro por debajo de la cual la señal no tiene lado.")}
               onChange={(neutralBand) => onChange({ ...settings, neutralBand })}
             />
             <InputNumber
-              label="Lissage des zones"
+              label={uiText("Lissage des zones", "Zone smoothing", "Suavizado de las zonas")}
               value={settings.bandSmoothing}
               min={1}
               max={50}
-              hint="1 = les zones colorées disent exactement ce que dit le panneau, barre par barre."
+              hint={uiText("1 = les zones colorées disent exactement ce que dit le panneau, barre par barre.", "1 = the colored zones say exactly what the panel says, bar by bar.", "1 = las zonas coloreadas dicen exactamente lo que dice el panel, barra a barra.")}
               onChange={(bandSmoothing) => onChange({ ...settings, bandSmoothing })}
             />
           </div>
         </section>
 
         <section className="lq-ms-settings__section">
-          <h4 className="lq-ms-settings__title">Poids des axes dans le signal</h4>
+          <h4 className="lq-ms-settings__title">{uiText("Poids des axes dans le signal", "Axis weights in the signal", "Peso de los ejes en la señal")}</h4>
           <p className="lq-ms-settings__note">
-            Ce que chaque axe pèse dans le mélange. Un axe à 0 ne compte pas, et ses sources ne votent pas non plus dans la
-            répartition long / neutre / short.
+            {uiText(
+              "Ce que chaque axe pèse dans le mélange. Un axe à 0 ne compte pas, et ses sources ne votent pas non plus dans la répartition long / neutre / short.",
+              "What each axis weighs in the mix. An axis at 0 does not count, and its sources do not vote in the long / neutral / short split either.",
+              "Lo que pesa cada eje en la mezcla. Un eje a 0 no cuenta, y sus fuentes tampoco votan en el reparto long / neutral / short.",
+            )}
           </p>
           <div className="lq-ms-settings__fields">
-            {AXIS_LABELS.map(({ axis, label, note }) => (
+            {axisLabels().map(({ axis, label, note }) => (
               <InputNumber
                 key={axis}
                 label={label}
@@ -198,11 +202,13 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
         </section>
 
         <section className="lq-ms-settings__section">
-          <h4 className="lq-ms-settings__title">Sources</h4>
+          <h4 className="lq-ms-settings__title">{uiText("Sources", "Sources", "Fuentes")}</h4>
           <p className="lq-ms-settings__note">
-            Pour chaque source : si elle compte, combien elle pèse, et à partir de quel score sur 100 elle lit long ou
-            short. Entre les deux seuils, elle est neutre — c'est ce vote-là qui alimente la répartition en haut du
-            panneau.
+            {uiText(
+              "Pour chaque source : si elle compte, combien elle pèse, et à partir de quel score sur 100 elle lit long ou short. Entre les deux seuils, elle est neutre — c'est ce vote-là qui alimente la répartition en haut du panneau.",
+              "For each source: whether it counts, how much it weighs, and from which score out of 100 it reads long or short. Between the two thresholds it is neutral — that vote is what feeds the split at the top of the panel.",
+              "Para cada fuente: si cuenta, cuánto pesa, y a partir de qué puntuación sobre 100 lee long o short. Entre los dos umbrales es neutral — ese voto es el que alimenta el reparto de la parte superior del panel.",
+            )}
           </p>
           {sources.map(({ axis, axisLabel, contributions }) =>
             contributions.length === 0 ? null : (
@@ -211,8 +217,8 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                 <table className="lq-ms-settings__table">
                   <thead>
                     <tr>
-                      <th>Source</th>
-                      {COLUMNS.map((column) => (
+                      <th>{uiText("Source", "Source", "Fuente")}</th>
+                      {columns().map((column) => (
                         <th key={column.label}>
                           {column.label}
                           {/* The column names are four words carrying four different ideas, and a
@@ -232,7 +238,7 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                         <tr key={contribution.label}>
                           <td>
                             {contribution.label}
-                            {contribution.offChart && <span className="lq-ms-settings__off-chart">hors graphique</span>}
+                            {contribution.offChart && <span className="lq-ms-settings__off-chart">{uiText("hors graphique", "off chart", "fuera del gráfico")}</span>}
                           </td>
                           <td className={`lq-ms-settings__reads lq-ms-settings__reads--${contribution.direction}`}>
                             {/* Rounded: this is a 0-100 score, and the raw float printed
@@ -244,7 +250,7 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                               type="checkbox"
                               checked={setting.enabled}
                               onChange={(e) => setSource(contribution.label, { enabled: e.target.checked })}
-                              aria-label={`Compter ${contribution.label}`}
+                              aria-label={uiText(`Compter ${contribution.label}`, `Count ${contribution.label}`, `Contar ${contribution.label}`)}
                             />
                           </td>
                           <td>
@@ -256,7 +262,7 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                               max={5}
                               step={0.25}
                               onChange={(e) => setSource(contribution.label, { weight: Math.max(0, Number(e.target.value) || 0) })}
-                              aria-label={`Poids de ${contribution.label}`}
+                              aria-label={uiText(`Poids de ${contribution.label}`, `Weight of ${contribution.label}`, `Peso de ${contribution.label}`)}
                             />
                           </td>
                           <td>
@@ -267,7 +273,7 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                               min={0}
                               max={100}
                               onChange={(e) => setSource(contribution.label, { longAbove: Number(e.target.value) || 0 })}
-                              aria-label={`Seuil long de ${contribution.label}`}
+                              aria-label={uiText(`Seuil long de ${contribution.label}`, `Long threshold of ${contribution.label}`, `Umbral long de ${contribution.label}`)}
                             />
                           </td>
                           <td>
@@ -278,7 +284,7 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                               min={0}
                               max={100}
                               onChange={(e) => setSource(contribution.label, { shortBelow: Number(e.target.value) || 0 })}
-                              aria-label={`Seuil short de ${contribution.label}`}
+                              aria-label={uiText(`Seuil short de ${contribution.label}`, `Short threshold of ${contribution.label}`, `Umbral short de ${contribution.label}`)}
                             />
                           </td>
                         </tr>
@@ -292,19 +298,22 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
         </section>
 
         <section className="lq-ms-settings__section">
-          <h4 className="lq-ms-settings__title">Indicateurs hors graphique</h4>
+          <h4 className="lq-ms-settings__title">{uiText("Indicateurs hors graphique", "Off-chart indicators", "Indicadores fuera del gráfico")}</h4>
           <p className="lq-ms-settings__note">
-            Lus par l'état du marché sans être dessinés sur le graphique. Le panneau ne montre normalement que ce qui est à
-            l'écran ; ceux-ci sont l'exception, et ils sont marqués comme tels partout où ils apparaissent.
+            {uiText(
+              "Lus par l'état du marché sans être dessinés sur le graphique. Le panneau ne montre normalement que ce qui est à l'écran ; ceux-ci sont l'exception, et ils sont marqués comme tels partout où ils apparaissent.",
+              "Read by the market state without being drawn on the chart. The panel normally only shows what is on screen; these are the exception, and they are marked as such wherever they appear.",
+              "Leídos por el estado del mercado sin dibujarse en el gráfico. El panel normalmente solo muestra lo que está en pantalla; estos son la excepción, y están marcados como tales allí donde aparecen.",
+            )}
           </p>
           <div className="lq-ms-settings__add">
             <select
               className="lq-ms-settings__select"
               value={kindToAdd}
               onChange={(e) => setKindToAdd(e.target.value)}
-              aria-label="Indicateur à ajouter"
+              aria-label={uiText("Indicateur à ajouter", "Indicator to add", "Indicador a añadir")}
             >
-              <option value="">Choisir un indicateur…</option>
+              <option value="">{uiText("Choisir un indicateur…", "Choose an indicator…", "Elegir un indicador…")}</option>
               {INDICATOR_CATALOG.map((entry) => (
                 <option key={entry.kind} value={entry.kind}>
                   {entry.label}
@@ -312,7 +321,7 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
               ))}
             </select>
             <button type="button" className="lq-chart__confirm-button" disabled={kindToAdd === ""} onClick={addIndicator}>
-              Ajouter
+              {uiText("Ajouter", "Add", "Añadir")}
             </button>
           </div>
           {settings.extraIndicators.length > 0 && (
@@ -330,7 +339,7 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                         feeds, beside every other source's. */}
                     {entry?.hasPeriod && (
                       <label className="lq-ms-settings__extra-field">
-                        Période
+                        {uiText("Période", "Period", "Periodo")}
                         <input
                           type="number"
                           className="lq-ms-settings__number lq-ms-settings__number--tight"
@@ -346,13 +355,13 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                               ),
                             });
                           }}
-                          aria-label={`Période de ${indicatorLabel(indicator)}`}
+                          aria-label={uiText(`Période de ${indicatorLabel(indicator)}`, `Period of ${indicatorLabel(indicator)}`, `Periodo de ${indicatorLabel(indicator)}`)}
                         />
                       </label>
                     )}
                     {entry?.hasStdDev && (
                       <label className="lq-ms-settings__extra-field">
-                        Écarts-types
+                        {uiText("Écarts-types", "Standard deviations", "Desviaciones típicas")}
                         <input
                           type="number"
                           className="lq-ms-settings__number lq-ms-settings__number--tight"
@@ -369,14 +378,14 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                               ),
                             });
                           }}
-                          aria-label={`Écarts-types de ${indicatorLabel(indicator)}`}
+                          aria-label={uiText(`Écarts-types de ${indicatorLabel(indicator)}`, `Standard deviations of ${indicatorLabel(indicator)}`, `Desviaciones típicas de ${indicatorLabel(indicator)}`)}
                         />
                       </label>
                     )}
                     <button
                       type="button"
                       className="lq-chart__pane-header-action"
-                      aria-label={`Retirer ${indicatorLabel(indicator)}`}
+                      aria-label={uiText(`Retirer ${indicatorLabel(indicator)}`, `Remove ${indicatorLabel(indicator)}`, `Quitar ${indicatorLabel(indicator)}`)}
                       onClick={() =>
                         onChange({ ...settings, extraIndicators: settings.extraIndicators.filter((e) => e.id !== indicator.id) })
                       }
@@ -388,8 +397,11 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
               })}
             </ul>
             <p className="lq-ms-settings__note">
-              Les seuils long / neutre / short d&apos;un indicateur ajouté se règlent dans le tableau ci-dessus, dans
-              l&apos;axe qu&apos;il alimente — au même endroit que ceux de toutes les autres sources.
+              {uiText(
+                "Les seuils long / neutre / short d'un indicateur ajouté se règlent dans le tableau ci-dessus, dans l'axe qu'il alimente — au même endroit que ceux de toutes les autres sources.",
+                "The long / neutral / short thresholds of an added indicator are set in the table above, in the axis it feeds — in the same place as those of every other source.",
+                "Los umbrales long / neutral / short de un indicador añadido se ajustan en la tabla de arriba, en el eje que alimenta — en el mismo lugar que los de todas las demás fuentes.",
+              )}
             </p>
             </>
           )}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { QuantResult, QuantSymbolResult } from "../interfaces/ScriptRunResult.interface";
 import type { QuantSavedRun } from "../../interfaces/ScriptDef.interface";
 import "./QuantResultsPanel.css";
+import { uiLocale, uiText } from "../../uiText";
 
 export interface QuantResultsPanelProps {
   /** The run that just finished, or null when this analysis has not been run in this session. */
@@ -12,7 +13,8 @@ export interface QuantResultsPanelProps {
   onRemoveSaved: (runId: string) => void;
 }
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+/** Date et heure courtes dans la locale de l'interface (« fr-FR » par défaut). */
+const dateFormat = { format: (date: Date) => new Intl.DateTimeFormat(uiLocale(), { dateStyle: "short", timeStyle: "short" }).format(date) };
 
 /** One returned value, printed.
  *
@@ -22,7 +24,7 @@ const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeSt
  *  further (a "score" column, a chart) would be inventing meaning the script never declared. */
 function ReturnedValue({ value }: { value: unknown }) {
   if (value === undefined || value === null) {
-    return <p className="lq-quant__empty">Cette analyse n'a rien renvoyé pour ce symbole.</p>;
+    return <p className="lq-quant__empty">{uiText("Cette analyse n'a rien renvoyé pour ce symbole.", "This analysis returned nothing for this symbol.", "Este análisis no devolvió nada para este símbolo.")}</p>;
   }
   if (typeof value !== "object") {
     return <p className="lq-quant__scalar">{String(value)}</p>;
@@ -102,16 +104,16 @@ export function QuantResultsPanel({ result, savedRuns, onSave, onRemoveSaved }: 
   return (
     <section className="lq-quant">
       <div className="lq-quant__header">
-        <h3 className="lq-quant__title">Analyse</h3>
+        <h3 className="lq-quant__title">{uiText("Analyse", "Analysis", "Análisis")}</h3>
         {result !== null && openSaved === null && (
           <button type="button" className="lq-quant__save" onClick={() => onSave(result.rows, result.ranAt)}>
-            Enregistrer ce résultat
+            {uiText("Enregistrer ce résultat", "Save this result", "Guardar este resultado")}
           </button>
         )}
       </div>
 
       {savedRuns.length > 0 && (
-        <div className="lq-quant__runs" role="tablist" aria-label="Résultats enregistrés">
+        <div className="lq-quant__runs" role="tablist" aria-label={uiText("Résultats enregistrés", "Saved results", "Resultados guardados")}>
           <button
             type="button"
             role="tab"
@@ -120,7 +122,7 @@ export function QuantResultsPanel({ result, savedRuns, onSave, onRemoveSaved }: 
             onClick={() => setOpenSavedId(null)}
             disabled={result === null}
           >
-            Dernier calcul
+            {uiText("Dernier calcul", "Latest run", "Último cálculo")}
           </button>
           {savedRuns.map((run) => (
             <span key={run.id} className="lq-quant__run-wrap">
@@ -140,8 +142,8 @@ export function QuantResultsPanel({ result, savedRuns, onSave, onRemoveSaved }: 
                   if (openSavedId === run.id) setOpenSavedId(null);
                   onRemoveSaved(run.id);
                 }}
-                aria-label={`Supprimer le résultat du ${dateFormat.format(new Date(run.ranAt))}`}
-                title="Supprimer ce résultat"
+                aria-label={uiText(`Supprimer le résultat du ${dateFormat.format(new Date(run.ranAt))}`, `Delete the result of ${dateFormat.format(new Date(run.ranAt))}`, `Eliminar el resultado del ${dateFormat.format(new Date(run.ranAt))}`)}
+                title={uiText("Supprimer ce résultat", "Delete this result", "Eliminar este resultado")}
               >
                 ×
               </button>
@@ -151,10 +153,10 @@ export function QuantResultsPanel({ result, savedRuns, onSave, onRemoveSaved }: 
       )}
 
       {shown === null ? (
-        <p className="lq-quant__empty">Exécutez l'analyse pour voir ses résultats.</p>
+        <p className="lq-quant__empty">{uiText("Exécutez l'analyse pour voir ses résultats.", "Run the analysis to see its results.", "Ejecuta el análisis para ver sus resultados.")}</p>
       ) : (
         <>
-          <p className="lq-quant__ran-at">Calculé le {dateFormat.format(new Date(shown.ranAt))}</p>
+          <p className="lq-quant__ran-at">{uiText("Calculé le ", "Computed on ", "Calculado el ")}{dateFormat.format(new Date(shown.ranAt))}</p>
           <SymbolRows rows={shown.rows} />
         </>
       )}

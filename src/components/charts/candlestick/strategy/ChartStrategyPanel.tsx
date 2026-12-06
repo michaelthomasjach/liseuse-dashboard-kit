@@ -9,8 +9,9 @@ import { VerticalDistributionChart, VerticalDistributionLegend } from "./Vertica
 import { StrategyRobustnessPanel } from "./StrategyRobustnessPanel";
 import { StrategyMetricsGrid } from "./StrategyMetricsGrid";
 import { StrategySettingsForm } from "./StrategySettingsForm";
-import { STRATEGY_AI_PROMPTS, type StrategyAiPrompt } from "./strategyAiPrompts";
+import { STRATEGY_AI_PROMPTS, strategyAiPromptLabel, type StrategyAiPrompt } from "./strategyAiPrompts";
 import "./ChartStrategyPanel.css";
+import { uiLocale, uiText } from "../uiText";
 
 export interface ChartStrategyPanelProps {
   scriptName: string;
@@ -211,7 +212,7 @@ export function ChartStrategyPanel({
         onKeyDown={onHandleKeyDown}
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Redimensionner le testeur de stratégie"
+        aria-label={uiText("Redimensionner le testeur de stratégie", "Resize the strategy tester", "Redimensionar el probador de estrategias")}
         tabIndex={collapsed ? -1 : 0}
       >
         {/* The same two-bar grip every other draggable divider in the chart shows on approach.
@@ -226,7 +227,7 @@ export function ChartStrategyPanel({
           type="button"
           className="lq-chart__pane-header-action"
           onClick={() => setCollapsed((c) => !c)}
-          aria-label={collapsed ? "Déplier le testeur de stratégie" : "Replier le testeur de stratégie"}
+          aria-label={collapsed ? uiText("Déplier le testeur de stratégie", "Expand the strategy tester", "Desplegar el probador de estrategias") : uiText("Replier le testeur de stratégie", "Collapse the strategy tester", "Plegar el probador de estrategias")}
         >
           {collapsed ? <ChevronUpIcon size={13} /> : <ChevronDownIcon size={13} />}
         </button>
@@ -237,23 +238,23 @@ export function ChartStrategyPanel({
         {metrics && (
           <span className={`lq-strategy__headline lq-strategy__headline--${headline >= 0 ? "up" : "down"}`} data-optional="">
             {headline >= 0 ? "+" : "−"}
-            {Math.abs(headline).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {settings.currency}
+            {Math.abs(headline).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {settings.currency}
           </span>
         )}
         {running && (
           <span className="lq-strategy__status" data-optional="">
-            Exécution…
+            {uiText("Exécution…", "Running…", "Ejecutando…")}
           </span>
         )}
         <nav className="lq-strategy__tabs">
           {(
             [
               ["performance", "Performance"],
-              ["distribution", "Distribution"],
+              ["distribution", uiText("Distribution", "Distribution", "Distribución")],
               ["excursions", "MAE / MFE"],
-              ["robustness", "Robustesse"],
-              ["trades", `Trades${result ? ` (${result.trades.length})` : ""}`],
-              ["settings", "Réglages"],
+              ["robustness", uiText("Robustesse", "Robustness", "Robustez")],
+              ["trades", `${uiText("Trades", "Trades", "Operaciones")}${result ? ` (${result.trades.length})` : ""}`],
+              ["settings", uiText("Réglages", "Settings", "Ajustes")],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -275,8 +276,8 @@ export function ChartStrategyPanel({
             type="button"
             className="lq-chart__pane-header-action"
             onClick={onViewCode}
-            aria-label="Voir le code de la stratégie"
-            title="Voir le code de la stratégie"
+            aria-label={uiText("Voir le code de la stratégie", "View the strategy code", "Ver el código de la estrategia")}
+            title={uiText("Voir le code de la stratégie", "View the strategy code", "Ver el código de la estrategia")}
           >
             <CodeIcon size={13} />
           </button>
@@ -286,8 +287,8 @@ export function ChartStrategyPanel({
             type="button"
             className="lq-chart__pane-header-action"
             onClick={onRequestFullscreen}
-            aria-label="Ouvrir le testeur de stratégie en plein écran"
-            title="Plein écran"
+            aria-label={uiText("Ouvrir le testeur de stratégie en plein écran", "Open the strategy tester in full screen", "Abrir el probador de estrategias en pantalla completa")}
+            title={uiText("Plein écran", "Full screen", "Pantalla completa")}
           >
             <MaximizeIcon size={13} />
           </button>
@@ -297,14 +298,14 @@ export function ChartStrategyPanel({
             type="button"
             className="lq-chart__pane-header-action"
             onClick={onRequestDetach}
-            aria-label="Détacher le testeur de stratégie dans une fenêtre"
-            title="Détacher dans une fenêtre"
+            aria-label={uiText("Détacher le testeur de stratégie dans une fenêtre", "Detach the strategy tester into a window", "Separar el probador de estrategias en una ventana")}
+            title={uiText("Détacher dans une fenêtre", "Detach into a window", "Separar en una ventana")}
           >
             <DetachWindowIcon size={13} />
           </button>
         )}
         {chrome === "full" && (
-          <button type="button" className="lq-chart__pane-header-action" onClick={onClose} aria-label="Fermer le testeur de stratégie">
+          <button type="button" className="lq-chart__pane-header-action" onClick={onClose} aria-label={uiText("Fermer le testeur de stratégie", "Close the strategy tester", "Cerrar el probador de estrategias")}>
             <CloseIcon size={13} />
           </button>
         )}
@@ -324,22 +325,36 @@ export function ChartStrategyPanel({
         >
           {error && (
             <p className="lq-strategy__error">
-              Le script a échoué{error.line !== undefined ? ` à la ligne ${error.line}` : ""} : {error.message}
-              {result && result.equity.length > 0 ? " — les chiffres ci-dessous ne portent donc que sur les barres rejouées avant l'erreur." : ""}
+              {uiText(
+                `Le script a échoué${error.line !== undefined ? ` à la ligne ${error.line}` : ""} : ${error.message}`,
+                `The script failed${error.line !== undefined ? ` on line ${error.line}` : ""}: ${error.message}`,
+                `El script falló${error.line !== undefined ? ` en la línea ${error.line}` : ""}: ${error.message}`,
+              )}
+              {result && result.equity.length > 0
+                ? uiText(
+                    " — les chiffres ci-dessous ne portent donc que sur les barres rejouées avant l'erreur.",
+                    " — the figures below therefore only cover the bars replayed before the error.",
+                    " — por lo tanto, las cifras de abajo solo abarcan las barras reproducidas antes del error.",
+                  )
+                : ""}
             </p>
           )}
           {tab === "settings" ? (
             <StrategySettingsForm settings={settings} onChange={onSettingsChange} />
           ) : !result ? (
             <p className="lq-strategy__empty">
-              {running ? "Exécution de la stratégie…" : "Aucun résultat : lancez le script pour exécuter la stratégie."}
+              {running
+                ? uiText("Exécution de la stratégie…", "Running the strategy…", "Ejecutando la estrategia…")
+                : uiText("Aucun résultat : lancez le script pour exécuter la stratégie.", "No result: run the script to execute the strategy.", "Sin resultados: ejecuta el script para ejecutar la estrategia.")}
             </p>
           ) : tab === "distribution" ? (
             <>
               <p className="lq-strategy__hint">
-                Combien de trades ont fini où. Les perdants à gauche du zéro, les gagnants à droite — la forme dit ce qu&apos;un taux de
-                réussite ne dit pas : 40 % de gagnants n&apos;est pas la même stratégie selon que les pertes sont petites ou énormes. Les deux
-                traits pointillés sont la moyenne et la médiane ; l&apos;écart entre eux mesure à quel point un seul trade tire la moyenne.
+                {uiText(
+                  "Combien de trades ont fini où. Les perdants à gauche du zéro, les gagnants à droite — la forme dit ce qu'un taux de réussite ne dit pas : 40 % de gagnants n'est pas la même stratégie selon que les pertes sont petites ou énormes. Les deux traits pointillés sont la moyenne et la médiane ; l'écart entre eux mesure à quel point un seul trade tire la moyenne.",
+                  "How many trades ended where. Losers left of zero, winners to the right — the shape says what a win rate does not: 40 % winners is not the same strategy whether the losses are small or huge. The two dotted lines are the mean and the median; the gap between them measures how much a single trade pulls the mean.",
+                  "Cuántas operaciones terminaron dónde. Las perdedoras a la izquierda del cero, las ganadoras a la derecha: la forma dice lo que una tasa de acierto no dice: un 40 % de ganadoras no es la misma estrategia según las pérdidas sean pequeñas o enormes. Las dos líneas punteadas son la media y la mediana; la distancia entre ellas mide cuánto tira de la media una sola operación.",
+                )}
               </p>
               <div className="lq-strategy__fill" ref={fillRef}>
                 <StrategyDistributionChart
@@ -353,51 +368,52 @@ export function ChartStrategyPanel({
               </div>
               <div className="lq-strategy__streaks lq-strategy__streaks--fill">
                 <div className="lq-strategy__metric">
-                  <span className="lq-strategy__metric-label">Répartition</span>
+                  <span className="lq-strategy__metric-label">{uiText("Répartition", "Breakdown", "Reparto")}</span>
                   <span className="lq-strategy__metric-value">
                     {result.metrics.winningTrades} / {result.metrics.losingTrades}
                     {result.metrics.breakevenTrades > 0 ? ` / ${result.metrics.breakevenTrades}` : ""}
                   </span>
                   <span className="lq-strategy__metric-hint">
-                    gagnants / perdants{result.metrics.breakevenTrades > 0 ? " / nuls" : ""}
+                    {uiText("gagnants / perdants", "winners / losers", "ganadoras / perdedoras")}
+                    {result.metrics.breakevenTrades > 0 ? uiText(" / nuls", " / breakeven", " / neutras") : ""}
                   </span>
                 </div>
                 <div className="lq-strategy__metric">
-                  <span className="lq-strategy__metric-label">Rendement moyen</span>
+                  <span className="lq-strategy__metric-label">{uiText("Rendement moyen", "Average return", "Rendimiento medio")}</span>
                   <span
                     className={`lq-strategy__metric-value lq-strategy__metric-value--${(result.metrics.averageReturnPercent ?? 0) >= 0 ? "up" : "down"}`}
                   >
                     {result.metrics.averageReturnPercent === null ? "—" : `${result.metrics.averageReturnPercent.toFixed(2)} %`}
                   </span>
-                  <span className="lq-strategy__metric-hint">par trade</span>
+                  <span className="lq-strategy__metric-hint">{uiText("par trade", "per trade", "por operación")}</span>
                 </div>
                 <div className="lq-strategy__metric">
-                  <span className="lq-strategy__metric-label">Rendement médian</span>
+                  <span className="lq-strategy__metric-label">{uiText("Rendement médian", "Median return", "Rendimiento mediano")}</span>
                   <span
                     className={`lq-strategy__metric-value lq-strategy__metric-value--${(result.metrics.medianReturnPercent ?? 0) >= 0 ? "up" : "down"}`}
                   >
                     {result.metrics.medianReturnPercent === null ? "—" : `${result.metrics.medianReturnPercent.toFixed(2)} %`}
                   </span>
-                  <span className="lq-strategy__metric-hint">le trade typique</span>
+                  <span className="lq-strategy__metric-hint">{uiText("le trade typique", "the typical trade", "la operación típica")}</span>
                 </div>
                 <div className="lq-strategy__metric">
-                  <span className="lq-strategy__metric-label">Série de gains</span>
+                  <span className="lq-strategy__metric-label">{uiText("Série de gains", "Winning streak", "Racha ganadora")}</span>
                   <span className="lq-strategy__metric-value lq-strategy__metric-value--up">{result.metrics.maxConsecutiveWins}</span>
-                  <span className="lq-strategy__metric-hint">consécutifs, au mieux</span>
+                  <span className="lq-strategy__metric-hint">{uiText("consécutifs, au mieux", "in a row, at best", "consecutivas, como máximo")}</span>
                 </div>
                 <div className="lq-strategy__metric">
-                  <span className="lq-strategy__metric-label">Série de pertes</span>
+                  <span className="lq-strategy__metric-label">{uiText("Série de pertes", "Losing streak", "Racha perdedora")}</span>
                   <span className="lq-strategy__metric-value lq-strategy__metric-value--down">{result.metrics.maxConsecutiveLosses}</span>
-                  <span className="lq-strategy__metric-hint">consécutives, au pire — ce qu&apos;il faut tenir</span>
+                  <span className="lq-strategy__metric-hint">{uiText("consécutives, au pire — ce qu'il faut tenir", "in a row, at worst — what you must sit through", "consecutivas, en el peor caso: lo que hay que aguantar")}</span>
                 </div>
                 <div className="lq-strategy__metric">
-                  <span className="lq-strategy__metric-label">MAE / MFE moyens</span>
+                  <span className="lq-strategy__metric-label">{uiText("MAE / MFE moyens", "Average MAE / MFE", "MAE / MFE medios")}</span>
                   <span className="lq-strategy__metric-value">
                     {result.metrics.averageAdverseExcursion === null
                       ? "—"
                       : `${result.metrics.averageAdverseExcursion.toFixed(2)} / ${(result.metrics.averageFavorableExcursion ?? 0).toFixed(2)}`}
                   </span>
-                  <span className="lq-strategy__metric-hint">par trade, en {settings.currency}</span>
+                  <span className="lq-strategy__metric-hint">{uiText("par trade, en ", "per trade, in ", "por operación, en ")}{settings.currency}</span>
                 </div>
               </div>
             </>
@@ -454,13 +470,17 @@ export function ChartStrategyPanel({
               {ai && <StrategyAiCard ask={ai.ask} pendingId={ai.pendingId} />}
               {result.openPosition && (
                 <p className="lq-strategy__open-position">
-                  Position encore ouverte : {result.openPosition.direction === "long" ? "long" : "short"}{" "}
+                  {uiText("Position encore ouverte : ", "Position still open: ", "Posición aún abierta: ")}{result.openPosition.direction === "long" ? "long" : "short"}{" "}
                   {result.openPosition.quantity.toFixed(4).replace(/\.?0+$/, "")} @ {result.openPosition.averagePrice.toFixed(2)} ·{" "}
                   <span className={result.openPosition.unrealizedProfit >= 0 ? "lq-strategy__up" : "lq-strategy__down"}>
                     {result.openPosition.unrealizedProfit >= 0 ? "+" : "−"}
                     {Math.abs(result.openPosition.unrealizedProfit).toFixed(2)} {settings.currency}
                   </span>{" "}
-                  latents — non comptés dans les statistiques ci-dessus, qui ne portent que sur les trades clôturés.
+                  {uiText(
+                    "latents — non comptés dans les statistiques ci-dessus, qui ne portent que sur les trades clôturés.",
+                    "unrealized — not counted in the statistics above, which only cover closed trades.",
+                    "latentes: no se cuentan en las estadísticas de arriba, que solo abarcan las operaciones cerradas.",
+                  )}
                 </p>
               )}
             </>
@@ -497,9 +517,13 @@ export function ChartStrategyPanel({
 function StrategyAiCard({ ask, pendingId }: { ask: (prompt: StrategyAiPrompt) => void; pendingId: string | null }) {
   return (
     <section className="lq-strategy__ai">
-      <h4 className="lq-strategy__ai-title">Demander à l&apos;assistant</h4>
+      <h4 className="lq-strategy__ai-title">{uiText("Demander à l'assistant", "Ask the assistant", "Preguntar al asistente")}</h4>
       <p className="lq-strategy__ai-hint">
-        Les chiffres ci-dessus partent avec la question. La réponse s&apos;affiche au-dessus du graphique.
+        {uiText(
+          "Les chiffres ci-dessus partent avec la question. La réponse s'affiche au-dessus du graphique.",
+          "The figures above are sent with the question. The answer shows above the chart.",
+          "Las cifras de arriba se envían con la pregunta. La respuesta aparece encima del gráfico.",
+        )}
       </p>
       <div className="lq-strategy__ai-prompts">
         {STRATEGY_AI_PROMPTS.map((prompt) => (
@@ -518,7 +542,7 @@ function StrategyAiCard({ ask, pendingId }: { ask: (prompt: StrategyAiPrompt) =>
             disabled={pendingId !== null}
             onClick={() => ask(prompt)}
           >
-            {pendingId === prompt.id ? "En cours…" : prompt.label}
+            {pendingId === prompt.id ? uiText("En cours…", "In progress…", "En curso…") : strategyAiPromptLabel(prompt)}
           </button>
         ))}
       </div>
@@ -561,16 +585,20 @@ function TradeRibbon({
   return (
     <div className="lq-strategy__ribbon-block">
       <div className="lq-strategy__ribbon-caption">
-        <span>Chaque trade, du plus ancien au plus récent</span>
+        <span>{uiText("Chaque trade, du plus ancien au plus récent", "Each trade, from oldest to newest", "Cada operación, de la más antigua a la más reciente")}</span>
         <span className="lq-strategy__ribbon-legend">
-          <span className="lq-strategy__ribbon-legend-up" aria-hidden="true" /> gain au-dessus
-          <span className="lq-strategy__ribbon-legend-down" aria-hidden="true" /> perte en dessous
+          <span className="lq-strategy__ribbon-legend-up" aria-hidden="true" /> {uiText("gain au-dessus", "gain above", "ganancia arriba")}
+          <span className="lq-strategy__ribbon-legend-down" aria-hidden="true" /> {uiText("perte en dessous", "loss below", "pérdida abajo")}
         </span>
       </div>
       <div
         className="lq-strategy__ribbon"
         role="img"
-        aria-label={`${trades.length} trades clôturés, du plus ancien au plus récent, en barres au-dessus et en dessous de zéro`}
+        aria-label={uiText(
+          `${trades.length} trades clôturés, du plus ancien au plus récent, en barres au-dessus et en dessous de zéro`,
+          `${trades.length} closed trades, from oldest to newest, as bars above and below zero`,
+          `${trades.length} operaciones cerradas, de la más antigua a la más reciente, en barras por encima y por debajo de cero`,
+        )}
         onPointerLeave={() => {
           setHoveredId(null);
           onHoverTrades?.(null);
@@ -609,8 +637,11 @@ function TradeRibbon({
       <p className="lq-strategy__ribbon-readout">
         {readout === null ? (
           <>
-            La hauteur d'une barre est le gain ou la perte du trade, rapporté au plus gros de la série.
-            Survolez-en une pour la lire.
+            {uiText(
+              "La hauteur d'une barre est le gain ou la perte du trade, rapporté au plus gros de la série. Survolez-en une pour la lire.",
+              "A bar's height is the trade's gain or loss, relative to the largest of the run. Hover one to read it.",
+              "La altura de una barra es la ganancia o la pérdida de la operación, respecto a la mayor de la serie. Pasa el cursor por una para leerla.",
+            )}
           </>
         ) : (
           <>
@@ -642,16 +673,16 @@ function StrategyTradesTable({
   formatDate: (date: Date) => string;
 }) {
   if (result.trades.length === 0) {
-    return <p className="lq-strategy__empty">Aucun trade clôturé sur la plage rejouée.</p>;
+    return <p className="lq-strategy__empty">{uiText("Aucun trade clôturé sur la plage rejouée.", "No closed trade over the replayed range.", "Ninguna operación cerrada en el rango reproducido.")}</p>;
   }
   return (
     <div className="lq-strategy__trades">
       <div className="lq-strategy__trades-row lq-strategy__trades-row--header">
         <span>#</span>
-        <span>Sens</span>
-        <span>Entrée</span>
-        <span>Sortie</span>
-        <span>Taille</span>
+        <span>{uiText("Sens", "Side", "Sentido")}</span>
+        <span>{uiText("Entrée", "Entry", "Entrada")}</span>
+        <span>{uiText("Sortie", "Exit", "Salida")}</span>
+        <span>{uiText("Taille", "Size", "Tamaño")}</span>
         <span>P&L</span>
         <span>%</span>
       </div>

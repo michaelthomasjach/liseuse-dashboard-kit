@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { CloseIcon, DetachWindowIcon, MaximizeIcon, MinimizeIcon } from "../../../../icons";
 import { LqThemeProvider, useLqTheme } from "../../../../../theme";
 import "./ScriptEditorWindow.css";
+import { uiText } from "../../uiText";
 
 export interface ScriptEditorWindowProps {
   open: boolean;
@@ -183,8 +184,8 @@ export function ScriptEditorWindow({
                 className="lq-script-window__header-button"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={onRequestDetach}
-                aria-label="Détacher l'éditeur dans une fenêtre"
-                title="Détacher dans une fenêtre"
+                aria-label={uiText("Détacher l'éditeur dans une fenêtre", "Detach the editor into a window", "Separar el editor en una ventana")}
+                title={uiText("Détacher dans une fenêtre", "Detach into a window", "Separar en una ventana")}
               >
                 <DetachWindowIcon size={14} />
               </button>
@@ -194,8 +195,8 @@ export function ScriptEditorWindow({
               className="lq-script-window__header-button"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={toggleMaximize}
-              aria-label={maximized ? "Restaurer" : "Agrandir"}
-              title={maximized ? "Restaurer" : "Agrandir"}
+              aria-label={maximized ? uiText("Restaurer", "Restore", "Restaurar") : uiText("Agrandir", "Maximize", "Maximizar")}
+              title={maximized ? uiText("Restaurer", "Restore", "Restaurar") : uiText("Agrandir", "Maximize", "Maximizar")}
             >
               {maximized ? <MinimizeIcon size={14} /> : <MaximizeIcon size={14} />}
             </button>
@@ -204,7 +205,7 @@ export function ScriptEditorWindow({
               className="lq-script-window__header-button"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={onClose}
-              aria-label="Fermer"
+              aria-label={uiText("Fermer", "Close", "Cerrar")}
             >
               <CloseIcon size={14} />
             </button>

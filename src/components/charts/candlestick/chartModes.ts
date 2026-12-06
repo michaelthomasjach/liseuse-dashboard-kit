@@ -2,6 +2,7 @@ import { ATR } from "technicalindicators";
 import { CandleModeIcon, BarModeIcon, LineCloseModeIcon, HeikinAshiModeIcon, RenkoModeIcon, LineBreakModeIcon } from "../../icons";
 import type { Candle } from "./interfaces/Candle.interface";
 import type { ChartDisplayMode } from "./interfaces/ChartDisplayMode.interface";
+import { uiText } from "./uiText";
 
 /** Heikin Ashi keeps a 1:1 index/date correspondence with `data` (unlike Renko/Line Break
  *  below) — each output candle just replaces the OHLC values the regular candle-drawing loop
@@ -336,13 +337,14 @@ export interface ChartDisplayModeDef {
   icon: typeof CandleModeIcon;
 }
 
+/** Modes d'affichage, libellés dans la langue de l'interface au moment de la lecture (`label` est un accesseur). */
 export const CHART_DISPLAY_MODES: ChartDisplayModeDef[] = [
-  { mode: "candle", label: "Bougies", icon: CandleModeIcon },
+  { mode: "candle", get label() { return uiText("Bougies", "Candles", "Velas"); }, icon: CandleModeIcon },
   // Right after candles, because it is the same four numbers drawn differently — and before the
   // modes that change what a bar *is* (Heikin Ashi averages them, Renko and Line Break drop time
   // altogether).
-  { mode: "bar", label: "Barres", icon: BarModeIcon },
-  { mode: "line", label: "Ligne de clôture", icon: LineCloseModeIcon },
+  { mode: "bar", get label() { return uiText("Barres", "Bars", "Barras"); }, icon: BarModeIcon },
+  { mode: "line", get label() { return uiText("Ligne de clôture", "Line (close)", "Línea de cierre"); }, icon: LineCloseModeIcon },
   { mode: "heikinAshi", label: "Heikin Ashi", icon: HeikinAshiModeIcon },
   { mode: "renko", label: "Renko", icon: RenkoModeIcon },
   { mode: "lineBreak", label: "Line Break", icon: LineBreakModeIcon },

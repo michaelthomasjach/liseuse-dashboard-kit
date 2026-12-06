@@ -2,7 +2,7 @@ import { Modal } from "../../../primitives/Modal";
 import { InfoText } from "./InfoText";
 import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
 import { toolMetaForType } from "../drawingCatalog";
-import { DRAWING_TOOL_DESCRIPTIONS } from "../drawingDescriptions";
+import { drawingToolDescription } from "../drawingDescriptions";
 import { DRAWING_DIAGRAMS } from "../diagrams/drawingDiagramRegistry";
 
 export interface DrawingToolInfoModalProps {
@@ -17,7 +17,7 @@ export interface DrawingToolInfoModalProps {
 export function DrawingToolInfoModal({ infoTool, setInfoTool }: DrawingToolInfoModalProps) {
   if (!infoTool) return null;
   const { label } = toolMetaForType(infoTool);
-  const description = DRAWING_TOOL_DESCRIPTIONS[infoTool];
+  const description = drawingToolDescription(infoTool);
   const Diagram = DRAWING_DIAGRAMS[infoTool];
   return (
     <Modal open onClose={() => setInfoTool(null)} title={label} size="wide">

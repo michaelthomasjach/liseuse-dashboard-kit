@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import { memo, useMemo, useState } from "react";
 import type { StrategyEquityPoint, StrategyTrade } from "../interfaces/StrategyResult.interface";
+import { uiLocale, uiText } from "../uiText";
 
 /** How near a fill the pointer has to be, in pixels along the curve, to be reading it. Beyond this
  *  the pointer is on the curve generally rather than on any one trade, and reporting the nearest
@@ -153,7 +154,7 @@ function StrategyEquityChartImpl({ equity, trades, initialCapital, currency, wid
   }, [equity, trades, initialCapital, width, margin.left, innerHeight]);
 
   if (equity.length < 2 || innerWidth <= 0 || innerHeight <= 0) {
-    return <p className="lq-strategy__empty">Pas encore assez de barres rejouées pour tracer une courbe.</p>;
+    return <p className="lq-strategy__empty">{uiText("Pas encore assez de barres rejouées pour tracer une courbe.", "Not enough replayed bars yet to draw a curve.", "Aún no hay suficientes barras reproducidas para trazar una curva.")}</p>;
   }
 
   // Deliberately outside the memo above: this changes on every pointer move over the chart, and
@@ -257,7 +258,7 @@ function StrategyEquityChartImpl({ equity, trades, initialCapital, currency, wid
       width={width}
       height={height}
       role="img"
-      aria-label="Courbe de P&L cumulé"
+      aria-label={uiText("Courbe de P&L cumulé", "Cumulative P&L curve", "Curva de P&L acumulado")}
       onMouseMove={handleMove}
       onMouseLeave={() => {
         setCrosshair(null);
@@ -328,10 +329,10 @@ function StrategyEquityChartImpl({ equity, trades, initialCapital, currency, wid
             {activeSpan.right - activeSpan.left >= 96 && (
               <>
                 <text className="lq-strategy__equity-span-label" x={activeSpan.left + 4} y={10}>
-                  Entrée {activeSpan.entryLabel}
+                  {uiText("Entrée", "Entry", "Entrada")} {activeSpan.entryLabel}
                 </text>
                 <text className="lq-strategy__equity-span-label" x={activeSpan.right - 4} y={10} textAnchor="end">
-                  Sortie {activeSpan.exitLabel}
+                  {uiText("Sortie", "Exit", "Salida")} {activeSpan.exitLabel}
                 </text>
               </>
             )}
@@ -359,10 +360,10 @@ function StrategyEquityChartImpl({ equity, trades, initialCapital, currency, wid
             // is the question a horizontal line invites, and the two differ only by the starting
             // capital.
             const account = initialCapital + yScale.invert(crosshair.y);
-            const xLabel = tradeNumber === null ? "avant le 1er trade" : `Trade ${tradeNumber}`;
+            const xLabel = tradeNumber === null ? uiText("avant le 1er trade", "before the 1st trade", "antes de la 1.ª operación") : `Trade ${tradeNumber}`;
             // Same locale formatting as the panel's own header and metric tiles — d3's default
             // grouping would put an English comma in the middle of a French figure.
-            const yLabel = `${account.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+            const yLabel = `${account.toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
             return (
               <g className="lq-strategy__crosshair">
                 <line className="lq-strategy__crosshair-line" x1={crosshair.x} x2={crosshair.x} y1={0} y2={innerHeight} />
@@ -385,7 +386,13 @@ function StrategyEquityChartImpl({ equity, trades, initialCapital, currency, wid
             );
           })()}
       </g>
-      <title>{`P&L cumulé : ${finalPnl >= 0 ? "+" : ""}${finalPnl.toFixed(2)} ${currency} sur ${trades.length} trades`}</title>
+      <title>
+        {uiText(
+          `P&L cumulé : ${finalPnl >= 0 ? "+" : ""}${finalPnl.toFixed(2)} ${currency} sur ${trades.length} trades`,
+          `Cumulative P&L: ${finalPnl >= 0 ? "+" : ""}${finalPnl.toFixed(2)} ${currency} over ${trades.length} trades`,
+          `P&L acumulado: ${finalPnl >= 0 ? "+" : ""}${finalPnl.toFixed(2)} ${currency} en ${trades.length} operaciones`,
+        )}
+      </title>
     </svg>
   );
 }

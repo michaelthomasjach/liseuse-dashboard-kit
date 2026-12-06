@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState } from "react";
 import { Input } from "../../../forms/Input";
 import { SearchIcon, ChevronUpIcon, ChevronDownIcon, CloseIcon, CheckIcon } from "../../../icons";
 import type { CustomToolbarToolDef } from "../customToolbarCatalog";
+import { uiText } from "../uiText";
 
 export interface CustomToolbarPickerProps {
   /** Nom de la barre, pour les libellés. */
@@ -46,21 +47,21 @@ export function CustomToolbarPicker({ name, catalog, tools, onChange }: CustomTo
   };
 
   return (
-    <div className="lq-chart__custom-toolbar-picker" role="dialog" aria-label={`Outils de la barre ${name}`}>
+    <div className="lq-chart__custom-toolbar-picker" role="dialog" aria-label={`${uiText("Outils de la barre", "Toolbar tools", "Herramientas de la barra")} ${name}`}>
       <Input
         size="small"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Rechercher un outil, une unité, un indicateur"
-        aria-label="Rechercher un outil"
+        placeholder={uiText("Rechercher un outil, une unité, un indicateur", "Search for a tool, a timeframe, an indicator", "Buscar una herramienta, una temporalidad, un indicador")}
+        aria-label={uiText("Rechercher un outil", "Search for a tool", "Buscar una herramienta")}
         leadingIcon={<SearchIcon size={14} />}
         autoFocus
       />
       <div className="lq-chart__custom-toolbar-picker-list">
         {!q && (
           <>
-            <div className="lq-chart__tool-menu-header">Dans la barre ({present.length})</div>
-            {present.length === 0 && <div className="lq-chart__custom-toolbar-picker-empty">Aucun outil pour l'instant : choisissez-en ci-dessous.</div>}
+            <div className="lq-chart__tool-menu-header">{uiText("Dans la barre", "In the toolbar", "En la barra")} ({present.length})</div>
+            {present.length === 0 && <div className="lq-chart__custom-toolbar-picker-empty">{uiText("Aucun outil pour l'instant : choisissez-en ci-dessous.", "No tools yet: pick some below.", "Aún no hay herramientas: elige algunas abajo.")}</div>}
             {present.map((id, i) => {
               const def = byId.get(id)!;
               return (
@@ -69,13 +70,13 @@ export function CustomToolbarPicker({ name, catalog, tools, onChange }: CustomTo
                     <CustomToolbarToolGlyph def={def} />
                     {def.label}
                   </span>
-                  <button type="button" className="lq-chart__pane-header-action" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Avancer ${def.label}`} title="Avancer dans la barre">
+                  <button type="button" className="lq-chart__pane-header-action" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`${uiText("Avancer", "Move up", "Subir")} ${def.label}`} title={uiText("Avancer dans la barre", "Move up in the toolbar", "Subir en la barra")}>
                     <ChevronUpIcon size={13} />
                   </button>
-                  <button type="button" className="lq-chart__pane-header-action" disabled={i === present.length - 1} onClick={() => move(i, 1)} aria-label={`Reculer ${def.label}`} title="Reculer dans la barre">
+                  <button type="button" className="lq-chart__pane-header-action" disabled={i === present.length - 1} onClick={() => move(i, 1)} aria-label={`${uiText("Reculer", "Move down", "Bajar")} ${def.label}`} title={uiText("Reculer dans la barre", "Move down in the toolbar", "Bajar en la barra")}>
                     <ChevronDownIcon size={13} />
                   </button>
-                  <button type="button" className="lq-chart__pane-header-action" onClick={() => onChange(tools.filter((t) => t !== id))} aria-label={`Retirer ${def.label} de la barre`} title="Retirer de la barre">
+                  <button type="button" className="lq-chart__pane-header-action" onClick={() => onChange(tools.filter((t) => t !== id))} aria-label={uiText(`Retirer ${def.label} de la barre`, `Remove ${def.label} from the toolbar`, `Quitar ${def.label} de la barra`)} title={uiText("Retirer de la barre", "Remove from toolbar", "Quitar de la barra")}>
                     <CloseIcon size={13} />
                   </button>
                 </div>
@@ -83,7 +84,7 @@ export function CustomToolbarPicker({ name, catalog, tools, onChange }: CustomTo
             })}
           </>
         )}
-        {groups.length === 0 && <div className="lq-chart__custom-toolbar-picker-empty">Aucun outil ne correspond à « {query} ».</div>}
+        {groups.length === 0 && <div className="lq-chart__custom-toolbar-picker-empty">{uiText(`Aucun outil ne correspond à « ${query} ».`, `No tool matches “${query}”.`, `Ninguna herramienta coincide con «${query}».`)}</div>}
         {groups.map(([group, defs]) => (
           <Fragment key={group}>
             <div className="lq-chart__tool-menu-header">{group}</div>
@@ -96,7 +97,7 @@ export function CustomToolbarPicker({ name, catalog, tools, onChange }: CustomTo
                   className={["lq-chart__tool-menu-option", on && "lq-chart__tool-menu-option--selected"].filter(Boolean).join(" ")}
                   aria-pressed={on}
                   onClick={() => onChange(on ? tools.filter((t) => t !== def.id) : [...tools, def.id])}
-                  title={on ? "Déjà dans la barre : cliquer pour l'en retirer" : "Ajouter à la barre"}
+                  title={on ? uiText("Déjà dans la barre : cliquer pour l'en retirer", "Already in the toolbar: click to remove it", "Ya está en la barra: haz clic para quitarla") : uiText("Ajouter à la barre", "Add to toolbar", "Añadir a la barra")}
                 >
                   <CustomToolbarToolGlyph def={def} />
                   <span className="lq-chart__custom-toolbar-picker-option-label">{def.label}</span>

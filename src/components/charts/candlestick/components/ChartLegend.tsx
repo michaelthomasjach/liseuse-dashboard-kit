@@ -16,6 +16,7 @@ import type { ChartStyleSettings } from "../chartStyle";
 import type { OverlayDataPoint, TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import { CHART_DISPLAY_MODES, type ChartDisplayModeDef } from "../chartModes";
 import { volumeLabel } from "../indicatorLanguage";
+import { uiText } from "../uiText";
 import { Modal } from "../../../primitives/Modal";
 
 /** A comparison overlay's own quote at `at` (the hovered candle, else the last one): its last point
@@ -283,8 +284,8 @@ export function ChartLegend({
                 .join(" ")}
               onClick={onSymbolClick}
               onDoubleClick={(e) => e.stopPropagation()}
-              aria-label={`Changer le symbole de cette fenêtre (${symbol})`}
-              title="Changer le symbole de cette fenêtre"
+              aria-label={uiText(`Changer le symbole de cette fenêtre (${symbol})`, `Change this window's symbol (${symbol})`, `Cambiar el símbolo de esta ventana (${symbol})`)}
+              title={uiText("Changer le symbole de cette fenêtre", "Change this window's symbol", "Cambiar el símbolo de esta ventana")}
             >
               <span>{symbol}</span>
               <CursorArrowIcon size={11} className="lq-chart__symbol-info-pick-icon" aria-hidden="true" />
@@ -294,8 +295,8 @@ export function ChartLegend({
               type="button"
               className="lq-chart__symbol-info-name lq-chart__symbol-info-name--clickable"
               onDoubleClick={() => setSymbolSearchOpen(true)}
-              aria-label="Rechercher un symbole"
-              title="Double-clic : rechercher un symbole"
+              aria-label={uiText("Rechercher un symbole", "Search for a symbol", "Buscar un símbolo")}
+              title={uiText("Double-clic : rechercher un symbole", "Double-click: search for a symbol", "Doble clic: buscar un símbolo")}
             >
               {symbol}
             </button>
@@ -308,7 +309,7 @@ export function ChartLegend({
           type="button"
           className="lq-chart__symbol-info-name lq-chart__symbol-info-name--clickable"
           onDoubleClick={() => setSettingsOpen(true)}
-          title="Double-clic : paramètres du graphique"
+          title={uiText("Double-clic : paramètres du graphique", "Double-click: chart settings", "Doble clic: configuración del gráfico")}
         >
           {currentModeEntry.label}
         </button>
@@ -346,7 +347,7 @@ export function ChartLegend({
           {showVolume && <> V {(vFmt ?? String)(ohlcCandle.volume!)}</>}
         </span>
         )}
-        {priceMenu && <PricePaneActions {...priceMenu} label={symbol ?? "Prix"} />}
+        {priceMenu && <PricePaneActions {...priceMenu} label={symbol ?? uiText("Prix", "Price", "Precio")} />}
       </div>
       {/* Price-overlay indicators (SMA/EMA/WMA/VWAP/Bollinger) only — "own"-pane ones
           (RSI/CHOP/MACD) already get their own pane header with the same
@@ -404,7 +405,7 @@ export function ChartLegend({
                     onReplaceOverlaySymbol(dr.id);
                   }}
                   onDoubleClick={(e) => e.stopPropagation()}
-                  title={`Remplacer ${drawingLabel(dr)} par un autre symbole`}
+                  title={uiText(`Remplacer ${drawingLabel(dr)} par un autre symbole`, `Replace ${drawingLabel(dr)} with another symbol`, `Reemplazar ${drawingLabel(dr)} por otro símbolo`)}
                 >
                   {drawingLabel(dr)}
                 </button>
@@ -420,7 +421,7 @@ export function ChartLegend({
                   setModeFor(dr.id);
                 }}
                 onDoubleClick={(e) => e.stopPropagation()}
-                title="Changer le mode d'affichage"
+                title={uiText("Changer le mode d'affichage", "Change chart type", "Cambiar el tipo de gráfico")}
               >
                 {(quote?.hasOHLC ? overlayModeEntry : lineModeEntry).label}
               </button>
@@ -442,7 +443,7 @@ export function ChartLegend({
                 type="button"
                 className="lq-chart__indicator-legend-action"
                 onClick={() => commitDrawings(drawings.map((d) => (d.id === dr.id ? { ...d, hidden: !d.hidden } : d)))}
-                aria-label={dr.hidden ? `Afficher ${drawingLabel(dr)}` : `Masquer ${drawingLabel(dr)}`}
+                aria-label={dr.hidden ? `${uiText("Afficher", "Show", "Mostrar")} ${drawingLabel(dr)}` : `${uiText("Masquer", "Hide", "Ocultar")} ${drawingLabel(dr)}`}
               >
                 {dr.hidden ? <EyeOffIcon size={11} /> : <EyeIcon size={11} />}
               </button>
@@ -450,7 +451,7 @@ export function ChartLegend({
                 type="button"
                 className="lq-chart__indicator-legend-action"
                 onClick={() => removeSymbolOverlay(dr.overlaySymbol ?? "")}
-                aria-label={`Supprimer ${drawingLabel(dr)}`}
+                aria-label={`${uiText("Supprimer", "Remove", "Eliminar")} ${drawingLabel(dr)}`}
               >
                 <TrashIcon size={11} />
               </button>
@@ -462,7 +463,7 @@ export function ChartLegend({
                   setDraft(dr);
                   setEditModalTab("style");
                 }}
-                aria-label={`Paramètres ${drawingLabel(dr)}`}
+                aria-label={uiText(`Paramètres ${drawingLabel(dr)}`, `${drawingLabel(dr)} settings`, `Configuración de ${drawingLabel(dr)}`)}
               >
                 <SettingsIcon size={11} />
               </button>
@@ -482,13 +483,13 @@ export function ChartLegend({
               {volumeOverlay.value && <span className="lq-chart__indicator-legend-value"> {volumeOverlay.value}</span>}
             </span>
             <div className="lq-chart__indicator-legend-actions">
-              <button type="button" className="lq-chart__indicator-legend-action" onClick={volumeOverlay.toggleHidden} aria-label={volumeOverlay.hidden ? "Afficher Volume" : "Masquer Volume"}>
+              <button type="button" className="lq-chart__indicator-legend-action" onClick={volumeOverlay.toggleHidden} aria-label={volumeOverlay.hidden ? uiText("Afficher Volume", "Show Volume", "Mostrar Volumen") : uiText("Masquer Volume", "Hide Volume", "Ocultar Volumen")}>
                 {volumeOverlay.hidden ? <EyeOffIcon size={11} /> : <EyeIcon size={11} />}
               </button>
-              <button type="button" className="lq-chart__indicator-legend-action" onClick={volumeOverlay.remove} aria-label="Supprimer Volume">
+              <button type="button" className="lq-chart__indicator-legend-action" onClick={volumeOverlay.remove} aria-label={uiText("Supprimer Volume", "Remove Volume", "Eliminar Volumen")}>
                 <TrashIcon size={11} />
               </button>
-              <button type="button" className="lq-chart__indicator-legend-action" onClick={volumeOverlay.openSettings} aria-label="Paramètres Volume">
+              <button type="button" className="lq-chart__indicator-legend-action" onClick={volumeOverlay.openSettings} aria-label={uiText("Paramètres Volume", "Volume settings", "Configuración del volumen")}>
                 <SettingsIcon size={11} />
               </button>
             </div>
@@ -512,8 +513,12 @@ export function ChartLegend({
                 onClick={() => onToggleIndicatorLegend?.(indicator.id)}
                 onMouseEnter={() => setHoveredIndicatorId(indicator.id)}
                 onMouseLeave={() => setHoveredIndicatorId((id) => (id === indicator.id ? null : id))}
-                aria-label={`Afficher la légende du ${indicatorLabel(indicator)}`}
-                title={`Légende du ${indicatorLabel(indicator)} masquée — cliquer pour l'afficher`}
+                aria-label={uiText(`Afficher la légende du ${indicatorLabel(indicator)}`, `Show ${indicatorLabel(indicator)} legend`, `Mostrar la leyenda de ${indicatorLabel(indicator)}`)}
+                title={uiText(
+                  `Légende du ${indicatorLabel(indicator)} masquée — cliquer pour l'afficher`,
+                  `${indicatorLabel(indicator)} legend hidden — click to show it`,
+                  `Leyenda de ${indicatorLabel(indicator)} oculta — haga clic para mostrarla`,
+                )}
               >
                 <EyeOffIcon size={11} />
               </button>
@@ -542,7 +547,7 @@ export function ChartLegend({
                   onClickCapture: (e: ReactMouseEvent) => {
                     if (legendDrag.suppressClickRef.current) e.stopPropagation();
                   },
-                  title: "Glisser pour réordonner · double-clic : paramètres",
+                  title: uiText("Glisser pour réordonner · double-clic : paramètres", "Drag to reorder · double-click: settings", "Arrastrar para reordenar · doble clic: configuración"),
                 }
               : {})}
             onDoubleClick={() => openIndicatorSettings(indicator.id)}
@@ -573,7 +578,7 @@ export function ChartLegend({
                   className="lq-chart__indicator-legend-action lq-chart__indicator-legend-action--alert-active"
                   onClick={() => onOpenIndicatorAlert(indicator)}
                   aria-pressed
-                  aria-label={`Alertes sur ${indicatorLabel(indicator)}`}
+                  aria-label={`${uiText("Alertes sur", "Alerts on", "Alertas en")} ${indicatorLabel(indicator)}`}
                 >
                   <AlarmClockIcon size={LEGEND_ICON} />
                 </button>
@@ -582,8 +587,8 @@ export function ChartLegend({
                 type="button"
                 className="lq-chart__indicator-legend-action"
                 onClick={() => toggleIndicatorHidden(indicator.id)}
-                aria-label={indicator.hidden ? `Afficher ${indicatorLabel(indicator)}` : `Masquer ${indicatorLabel(indicator)}`}
-                title={indicator.hidden ? "Afficher" : "Masquer"}
+                aria-label={indicator.hidden ? `${uiText("Afficher", "Show", "Mostrar")} ${indicatorLabel(indicator)}` : `${uiText("Masquer", "Hide", "Ocultar")} ${indicatorLabel(indicator)}`}
+                title={indicator.hidden ? uiText("Afficher", "Show", "Mostrar") : uiText("Masquer", "Hide", "Ocultar")}
               >
                 {indicator.hidden ? <EyeOffIcon size={LEGEND_ICON} /> : <EyeIcon size={LEGEND_ICON} />}
               </button>
@@ -592,8 +597,8 @@ export function ChartLegend({
                   type="button"
                   className="lq-chart__indicator-legend-action"
                   onClick={() => onOpenIndicatorCode(indicator)}
-                  aria-label={`Voir le code de ${indicatorLabel(indicator)}`}
-                  title="Voir le code"
+                  aria-label={uiText(`Voir le code de ${indicatorLabel(indicator)}`, `View ${indicatorLabel(indicator)} code`, `Ver el código de ${indicatorLabel(indicator)}`)}
+                  title={uiText("Voir le code", "View code", "Ver el código")}
                 >
                   <CodeIcon size={LEGEND_ICON} />
                 </button>
@@ -611,7 +616,11 @@ export function ChartLegend({
                     className="lq-chart__indicator-legend-action"
                     onClick={() => onToggleStrategyPanel(scriptId)}
                     aria-pressed={open}
-                    aria-label={`${open ? "Fermer" : "Ouvrir"} le testeur de stratégie de ${indicatorLabel(indicator)}`}
+                    aria-label={uiText(
+                      `${open ? "Fermer" : "Ouvrir"} le testeur de stratégie de ${indicatorLabel(indicator)}`,
+                      `${open ? "Close" : "Open"} ${indicatorLabel(indicator)} strategy tester`,
+                      `${open ? "Cerrar" : "Abrir"} el probador de estrategia de ${indicatorLabel(indicator)}`,
+                    )}
                   >
                     <ActivityIcon size={LEGEND_ICON} />
                   </button>
@@ -621,8 +630,8 @@ export function ChartLegend({
                 type="button"
                 className="lq-chart__indicator-legend-action"
                 onClick={() => removeIndicator(indicator.id)}
-                aria-label={`Supprimer ${indicatorLabel(indicator)}`}
-                title="Supprimer"
+                aria-label={`${uiText("Supprimer", "Remove", "Eliminar")} ${indicatorLabel(indicator)}`}
+                title={uiText("Supprimer", "Remove", "Eliminar")}
               >
                 <TrashIcon size={LEGEND_ICON} />
               </button>
@@ -653,8 +662,12 @@ export function ChartLegend({
           className={["lq-chart__indicator-legend-fold", legendFolded && "lq-chart__indicator-legend-fold--folded"].filter(Boolean).join(" ")}
           onClick={toggleLegendFolded}
           aria-expanded={!legendFolded}
-          aria-label={legendFolded ? `Déplier la liste des indicateurs (${legendEntryCount})` : "Replier la liste des indicateurs"}
-          title={legendFolded ? legendNames.join(" · ") : "Replier la liste des indicateurs"}
+          aria-label={
+            legendFolded
+              ? uiText(`Déplier la liste des indicateurs (${legendEntryCount})`, `Expand indicator list (${legendEntryCount})`, `Desplegar la lista de indicadores (${legendEntryCount})`)
+              : uiText("Replier la liste des indicateurs", "Collapse indicator list", "Plegar la lista de indicadores")
+          }
+          title={legendFolded ? legendNames.join(" · ") : uiText("Replier la liste des indicateurs", "Collapse indicator list", "Plegar la lista de indicadores")}
           data-legend-fold=""
         >
           {/* Liste verticale : « ^ » la replie vers le haut, « ⌄ N » la redéplie (les panneaux, en ligne, gardent ‹ / ›). */}
@@ -668,7 +681,7 @@ export function ChartLegend({
           principale (paramètres du graphique). Sans cours d'ouverture, plus haut et plus bas, seule la
           ligne de clôture peut être tracée. Un clic en dehors de la fenêtre la ferme. */}
       {modeDrawing && (
-        <Modal open onClose={() => setModeFor(null)} title={`Mode d'affichage — ${drawingLabel(modeDrawing)}`} footer={null}>
+        <Modal open onClose={() => setModeFor(null)} title={`${uiText("Mode d'affichage", "Chart type", "Tipo de gráfico")} — ${drawingLabel(modeDrawing)}`} footer={null}>
           <div className="lq-chart__display-mode-menu">
             {CHART_DISPLAY_MODES.map((entry) => {
               const current = (modeDrawing.overlayDisplayMode ?? "line") === entry.mode;
@@ -680,7 +693,7 @@ export function ChartLegend({
                   className={["lq-chart__display-mode-option", current && "lq-chart__display-mode-option--selected"].filter(Boolean).join(" ")}
                   aria-pressed={current}
                   disabled={disabled}
-                  title={disabled ? "Ce symbole n'a que des cours de clôture : seule la ligne de clôture peut être tracée" : undefined}
+                  title={disabled ? closeOnlyHint() : undefined}
                   onClick={() => {
                     commitDrawings(drawings.map((d) => (d.id === modeDrawing.id ? { ...d, overlayDisplayMode: entry.mode } : d)));
                     setModeFor(null);
@@ -692,7 +705,7 @@ export function ChartLegend({
               );
             })}
           </div>
-          {!modeHasOHLC && <p className="lq-chart__settings-hint">Ce symbole n'a que des cours de clôture : seule la ligne de clôture peut être tracée.</p>}
+          {!modeHasOHLC && <p className="lq-chart__settings-hint">{closeOnlyHint()}.</p>}
         </Modal>
       )}
     </div>
@@ -772,23 +785,23 @@ export function IndicatorLegendMenu({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Plus d'options pour ${label}`}
-        title="Plus d'options"
+        aria-label={uiText(`Plus d'options pour ${label}`, `More options for ${label}`, `Más opciones para ${label}`)}
+        title={uiText("Plus d'options", "More options", "Más opciones")}
       >
         <MoreHorizontalIcon size={LEGEND_ICON} />
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchorRef={anchorRef} placement="bottom" initialFocus>
-        <div className="lq-chart__indicator-legend-menu" role="menu" aria-label={`Options de ${label}`}>
-          {canAlert && item("alert", <AlarmClockIcon size={14} />, hasAlert ? `Alertes sur ${label}` : `Ajouter une alerte sur ${label}`, onAlert)}
-          {onCopy && item("copy", <CopyIcon size={14} />, "Copier", onCopy, "Ctrl+V pour coller")}
-          {item("toggle", hidden ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />, hidden ? "Afficher" : "Masquer", onToggleHidden)}
+        <div className="lq-chart__indicator-legend-menu" role="menu" aria-label={uiText(`Options de ${label}`, `${label} options`, `Opciones de ${label}`)}>
+          {canAlert && item("alert", <AlarmClockIcon size={14} />, hasAlert ? `${uiText("Alertes sur", "Alerts on", "Alertas en")} ${label}` : `${uiText("Ajouter une alerte sur", "Add alert on", "Añadir una alerta en")} ${label}`, onAlert)}
+          {onCopy && item("copy", <CopyIcon size={14} />, uiText("Copier", "Copy", "Copiar"), onCopy, uiText("Ctrl+V pour coller", "Ctrl+V to paste", "Ctrl+V para pegar"))}
+          {item("toggle", hidden ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />, hidden ? uiText("Afficher", "Show", "Mostrar") : uiText("Masquer", "Hide", "Ocultar"), onToggleHidden)}
           {onTogglePaneCollapsed &&
-            item("collapse", paneCollapsed ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />, paneCollapsed ? "Déplier le panneau" : "Replier le panneau", onTogglePaneCollapsed)}
-          {item("remove", <TrashIcon size={14} />, "Supprimer", onRemove)}
-          {item("settings", <SettingsIcon size={14} />, "Paramètres", onSettings)}
-          {onInfo && item("info", <InfoIcon size={14} />, "Informations", onInfo)}
+            item("collapse", paneCollapsed ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />, paneCollapsed ? uiText("Déplier le panneau", "Expand pane", "Desplegar el panel") : uiText("Replier le panneau", "Collapse pane", "Plegar el panel"), onTogglePaneCollapsed)}
+          {item("remove", <TrashIcon size={14} />, uiText("Supprimer", "Remove", "Eliminar"), onRemove)}
+          {item("settings", <SettingsIcon size={14} />, uiText("Paramètres", "Settings", "Configuración"), onSettings)}
+          {onInfo && item("info", <InfoIcon size={14} />, uiText("Informations", "Information", "Información"), onInfo)}
           {onObjectTree &&
-            item("object-tree", <LayersIcon size={14} />, "Object tree", onObjectTree, "Arborescence", "Arborescence des objets du graphique : les réordonner, les masquer, les régler")}
+            item("object-tree", <LayersIcon size={14} />, "Object tree", onObjectTree, uiText("Arborescence", "Object tree", "Árbol de objetos"), uiText("Arborescence des objets du graphique : les réordonner, les masquer, les régler", "Chart object tree: reorder, hide and configure them", "Árbol de objetos del gráfico: reordenarlos, ocultarlos, configurarlos"))}
         </div>
       </Popover>
     </>
@@ -838,8 +851,8 @@ function PricePaneActions({ label, collapsed, canCollapse, onToggleCollapsed, hi
         onDoubleClick={(e) => e.stopPropagation()}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Plus d'options pour ${label}`}
-        title="Plus d'options"
+        aria-label={uiText(`Plus d'options pour ${label}`, `More options for ${label}`, `Más opciones para ${label}`)}
+        title={uiText("Plus d'options", "More options", "Más opciones")}
       >
         <MoreHorizontalIcon size={LEGEND_ICON} />
       </button>
@@ -848,21 +861,30 @@ function PricePaneActions({ label, collapsed, canCollapse, onToggleCollapsed, hi
         className="lq-chart__indicator-legend-action"
         onClick={onToggleFullscreen}
         onDoubleClick={(e) => e.stopPropagation()}
-        aria-label={fullscreen ? `Quitter le plein écran de ${label}` : `Plein écran de ${label}`}
-        title={fullscreen ? "Quitter le plein écran" : "Plein écran du panneau"}
+        aria-label={fullscreen ? uiText(`Quitter le plein écran de ${label}`, `Exit ${label} fullscreen`, `Salir de pantalla completa de ${label}`) : uiText(`Plein écran de ${label}`, `${label} fullscreen`, `Pantalla completa de ${label}`)}
+        title={fullscreen ? uiText("Quitter le plein écran", "Exit fullscreen", "Salir de pantalla completa") : uiText("Plein écran du panneau", "Pane fullscreen", "Pantalla completa del panel")}
       >
         {fullscreen ? <MinimizeIcon size={LEGEND_ICON} /> : <MaximizeIcon size={LEGEND_ICON} />}
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchorRef={anchorRef} placement="bottom" initialFocus>
-        <div className="lq-chart__indicator-legend-menu" role="menu" aria-label={`Options de ${label}`}>
-          {onAlert && item("alert", <AlarmClockIcon size={14} />, hasAlert ? `Alertes sur ${label}` : `Ajouter une alerte sur ${label}`, onAlert)}
-          {item("toggle", hidden ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />, hidden ? "Afficher les prix" : "Masquer les prix", onToggleHidden)}
+        <div className="lq-chart__indicator-legend-menu" role="menu" aria-label={uiText(`Options de ${label}`, `${label} options`, `Opciones de ${label}`)}>
+          {onAlert && item("alert", <AlarmClockIcon size={14} />, hasAlert ? `${uiText("Alertes sur", "Alerts on", "Alertas en")} ${label}` : `${uiText("Ajouter une alerte sur", "Add alert on", "Añadir una alerta en")} ${label}`, onAlert)}
+          {item("toggle", hidden ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />, hidden ? uiText("Afficher les prix", "Show prices", "Mostrar los precios") : uiText("Masquer les prix", "Hide prices", "Ocultar los precios"), onToggleHidden)}
           {(collapsed || canCollapse) &&
-            item("collapse", collapsed ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />, collapsed ? "Déplier le panneau" : "Replier le panneau", onToggleCollapsed)}
-          {item("settings", <SettingsIcon size={14} />, "Paramètres", onSettings)}
-          {onObjectTree && item("object-tree", <LayersIcon size={14} />, "Object tree", onObjectTree, "Arborescence")}
+            item("collapse", collapsed ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />, collapsed ? uiText("Déplier le panneau", "Expand pane", "Desplegar el panel") : uiText("Replier le panneau", "Collapse pane", "Plegar el panel"), onToggleCollapsed)}
+          {item("settings", <SettingsIcon size={14} />, uiText("Paramètres", "Settings", "Configuración"), onSettings)}
+          {onObjectTree && item("object-tree", <LayersIcon size={14} />, "Object tree", onObjectTree, uiText("Arborescence", "Object tree", "Árbol de objetos"))}
         </div>
       </Popover>
     </span>
+  );
+}
+
+/** Symbole comparé sans cours d'ouverture, plus haut et plus bas : seule la ligne de clôture peut être tracée. */
+function closeOnlyHint(): string {
+  return uiText(
+    "Ce symbole n'a que des cours de clôture : seule la ligne de clôture peut être tracée",
+    "This symbol only has closing prices: only the close line can be drawn",
+    "Este símbolo solo tiene precios de cierre: solo se puede trazar la línea de cierre",
   );
 }

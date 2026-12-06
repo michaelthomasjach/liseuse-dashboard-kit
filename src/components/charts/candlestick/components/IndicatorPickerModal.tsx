@@ -19,6 +19,7 @@ import type { IndicatorKind } from "../interfaces/IndicatorKind.interface";
 import type { CustomIndicatorDef } from "../interfaces/CustomIndicatorDef.interface";
 import type { ScriptDef } from "../interfaces/ScriptDef.interface";
 import { observeElementSizes } from "../../../../internal/observeElementSize";
+import { uiText } from "../uiText";
 
 /** The picker's own grouping/filter label for `scripts` — the one category that isn't a
  *  `IndicatorCatalogEntry.category` or a `CustomIndicatorDef.section` but a fixed name this file
@@ -47,6 +48,33 @@ const QUANT_CATEGORY = "Mes analyses";
 /** Where a `@report` script is listed. Its own category again: what it produces is a document, not
  *  anything you could put on a price scale. */
 const REPORT_CATEGORY = "Mes rapports";
+
+/** Libellé affiché d'une catégorie, dans la langue de l'interface. Les catégories restent des clés françaises (celles du
+ *  catalogue et de ce fichier) ; une section propre à l'application (`CustomIndicatorDef.section`) s'affiche telle quelle. */
+function pickerCategoryLabel(category: string): string {
+  const labels: Record<string, [string, string]> = {
+    [SCRIPTS_CATEGORY]: ["My indicators", "Mis indicadores"],
+    [FAVORITES_CATEGORY]: ["Favorites", "Favoritos"],
+    [STRATEGIES_CATEGORY]: ["My strategies", "Mis estrategias"],
+    [QUANT_CATEGORY]: ["My analyses", "Mis análisis"],
+    [REPORT_CATEGORY]: ["My reports", "Mis informes"],
+    [COMMUNITY_CATEGORY]: ["Community", "Comunidad"],
+    Fondamentaux: ["Fundamentals", "Fundamentales"],
+    Momentum: ["Momentum", "Momentum"],
+    "Moyennes mobiles": ["Moving averages", "Medias móviles"],
+    Statistiques: ["Statistics", "Estadísticas"],
+    Structure: ["Structure", "Estructura"],
+    Tendance: ["Trend", "Tendencia"],
+    "Volatilité": ["Volatility", "Volatilidad"],
+  };
+  const hit = labels[category];
+  return hit ? uiText(category, hit[0], hit[1]) : category;
+}
+
+/** « Réservé aux actions », dans la langue de l'interface. */
+function equityOnlyNote(): string {
+  return uiText(EQUITY_ONLY_NOTE, "Stocks only", "Solo acciones");
+}
 
 const SCRIPT_CATEGORY_BY_KIND: Record<ReturnType<typeof analyzeScriptKind>["kind"], string> = {
   indicator: SCRIPTS_CATEGORY,
@@ -196,7 +224,7 @@ export function IndicatorPickerModal({
     // footer={null}: without it, Modal's own default footer would add a redundant full-width
     // "Fermer" button below a catalog that's mostly single-click rows already — the header's
     // own close icon (always present alongside `title`) stays the one way out.
-    <Modal open onClose={() => onClose()} title={onPane ? `Ajouter un indicateur sur ${onPane.label}` : "Ajouter un indicateur"} size="wide" footer={null}>
+    <Modal open onClose={() => onClose()} title={onPane ? uiText(`Ajouter un indicateur sur ${onPane.label}`, `Add an indicator on ${onPane.label}`, `Añadir un indicador en ${onPane.label}`) : uiText("Ajouter un indicateur", "Add an indicator", "Añadir un indicador")} size="wide" footer={null}>
       {/* Left/right split (see .lq-chart__modal-split's own doc) — search + category filters
           on the left, the catalog itself on the right, each scrolling on its own. The
           `--stack-mobile` modifier turns that into three stacked bands on a narrow viewport:
@@ -207,7 +235,7 @@ export function IndicatorPickerModal({
       <div className="lq-chart__modal-split lq-chart__modal-split--stack-mobile">
         <div className="lq-chart__modal-split-sidebar">
           <Input
-            placeholder="Rechercher un indicateur…"
+            placeholder={uiText("Rechercher un indicateur…", "Search for an indicator…", "Buscar un indicador…")}
             ref={searchInputRef}
             value={indicatorSearchQuery}
             onChange={(e) => setIndicatorSearchQuery(e.target.value)}
@@ -233,7 +261,7 @@ export function IndicatorPickerModal({
                 .join(" ")}
               onClick={() => setCategoryFilter(null)}
             >
-              Toutes
+              {uiText("Toutes", "All", "Todas")}
             </button>
             {Array.from(
               new Set([
@@ -267,7 +295,7 @@ export function IndicatorPickerModal({
                     .join(" ")}
                   onClick={() => setCategoryFilter((c) => (c === category ? null : category))}
                 >
-                  {category}
+                  {pickerCategoryLabel(category)}
                 </button>
               )
             )}
@@ -276,8 +304,8 @@ export function IndicatorPickerModal({
             <button
               type="button"
               className="lq-chart__indicator-category-more lq-chart__indicator-category-more--left"
-              aria-label="Catégories précédentes"
-              title="Catégories précédentes"
+              aria-label={uiText("Catégories précédentes", "Previous categories", "Categorías anteriores")}
+              title={uiText("Catégories précédentes", "Previous categories", "Categorías anteriores")}
               onClick={() => scrollCategories(-1)}
             >
               <ChevronLeftIcon size={12} />
@@ -287,8 +315,8 @@ export function IndicatorPickerModal({
             <button
               type="button"
               className="lq-chart__indicator-category-more lq-chart__indicator-category-more--right"
-              aria-label="Catégories suivantes"
-              title="Catégories suivantes"
+              aria-label={uiText("Catégories suivantes", "Next categories", "Categorías siguientes")}
+              title={uiText("Catégories suivantes", "Next categories", "Categorías siguientes")}
               onClick={() => scrollCategories(1)}
             >
               <ChevronRightIcon size={12} />
@@ -473,7 +501,7 @@ export function IndicatorPickerModal({
                   key: `community:${s.community!.entryId}`,
                   label: s.name,
                   author: s.community!.author,
-                  hint: "Cet indicateur n'est plus partagé par son auteur : la copie reste jusqu'à ce que vous la retiriez.",
+                  hint: uiText("Cet indicateur n'est plus partagé par son auteur : la copie reste jusqu'à ce que vous la retiriez.", "This indicator is no longer shared by its author: the copy stays until you remove it.", "Este indicador ya no lo comparte su autor: la copia se queda hasta que la quites."),
                   category: COMMUNITY_CATEGORY,
                   pane: "own",
                   onSelect: () => toggleScriptEnabled(s.id),
@@ -519,44 +547,52 @@ export function IndicatorPickerModal({
               if (categoryFilter === COMMUNITY_CATEGORY && !query) {
                 return (
                   <p className="lq-chart__indicator-picker-empty">
-                    Aucun indicateur partagé pour l&apos;instant. Les indicateurs publics des membres apparaîtront ici : un clic
-                    l&apos;ajoute à votre graphique, en lecture seule.
+                    {uiText("Aucun indicateur partagé pour l'instant. Les indicateurs publics des membres apparaîtront ici : un clic l'ajoute à votre graphique, en lecture seule.", "No shared indicator yet. Members' public indicators will appear here: one click adds it to your chart, read-only.", "Ningún indicador compartido por ahora. Los indicadores públicos de los miembros aparecerán aquí: un clic lo añade a tu gráfico, en solo lectura.")}
                   </p>
                 );
               }
               if (categoryFilter === FAVORITES_CATEGORY) {
                 return (
                   <p className="lq-chart__indicator-picker-empty">
-                    Aucun favori. L&apos;étoile au bout de chaque ligne épingle un indicateur ici — de quoi retrouver les quelques-uns
-                    que vous utilisez vraiment sans reparcourir tout le catalogue.
+                    {uiText("Aucun favori. L'étoile au bout de chaque ligne épingle un indicateur ici — de quoi retrouver les quelques-uns que vous utilisez vraiment sans reparcourir tout le catalogue.", "No favorites. The star at the end of each row pins an indicator here — a way to find the few you really use without browsing the whole catalog again.", "Ningún favorito. La estrella al final de cada fila fija un indicador aquí — para encontrar los pocos que usas de verdad sin recorrer todo el catálogo.")}
                   </p>
                 );
               }
               if (categoryFilter === STRATEGIES_CATEGORY && !scripts.some((s) => analyzeScriptKind(s.code).kind === "strategy")) {
                 return (
                   <p className="lq-chart__indicator-picker-empty">
-                    Aucune stratégie pour l&apos;instant. Une stratégie est un script qui prend des positions : d&apos;abord testées sur un
-                    compte simulé dans le panneau qui s&apos;ouvre sous les bougies. Écrivez <code>@strategy</code> en haut d&apos;un script pour
-                    en faire une, ou partez d&apos;un indicateur existant via son bouton «&nbsp;&lt;/&gt;&nbsp;».
+                    {uiText(
+                      "Aucune stratégie pour l'instant. Une stratégie est un script qui prend des positions : d'abord testées sur un compte simulé dans le panneau qui s'ouvre sous les bougies. Écrivez ",
+                      "No strategy yet. A strategy is a script that takes positions: first tested on a simulated account in the panel that opens below the candles. Write ",
+                      "Ninguna estrategia por ahora. Una estrategia es un script que toma posiciones: primero probadas en una cuenta simulada en el panel que se abre bajo las velas. Escribe "
+                    )}
+                    <code>@strategy</code>
+                    {uiText(
+                      " en haut d'un script pour en faire une, ou partez d'un indicateur existant via son bouton «\u00a0</>\u00a0».",
+                      " at the top of a script to make one, or start from an existing indicator with its \"</>\" button.",
+                      " al principio de un script para crear una, o parte de un indicador existente con su botón «</>»."
+                    )}
                   </p>
                 );
               }
               if (categoryFilter === QUANT_CATEGORY && !scripts.some((s) => analyzeScriptKind(s.code).kind === "quant")) {
-                return <p className="lq-chart__indicator-picker-empty">Aucune analyse @quant pour l'instant.</p>;
+                return <p className="lq-chart__indicator-picker-empty">{uiText("Aucune analyse @quant pour l'instant.", "No @quant analysis yet.", "Ningún análisis @quant por ahora.")}</p>;
               }
               if (categoryFilter === REPORT_CATEGORY && !scripts.some((s) => analyzeScriptKind(s.code).kind === "report")) {
-                return <p className="lq-chart__indicator-picker-empty">Aucun rapport @report pour l'instant.</p>;
+                return <p className="lq-chart__indicator-picker-empty">{uiText("Aucun rapport @report pour l'instant.", "No @report report yet.", "Ningún informe @report por ahora.")}</p>;
               }
               if (categoryFilter === SCRIPTS_CATEGORY && !scripts.some((s) => analyzeScriptKind(s.code).kind === "indicator")) {
                 return (
                   <p className="lq-chart__indicator-picker-empty">
-                    Aucun script pour l&apos;instant. Un script est un indicateur que vous écrivez vous-même : ouvrez l&apos;éditeur
-                    («&nbsp;&lt;/&gt;&nbsp;» dans la barre d&apos;outils) pour en créer un, ou partez du code d&apos;un indicateur intégré via
-                    son propre bouton «&nbsp;&lt;/&gt;&nbsp;» dans cette liste.
+                    {uiText(
+                      "Aucun script pour l'instant. Un script est un indicateur que vous écrivez vous-même : ouvrez l'éditeur («\u00a0</>\u00a0» dans la barre d'outils) pour en créer un, ou partez du code d'un indicateur intégré via son propre bouton «\u00a0</>\u00a0» dans cette liste.",
+                      "No script yet. A script is an indicator you write yourself: open the editor (\"</>\" in the toolbar) to create one, or start from the code of a built-in indicator with its own \"</>\" button in this list.",
+                      "Ningún script por ahora. Un script es un indicador que escribes tú mismo: abre el editor («</>» en la barra de herramientas) para crear uno, o parte del código de un indicador integrado con su propio botón «</>» en esta lista."
+                    )}
                   </p>
                 );
               }
-              return <p className="lq-chart__indicator-picker-empty">Aucun indicateur ne correspond à « {indicatorSearchQuery} ».</p>;
+              return <p className="lq-chart__indicator-picker-empty">{uiText(`Aucun indicateur ne correspond à « ${indicatorSearchQuery} ».`, `No indicator matches "${indicatorSearchQuery}".`, `Ningún indicador coincide con «${indicatorSearchQuery}».`)}</p>;
             }
             return (
               <>
@@ -575,7 +611,7 @@ export function IndicatorPickerModal({
                         onClick={() => setVolumePaneState("expanded")}
                       >
                         <span className="lq-chart__indicator-picker-name">{volumeLabel()}</span>
-                        <span className="lq-chart__indicators-manager-badge" title="Panneau séparé">
+                        <span className="lq-chart__indicators-manager-badge" title={uiText("Panneau séparé", "Separate pane", "Panel separado")}>
                           <PaneBadgeIcon size={13} />
                         </span>
                       </button>
@@ -583,7 +619,7 @@ export function IndicatorPickerModal({
                         type="button"
                         className="lq-chart__pane-header-action"
                         onClick={() => setInfoKind("volume")}
-                        aria-label="À propos de Volume"
+                        aria-label={uiText(`À propos de ${volumeLabel()}`, `About ${volumeLabel()}`, `Acerca de ${volumeLabel()}`)}
                       >
                         <InfoIcon size={13} />
                       </button>
@@ -593,9 +629,9 @@ export function IndicatorPickerModal({
                 {groups.map((group) => (
                   <div className="lq-chart__indicator-picker-group" key={group.category}>
                     <div className="lq-chart__indicator-picker-group-label">
-                      {group.category}
+                      {pickerCategoryLabel(group.category)}
                       {/* Toute la catégorie réservée aux actions (Fondamentaux sur un indice) : la mention dès son titre. */}
-                      {group.options.every((o) => o.reserved) && <span className="lq-chart__indicator-picker-group-reserved"> · {EQUITY_ONLY_NOTE}</span>}
+                      {group.options.every((o) => o.reserved) && <span className="lq-chart__indicator-picker-group-reserved"> · {equityOnlyNote()}</span>}
                     </div>
                     {group.options.map((option) => (
                       <div
@@ -627,29 +663,29 @@ export function IndicatorPickerModal({
                             option.hint !== undefined && option.busy !== true && !option.reserved
                               ? option.hint
                               : option.busy === true
-                              ? "Chargement du script…"
+                              ? uiText("Chargement du script…", "Loading the script…", "Cargando el script…")
                               : option.reserved
-                                ? `${EQUITY_ONLY_NOTE} : indisponible pour ce symbole`
+                                ? uiText(`${EQUITY_ONLY_NOTE} : indisponible pour ce symbole`, `${equityOnlyNote()}: unavailable for this symbol`, `${equityOnlyNote()}: no disponible para este símbolo`)
                                 : option.enabled === undefined
                                 ? undefined
                                 : option.enabled
-                                  ? "Désactiver ce script"
-                                  : "Activer ce script"
+                                  ? uiText("Désactiver ce script", "Disable this script", "Desactivar este script")
+                                  : uiText("Activer ce script", "Enable this script", "Activar este script")
                           }
                         >
                           {option.busy === true && (
-                            <span className="lq-chart__indicator-picker-spinner" aria-label="Chargement du script" role="status" />
+                            <span className="lq-chart__indicator-picker-spinner" aria-label={uiText("Chargement du script", "Loading the script", "Cargando el script")} role="status" />
                           )}
                           <span className="lq-chart__indicator-picker-name">
                             {option.label}
-                            {option.author && <span className="lq-chart__indicator-picker-author"> · par {option.author}</span>}
+                            {option.author && <span className="lq-chart__indicator-picker-author"> · {uiText("par", "by", "por")} {option.author}</span>}
                           </span>
                           {/* The trailing marks travel together, in one group the row's own
                               `space-between` pushes to the right edge. The "already added" mark used
                               to sit loose between the name and the badges, which put it in the
                               middle of the row with nothing either side of it. */}
                           <span className="lq-chart__indicator-picker-marks">
-                            {option.reserved && <span className="lq-chart__indicator-picker-reserved">{EQUITY_ONLY_NOTE}</span>}
+                            {option.reserved && <span className="lq-chart__indicator-picker-reserved">{equityOnlyNote()}</span>}
                             {(option.presentCount ?? 0) > 0 &&
                               (() => {
                                 const count = option.presentCount ?? 0;
@@ -659,7 +695,9 @@ export function IndicatorPickerModal({
                                    which is also where it survives the narrow layout below — the
                                    tick can carry a tooltip but not a number. */
                                 const label =
-                                  count > 1 ? `Affiché ${count} fois sur ce graphique` : "Déjà affiché sur ce graphique";
+                                  count > 1
+                                    ? uiText(`Affiché ${count} fois sur ce graphique`, `Shown ${count} times on this chart`, `Mostrado ${count} veces en este gráfico`)
+                                    : uiText("Déjà affiché sur ce graphique", "Already shown on this chart", "Ya mostrado en este gráfico");
                                 return (
                                   <>
                                     {/* Both are rendered; the stylesheet picks. A container query on
@@ -668,7 +706,7 @@ export function IndicatorPickerModal({
                                         width — the picker is a side panel on one layout and a wide
                                         modal on another — and not about the viewport's. */}
                                     <span className="lq-chart__indicator-picker-added" title={label}>
-                                      Ajouté{count > 1 ? ` \u00d7${count}` : ""}
+                                      {uiText("Ajouté", "Added", "Añadido")}{count > 1 ? ` \u00d7${count}` : ""}
                                     </span>
                                     <span className="lq-chart__indicator-picker-check" title={label}>
                                       <CheckIcon size={13} />
@@ -685,7 +723,7 @@ export function IndicatorPickerModal({
                                 <span
                                   key={placement}
                                   className="lq-chart__indicators-manager-badge"
-                                  title={placement === "price" ? "Superposé au prix" : "Panneau séparé"}
+                                  title={placement === "price" ? uiText("Superposé au prix", "Overlaid on price", "Superpuesto al precio") : uiText("Panneau séparé", "Separate pane", "Panel separado")}
                                 >
                                   {placement === "price" ? <OverlayBadgeIcon size={13} /> : <PaneBadgeIcon size={13} />}
                                 </span>
@@ -697,8 +735,8 @@ export function IndicatorPickerModal({
                             type="button"
                             className="lq-chart__pane-header-action"
                             onClick={() => setCodeTarget(option.codeTarget!)}
-                            aria-label={`Code de ${option.label}`}
-                            title="Voir le code"
+                            aria-label={uiText(`Code de ${option.label}`, `Code of ${option.label}`, `Código de ${option.label}`)}
+                            title={uiText("Voir le code", "View the code", "Ver el código")}
                           >
                             <CodeIcon size={13} />
                           </button>
@@ -712,8 +750,12 @@ export function IndicatorPickerModal({
                             .filter(Boolean)
                             .join(" ")}
                           onClick={() => toggleFavoriteIndicator(option.key)}
-                          aria-label={favoriteIndicatorIds.includes(option.key) ? `Retirer ${option.label} des favoris` : `Ajouter ${option.label} aux favoris`}
-                          title={favoriteIndicatorIds.includes(option.key) ? "Retirer des favoris" : "Ajouter aux favoris"}
+                          aria-label={
+                            favoriteIndicatorIds.includes(option.key)
+                              ? uiText(`Retirer ${option.label} des favoris`, `Remove ${option.label} from favorites`, `Quitar ${option.label} de favoritos`)
+                              : uiText(`Ajouter ${option.label} aux favoris`, `Add ${option.label} to favorites`, `Añadir ${option.label} a favoritos`)
+                          }
+                          title={favoriteIndicatorIds.includes(option.key) ? uiText("Retirer des favoris", "Remove from favorites", "Quitar de favoritos") : uiText("Ajouter aux favoris", "Add to favorites", "Añadir a favoritos")}
                         >
                           <StarIcon size={13} />
                         </button>
@@ -722,8 +764,8 @@ export function IndicatorPickerModal({
                             type="button"
                             className="lq-chart__pane-header-action"
                             onClick={() => onCreateStrategyFromIndicator(option.scriptId!)}
-                            aria-label={`Créer une stratégie à partir de ${option.label}`}
-                            title="Créer une stratégie à partir de cet indicateur"
+                            aria-label={uiText(`Créer une stratégie à partir de ${option.label}`, `Create a strategy from ${option.label}`, `Crear una estrategia a partir de ${option.label}`)}
+                            title={uiText("Créer une stratégie à partir de cet indicateur", "Create a strategy from this indicator", "Crear una estrategia a partir de este indicador")}
                           >
                             <TrendLineIcon size={13} />
                           </button>
@@ -733,8 +775,8 @@ export function IndicatorPickerModal({
                             type="button"
                             className="lq-chart__pane-header-action"
                             onClick={() => onRequestDeleteScript({ id: option.scriptId!, name: option.label })}
-                            aria-label={`Supprimer ${option.label}`}
-                            title="Supprimer ce script"
+                            aria-label={uiText(`Supprimer ${option.label}`, `Delete ${option.label}`, `Eliminar ${option.label}`)}
+                            title={uiText("Supprimer ce script", "Delete this script", "Eliminar este script")}
                           >
                             <TrashIcon size={13} />
                           </button>
@@ -744,7 +786,7 @@ export function IndicatorPickerModal({
                             type="button"
                             className="lq-chart__pane-header-action"
                             onClick={() => setInfoKind(option.descriptionKind!)}
-                            aria-label={`À propos de ${option.label}`}
+                            aria-label={uiText(`À propos de ${option.label}`, `About ${option.label}`, `Acerca de ${option.label}`)}
                           >
                             <InfoIcon size={13} />
                           </button>

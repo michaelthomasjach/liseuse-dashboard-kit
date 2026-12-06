@@ -1,6 +1,7 @@
 import { Modal } from "../../../primitives/Modal";
 import { PencilIcon, TrashIcon, PlusIcon } from "../../../icons";
 import type { ChartAlert } from "../interfaces/ChartAlertDraft.interface";
+import { uiText } from "../uiText";
 
 export interface AlertListModalProps {
   alertListOpen: boolean;
@@ -36,11 +37,11 @@ export function AlertListModal({
           <div key={alert.id} className="lq-alert-list__row">
             <span className="lq-alert-list__message">{alert.message}</span>
             <div className="lq-alert-list__actions">
-              <button type="button" className="lq-chart__icon-button" onClick={() => onEditAlert(alert)} aria-label="Modifier l'alerte" title="Modifier l'alerte">
+              <button type="button" className="lq-chart__icon-button" onClick={() => onEditAlert(alert)} aria-label={uiText("Modifier l'alerte", "Edit alert", "Editar la alerta")} title={uiText("Modifier l'alerte", "Edit alert", "Editar la alerta")}>
                 <PencilIcon size={14} />
               </button>
               {onDeleteAlert && (
-                <button type="button" className="lq-chart__icon-button" onClick={() => onDeleteAlert(alert.id)} aria-label="Supprimer l'alerte" title="Supprimer l'alerte">
+                <button type="button" className="lq-chart__icon-button" onClick={() => onDeleteAlert(alert.id)} aria-label={uiText("Supprimer l'alerte", "Delete alert", "Eliminar la alerta")} title={uiText("Supprimer l'alerte", "Delete alert", "Eliminar la alerta")}>
                   <TrashIcon size={14} />
                 </button>
               )}
@@ -49,7 +50,7 @@ export function AlertListModal({
         ))}
         <button type="button" className="lq-alert-list__add" onClick={onAddNewAlert}>
           <PlusIcon size={14} />
-          Nouvelle alerte
+          {uiText("Nouvelle alerte", "New alert", "Nueva alerta")}
         </button>
       </div>
     </Modal>

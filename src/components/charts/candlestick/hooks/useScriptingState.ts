@@ -16,6 +16,7 @@ import type { ScriptRunOutput } from "../scripting/interfaces/ScriptRunOutput.in
 import type { ScriptTableOutput } from "../scripting/interfaces/ScriptRunResult.interface";
 import type { QuantSavedRun } from "../interfaces/ScriptDef.interface";
 import type { QuantSymbolResult } from "../scripting/interfaces/ScriptRunResult.interface";
+import { uiText } from "../uiText";
 
 export interface UseScriptingStateControlledEditorOpen {
   editorOpen: boolean;
@@ -137,7 +138,7 @@ export function useScriptingState({ defaultScripts, onScriptsChange, controlledE
   // naissait actif : le « + » de l'éditeur posait le panneau d'exemple « Ma série » sur le graphique, gardé sur le
   // compte et rouvert à chaque chargement sans que personne l'ait demandé. `rest.enabled` reste possible pour un
   // appelant qui veut vraiment l'afficher d'emblée.
-  function addScript(name = "Nouveau script", code = "", rest?: Partial<Omit<ScriptDef, "id" | "name" | "code">>): string {
+  function addScript(name = uiText("Nouveau script", "New script", "Nuevo script"), code = "", rest?: Partial<Omit<ScriptDef, "id" | "name" | "code">>): string {
     const id = nextFreeId("script", scriptIdRef, scriptsRef.current);
     commitScripts([...scriptsRef.current, { id, name: uniqueScriptName(name, scriptsRef.current), code, enabled: false, ...rest }]);
     setRawOpenScriptIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -519,7 +520,7 @@ export function useScriptingState({ defaultScripts, onScriptsChange, controlledE
  * (« RSI (2) ») repart de sa base. `exceptId` : le script renommé lui-même, qui peut garder son propre nom.
  */
 export function uniqueScriptName(name: string, scripts: { id: string; name: string }[], exceptId?: string): string {
-  const wanted = name.trim() || "Nouveau script";
+  const wanted = name.trim() || uiText("Nouveau script", "New script", "Nuevo script");
   // Sans casse, sans accents ni espaces : la règle des outils de l'assistant et de « Enregistrer sous ».
   const taken = new Set(scripts.filter((s) => s.id !== exceptId).map((s) => indicatorNameKey(s.name)));
   if (!taken.has(indicatorNameKey(wanted))) return wanted;

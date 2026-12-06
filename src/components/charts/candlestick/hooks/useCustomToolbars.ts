@@ -5,6 +5,8 @@ import type { ChartContextMenuItem } from "../components/ChartContextMenu";
 import { INDICATOR_CATALOG, type IndicatorCatalogEntry } from "../indicatorCatalog";
 import { buildCustomToolbarCatalog, type CustomToolbarCatalogContext } from "../customToolbarCatalog";
 import type { FloatingToolbarPlacement } from "./useFloatingToolbarPosition";
+import { uiText } from "../uiText";
+import { getIndicatorLanguage } from "../indicatorLanguage";
 
 /** Ce que les boutons d'une barre personnalisée font sur le graphique : les mêmes gestes que le rail d'outils, l'en-tête
  *  et le clic droit, rassemblés ici pour que la barre n'ait rien à savoir du graphique. */
@@ -78,20 +80,23 @@ export function useCustomToolbars({ enabled, defaultCustomToolbars, onCustomTool
 
   const { timeframes, canChangeTimeframe, favoriteIndicatorKinds, zoomable, replay, fullscreenToggle } = catalogContext;
   const favoritesKey = favoriteIndicatorKinds.join(",");
+  const language = getIndicatorLanguage();
   const catalog = useMemo(
+    // Recalculé au changement de langue de l'interface (noms des outils et des rubriques).
     () => buildCustomToolbarCatalog({ timeframes, canChangeTimeframe, favoriteIndicatorKinds, zoomable, replay, fullscreenToggle }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [timeframes, canChangeTimeframe, favoritesKey, zoomable, replay, fullscreenToggle],
+    [timeframes, canChangeTimeframe, favoritesKey, zoomable, replay, fullscreenToggle, language],
   );
 
   function create() {
     const used = new Set(toolbarsRef.current.map((t) => t.name));
     let n = toolbarsRef.current.length + 1;
-    while (used.has(`Barre ${n}`)) n++;
+    const base = uiText("Barre", "Toolbar", "Barra");
+    while (used.has(`${base} ${n}`)) n++;
     const k = toolbarsRef.current.length % 5;
     const toolbar: ChartCustomToolbar = {
       id: newToolbarId(),
-      name: `Barre ${n}`,
+      name: `${base} ${n}`,
       tools: [],
       visible: true,
       dock: null,
@@ -152,21 +157,21 @@ export function useCustomToolbars({ enabled, defaultCustomToolbars, onCustomTool
   const menuItems: ChartContextMenuItem[] = !enabled
     ? []
     : [
-        { label: "Ajouter une toolbar personnalisée", onSelect: create },
+        { label: uiText("Ajouter une toolbar personnalisée", "Add a custom toolbar", "Añadir una barra personalizada"), onSelect: create },
         ...(toolbars.length > 0
           ? [
               {
-                label: "Toolbars personnalisées",
+                label: uiText("Toolbars personnalisées", "Custom toolbars", "Barras personalizadas"),
                 onSelect: () => {},
                 submenu: toolbars.map(
                   (t): ChartContextMenuItem => ({
                     label: t.name,
-                    hint: t.visible ? "affichée" : "masquée",
+                    hint: t.visible ? uiText("affichée", "shown", "visible") : uiText("masquée", "hidden", "oculta"),
                     onSelect: () => {},
                     submenu: [
-                      { label: t.visible ? "Masquer" : "Afficher", onSelect: () => update(t.id, { visible: !t.visible }) },
-                      { label: "Renommer…", onSelect: () => setRenamingId(t.id) },
-                      { label: "Supprimer", onSelect: () => commit(toolbarsRef.current.filter((x) => x.id !== t.id)) },
+                      { label: t.visible ? uiText("Masquer", "Hide", "Ocultar") : uiText("Afficher", "Show", "Mostrar"), onSelect: () => update(t.id, { visible: !t.visible }) },
+                      { label: uiText("Renommer…", "Rename…", "Renombrar…"), onSelect: () => setRenamingId(t.id) },
+                      { label: uiText("Supprimer", "Delete", "Eliminar"), onSelect: () => commit(toolbarsRef.current.filter((x) => x.id !== t.id)) },
                     ],
                   }),
                 ),

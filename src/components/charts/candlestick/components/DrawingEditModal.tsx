@@ -21,9 +21,11 @@ import { CHART_DISPLAY_MODES } from "../chartModes";
 import { TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS, EMOJI_DEFAULT_SIZE } from "../constants";
 import { styleOf, toolKeyOf, withStyle, type DrawingStylesApi } from "../drawingStylePresets";
 import { SaveStyleField } from "./DrawingStylesMenu";
+import { uiText } from "../uiText";
 
 // Same catalog the main chart's own display-mode menu offers (see ChartHeader).
-const OVERLAY_DISPLAY_MODE_OPTIONS = CHART_DISPLAY_MODES.map((m) => ({ value: m.mode, label: m.label }));
+/** Modes d'affichage d'un symbole comparé, libellés à chaque rendu (langue de l'interface). */
+const overlayDisplayModeOptions = () => CHART_DISPLAY_MODES.map((m) => ({ value: m.mode, label: m.label }));
 
 /** Le jour choisi dans le calendrier, à l'heure du point d'origine (un dessin intrajournalier garde sa bougie). */
 function keepTimeOf(picked: Date, original: Date): Date {
@@ -96,20 +98,20 @@ export function DrawingEditModal({
     <Modal
       open
       onClose={closeEditModal}
-      title={draft.lineType === "symbolOverlay" ? `Paramètres — ${drawingLabel(draft)}` : `Modifier ${drawingNoun(draft).the}`}
+      title={draft.lineType === "symbolOverlay" ? `${uiText("Paramètres", "Settings", "Ajustes")} — ${drawingLabel(draft)}` : `${uiText("Modifier", "Edit", "Editar")} ${drawingNoun(draft).the}`}
       footer={
         <div className="lq-chart__edit-drawing-footer">
           <button type="button" className="lq-chart__reset-button" onClick={deleteEditingDrawing}>
-            Supprimer
+            {uiText("Supprimer", "Delete", "Eliminar")}
           </button>
           {/* Touch's own reachable equivalent of Ctrl/Cmd+C→Ctrl/Cmd+V (see
               duplicateEditingDrawing's own doc) — there's no keyboard shortcut to reach from a
               touch device, and this modal already is one (opened via double-tap). */}
           <button type="button" className="lq-chart__reset-button" onClick={duplicateEditingDrawing}>
-            Dupliquer
+            {uiText("Dupliquer", "Duplicate", "Duplicar")}
           </button>
           <button type="button" className="lq-chart__confirm-button" onClick={saveEditModal}>
-            Enregistrer
+            {uiText("Enregistrer", "Save", "Guardar")}
           </button>
         </div>
       }
@@ -122,9 +124,9 @@ export function DrawingEditModal({
       {draft.lineType !== "symbolOverlay" && (
         <Tabs
           items={[
-            { id: "coords", label: "Coordonnées" },
-            { id: "text", label: "Texte" },
-            { id: "style", label: "Style" },
+            { id: "coords", label: uiText("Coordonnées", "Coordinates", "Coordenadas") },
+            { id: "text", label: uiText("Texte", "Text", "Texto") },
+            { id: "style", label: uiText("Style", "Style", "Estilo") },
           ]}
           value={editModalTab}
           onChange={(id) => setEditModalTab(id as "coords" | "text" | "style")}
@@ -147,7 +149,7 @@ export function DrawingEditModal({
             />
           )}
           {draft.lineType === "vertical" && (
-            <DatePicker label="Date" value={draft.x1} onChange={(picked: Date) => {
+            <DatePicker label={uiText("Date", "Date", "Fecha")} value={draft.x1} onChange={(picked: Date) => {
                   const next = keepTimeOf(picked, draft.x1);
                   setDraft({ ...draft, x1: next, x2: next });
                 }} />
@@ -158,7 +160,7 @@ export function DrawingEditModal({
               price-anchored). */}
           {(draft.lineType === "ray" || draft.lineType === "arrowUp" || draft.lineType === "arrowDown" || draft.lineType === "emoji") && (
             <div className="lq-chart__edit-drawing-row">
-              <DatePicker label="Date" value={draft.x1} onChange={(picked: Date) => {
+              <DatePicker label={uiText("Date", "Date", "Fecha")} value={draft.x1} onChange={(picked: Date) => {
                     const next = keepTimeOf(picked, draft.x1);
                     setDraft({ ...draft, x1: next, x2: next });
                   }} />
@@ -184,18 +186,18 @@ export function DrawingEditModal({
             draft.lineType === "zones") && (
             <>
               <div className="lq-chart__edit-drawing-row">
-                <DatePicker label="Début" value={draft.x1} onChange={(picked: Date) => setDraft({ ...draft, x1: keepTimeOf(picked, draft.x1) })} />
+                <DatePicker label={uiText("Début", "Start", "Inicio")} value={draft.x1} onChange={(picked: Date) => setDraft({ ...draft, x1: keepTimeOf(picked, draft.x1) })} />
                 <InputNumber
-                  label="Prix début"
+                  label={uiText("Prix début", "Start price", "Precio inicial")}
                   step={0.01}
                   value={draft.y1}
                   onChange={(v) => setDraft({ ...draft, y1: v === "" ? draft.y1 : round4(v) })}
                 />
               </div>
               <div className="lq-chart__edit-drawing-row">
-                <DatePicker label="Fin" value={draft.x2} onChange={(picked: Date) => setDraft({ ...draft, x2: keepTimeOf(picked, draft.x2) })} />
+                <DatePicker label={uiText("Fin", "End", "Fin")} value={draft.x2} onChange={(picked: Date) => setDraft({ ...draft, x2: keepTimeOf(picked, draft.x2) })} />
                 <InputNumber
-                  label="Prix fin"
+                  label={uiText("Prix fin", "End price", "Precio final")}
                   step={0.01}
                   value={draft.y2}
                   onChange={(v) => setDraft({ ...draft, y2: v === "" ? draft.y2 : round4(v) })}
@@ -205,7 +207,7 @@ export function DrawingEditModal({
           )}
           {draft.lineType === "channel" && (
             <InputNumber
-              label="Décalage (ligne 2)"
+              label={uiText("Décalage (ligne 2)", "Offset (line 2)", "Desplazamiento (línea 2)")}
               step={0.01}
               value={draft.channelOffset ?? 0}
               onChange={(v) => setDraft({ ...draft, channelOffset: v === "" ? draft.channelOffset : round4(v) })}
@@ -215,35 +217,35 @@ export function DrawingEditModal({
             <Checkbox
               checked={!draft.timeframeLabelHidden}
               onChange={(on) => setDraft({ ...draft, timeframeLabelHidden: !on })}
-              label={`Étiquette d'unité de temps (tracé en ${timeframeLabelOf ? timeframeLabelOf(draft.timeframe) : draft.timeframe})`}
+              label={uiText(`Étiquette d'unité de temps (tracé en ${timeframeLabelOf ? timeframeLabelOf(draft.timeframe) : draft.timeframe})`, `Timeframe label (drawn on ${timeframeLabelOf ? timeframeLabelOf(draft.timeframe) : draft.timeframe})`, `Etiqueta de temporalidad (trazado en ${timeframeLabelOf ? timeframeLabelOf(draft.timeframe) : draft.timeframe})`)}
             />
           )}
           {draft.timeframe && !draft.timeframeLabelHidden && (
             <Checkbox
               checked={draft.timeframeLabelOnOwnTimeframe ?? false}
               onChange={(on) => setDraft({ ...draft, timeframeLabelOnOwnTimeframe: on })}
-              label="Afficher aussi sur l'unité de temps du tracé"
+              label={uiText("Afficher aussi sur l'unité de temps du tracé", "Also show on the drawing's timeframe", "Mostrar también en la temporalidad del trazado")}
             />
           )}
           {PATTERN_TARGET_TYPES.has(draft.lineType ?? "") && (
             <Checkbox
               checked={targetProjectionOn(draft)}
               onChange={(targetProjection) => setDraft({ ...draft, targetProjection })}
-              label="Projection de l'objectif théorique"
+              label={uiText("Projection de l'objectif théorique", "Theoretical target projection", "Proyección del objetivo teórico")}
             />
           )}
           {PATTERN_LABEL_TYPES.has(draft.lineType ?? "") && (
             <Checkbox
               checked={!draft.patternLabelsHidden}
               onChange={(on) => setDraft({ ...draft, patternLabelsHidden: !on })}
-              label={draft.lineType === "headShoulders" ? "Étiquettes des points (Épaule gauche, Tête, Épaule droite)" : "Étiquettes des points (Creux, Sommet)"}
+              label={draft.lineType === "headShoulders" ? uiText("Étiquettes des points (Épaule gauche, Tête, Épaule droite)", "Point labels (Left shoulder, Head, Right shoulder)", "Etiquetas de los puntos (Hombro izquierdo, Cabeza, Hombro derecho)") : uiText("Étiquettes des points (Creux, Sommet)", "Point labels (Trough, Peak)", "Etiquetas de los puntos (Valle, Cima)")}
             />
           )}
           {PATTERN_CONTEXT_TYPES.has(draft.lineType ?? "") && (
             <Checkbox
               checked={!draft.initialMoveHidden}
               onChange={(on) => setDraft({ ...draft, initialMoveHidden: !on })}
-              label={draft.lineType === "cupHandle" ? "Mouvement initial (tendance avant le point A)" : "Mouvement initial (tendance avant le point 1)"}
+              label={draft.lineType === "cupHandle" ? uiText("Mouvement initial (tendance avant le point A)", "Initial move (trend before point A)", "Movimiento inicial (tendencia antes del punto A)") : uiText("Mouvement initial (tendance avant le point 1)", "Initial move (trend before point 1)", "Movimiento inicial (tendencia antes del punto 1)")}
             />
           )}
           {/* Le point de départ déplacé à la main (poignée du pivot) remplace la détection automatique : cocher la
@@ -255,8 +257,8 @@ export function DrawingEditModal({
               onChange={(on) => on && setDraft(withoutKey(draft, "initialMoveAnchor"))}
               label={
                 draft.initialMoveAnchor
-                  ? "Mouvement initial : automatique (point de départ placé à la main)"
-                  : "Mouvement initial : automatique (glisser sa poignée pour le placer à la main)"
+                  ? uiText("Mouvement initial : automatique (point de départ placé à la main)", "Initial move: automatic (starting point placed by hand)", "Movimiento inicial: automático (punto de partida colocado a mano)")
+                  : uiText("Mouvement initial : automatique (glisser sa poignée pour le placer à la main)", "Initial move: automatic (drag its handle to place it by hand)", "Movimiento inicial: automático (arrastra su asa para colocarlo a mano)")
               }
             />
           )}
@@ -264,14 +266,14 @@ export function DrawingEditModal({
             <Checkbox
               checked={!draft.exitOddsHidden}
               onChange={(on) => setDraft({ ...draft, exitOddsHidden: !on })}
-              label="Probabilités de sortie (retournement / continuation)"
+              label={uiText("Probabilités de sortie (retournement / continuation)", "Breakout probabilities (reversal / continuation)", "Probabilidades de salida (giro / continuación)")}
             />
           )}
           {(draft.lineType === "channel" || draft.lineType === "disjointChannel") && (
             <Checkbox
               checked={draft.channelMedian !== false}
               onChange={(on) => setDraft({ ...draft, channelMedian: on })}
-              label="Ligne médiane"
+              label={uiText("Ligne médiane", "Median line", "Línea mediana")}
             />
           )}
           {/* Marge d'erreur : une bande de tolérance de part et d'autre de chaque bord (± x % du prix du bord). */}
@@ -279,12 +281,12 @@ export function DrawingEditModal({
             <Checkbox
               checked={draft.channelMargin === true}
               onChange={(on) => setDraft({ ...draft, channelMargin: on, channelMarginPct: clampChannelMarginPct(draft.channelMarginPct) })}
-              label="Marge d'erreur sur les bords"
+              label={uiText("Marge d'erreur sur les bords", "Error margin on the edges", "Margen de error en los bordes")}
             />
           )}
           {CHANNEL_MARGIN_TYPES.has(draft.lineType ?? "") && draft.channelMargin === true && (
             <InputNumber
-              label="Marge d'erreur (% du prix)"
+              label={uiText("Marge d'erreur (% du prix)", "Error margin (% of price)", "Margen de error (% del precio)")}
               min={MIN_CHANNEL_MARGIN_PCT}
               max={MAX_CHANNEL_MARGIN_PCT}
               step={0.1}
@@ -297,7 +299,7 @@ export function DrawingEditModal({
           {draft.lineType === "regressionTrend" && (
             <>
               <Select
-                label="Source"
+                label={uiText("Source", "Source", "Fuente")}
                 value={draft.regressionSource ?? "close"}
                 options={REGRESSION_SOURCES}
                 onChange={(v) => setDraft({ ...draft, regressionSource: v as RegressionSource })}
@@ -306,10 +308,10 @@ export function DrawingEditModal({
                 <Checkbox
                   checked={draft.regressionUseUpper !== false}
                   onChange={(on) => setDraft({ ...draft, regressionUseUpper: on })}
-                  label="Écart haut"
+                  label={uiText("Écart haut", "Upper deviation", "Desviación superior")}
                 />
                 <InputNumber
-                  label="Écart haut (écarts types)"
+                  label={uiText("Écart haut (écarts types)", "Upper deviation (standard deviations)", "Desviación superior (desviaciones típicas)")}
                   step={0.1}
                   min={0}
                   max={10}
@@ -321,10 +323,10 @@ export function DrawingEditModal({
                 <Checkbox
                   checked={draft.regressionUseLower !== false}
                   onChange={(on) => setDraft({ ...draft, regressionUseLower: on })}
-                  label="Écart bas"
+                  label={uiText("Écart bas", "Lower deviation", "Desviación inferior")}
                 />
                 <InputNumber
-                  label="Écart bas (écarts types)"
+                  label={uiText("Écart bas (écarts types)", "Lower deviation (standard deviations)", "Desviación inferior (desviaciones típicas)")}
                   step={0.1}
                   min={-10}
                   max={0}
@@ -364,7 +366,7 @@ export function DrawingEditModal({
                     />
                   </div>
                   <InputNumber
-                    label={`Prix (${label})`}
+                    label={`${uiText("Prix", "Price", "Precio")} (${label})`}
                     step={0.01}
                     value={point.y}
                     onChange={(v) => v !== "" && setPointField({ y: round4(v) })}
@@ -389,7 +391,7 @@ export function DrawingEditModal({
                   setDraft({ ...draft, extraPoints: extra });
                 }
               };
-              const label = `Point ${i + 1}`;
+              const label = `${uiText("Point", "Point", "Punto")} ${i + 1}`;
               return (
                 <div className="lq-chart__edit-drawing-row" key={i}>
                   <div className="lq-field">
@@ -402,7 +404,7 @@ export function DrawingEditModal({
                     />
                   </div>
                   <InputNumber
-                    label={`Prix (${label})`}
+                    label={`${uiText("Prix", "Price", "Precio")} (${label})`}
                     step={0.01}
                     value={point.y}
                     onChange={(v) => v !== "" && setPointField({ y: round4(v) })}
@@ -417,12 +419,12 @@ export function DrawingEditModal({
       {editModalTab === "text" && draft.lineType === "emoji" && (
         <div className="lq-chart__edit-drawing-row">
           <Input
-            label="Émoji"
+            label={uiText("Émoji", "Emoji", "Emoji")}
             value={draft.text ?? ""}
             onChange={(e) => setDraft({ ...draft, text: e.target.value.trim() })}
           />
           <InputNumber
-            label="Taille"
+            label={uiText("Taille", "Size", "Tamaño")}
             min={12}
             max={128}
             step={2}
@@ -435,8 +437,8 @@ export function DrawingEditModal({
       {editModalTab === "text" && draft.lineType !== "symbolOverlay" && draft.lineType !== "emoji" && (
         <>
           <Input
-            label="Texte"
-            placeholder="Étiquette (optionnel)"
+            label={uiText("Texte", "Text", "Texto")}
+            placeholder={uiText("Étiquette (optionnel)", "Label (optional)", "Etiqueta (opcional)")}
             value={draft.text ?? ""}
             onChange={(e) => setDraft({ ...draft, text: e.target.value })}
           />
@@ -449,12 +451,12 @@ export function DrawingEditModal({
             <Checkbox
               checked={draft.textAlignWithLine ?? false}
               onChange={(textAlignWithLine) => setDraft({ ...draft, textAlignWithLine })}
-              label={`Aligner le texte avec ${drawingNoun(draft).the}`}
+              label={`${uiText("Aligner le texte avec", "Align the text with", "Alinear el texto con")} ${drawingNoun(draft).the}`}
             />
           )}
           <div className="lq-chart__edit-drawing-row">
             <InputNumber
-              label="Taille du texte"
+              label={uiText("Taille du texte", "Text size", "Tamaño del texto")}
               min={8}
               max={48}
               step={1}
@@ -462,7 +464,7 @@ export function DrawingEditModal({
               onChange={(v) => setDraft({ ...draft, textSize: v === "" ? 11 : v })}
             />
             <div className="lq-field">
-              <label className="lq-field__label">Couleur du texte</label>
+              <label className="lq-field__label">{uiText("Couleur du texte", "Text color", "Color del texto")}</label>
               <ColorPicker
                 className="lq-chart__color-input"
                 value={draft.textColor ?? draft.color ?? defaultColor}
@@ -471,7 +473,7 @@ export function DrawingEditModal({
             </div>
           </div>
           <div className="lq-field">
-            <label className="lq-field__label">Couleur de fond</label>
+            <label className="lq-field__label">{uiText("Couleur de fond", "Background color", "Color de fondo")}</label>
             <ColorPicker
               className="lq-chart__color-input"
               value={draft.textBackgroundColor ?? "#000000"}
@@ -488,7 +490,7 @@ export function DrawingEditModal({
               className="lq-chart__text-bg-clear"
               onClick={() => setDraft({ ...draft, textBackgroundColor: undefined })}
             >
-              Retirer la couleur de fond
+              {uiText("Retirer la couleur de fond", "Remove background color", "Quitar el color de fondo")}
             </button>
           )}
           {/* The bubble is the "Étiquette de prix" look, offered to every tool that has a label —
@@ -497,31 +499,31 @@ export function DrawingEditModal({
           <Checkbox
             checked={draft.textBubble ?? false}
             onChange={(textBubble) => setDraft({ ...draft, textBubble })}
-            label="Encadrer le texte dans une bulle"
+            label={uiText("Encadrer le texte dans une bulle", "Frame the text in a bubble", "Enmarcar el texto en un bocadillo")}
           />
           <div className="lq-chart__edit-drawing-row">
-            <Checkbox checked={draft.textBold ?? true} onChange={(textBold) => setDraft({ ...draft, textBold })} label="Gras" />
-            <Checkbox checked={draft.textItalic ?? false} onChange={(textItalic) => setDraft({ ...draft, textItalic })} label="Italique" />
+            <Checkbox checked={draft.textBold ?? true} onChange={(textBold) => setDraft({ ...draft, textBold })} label={uiText("Gras", "Bold", "Negrita")} />
+            <Checkbox checked={draft.textItalic ?? false} onChange={(textItalic) => setDraft({ ...draft, textItalic })} label={uiText("Italique", "Italic", "Cursiva")} />
           </div>
           <div className="lq-chart__edit-drawing-row">
             <Select
-              label="Alignement vertical"
+              label={uiText("Alignement vertical", "Vertical alignment", "Alineación vertical")}
               value={draft.textVerticalAlign ?? "top"}
               onChange={(v) => setDraft({ ...draft, textVerticalAlign: v })}
               options={[
-                { value: "top", label: "Haut" },
-                { value: "center", label: "Centre" },
-                { value: "bottom", label: "Bas" },
+                { value: "top", label: uiText("Haut", "Top", "Arriba") },
+                { value: "center", label: uiText("Centre", "Center", "Centro") },
+                { value: "bottom", label: uiText("Bas", "Bottom", "Abajo") },
               ]}
             />
             <Select
-              label="Alignement horizontal"
+              label={uiText("Alignement horizontal", "Horizontal alignment", "Alineación horizontal")}
               value={draft.textHorizontalAlign ?? "center"}
               onChange={(v) => setDraft({ ...draft, textHorizontalAlign: v })}
               options={[
-                { value: "left", label: "Gauche" },
-                { value: "center", label: "Centre" },
-                { value: "right", label: "Droite" },
+                { value: "left", label: uiText("Gauche", "Left", "Izquierda") },
+                { value: "center", label: uiText("Centre", "Center", "Centro") },
+                { value: "right", label: uiText("Droite", "Right", "Derecha") },
               ]}
             />
           </div>
@@ -533,20 +535,20 @@ export function DrawingEditModal({
           {drawingStyles && draft && (
             <div className="lq-chart__edit-drawing-row">
               <Select
-                label="Style enregistré"
+                label={uiText("Style enregistré", "Saved style", "Estilo guardado")}
                 value={drawingStyles.activeFor(toolKeyOf(draft)) ?? ""}
-                options={[{ value: "", label: "Défaut" }, ...drawingStyles.presetsFor(toolKeyOf(draft)).map((p) => ({ value: p.id, label: p.name }))]}
+                options={[{ value: "", label: uiText("Défaut", "Default", "Predeterminado") }, ...drawingStyles.presetsFor(toolKeyOf(draft)).map((p) => ({ value: p.id, label: p.name }))]}
                 onChange={(v) => setDraft(withStyle(draft, drawingStyles.select(toolKeyOf(draft), v || null)))}
               />
               <SaveStyleField
-                placeholder={`Style ${drawingStyles.presetsFor(toolKeyOf(draft)).length + 1}`}
+                placeholder={`${uiText("Style", "Style", "Estilo")} ${drawingStyles.presetsFor(toolKeyOf(draft)).length + 1}`}
                 onSave={(name) => drawingStyles.saveNew(toolKeyOf(draft), name, styleOf(draft))}
               />
             </div>
           )}
           <div className="lq-chart__edit-drawing-row">
             <InputNumber
-              label="Épaisseur"
+              label={uiText("Épaisseur", "Thickness", "Grosor")}
               min={1}
               max={8}
               step={0.5}
@@ -554,7 +556,7 @@ export function DrawingEditModal({
               onChange={(v) => setDraft({ ...draft, strokeWidth: v === "" ? 1.5 : v })}
             />
             <div className="lq-field">
-              <label className="lq-field__label">Couleur</label>
+              <label className="lq-field__label">{uiText("Couleur", "Color", "Color")}</label>
               <ColorPicker
                 className="lq-chart__color-input"
                 value={draft.color ?? defaultColor}
@@ -569,7 +571,7 @@ export function DrawingEditModal({
             <>
               <div className="lq-chart__edit-drawing-row">
                 <div className="lq-field">
-                  <label className="lq-field__label">Canal haut</label>
+                  <label className="lq-field__label">{uiText("Canal haut", "Upper channel", "Canal superior")}</label>
                   <ColorPicker
                     className="lq-chart__color-input"
                     value={draft.regressionUpColor ?? draft.color ?? defaultColor}
@@ -578,7 +580,7 @@ export function DrawingEditModal({
                   />
                 </div>
                 <div className="lq-field">
-                  <label className="lq-field__label">Canal bas</label>
+                  <label className="lq-field__label">{uiText("Canal bas", "Lower channel", "Canal inferior")}</label>
                   <ColorPicker
                     className="lq-chart__color-input"
                     value={draft.regressionDownColor ?? draft.color ?? defaultColor}
@@ -590,12 +592,12 @@ export function DrawingEditModal({
               <Checkbox
                 checked={draft.extend === "right" || draft.extend === "both"}
                 onChange={(on) => setDraft(on ? { ...draft, extend: "right" } : withoutKey(draft, "extend"))}
-                label="Prolonger les lignes à droite"
+                label={uiText("Prolonger les lignes à droite", "Extend lines to the right", "Prolongar las líneas a la derecha")}
               />
               <Checkbox
                 checked={draft.regressionPearson !== false}
                 onChange={(on) => setDraft({ ...draft, regressionPearson: on })}
-                label="R de Pearson"
+                label={uiText("R de Pearson", "Pearson's R", "R de Pearson")}
               />
             </>
           )}
@@ -605,14 +607,14 @@ export function DrawingEditModal({
               field isn't offered there. */}
           {(draft.lineType !== "symbolOverlay" || !hasOverlayOHLC || (draft.overlayDisplayMode ?? "line") === "line") && (
             <Select
-              label="Style de trait"
+              label={uiText("Style de trait", "Line style", "Estilo de línea")}
               value={draft.lineStyle ?? (draft.dashed ? "dashed" : "solid")}
               onChange={(v) => setDraft({ ...draft, lineStyle: v, dashed: undefined })}
               options={[
-                { value: "solid", label: "Continu" },
-                { value: "dashed", label: "Tirets" },
-                { value: "dotted", label: "Pointillés" },
-                { value: "dashdot", label: "Tiret-point" },
+                { value: "solid", label: uiText("Continu", "Solid", "Continua") },
+                { value: "dashed", label: uiText("Tirets", "Dashed", "Discontinua") },
+                { value: "dotted", label: uiText("Pointillés", "Dotted", "Punteada") },
+                { value: "dashdot", label: uiText("Tiret-point", "Dash-dot", "Raya-punto") },
               ]}
             />
           )}
@@ -622,14 +624,14 @@ export function DrawingEditModal({
               canvas draw effect's per-lineType branches vs. its generic fallback). */}
           {(!draft.lineType || draft.lineType === "extended") && (
             <Select
-              label="Extension"
+              label={uiText("Extension", "Extension", "Extensión")}
               value={effectiveExtendOf(draft)}
               onChange={(v) => setDraft({ ...draft, extend: v, lineType: draft.lineType === "extended" ? undefined : draft.lineType })}
               options={[
-                { value: "none", label: "Ne pas étendre" },
-                { value: "right", label: "Étendre à droite" },
-                { value: "left", label: "Étendre à gauche" },
-                { value: "both", label: "Étendre des deux côtés" },
+                { value: "none", label: uiText("Ne pas étendre", "Don't extend", "No extender") },
+                { value: "right", label: uiText("Étendre à droite", "Extend right", "Extender a la derecha") },
+                { value: "left", label: uiText("Étendre à gauche", "Extend left", "Extender a la izquierda") },
+                { value: "both", label: uiText("Étendre des deux côtés", "Extend both ways", "Extender en ambos lados") },
               ]}
             />
           )}
@@ -639,8 +641,8 @@ export function DrawingEditModal({
               (see arrowLeft/arrowRight's own doc), not tied to which point is x1 vs x2. */}
           {(!draft.lineType || draft.lineType === "extended") && effectiveExtendOf(draft) === "none" && (
             <div className="lq-chart__edit-drawing-row">
-              <Checkbox checked={draft.arrowLeft ?? false} onChange={(arrowLeft) => setDraft({ ...draft, arrowLeft })} label="Flèche à gauche" />
-              <Checkbox checked={draft.arrowRight ?? false} onChange={(arrowRight) => setDraft({ ...draft, arrowRight })} label="Flèche à droite" />
+              <Checkbox checked={draft.arrowLeft ?? false} onChange={(arrowLeft) => setDraft({ ...draft, arrowLeft })} label={uiText("Flèche à gauche", "Left arrow", "Flecha a la izquierda")} />
+              <Checkbox checked={draft.arrowRight ?? false} onChange={(arrowRight) => setDraft({ ...draft, arrowRight })} label={uiText("Flèche à droite", "Right arrow", "Flecha a la derecha")} />
             </div>
           )}
           {/* One "Couleur de fond" control, writing whichever field actually carries this tool's
@@ -651,7 +653,7 @@ export function DrawingEditModal({
           {fillField !== null && (
             <div className="lq-chart__edit-drawing-row">
               <div className="lq-field">
-                <label className="lq-field__label">Couleur de fond</label>
+                <label className="lq-field__label">{uiText("Couleur de fond", "Background color", "Color de fondo")}</label>
                 <ColorPicker
                   className="lq-chart__color-input"
                   value={draft[fillField] ?? draft.color ?? DEFAULT_FILL}
@@ -660,7 +662,7 @@ export function DrawingEditModal({
               </div>
               {draft[fillField] !== undefined && (
                 <button type="button" className="lq-chart__link-button" onClick={() => setDraft({ ...draft, [fillField]: undefined })}>
-                  Réinitialiser
+                  {uiText("Réinitialiser", "Reset", "Restablecer")}
                 </button>
               )}
             </div>
@@ -670,7 +672,7 @@ export function DrawingEditModal({
           {(draft.lineType === "longPosition" || draft.lineType === "shortPosition") && (
             <div className="lq-chart__edit-drawing-row">
               <div className="lq-field">
-                <label className="lq-field__label">Fond objectif</label>
+                <label className="lq-field__label">{uiText("Fond objectif", "Target fill", "Fondo objetivo")}</label>
                 <ColorPicker
                   className="lq-chart__color-input"
                   value={draft.targetFillColor ?? PALE_GREEN}
@@ -678,7 +680,7 @@ export function DrawingEditModal({
                 />
               </div>
               <div className="lq-field">
-                <label className="lq-field__label">Fond stop</label>
+                <label className="lq-field__label">{uiText("Fond stop", "Stop fill", "Fondo stop")}</label>
                 <ColorPicker
                   className="lq-chart__color-input"
                   value={draft.stopFillColor ?? PALE_RED}
@@ -692,11 +694,11 @@ export function DrawingEditModal({
               <Checkbox
                 checked={draft.showZoneSides ?? false}
                 onChange={(showZoneSides) => setDraft({ ...draft, showZoneSides })}
-                label="Afficher les bords verticaux"
+                label={uiText("Afficher les bords verticaux", "Show vertical edges", "Mostrar los bordes verticales")}
               />
               <div className="lq-chart__edit-drawing-row">
                 <div className="lq-field">
-                  <label className="lq-field__label">Zone positive</label>
+                  <label className="lq-field__label">{uiText("Zone positive", "Positive zone", "Zona positiva")}</label>
                   <ColorPicker
                     className="lq-chart__color-input"
                     value={draft.positiveColor ?? PALE_GREEN}
@@ -704,7 +706,7 @@ export function DrawingEditModal({
                   />
                 </div>
                 <div className="lq-field">
-                  <label className="lq-field__label">Zone neutre</label>
+                  <label className="lq-field__label">{uiText("Zone neutre", "Neutral zone", "Zona neutra")}</label>
                   <ColorPicker
                     className="lq-chart__color-input"
                     value={draft.neutralColor ?? PALE_NEUTRAL}
@@ -712,7 +714,7 @@ export function DrawingEditModal({
                   />
                 </div>
                 <div className="lq-field">
-                  <label className="lq-field__label">Zone négative</label>
+                  <label className="lq-field__label">{uiText("Zone négative", "Negative zone", "Zona negativa")}</label>
                   <ColorPicker
                     className="lq-chart__color-input"
                     value={draft.negativeColor ?? PALE_RED}
@@ -734,24 +736,24 @@ export function DrawingEditModal({
               <Checkbox
                 checked={draft.pitchforkShowMedian ?? true}
                 onChange={(pitchforkShowMedian) => setDraft({ ...draft, pitchforkShowMedian })}
-                label="Médiane"
+                label={uiText("Médiane", "Median", "Mediana")}
               />
               <Checkbox
                 checked={draft.pitchforkShowTine1 ?? true}
                 onChange={(pitchforkShowTine1) => setDraft({ ...draft, pitchforkShowTine1 })}
-                label="Ligne 1"
+                label={uiText("Ligne 1", "Line 1", "Línea 1")}
               />
               <Checkbox
                 checked={draft.pitchforkShowTine2 ?? true}
                 onChange={(pitchforkShowTine2) => setDraft({ ...draft, pitchforkShowTine2 })}
-                label="Ligne 2"
+                label={uiText("Ligne 2", "Line 2", "Línea 2")}
               />
             </div>
           )}
           {draft.lineType === "table" && (
             <div className="lq-chart__edit-drawing-row">
               <InputNumber
-                label="Lignes"
+                label={uiText("Lignes", "Rows", "Filas")}
                 min={1}
                 max={20}
                 step={1}
@@ -759,7 +761,7 @@ export function DrawingEditModal({
                 onChange={(v) => setDraft({ ...draft, tableRows: v === "" ? TABLE_DEFAULT_ROWS : v })}
               />
               <InputNumber
-                label="Colonnes"
+                label={uiText("Colonnes", "Columns", "Columnas")}
                 min={1}
                 max={20}
                 step={1}
@@ -772,10 +774,10 @@ export function DrawingEditModal({
             <>
               {hasOverlayOHLC && (
                 <Select
-                  label="Mode d'affichage"
+                  label={uiText("Mode d'affichage", "Display mode", "Modo de visualización")}
                   value={draft.overlayDisplayMode ?? "line"}
                   onChange={(v) => setDraft({ ...draft, overlayDisplayMode: v })}
-                  options={OVERLAY_DISPLAY_MODE_OPTIONS}
+                  options={overlayDisplayModeOptions()}
                 />
               )}
               {/* Bougies, barres et briques : une couleur pour la hausse, une pour la baisse, comme la
@@ -783,7 +785,7 @@ export function DrawingEditModal({
               {hasOverlayOHLC && (draft.overlayDisplayMode ?? "line") !== "line" && (
                 <div className="lq-chart__edit-drawing-row">
                   <div className="lq-field">
-                    <label className="lq-field__label">Bougies haussières</label>
+                    <label className="lq-field__label">{uiText("Bougies haussières", "Up candles", "Velas alcistas")}</label>
                     <ColorPicker
                       className="lq-chart__color-input"
                       value={draft.overlayUpColor ?? defaultUpColor ?? "#26a69a"}
@@ -791,7 +793,7 @@ export function DrawingEditModal({
                     />
                   </div>
                   <div className="lq-field">
-                    <label className="lq-field__label">Bougies baissières</label>
+                    <label className="lq-field__label">{uiText("Bougies baissières", "Down candles", "Velas bajistas")}</label>
                     <ColorPicker
                       className="lq-chart__color-input"
                       value={draft.overlayDownColor ?? defaultDownColor ?? "#ef5350"}
@@ -803,7 +805,7 @@ export function DrawingEditModal({
               <Checkbox
                 checked={!draft.hidden}
                 onChange={(visible) => setDraft({ ...draft, hidden: !visible })}
-                label="Visible"
+                label={uiText("Visible", "Visible", "Visible")}
               />
             </>
           )}

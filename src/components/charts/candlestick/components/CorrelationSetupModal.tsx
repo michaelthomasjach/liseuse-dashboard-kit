@@ -3,6 +3,7 @@ import { SymbolSearchModal } from "./SymbolSearchModal";
 import { ChevronDownIcon, PencilIcon } from "../../../icons";
 import type { SymbolSearchResult } from "../interfaces/SymbolSearchResult.interface";
 import type { SymbolSearchCategory } from "../interfaces/SymbolSearchCategory.interface";
+import { uiText } from "../uiText";
 
 // Every field here is prefixed "correlation"/"Correlation" (rather than the generic open/onClose/
 // symbolSearchOpen names AlertCreateModal/SymbolSearchModal already use) specifically because
@@ -56,11 +57,11 @@ export function CorrelationSetupModal({
       <Modal
         open
         onClose={closeCorrelationSetup}
-        title="Coefficient de corrélation"
+        title={uiText("Coefficient de corrélation", "Correlation coefficient", "Coeficiente de correlación")}
         footer={
           <div className="lq-chart__edit-drawing-footer">
             <button type="button" className="lq-chart__reset-button" onClick={closeCorrelationSetup}>
-              Annuler
+              {uiText("Annuler", "Cancel", "Cancelar")}
             </button>
             <button
               type="button"
@@ -68,13 +69,13 @@ export function CorrelationSetupModal({
               onClick={confirmCorrelationSetup}
               disabled={!correlationStagedSymbol || addingCorrelation}
             >
-              Appliquer
+              {uiText("Appliquer", "Apply", "Aplicar")}
             </button>
           </div>
         }
       >
         <div className="lq-field">
-          <span className="lq-field__label">Symbole</span>
+          <span className="lq-field__label">{uiText("Symbole", "Symbol", "Símbolo")}</span>
           <button type="button" className="lq-field__control lq-select__trigger" onClick={() => setCorrelationSymbolSearchOpen(true)}>
             <span className={correlationStagedSymbol ? "lq-select__value" : "lq-select__placeholder"}>
               {correlationStagedSymbol ? correlationStagedSymbol.ticker : "Sélectionner…"}
@@ -84,7 +85,7 @@ export function CorrelationSetupModal({
         </div>
       </Modal>
       <SymbolSearchModal
-        title="Sélectionner un symbole"
+        title={uiText("Sélectionner un symbole", "Select a symbol", "Seleccionar un símbolo")}
         symbolSearchOpen={correlationSymbolSearchOpen}
         setSymbolSearchOpen={setCorrelationSymbolSearchOpen}
         symbolSearchQuery={correlationSymbolSearchQuery}

@@ -7,6 +7,7 @@ import type { SymbolSearchResult } from "../interfaces/SymbolSearchResult.interf
 import type { SymbolSearchList } from "../interfaces/SymbolSearchList.interface";
 import type { TrendLineDrawing, OverlayDataPoint } from "../interfaces/TrendLineDrawing.interface";
 import { symbolSearchCategories, symbolSearchText, defaultSymbolLogoColor } from "../symbolSearchCatalog";
+import { uiText } from "../uiText";
 
 export interface SymbolSearchModalProps {
   /** Default "Symbol search" (CandlestickChart's own usage) — override for a differently-purposed
@@ -132,7 +133,7 @@ export function SymbolSearchModal({
     <Modal
       open
       onClose={() => setSymbolSearchOpen(false)}
-      title={replacing ? `Remplacer ${replacedLabel}` : adding ? "Ajouter un symbole" : (title ?? text.title)}
+      title={replacing ? `${uiText("Remplacer", "Replace", "Reemplazar")} ${replacedLabel}` : adding ? uiText("Ajouter un symbole", "Add symbol", "Añadir un símbolo") : (title ?? text.title)}
       footer={null}
       size="wide"
     >
@@ -255,12 +256,12 @@ export function SymbolSearchModal({
                     title={
                       replacing
                         ? isOverlayActive
-                          ? `${result.ticker} est déjà sur le graphique`
-                          : `Remplacer ${replaceOverlay?.overlaySymbol ?? ""} par ${result.ticker}`
+                          ? uiText(`${result.ticker} est déjà sur le graphique`, `${result.ticker} is already on the chart`, `${result.ticker} ya está en el gráfico`)
+                          : uiText(`Remplacer ${replaceOverlay?.overlaySymbol ?? ""} par ${result.ticker}`, `Replace ${replaceOverlay?.overlaySymbol ?? ""} with ${result.ticker}`, `Reemplazar ${replaceOverlay?.overlaySymbol ?? ""} por ${result.ticker}`)
                         : adding
                           ? isOverlayActive
-                            ? `Retirer ${result.ticker} du graphique`
-                            : `Ajouter ${result.ticker} au graphique`
+                            ? uiText(`Retirer ${result.ticker} du graphique`, `Remove ${result.ticker} from the chart`, `Quitar ${result.ticker} del gráfico`)
+                            : uiText(`Ajouter ${result.ticker} au graphique`, `Add ${result.ticker} to the chart`, `Añadir ${result.ticker} al gráfico`)
                           : undefined
                     }
                   >
@@ -272,8 +273,8 @@ export function SymbolSearchModal({
                         role="button"
                         tabIndex={0}
                         className="lq-chart__symbol-search-info"
-                        title={result.infoLabel ?? "Détails"}
-                        aria-label={result.infoLabel ?? `Détails de ${result.ticker}`}
+                        title={result.infoLabel ?? uiText("Détails", "Details", "Detalles")}
+                        aria-label={result.infoLabel ?? uiText(`Détails de ${result.ticker}`, `${result.ticker} details`, `Detalles de ${result.ticker}`)}
                         onClick={(e) => {
                           e.stopPropagation();
                           result.onInfo?.();
@@ -290,7 +291,7 @@ export function SymbolSearchModal({
                     )}
                     <span className="lq-chart__symbol-search-name" />
                     <span className="lq-chart__symbol-search-source">
-                      {(adding || replacing) && isOverlayLoading ? <RefreshIcon size={14} className="lq-chart__symbol-search-overlay-spinner" aria-label="Chargement…" /> : result.source}
+                      {(adding || replacing) && isOverlayLoading ? <RefreshIcon size={14} className="lq-chart__symbol-search-overlay-spinner" aria-label={uiText("Chargement…", "Loading…", "Cargando…")} /> : result.source}
                     </span>
                   </button>
                   {/* Compare against the main symbol — hover-revealed like the favorite star,
@@ -312,8 +313,12 @@ export function SymbolSearchModal({
                         .join(" ")}
                       onClick={() => (isOverlayActive ? removeSymbolOverlay(result.ticker) : handleAddSymbolOverlay(result))}
                       disabled={isOverlayLoading}
-                      aria-label={isOverlayActive ? `Retirer ${result.ticker} de la comparaison` : `Comparer avec ${result.ticker}`}
-                      title={isOverlayActive ? `Retirer ${result.ticker} de la comparaison` : `Comparer avec ${result.ticker}`}
+                      aria-label={isOverlayActive
+                          ? uiText(`Retirer ${result.ticker} de la comparaison`, `Remove ${result.ticker} from comparison`, `Quitar ${result.ticker} de la comparación`)
+                          : uiText(`Comparer avec ${result.ticker}`, `Compare with ${result.ticker}`, `Comparar con ${result.ticker}`)}
+                      title={isOverlayActive
+                          ? uiText(`Retirer ${result.ticker} de la comparaison`, `Remove ${result.ticker} from comparison`, `Quitar ${result.ticker} de la comparación`)
+                          : uiText(`Comparer avec ${result.ticker}`, `Compare with ${result.ticker}`, `Comparar con ${result.ticker}`)}
                     >
                       {isOverlayLoading ? (
                         <RefreshIcon size={14} className="lq-chart__symbol-search-overlay-spinner" />
@@ -335,8 +340,8 @@ export function SymbolSearchModal({
                       type="button"
                       className={["lq-chart__symbol-search-favorite", listsOf(result.ticker).length > 0 && "lq-chart__symbol-search-favorite--active"].filter(Boolean).join(" ")}
                       onClick={() => setListPickerFor(result)}
-                      aria-label={`Ajouter ${result.ticker} à une liste`}
-                      title={listsOf(result.ticker).length > 0 ? `Dans : ${listsOf(result.ticker).map((l) => l.name).join(", ")}` : "Ajouter à une liste (favoris, surveillance…)"}
+                      aria-label={uiText(`Ajouter ${result.ticker} à une liste`, `Add ${result.ticker} to a list`, `Añadir ${result.ticker} a una lista`)}
+                      title={listsOf(result.ticker).length > 0 ? `${uiText("Dans :", "In:", "En:")} ${listsOf(result.ticker).map((l) => l.name).join(", ")}` : uiText("Ajouter à une liste (favoris, surveillance…)", "Add to a list (favorites, watchlist…)", "Añadir a una lista (favoritos, seguimiento…)")}
                     >
                       <StarIcon size={14} fill={listsOf(result.ticker).length > 0 ? "currentColor" : "none"} />
                     </button>
@@ -351,7 +356,9 @@ export function SymbolSearchModal({
                       .filter(Boolean)
                       .join(" ")}
                     onClick={() => toggleFavoriteSymbol(result.id)}
-                    aria-label={isFavorite ? `Retirer ${result.ticker} des favoris` : `Ajouter ${result.ticker} aux favoris`}
+                    aria-label={isFavorite
+                        ? uiText(`Retirer ${result.ticker} des favoris`, `Remove ${result.ticker} from favorites`, `Quitar ${result.ticker} de favoritos`)
+                        : uiText(`Ajouter ${result.ticker} aux favoris`, `Add ${result.ticker} to favorites`, `Añadir ${result.ticker} a favoritos`)}
                   >
                     <StarIcon size={14} fill={isFavorite ? "currentColor" : "none"} />
                   </button>
@@ -363,8 +370,8 @@ export function SymbolSearchModal({
         </div>
       </div>
       {listPickerFor && (
-        <Modal open onClose={() => setListPickerFor(null)} title={`Ajouter ${listPickerFor.ticker} à une liste`} footer={null}>
-          <div className="lq-chart__symbol-list-picker" role="group" aria-label="Listes">
+        <Modal open onClose={() => setListPickerFor(null)} title={uiText(`Ajouter ${listPickerFor.ticker} à une liste`, `Add ${listPickerFor.ticker} to a list`, `Añadir ${listPickerFor.ticker} a una lista`)} footer={null}>
+          <div className="lq-chart__symbol-list-picker" role="group" aria-label={uiText("Listes", "Lists", "Listas")}>
             {(symbolLists ?? []).map((list) => {
               const inList = list.symbols.some((s) => s.ticker === listPickerFor.ticker);
               return (
@@ -384,7 +391,7 @@ export function SymbolSearchModal({
             })}
             {onCreateSymbolList && (
               <NewSymbolListForm
-                hint={`${listPickerFor.ticker} y sera ajouté.`}
+                hint={uiText(`${listPickerFor.ticker} y sera ajouté.`, `${listPickerFor.ticker} will be added to it.`, `${listPickerFor.ticker} se añadirá a ella.`)}
                 onCreate={(name) => {
                   onCreateSymbolList(name, listPickerFor);
                   setListPickerFor(null);
@@ -406,7 +413,7 @@ function NewSymbolListForm({ onCreate, hint }: { onCreate: (name: string) => voi
     return (
       <button type="button" className="lq-chart__symbol-search-category lq-chart__symbol-list-new" onClick={() => setEditing(true)}>
         <PlusIcon size={12} />
-        Nouvelle liste
+        {uiText("Nouvelle liste", "New list", "Nueva lista")}
       </button>
     );
   }
@@ -427,8 +434,8 @@ function NewSymbolListForm({ onCreate, hint }: { onCreate: (name: string) => voi
     >
       <Input
         size="small"
-        aria-label="Nom de la nouvelle liste"
-        placeholder="Nom de la liste"
+        aria-label={uiText("Nom de la nouvelle liste", "New list name", "Nombre de la nueva lista")}
+        placeholder={uiText("Nom de la liste", "List name", "Nombre de la lista")}
         value={name}
         maxLength={40}
         autoFocus
@@ -444,10 +451,10 @@ function NewSymbolListForm({ onCreate, hint }: { onCreate: (name: string) => voi
       {hint && <span className="lq-chart__symbol-list-new-hint">{hint}</span>}
       <span className="lq-chart__symbol-list-new-actions">
         <button type="button" className="lq-chart__symbol-search-category" onClick={() => { setEditing(false); setName(""); }}>
-          Annuler
+          {uiText("Annuler", "Cancel", "Cancelar")}
         </button>
         <button type="submit" className="lq-chart__symbol-search-category lq-chart__symbol-search-category--active" disabled={!name.trim()}>
-          Créer
+          {uiText("Créer", "Create", "Crear")}
         </button>
       </span>
     </form>

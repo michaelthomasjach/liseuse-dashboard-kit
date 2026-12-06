@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { CloseIcon } from "../../icons";
 import { LqThemeProvider, useLqThemeOptional } from "../../../theme/ThemeProvider";
 import "./WorkspaceTour.css";
+import { uiText } from "../candlestick/uiText";
 
 export interface WorkspaceTourStep {
   /** A CSS selector for the thing this step is about. The first match in the document wins.
@@ -187,13 +188,13 @@ export function WorkspaceTour({ open, steps, onClose, scope }: WorkspaceTourProp
         className="lq-tour__card"
         style={placement === null ? { visibility: "hidden" } : { top: placement.top, left: placement.left }}
         role="dialog"
-        aria-label="Visite guidée"
+        aria-label={uiText("Visite guidée", "Guided tour", "Visita guiada")}
       >
         <div className="lq-tour__head">
           <span className="lq-tour__count">
             {index + 1} / {live.length}
           </span>
-          <button type="button" className="lq-tour__close" onClick={onClose} aria-label="Fermer la visite guidée">
+          <button type="button" className="lq-tour__close" onClick={onClose} aria-label={uiText("Fermer la visite guidée", "Close the guided tour", "Cerrar la visita guiada")}>
             <CloseIcon size={12} />
           </button>
         </div>
@@ -201,10 +202,10 @@ export function WorkspaceTour({ open, steps, onClose, scope }: WorkspaceTourProp
         <p className="lq-tour__body">{step.body}</p>
         <div className="lq-tour__actions">
           <button type="button" className="lq-tour__skip" onClick={onClose}>
-            {last ? "Fermer" : "Passer"}
+            {last ? uiText("Fermer", "Close", "Cerrar") : uiText("Passer", "Skip", "Omitir")}
           </button>
           <button type="button" className="lq-tour__next" onClick={() => (last ? onClose() : setIndex((i) => i + 1))}>
-            {last ? "Terminer" : "Suivant"}
+            {last ? uiText("Terminer", "Finish", "Terminar") : uiText("Suivant", "Next", "Siguiente")}
           </button>
         </div>
       </div>

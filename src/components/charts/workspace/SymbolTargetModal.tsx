@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "../../primitives/Modal";
 import { Checkbox } from "../../forms/Checkbox";
+import { uiText } from "../candlestick/uiText";
 
 export interface SymbolTargetModalProps {
   open: boolean;
@@ -73,7 +74,8 @@ export function SymbolTargetModal({ open, onClose, panelCount, panelSymbols, onC
 
   function panelLabel(panelIndex: number) {
     const symbol = panelSymbols?.[panelIndex];
-    return symbol ? `Fenêtre ${panelIndex + 1} — ${symbol}` : `Fenêtre ${panelIndex + 1}`;
+    const name = uiText(`Fenêtre ${panelIndex + 1}`, `Window ${panelIndex + 1}`, `Ventana ${panelIndex + 1}`);
+    return symbol ? `${name} — ${symbol}` : name;
   }
 
   if (!open) return null;
@@ -82,21 +84,21 @@ export function SymbolTargetModal({ open, onClose, panelCount, panelSymbols, onC
     <Modal
       open
       onClose={onClose}
-      title="Ouvrir dans"
+      title={uiText("Ouvrir dans", "Open in", "Abrir en")}
       footer={
         <div className="lq-chart__edit-drawing-footer">
           <button type="button" className="lq-chart__reset-button" onClick={onClose}>
-            Annuler
+            {uiText("Annuler", "Cancel", "Cancelar")}
           </button>
           <button type="button" className="lq-chart__confirm-button" onClick={handleConfirm} disabled={selected.size === 0}>
-            Appliquer
+            {uiText("Appliquer", "Apply", "Aplicar")}
           </button>
         </div>
       }
     >
       <div className="lq-link-groups__tree">
-        {hasActive && <Checkbox checked={onlyActive} onChange={toggleActive} label={`Fenêtre active (${panelLabel(activePanel)})`} />}
-        <Checkbox checked={allSelected} onChange={toggleAll} label={allSelected ? "Aucune" : "Toutes"} />
+        {hasActive && <Checkbox checked={onlyActive} onChange={toggleActive} label={uiText(`Fenêtre active (${panelLabel(activePanel)})`, `Active window (${panelLabel(activePanel)})`, `Ventana activa (${panelLabel(activePanel)})`)} />}
+        <Checkbox checked={allSelected} onChange={toggleAll} label={allSelected ? uiText("Aucune", "None", "Ninguna") : uiText("Toutes", "All", "Todas")} />
         {Array.from({ length: panelCount }, (_, i) => i).map((panelIndex) => (
           <Checkbox key={panelIndex} checked={selected.has(panelIndex)} onChange={() => toggle(panelIndex)} label={panelLabel(panelIndex)} />
         ))}

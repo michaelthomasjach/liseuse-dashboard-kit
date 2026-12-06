@@ -11,6 +11,21 @@ import { Modal } from "../../primitives/Modal";
 import { PRICE_AXIS_WIDTH_MOBILE } from "../candlestick/constants";
 import type { Candle } from "../candlestick/interfaces/Candle.interface";
 import type { SymbolProfile } from "./SymbolProfile.interface";
+import { getIndicatorLanguage } from "../candlestick/indicatorLanguage";
+import { uiLocale, uiText } from "../candlestick/uiText";
+
+/** Format des pourcentages du profil dans la langue de l'interface : le format par défaut de `PriceChangeTag`
+ *  (« 2,40 % ») en français, « 2.40% » en anglais, « 2,40 % » en espagnol. */
+function percentFormat(): ((absValue: number) => string) | undefined {
+  if (getIndicatorLanguage() === "fr") return undefined;
+  const nf = new Intl.NumberFormat(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (v) => `${nf.format(v)}${uiText(" %", "%", " %")}`;
+}
+
+/** Libellé d'un bouton de plage (« Toute » est la seule traduite ; les autres sont des codes). */
+function rangeLabel(key: string): string {
+  return key === "Toute" ? uiText("Toute", "All", "Todo") : key;
+}
 
 /** The price chart's own range buttons, in the order they render. `days` is a lookback in calendar
  *  days; `"ytd"` and `"all"` are the two that can't be expressed that way. */
@@ -132,6 +147,10 @@ export function SymbolProfilePanel({
     return byRange;
   }, [priceHistory]);
   const rangePoints = pointsByRange[priceRange] ?? [];
+  const pctFormat = percentFormat();
+  const detachLabel = uiText("Ouvrir les détails dans une fenêtre", "Open the details in a window", "Abrir los detalles en una ventana");
+  const detachTitle = uiText("Ouvrir dans une fenêtre", "Open in a window", "Abrir en una ventana");
+  const detailsTitle = uiText(`${symbol} — détails`, `${symbol} — details`, `${symbol} — detalles`);
 
   return (
     <div className={`lq-chart-workspace__symbol-profile lq-chart-workspace__symbol-profile--${layout}`}>
@@ -153,8 +172,8 @@ export function SymbolProfilePanel({
               type="button"
               className="lq-chart-workspace__symbol-profile-expand"
               onClick={detachDetails}
-              aria-label="Ouvrir les détails dans une fenêtre"
-              title="Ouvrir dans une fenêtre"
+              aria-label={detachLabel}
+              title={detachTitle}
             >
               <DetachWindowIcon size={14} />
             </button>
@@ -164,8 +183,8 @@ export function SymbolProfilePanel({
               type="button"
               className="lq-chart-workspace__symbol-profile-expand"
               onClick={() => setFullscreenOpen(true)}
-              aria-label="Afficher les détails en plein écran"
-              title="Afficher les détails en plein écran"
+              aria-label={uiText("Afficher les détails en plein écran", "Show the details in full screen", "Mostrar los detalles en pantalla completa")}
+              title={uiText("Afficher les détails en plein écran", "Show the details in full screen", "Mostrar los detalles en pantalla completa")}
             >
               <MaximizeIcon size={14} />
             </button>
@@ -179,7 +198,7 @@ export function SymbolProfilePanel({
           {change !== null && changePercent !== null && (
             <span className="lq-chart-workspace__symbol-profile-change">
               {change >= 0 ? "+" : ""}
-              {change.toFixed(2)} <PriceChangeTag value={changePercent} />
+              {change.toFixed(2)} <PriceChangeTag value={changePercent} format={pctFormat} />
             </span>
           )}
         </div>
@@ -218,7 +237,7 @@ export function SymbolProfilePanel({
               embedded
             />
           ) : (
-            <p className="lq-chart-workspace__symbol-profile-chart-empty">Pas assez de données sur cette plage.</p>
+            <p className="lq-chart-workspace__symbol-profile-chart-empty">{uiText("Pas assez de données sur cette plage.", "Not enough data over this range.", "No hay suficientes datos en este rango.")}</p>
           )}
           <div className="lq-chart-workspace__symbol-profile-chart-toolbar">
             {PRICE_RANGES.map((range) => (
@@ -238,7 +257,7 @@ export function SymbolProfilePanel({
                 onClick={() => setPriceRange(range.key)}
                 aria-pressed={range.key === priceRange}
               >
-                {range.key}
+                {rangeLabel(range.key)}
               </button>
             ))}
             {onOpenInChart && (
@@ -246,8 +265,8 @@ export function SymbolProfilePanel({
                 type="button"
                 className="lq-chart-workspace__symbol-profile-chart-expand"
                 onClick={onOpenInChart}
-                aria-label="Ouvrir dans le graphique"
-                title="Ouvrir dans le graphique"
+                aria-label={uiText("Ouvrir dans le graphique", "Open in the chart", "Abrir en el gráfico")}
+                title={uiText("Ouvrir dans le graphique", "Open in the chart", "Abrir en el gráfico")}
               >
                 <MaximizeIcon size={14} />
               </button>
@@ -268,11 +287,11 @@ export function SymbolProfilePanel({
           <>
           {profile?.performance && profile.performance.length > 0 && (
           <div className="lq-chart-workspace__symbol-profile-section">
-            <span className="lq-chart-workspace__symbol-profile-section-title">Performance</span>
+            <span className="lq-chart-workspace__symbol-profile-section-title">{uiText("Performance", "Performance", "Rendimiento")}</span>
             <div className="lq-chart-workspace__symbol-profile-performance-grid">
               {profile.performance.map((p) => (
                 <div key={p.label} className="lq-chart-workspace__symbol-profile-performance-tile">
-                  <PriceChangeTag value={p.changePercent} showIcon={false} />
+                  <PriceChangeTag value={p.changePercent} showIcon={false} format={pctFormat} />
                   <span className="lq-chart-workspace__symbol-profile-performance-label">{p.label}</span>
                 </div>
               ))}
@@ -304,7 +323,7 @@ export function SymbolProfilePanel({
         
         {profile?.seasonality && profile.seasonality.length > 1 && (
           <div className="lq-chart-workspace__symbol-profile-section">
-            <span className="lq-chart-workspace__symbol-profile-section-title">Saisonnalité</span>
+            <span className="lq-chart-workspace__symbol-profile-section-title">{uiText("Saisonnalité", "Seasonality", "Estacionalidad")}</span>
             <Sparkline
               data={profile.seasonality.map((p) => p.value)}
               width={260}
@@ -318,7 +337,7 @@ export function SymbolProfilePanel({
         
         {profile?.news && profile.news.length > 0 && (
           <div className="lq-chart-workspace__symbol-profile-section">
-            <span className="lq-chart-workspace__symbol-profile-section-title">Actualités</span>
+            <span className="lq-chart-workspace__symbol-profile-section-title">{uiText("Actualités", "News", "Noticias")}</span>
             <div className="lq-chart-workspace__symbol-profile-news">
               <span className="lq-chart-workspace__symbol-profile-news-time">{profile.news[0].time}</span>
               {profile.news[0].url ? (
@@ -340,7 +359,7 @@ export function SymbolProfilePanel({
             </div>
             {profile.news.length > 1 && onMoreNews && (
               <button type="button" className="lq-chart-workspace__symbol-profile-news-more" onClick={onMoreNews}>
-                Plus d'actualités ›
+                {uiText("Plus d'actualités ›", "More news ›", "Más noticias ›")}
               </button>
             )}
           </div>
@@ -348,35 +367,35 @@ export function SymbolProfilePanel({
         
         {profile?.keyStats && (
           <div className="lq-chart-workspace__symbol-profile-section">
-            <span className="lq-chart-workspace__symbol-profile-section-title">Statistiques clés</span>
+            <span className="lq-chart-workspace__symbol-profile-section-title">{uiText("Statistiques clés", "Key statistics", "Estadísticas clave")}</span>
             <div className="lq-chart-workspace__symbol-profile-stats">
               {profile.keyStats.nextEarningsInDays !== undefined && (
                 <div className="lq-chart-workspace__symbol-profile-stat-row">
-                  <span className="lq-chart-workspace__symbol-profile-stat-label">Prochain rapport de résultats</span>
+                  <span className="lq-chart-workspace__symbol-profile-stat-label">{uiText("Prochain rapport de résultats", "Next earnings report", "Próximo informe de resultados")}</span>
                   <span className="lq-chart-workspace__symbol-profile-stat-value">
                     {profile.keyStats.nextEarningsInDays <= 0
-                      ? "Aujourd'hui"
+                      ? uiText("Aujourd'hui", "Today", "Hoy")
                       : profile.keyStats.nextEarningsInDays === 1
-                        ? "Demain"
-                        : `Dans ${profile.keyStats.nextEarningsInDays} jours`}
+                        ? uiText("Demain", "Tomorrow", "Mañana")
+                        : uiText(`Dans ${profile.keyStats.nextEarningsInDays} jours`, `In ${profile.keyStats.nextEarningsInDays} days`, `En ${profile.keyStats.nextEarningsInDays} días`)}
                   </span>
                 </div>
               )}
               {profile.keyStats.volume && (
                 <div className="lq-chart-workspace__symbol-profile-stat-row">
-                  <span className="lq-chart-workspace__symbol-profile-stat-label">Volume</span>
+                  <span className="lq-chart-workspace__symbol-profile-stat-label">{uiText("Volume", "Volume", "Volumen")}</span>
                   <span className="lq-chart-workspace__symbol-profile-stat-value">{profile.keyStats.volume}</span>
                 </div>
               )}
               {profile.keyStats.averageVolume && (
                 <div className="lq-chart-workspace__symbol-profile-stat-row">
-                  <span className="lq-chart-workspace__symbol-profile-stat-label">Volume moyen (30 j)</span>
+                  <span className="lq-chart-workspace__symbol-profile-stat-label">{uiText("Volume moyen (30 j)", "Average volume (30 d)", "Volumen medio (30 d)")}</span>
                   <span className="lq-chart-workspace__symbol-profile-stat-value">{profile.keyStats.averageVolume}</span>
                 </div>
               )}
               {profile.keyStats.marketCap && (
                 <div className="lq-chart-workspace__symbol-profile-stat-row">
-                  <span className="lq-chart-workspace__symbol-profile-stat-label">Capitalisation boursière</span>
+                  <span className="lq-chart-workspace__symbol-profile-stat-label">{uiText("Capitalisation boursière", "Market capitalization", "Capitalización bursátil")}</span>
                   <span className="lq-chart-workspace__symbol-profile-stat-value">{profile.keyStats.marketCap}</span>
                 </div>
               )}
@@ -387,7 +406,7 @@ export function SymbolProfilePanel({
         {profile?.earnings && profile.earnings.length > 0 && (
           <div className="lq-chart-workspace__symbol-profile-section">
             <div className="lq-chart-workspace__symbol-profile-earnings-header">
-              <span className="lq-chart-workspace__symbol-profile-section-title">Résultats</span>
+              <span className="lq-chart-workspace__symbol-profile-section-title">{uiText("Résultats", "Earnings", "Resultados")}</span>
               {profile.keyStats?.nextEarningsInDays !== undefined && (
                 <span className="lq-chart-workspace__symbol-profile-earnings-badge">{profile.keyStats.nextEarningsInDays}</span>
               )}
@@ -399,8 +418,8 @@ export function SymbolProfilePanel({
                 type="button"
                 className="lq-chart-workspace__symbol-profile-earnings-expand"
                 onClick={() => setEarningsModalOpen(true)}
-                aria-label="Agrandir les résultats"
-                title="Agrandir les résultats"
+                aria-label={uiText("Agrandir les résultats", "Enlarge the earnings", "Ampliar los resultados")}
+                title={uiText("Agrandir les résultats", "Enlarge the earnings", "Ampliar los resultados")}
               >
                 <MaximizeIcon size={13} />
               </button>
@@ -426,7 +445,7 @@ export function SymbolProfilePanel({
                 open. */}
             {canExpand && (
               <button type="button" className="lq-chart-workspace__symbol-profile-more" onClick={() => setFullscreenOpen(true)}>
-                Afficher plus de détails
+                {uiText("Afficher plus de détails", "Show more details", "Mostrar más detalles")}
               </button>
             )}
           </div>
@@ -457,7 +476,7 @@ export function SymbolProfilePanel({
           onClose={() => setFullscreenOpen(false)}
           title={
             <span className="lq-chart-workspace__symbol-profile-modal-title">
-              {`${symbol} — détails`}
+              {detailsTitle}
               <button
                 type="button"
                 className="lq-chart-workspace__symbol-profile-expand"
@@ -465,8 +484,8 @@ export function SymbolProfilePanel({
                 // as well as open the window.
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={detachDetails}
-                aria-label="Ouvrir les détails dans une fenêtre"
-                title="Ouvrir dans une fenêtre"
+                aria-label={detachLabel}
+                title={detachTitle}
               >
                 <DetachWindowIcon size={14} />
               </button>
@@ -495,7 +514,7 @@ export function SymbolProfilePanel({
       {canExpand && detachedWindow !== null && (
         <DetachedWindow
           target={detachedWindow}
-          title={`${symbol} — détails`}
+          title={detailsTitle}
           themeSource={typeof document === "undefined" ? null : (document.querySelector(".lq-root") as HTMLElement | null)}
           onClose={() => setDetachedWindow(null)}
           // A document, not a tool: the symbol's detail is prose, figures and tables, and it reads
@@ -519,7 +538,7 @@ export function SymbolProfilePanel({
       )}
 
       {profile?.earnings && profile.earnings.length > 0 && (
-        <Modal open={earningsModalOpen} onClose={() => setEarningsModalOpen(false)} title={`Résultats — ${symbol}`} size="wide">
+        <Modal open={earningsModalOpen} onClose={() => setEarningsModalOpen(false)} title={uiText(`Résultats — ${symbol}`, `Earnings — ${symbol}`, `Resultados — ${symbol}`)} size="wide">
           <EarningsDotChart points={profile.earnings} width={760} height={420} scale={2} highlightOnHover />
         </Modal>
       )}

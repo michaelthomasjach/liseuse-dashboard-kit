@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Modal } from "../../../../primitives/Modal";
 import { AlertTriangleIcon } from "../../../../icons";
-import { ENVIRONMENT_LABEL, checkOrder, newClientOrderId, type BrokerDayState, type BrokerLimits, type BrokerMode } from "../brokerSafety";
+import { environmentLabel, checkOrder, newClientOrderId, type BrokerDayState, type BrokerLimits, type BrokerMode } from "../brokerSafety";
 import type {
   BrokerEnvironment,
   BrokerMarket,
@@ -10,6 +10,7 @@ import type {
   BrokerOrderType,
 } from "../interfaces/Broker.interface";
 import "./Broker.css";
+import { uiLocale, uiText } from "../../uiText";
 
 export interface BrokerOrderTicketProps {
   open: boolean;
@@ -131,22 +132,22 @@ export function BrokerOrderTicket({
 
   if (!open) return null;
 
-  const fmt = (value: number) => value.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (value: number) => value.toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <Modal
       open
       onClose={onClose}
-      title={confirming ? "Confirmer l'ordre" : "Nouvel ordre"}
+      title={confirming ? uiText("Confirmer l'ordre", "Confirm the order", "Confirmar la orden") : uiText("Nouvel ordre", "New order", "Nueva orden")}
       headerActions={
         <button type="button" className="lq-broker__header-help" onPointerDown={(e) => e.stopPropagation()} onClick={onHelp}>
-          Comment ça marche ?
+          {uiText("Comment ça marche ?", "How does it work?", "¿Cómo funciona?")}
         </button>
       }
       footer={
         <div className="lq-chart__edit-drawing-footer">
           <button type="button" className="lq-chart__reset-button" onClick={() => (confirming ? setConfirming(false) : onClose())}>
-            {confirming ? "Revenir" : "Annuler"}
+            {confirming ? uiText("Revenir", "Back", "Volver") : uiText("Annuler", "Cancel", "Cancelar")}
           </button>
           <button
             type="button"
@@ -158,7 +159,7 @@ export function BrokerOrderTicket({
               onSubmit(order);
             }}
           >
-            {confirming ? `Envoyer — ${ENVIRONMENT_LABEL[environment]}` : "Vérifier"}
+            {confirming ? `${uiText("Envoyer", "Send", "Enviar")} — ${environmentLabel(environment)}` : uiText("Vérifier", "Review", "Revisar")}
           </button>
         </div>
       }
@@ -166,57 +167,64 @@ export function BrokerOrderTicket({
       <div className="lq-broker">
         {market === null ? (
           <p className="lq-broker__error">
-            <AlertTriangleIcon size={13} /> Ce symbole n&apos;a pas d&apos;instrument correspondant chez ce courtier. Aucun ordre ne
-            peut être préparé — un ordre sur un instrument deviné serait pire que pas d&apos;ordre du tout.
+            <AlertTriangleIcon size={13} />{" "}
+            {uiText(
+              "Ce symbole n'a pas d'instrument correspondant chez ce courtier. Aucun ordre ne peut être préparé — un ordre sur un instrument deviné serait pire que pas d'ordre du tout.",
+              "This symbol has no matching instrument at this broker. No order can be prepared — an order on a guessed instrument would be worse than no order at all.",
+              "Este símbolo no tiene instrumento correspondiente en este bróker. No se puede preparar ninguna orden: una orden sobre un instrumento adivinado sería peor que ninguna.",
+            )}
           </p>
         ) : confirming ? (
           // Everything that will be sent, in the order someone checks it: what, which way, how
           // much, where it stops, what that costs.
           <dl className="lq-broker__confirm">
             <div>
-              <dt>Instrument</dt>
+              <dt>{uiText("Instrument", "Instrument", "Instrumento")}</dt>
               <dd>
                 {market.label} <span className="lq-broker__epic">{market.epic}</span>
               </dd>
             </div>
             <div>
-              <dt>Sens</dt>
-              <dd className={side === "buy" ? "lq-broker__buy" : "lq-broker__sell"}>{side === "buy" ? "Achat" : "Vente"}</dd>
+              <dt>{uiText("Sens", "Side", "Sentido")}</dt>
+              <dd className={side === "buy" ? "lq-broker__buy" : "lq-broker__sell"}>{side === "buy" ? uiText("Achat", "Buy", "Compra") : uiText("Vente", "Sell", "Venta")}</dd>
             </div>
             <div>
-              <dt>Type</dt>
-              <dd>{type === "market" ? "Au marché" : `À cours limité ${limitPrice === "" ? "" : fmt(limitPrice)}`}</dd>
+              <dt>{uiText("Type", "Type", "Tipo")}</dt>
+              <dd>{type === "market" ? uiText("Au marché", "Market", "A mercado") : `${uiText("À cours limité", "Limit", "Limitada")} ${limitPrice === "" ? "" : fmt(limitPrice)}`}</dd>
             </div>
             <div>
-              <dt>Taille</dt>
+              <dt>{uiText("Taille", "Size", "Tamaño")}</dt>
               <dd>{size === "" ? "—" : size}</dd>
             </div>
             <div>
-              <dt>Stop</dt>
-              <dd>{stopLoss === "" ? <span className="lq-broker__missing">aucun</span> : fmt(stopLoss)}</dd>
+              <dt>{uiText("Stop", "Stop", "Stop")}</dt>
+              <dd>{stopLoss === "" ? <span className="lq-broker__missing">{uiText("aucun", "none", "ninguno")}</span> : fmt(stopLoss)}</dd>
             </div>
             <div>
-              <dt>Objectif</dt>
-              <dd>{takeProfit === "" ? <span className="lq-broker__missing">aucun</span> : fmt(takeProfit)}</dd>
+              <dt>{uiText("Objectif", "Target", "Objetivo")}</dt>
+              <dd>{takeProfit === "" ? <span className="lq-broker__missing">{uiText("aucun", "none", "ninguno")}</span> : fmt(takeProfit)}</dd>
             </div>
             <div>
               <dt>
-                Risque au stop
-                <abbr className="lq-broker__what" title="Taille × distance au stop. C'est ce que coûte cet ordre s'il est stoppé.">
+                {uiText("Risque au stop", "Risk at stop", "Riesgo en el stop")}
+                <abbr
+                  className="lq-broker__what"
+                  title={uiText("Taille × distance au stop. C'est ce que coûte cet ordre s'il est stoppé.", "Size × distance to the stop. This is what this order costs if it is stopped out.", "Tamaño × distancia al stop. Es lo que cuesta esta orden si salta el stop.")}
+                >
                   ?
                 </abbr>
               </dt>
               <dd className="lq-broker__risk">
                 {verdict?.risk === null || verdict?.risk === undefined ? (
-                  <span className="lq-broker__missing">inconnu — ce courtier ne donne pas la valeur du tick</span>
+                  <span className="lq-broker__missing">{uiText("inconnu — ce courtier ne donne pas la valeur du tick", "unknown — this broker does not report the tick value", "desconocido: este bróker no da el valor del tick")}</span>
                 ) : (
                   `${fmt(verdict.risk)} ${currency}`
                 )}
               </dd>
             </div>
             <div>
-              <dt>Environnement</dt>
-              <dd className={environment === "live" ? "lq-broker__live-word" : undefined}>{ENVIRONMENT_LABEL[environment]}</dd>
+              <dt>{uiText("Environnement", "Environment", "Entorno")}</dt>
+              <dd className={environment === "live" ? "lq-broker__live-word" : undefined}>{environmentLabel(environment)}</dd>
             </div>
           </dl>
         ) : (
@@ -228,7 +236,7 @@ export function BrokerOrderTicket({
                 onClick={() => setSide("buy")}
                 aria-pressed={side === "buy"}
               >
-                Achat
+                {uiText("Achat", "Buy", "Compra")}
               </button>
               <button
                 type="button"
@@ -236,44 +244,44 @@ export function BrokerOrderTicket({
                 onClick={() => setSide("sell")}
                 aria-pressed={side === "sell"}
               >
-                Vente
+                {uiText("Vente", "Sell", "Venta")}
               </button>
             </div>
 
             <div className="lq-broker__fields">
               <label className="lq-broker__field">
-                <span className="lq-broker__limit-label">Type</span>
+                <span className="lq-broker__limit-label">{uiText("Type", "Type", "Tipo")}</span>
                 <select className="lq-broker__select" value={type} onChange={(e) => setType(e.target.value as BrokerOrderType)}>
-                  <option value="market">Au marché</option>
-                  <option value="limit">À cours limité</option>
+                  <option value="market">{uiText("Au marché", "Market", "A mercado")}</option>
+                  <option value="limit">{uiText("À cours limité", "Limit", "Limitada")}</option>
                 </select>
               </label>
               <NumberInput
-                label="Taille"
+                label={uiText("Taille", "Size", "Tamaño")}
                 value={size}
                 step={market.sizeStep}
-                what={`Minimum ${market.minSize}, par pas de ${market.sizeStep}.`}
+                what={uiText(`Minimum ${market.minSize}, par pas de ${market.sizeStep}.`, `Minimum ${market.minSize}, in steps of ${market.sizeStep}.`, `Mínimo ${market.minSize}, en pasos de ${market.sizeStep}.`)}
                 onChange={setSize}
               />
-              {type === "limit" && <NumberInput label="Prix limite" value={limitPrice} step={market.tickSize} onChange={setLimitPrice} />}
+              {type === "limit" && <NumberInput label={uiText("Prix limite", "Limit price", "Precio límite")} value={limitPrice} step={market.tickSize} onChange={setLimitPrice} />}
               <NumberInput
-                label="Stop"
+                label={uiText("Stop", "Stop", "Stop")}
                 value={stopLoss}
                 step={market.tickSize}
-                what="Le prix auquel la position est coupée. Obligatoire en mode automatique."
+                what={uiText("Le prix auquel la position est coupée. Obligatoire en mode automatique.", "The price at which the position is closed. Required in automatic mode.", "El precio al que se cierra la posición. Obligatorio en modo automático.")}
                 onChange={setStopLoss}
               />
-              <NumberInput label="Objectif" value={takeProfit} step={market.tickSize} onChange={setTakeProfit} />
+              <NumberInput label={uiText("Objectif", "Target", "Objetivo")} value={takeProfit} step={market.tickSize} onChange={setTakeProfit} />
             </div>
 
             <p className="lq-broker__reference">
               {referencePrice === null ? (
-                <span className="lq-broker__missing">Prix de référence inconnu — le risque ne peut pas être chiffré.</span>
+                <span className="lq-broker__missing">{uiText("Prix de référence inconnu — le risque ne peut pas être chiffré.", "Reference price unknown — the risk cannot be computed.", "Precio de referencia desconocido: no se puede calcular el riesgo.")}</span>
               ) : (
                 <>
-                  Dernier prix <strong>{fmt(referencePrice)}</strong> · risque au stop{" "}
+                  {uiText("Dernier prix", "Last price", "Último precio")} <strong>{fmt(referencePrice)}</strong> · {uiText("risque au stop", "risk at stop", "riesgo en el stop")}{" "}
                   <strong>
-                    {verdict?.risk === null || verdict?.risk === undefined ? "inconnu" : `${fmt(verdict.risk)} ${currency}`}
+                    {verdict?.risk === null || verdict?.risk === undefined ? uiText("inconnu", "unknown", "desconocido") : `${fmt(verdict.risk)} ${currency}`}
                   </strong>
                 </>
               )}

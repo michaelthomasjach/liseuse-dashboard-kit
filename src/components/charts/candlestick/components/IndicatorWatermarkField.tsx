@@ -5,6 +5,7 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import { indicatorLabel } from "../indicatorCatalog";
 import { DEFAULT_PANE_WATERMARK_OPACITY, indicatorWatermarkSetting } from "../indicatorWatermark";
 import { SettingCheckRow, SettingRow } from "./IndicatorSettingsLayout";
+import { uiText } from "../uiText";
 
 export interface IndicatorWatermarkFieldProps {
   indicatorDraft: Indicator;
@@ -25,11 +26,11 @@ export function IndicatorWatermarkField({ indicatorDraft, setIndicatorDraft }: I
   return (
     <>
       <SettingCheckRow>
-        <Checkbox label="Filigrane du panneau" checked={visible} onChange={(checked) => set({ visible: checked })} />
+        <Checkbox label={uiText("Filigrane du panneau", "Pane watermark", "Marca de agua del panel")} checked={visible} onChange={(checked) => set({ visible: checked })} />
       </SettingCheckRow>
       {visible && (
         <>
-          <SettingRow label="Texte" htmlFor={textId} wide>
+          <SettingRow label={uiText("Texte", "Text", "Texto")} htmlFor={textId} wide>
             <Input
               id={textId}
               value={current?.text ?? ""}
@@ -38,7 +39,7 @@ export function IndicatorWatermarkField({ indicatorDraft, setIndicatorDraft }: I
               onChange={(e) => set({ text: e.target.value || undefined })}
             />
           </SettingRow>
-          <SettingRow label="Opacité" wide trailing={<output className="lq-ind-settings__range-value">{Math.round(opacity * 100)} %</output>}>
+          <SettingRow label={uiText("Opacité", "Opacity", "Opacidad")} wide trailing={<output className="lq-ind-settings__range-value">{Math.round(opacity * 100)}{uiText(" %", "%", " %")}</output>}>
             <input
               type="range"
               className="lq-ind-settings__range"
@@ -47,10 +48,10 @@ export function IndicatorWatermarkField({ indicatorDraft, setIndicatorDraft }: I
               step={1}
               value={Math.round(opacity * 100)}
               onChange={(e) => set({ opacity: Number(e.target.value) / 100 })}
-              aria-label="Opacité du filigrane du panneau"
+              aria-label={uiText("Opacité du filigrane du panneau", "Pane watermark opacity", "Opacidad de la marca de agua del panel")}
             />
           </SettingRow>
-          <SettingRow label="Taille" wide trailing={<output className="lq-ind-settings__range-value">{Math.round(size)} %</output>}>
+          <SettingRow label={uiText("Taille", "Size", "Tamaño")} wide trailing={<output className="lq-ind-settings__range-value">{Math.round(size)}{uiText(" %", "%", " %")}</output>}>
             <input
               type="range"
               className="lq-ind-settings__range"
@@ -59,7 +60,7 @@ export function IndicatorWatermarkField({ indicatorDraft, setIndicatorDraft }: I
               step={5}
               value={Math.round(size)}
               onChange={(e) => set({ size: Number(e.target.value) })}
-              aria-label="Taille du filigrane du panneau"
+              aria-label={uiText("Taille du filigrane du panneau", "Pane watermark size", "Tamaño de la marca de agua del panel")}
             />
           </SettingRow>
         </>

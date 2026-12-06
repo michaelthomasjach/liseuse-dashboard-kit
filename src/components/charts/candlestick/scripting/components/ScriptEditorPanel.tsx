@@ -47,6 +47,7 @@ import { QuantResultsPanel } from "./QuantResultsPanel";
 import { analyzeScriptKind, type ScriptKind } from "../scriptKind";
 import type { QuantSymbolResult } from "../interfaces/ScriptRunResult.interface";
 import { ReportPanel } from "./ReportPanel";
+import { uiText } from "../../uiText";
 
 const LazyScriptEditorCodeMirror = lazy(() =>
   import("./ScriptEditorCodeMirror").then((m) => ({ default: m.ScriptEditorCodeMirror }))
@@ -519,7 +520,7 @@ export function hello() {
       detached={detached}
       open={open}
       onClose={requestCloseWindow}
-      title="Éditeur de script"
+      title={uiText("Éditeur de script", "Script editor", "Editor de scripts")}
       headerActions={
         <>
           <button
@@ -527,8 +528,8 @@ export function hello() {
             className="lq-script-window__header-button"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => setDocsOpen(true)}
-            aria-label="Documentation"
-            title="Documentation"
+            aria-label={uiText("Documentation", "Documentation", "Documentación")}
+            title={uiText("Documentation", "Documentation", "Documentación")}
           >
             <HelpIcon size={14} />
           </button>
@@ -538,8 +539,8 @@ export function hello() {
             className="lq-script-window__header-button"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => void exportScriptingDocs()}
-            aria-label="Exporter la documentation (texte)"
-            title="Exporter la documentation du langage de script (fichier texte)"
+            aria-label={uiText("Exporter la documentation (texte)", "Export the documentation (text)", "Exportar la documentación (texto)")}
+            title={uiText("Exporter la documentation du langage de script (fichier texte)", "Export the script language documentation (text file)", "Exportar la documentación del lenguaje de script (archivo de texto)")}
           >
             <FileIcon size={14} />
           </button>
@@ -567,8 +568,8 @@ export function hello() {
                 {/* Unsaved edits, said twice over: a dot for the glance, and the accessible name
                     for anyone the dot never reaches. */}
                 {isScriptDirty(s) && (
-                  <span className="lq-script-editor-panel__tab-dirty" title="Modifications non enregistrées">
-                    <span className="lq-visually-hidden">Modifications non enregistrées</span>
+                  <span className="lq-script-editor-panel__tab-dirty" title={uiText("Modifications non enregistrées", "Unsaved changes", "Cambios sin guardar")}>
+                    <span className="lq-visually-hidden">{uiText("Modifications non enregistrées", "Unsaved changes", "Cambios sin guardar")}</span>
                   </span>
                 )}
                 <button
@@ -578,8 +579,8 @@ export function hello() {
                     e.stopPropagation();
                     toggleScriptEnabled(s.id);
                   }}
-                  aria-label={s.enabled === false ? "Activer ce script" : "Désactiver ce script"}
-                  title={s.enabled === false ? "Activer ce script" : "Désactiver ce script"}
+                  aria-label={s.enabled === false ? uiText("Activer ce script", "Enable this script", "Activar este script") : uiText("Désactiver ce script", "Disable this script", "Desactivar este script")}
+                  title={s.enabled === false ? uiText("Activer ce script", "Enable this script", "Activar este script") : uiText("Désactiver ce script", "Disable this script", "Desactivar este script")}
                 >
                   {s.enabled === false ? <EyeOffIcon size={12} /> : <EyeIcon size={12} />}
                 </button>
@@ -592,8 +593,8 @@ export function hello() {
                     e.stopPropagation();
                     requestCloseTab(s);
                   }}
-                  aria-label={`Fermer l'onglet ${s.name}`}
-                  title="Fermer l'onglet"
+                  aria-label={uiText(`Fermer l'onglet ${s.name}`, `Close tab ${s.name}`, `Cerrar la pestaña ${s.name}`)}
+                  title={uiText("Fermer l'onglet", "Close tab", "Cerrar la pestaña")}
                 >
                   <CloseIcon size={11} />
                 </button>
@@ -604,8 +605,8 @@ export function hello() {
               type="button"
               className="lq-script-editor-panel__add-tab"
               onClick={() => addScript(`Script ${scripts.length + 1}`, NEW_SCRIPT_CODE)}
-              aria-label="Nouveau script"
-              title="Nouveau script"
+              aria-label={uiText("Nouveau script", "New script", "Nuevo script")}
+              title={uiText("Nouveau script", "New script", "Nuevo script")}
             >
               <PlusIcon size={14} />
             </button>
@@ -619,8 +620,8 @@ export function hello() {
                   setSearch(e.target.value);
                   setSearchOpen(true);
                 }}
-                placeholder="Rechercher un script…"
-                aria-label="Rechercher un indicateur ou une stratégie déjà écrit"
+                placeholder={uiText("Rechercher un script…", "Search for a script…", "Buscar un script…")}
+                aria-label={uiText("Rechercher un indicateur ou une stratégie déjà écrit", "Search for an indicator or strategy already written", "Buscar un indicador o una estrategia ya escritos")}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
                     // First Escape closes the list, a second clears the field — so dismissing the
@@ -650,7 +651,7 @@ export function hello() {
                       >
                         <span className="lq-script-editor-panel__tab-search-name">{s.name}</span>
                         {/* Says what will happen: an already-open script is focused, not duplicated. */}
-                        {openScriptIds.includes(s.id) && <span className="lq-script-editor-panel__tab-search-hint">ouvert</span>}
+                        {openScriptIds.includes(s.id) && <span className="lq-script-editor-panel__tab-search-hint">{uiText("ouvert", "open", "abierto")}</span>}
                       </button>
                     </li>
                   ))}
@@ -658,7 +659,7 @@ export function hello() {
               )}
               {searchOpen && searchResults.length === 0 && (
                 <p className="lq-script-editor-panel__tab-search-empty">
-                  {search.trim() === "" ? "Aucun script enregistré." : "Aucun script à ce nom."}
+                  {search.trim() === "" ? uiText("Aucun script enregistré.", "No saved script.", "Ningún script guardado.") : uiText("Aucun script à ce nom.", "No script with this name.", "Ningún script con este nombre.")}
                 </p>
               )}
             </div>
@@ -669,7 +670,7 @@ export function hello() {
               {/* The same script, two ways of looking at it — never two documents. Both views read
                   and write the one draft buffer, so this switch is safe to hit at any moment, mid
                   edit included; see `scriptGraph.ts` for the syntax that makes that true. */}
-              <div className="lq-script-editor-panel__view-switch" role="group" aria-label="Mode d'édition">
+              <div className="lq-script-editor-panel__view-switch" role="group" aria-label={uiText("Mode d'édition", "Editing mode", "Modo de edición")}>
                 <button
                   type="button"
                   className={["lq-script-editor-panel__view-option", !graphMode && "lq-script-editor-panel__view-option--active"]
@@ -677,7 +678,7 @@ export function hello() {
                     .join(" ")}
                   onClick={() => setGraphMode(false)}
                   aria-pressed={!graphMode}
-                  title="Écrire le script en code"
+                  title={uiText("Écrire le script en code", "Write the script as code", "Escribir el script en código")}
                 >
                   <CodeIcon size={12} /> Code
                 </button>
@@ -688,7 +689,7 @@ export function hello() {
                     .join(" ")}
                   onClick={() => setGraphMode(true)}
                   aria-pressed={graphMode}
-                  title="Composer le script en blocs reliés entre eux"
+                  title={uiText("Composer le script en blocs reliés entre eux", "Build the script from connected blocks", "Componer el script con bloques conectados")}
                 >
                   <GridIcon size={12} /> No-code
                 </button>
@@ -703,16 +704,16 @@ export function hello() {
                 className="lq-script-editor-panel__toolbar-button lq-script-editor-panel__toolbar-button--run"
                 onClick={() => handleRunClick()}
               >
-                <PlayIcon size={13} /> Exécuter
+                <PlayIcon size={13} /> {uiText("Exécuter", "Run", "Ejecutar")}
               </button>
               {!graphMode && (
                 <button
                   type="button"
                   className="lq-script-editor-panel__toolbar-button lq-script-editor-panel__toolbar-button--run-cell"
                   onClick={() => codeMirrorRef.current?.runCurrentCell()}
-                  title="Exécute le code depuis le début jusqu'à la fin de la cellule (@block) où se trouve le curseur (Maj+Entrée)"
+                  title={uiText("Exécute le code depuis le début jusqu'à la fin de la cellule (@block) où se trouve le curseur (Maj+Entrée)", "Runs the code from the start to the end of the cell (@block) holding the cursor (Shift+Enter)", "Ejecuta el código desde el principio hasta el final de la celda (@block) donde está el cursor (Mayús+Intro)")}
                 >
-                  <PlayIcon size={13} /> Exécuter la cellule
+                  <PlayIcon size={13} /> {uiText("Exécuter la cellule", "Run cell", "Ejecutar la celda")}
                 </button>
               )}
               {/* Ctrl+F opens the same panel, but a shortcut is not discoverable — and on the touch
@@ -722,9 +723,9 @@ export function hello() {
                   type="button"
                   className="lq-script-editor-panel__toolbar-button lq-script-editor-panel__toolbar-button--search"
                   onClick={() => codeMirrorRef.current?.openSearch()}
-                  title={`Rechercher et remplacer dans le script (${shortcutLabel("F")})`}
+                  title={`${uiText("Rechercher et remplacer dans le script", "Find and replace in the script", "Buscar y reemplazar en el script")} (${shortcutLabel("F")})`}
                 >
-                  <SearchIcon size={13} /> Rechercher
+                  <SearchIcon size={13} /> {uiText("Rechercher", "Search", "Buscar")}
                 </button>
               )}
               {needsTargetChoice && (
@@ -732,15 +733,15 @@ export function hello() {
                   type="button"
                   className="lq-script-editor-panel__target-indicator"
                   onClick={() => setTargetPickerOpen(true)}
-                  title="Changer la chart cible de ce script"
+                  title={uiText("Changer la chart cible de ce script", "Change this script's target chart", "Cambiar el gráfico de destino de este script")}
                 >
-                  Cible : {panelChoices?.find((c) => c.index === activeScript.targetPanelIndex)?.label ?? "à choisir"}
+                  {uiText("Cible : ", "Target: ", "Destino: ")}{panelChoices?.find((c) => c.index === activeScript.targetPanelIndex)?.label ?? uiText("à choisir", "to choose", "por elegir")}
                   <ChevronDownIcon size={11} />
                 </button>
               )}
               <Popover open={targetPickerOpen} onClose={() => setTargetPickerOpen(false)} anchorRef={runButtonRef} placement="bottom">
                 <div className="lq-script-editor-panel__target-menu">
-                  <div className="lq-script-editor-panel__target-menu-title">Exécuter sur…</div>
+                  <div className="lq-script-editor-panel__target-menu-title">{uiText("Exécuter sur…", "Run on…", "Ejecutar en…")}</div>
                   {panelChoices?.map((choice) => (
                     <button
                       key={choice.index}
@@ -764,16 +765,16 @@ export function hello() {
                 onClick={() => stopScript(activeScript.id)}
                 disabled={!output?.running}
               >
-                <PauseIcon size={13} /> Arrêter
+                <PauseIcon size={13} /> {uiText("Arrêter", "Stop", "Detener")}
               </button>
               <button
                 type="button"
                 className="lq-script-editor-panel__toolbar-button lq-script-editor-panel__toolbar-button--save"
                 onClick={handleSaveClick}
                 disabled={activeScript.named && !isDirty}
-                title={`Enregistrer (${shortcutLabel("S")})`}
+                title={`${uiText("Enregistrer", "Save", "Guardar")} (${shortcutLabel("S")})`}
               >
-                {justSaved ? <CheckIcon size={13} /> : <SaveIcon size={13} />} Enregistrer
+                {justSaved ? <CheckIcon size={13} /> : <SaveIcon size={13} />} {uiText("Enregistrer", "Save", "Guardar")}
               </button>
               {/* Always available, regardless of `named` — renames the script and saves the
                   current draft under that new name, distinct from the toolbar Save button above
@@ -782,9 +783,9 @@ export function hello() {
                 type="button"
                 className="lq-script-editor-panel__toolbar-button lq-script-editor-panel__toolbar-button--save-as"
                 onClick={handleSaveAsClick}
-                title="Enregistrer sous"
+                title={uiText("Enregistrer sous", "Save as", "Guardar como")}
               >
-                Enregistrer sous
+                {uiText("Enregistrer sous", "Save as", "Guardar como")}
               </button>
               <button
                 type="button"
@@ -792,14 +793,14 @@ export function hello() {
                 onClick={() => setScriptDraft(activeScript.id, null)}
                 disabled={!isDirty}
               >
-                <RefreshIcon size={13} /> Réinitialiser
+                <RefreshIcon size={13} /> {uiText("Réinitialiser", "Reset", "Restablecer")}
               </button>
               <button
                 type="button"
                 className="lq-script-editor-panel__toolbar-button lq-script-editor-panel__toolbar-button--format"
                 onClick={() => setFormatRequestId((n) => n + 1)}
               >
-                Format
+                {uiText("Format", "Format", "Formatear")}
               </button>
               {scriptVisibility &&
                 (() => {
@@ -820,10 +821,10 @@ export function hello() {
                         aria-pressed={isPrivate}
                         title={
                           isPrivate
-                            ? "Privé : visible par vous seul. Cliquer pour le rendre public."
+                            ? uiText("Privé : visible par vous seul. Cliquer pour le rendre public.", "Private: visible to you only. Click to make it public.", "Privado: solo visible para ti. Haz clic para hacerlo público.")
                             : scriptVisibility.privateAllowed
-                              ? "Public : partagé avec les autres membres. Cliquer pour le rendre privé."
-                              : "Public : partagé avec les autres membres. Les scripts privés ne sont pas compris dans votre offre."
+                              ? uiText("Public : partagé avec les autres membres. Cliquer pour le rendre privé.", "Public: shared with the other members. Click to make it private.", "Público: compartido con los demás miembros. Haz clic para hacerlo privado.")
+                              : uiText("Public : partagé avec les autres membres. Les scripts privés ne sont pas compris dans votre offre.", "Public: shared with the other members. Private scripts are not included in your plan.", "Público: compartido con los demás miembros. Los scripts privados no están incluidos en tu plan.")
                         }
                         onClick={() => {
                           if (!scriptVisibility.privateAllowed) {
@@ -833,13 +834,17 @@ export function hello() {
                           updateScript(activeScript.id, { visibility: isPrivate ? "public" : "private" });
                         }}
                       >
-                        {isPrivate ? <LockIcon size={13} /> : <UnlockIcon size={13} />} {isPrivate ? "Privé" : "Public"}
+                        {isPrivate ? <LockIcon size={13} /> : <UnlockIcon size={13} />} {isPrivate ? uiText("Privé", "Private", "Privado") : uiText("Public", "Public", "Público")}
                       </button>
                       <Popover open={visibilityLockOpen} onClose={() => setVisibilityLockOpen(false)} anchorRef={visibilityButtonRef} placement="bottom">
-                        <div className="lq-script-editor-panel__target-menu lq-script-editor-panel__visibility-lock" role="dialog" aria-label="Scripts privés">
+                        <div className="lq-script-editor-panel__target-menu lq-script-editor-panel__visibility-lock" role="dialog" aria-label={uiText("Scripts privés", "Private scripts", "Scripts privados")}>
                           <div className="lq-script-editor-panel__target-menu-title">
-                            <LockIcon size={12} /> Les scripts privés ne sont pas compris dans votre offre : vos scripts sont publics, visibles par les
-                            autres membres dans l&apos;onglet « Communauté ».
+                            <LockIcon size={12} />{" "}
+                            {uiText(
+                              "Les scripts privés ne sont pas compris dans votre offre : vos scripts sont publics, visibles par les autres membres dans l'onglet « Communauté ».",
+                              "Private scripts are not included in your plan: your scripts are public, visible to the other members in the “Community” tab.",
+                              "Los scripts privados no están incluidos en tu plan: tus scripts son públicos, visibles para los demás miembros en la pestaña «Comunidad».",
+                            )}
                           </div>
                           {(scriptVisibility.upgradeHref || scriptVisibility.onUpgrade) && (
                             <a
@@ -853,7 +858,7 @@ export function hello() {
                                 setVisibilityLockOpen(false);
                               }}
                             >
-                              Voir les offres
+                              {uiText("Voir les offres", "See the plans", "Ver los planes")}
                             </a>
                           )}
                         </div>
@@ -861,7 +866,7 @@ export function hello() {
                     </>
                   );
                 })()}
-              {output?.running && <span className="lq-script-editor-panel__status">Exécution…</span>}
+              {output?.running && <span className="lq-script-editor-panel__status">{uiText("Exécution…", "Running…", "Ejecutando…")}</span>}
             </div>
           )}
         </>
@@ -884,7 +889,7 @@ export function hello() {
                 setFileModal({ mode: "add", target: null });
               }}
             />
-            <Suspense fallback={<div className="lq-script-editor-panel__loading">Chargement de l'éditeur…</div>}>
+            <Suspense fallback={<div className="lq-script-editor-panel__loading">{uiText("Chargement de l'éditeur…", "Loading the editor…", "Cargando el editor…")}</div>}>
               {graphMode ? (
                 <ScriptGraphEditor
                   code={editorValue}
@@ -950,15 +955,15 @@ export function hello() {
                 soon as its declaration is typed, without needing a save or a run first. */}
             <section className="lq-script-editor-panel__params">
               <div className="lq-script-editor-panel__params-header">
-                <h3 className="lq-script-editor-panel__params-title">Paramètres</h3>
+                <h3 className="lq-script-editor-panel__params-title">{uiText("Paramètres", "Parameters", "Parámetros")}</h3>
                 {scriptParams.length > 0 && (
                   <button
                     type="button"
                     className="lq-script-editor-panel__params-reset"
                     onClick={() => resetScriptParamValues(activeScript.id)}
-                    title="Revenir aux valeurs par défaut écrites dans le code"
+                    title={uiText("Revenir aux valeurs par défaut écrites dans le code", "Go back to the default values written in the code", "Volver a los valores por defecto escritos en el código")}
                   >
-                    Réinitialiser
+                    {uiText("Réinitialiser", "Reset", "Restablecer")}
                   </button>
                 )}
               </div>
@@ -971,7 +976,7 @@ export function hello() {
           </div>
         </div>
       ) : (
-        <div className="lq-script-editor-panel__empty">Aucun script — cliquez sur « + » pour en créer un.</div>
+        <div className="lq-script-editor-panel__empty">{uiText("Aucun script — cliquez sur « + » pour en créer un.", "No script — click “+” to create one.", "Ningún script: haz clic en «+» para crear uno.")}</div>
       )}
       {/* The script's kind is the entry's, not that of whichever module file is open. */}
       {activeScript && <ScriptEditorStatusBar kind={analyzeScriptKind(draft).kind} output={output} />}
@@ -986,7 +991,7 @@ export function hello() {
       {docsWindow !== null && (
         <DetachedWindow
           target={docsWindow}
-          title="Documentation de l'éditeur de script"
+          title={uiText("Documentation de l'éditeur de script", "Script editor documentation", "Documentación del editor de scripts")}
           // The editor is portaled to document.body, so it has no `.lq-root` ancestor to inherit a
           // theme from — the app's own scope is looked up directly instead.
           themeSource={document.querySelector(".lq-root") as HTMLElement | null}
@@ -1000,11 +1005,11 @@ export function hello() {
         <Modal
           open
           onClose={() => setFileModal(null)}
-          title={fileModal.mode === "add" ? "Nouveau fichier" : "Renommer le fichier"}
+          title={fileModal.mode === "add" ? uiText("Nouveau fichier", "New file", "Nuevo archivo") : uiText("Renommer le fichier", "Rename the file", "Renombrar el archivo")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={() => setFileModal(null)}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               <button
                 type="button"
@@ -1012,18 +1017,18 @@ export function hello() {
                 onClick={submitFileName}
                 disabled={normalizedFileName === "" || fileNameCollision}
               >
-                {fileModal.mode === "add" ? "Créer" : "Renommer"}
+                {fileModal.mode === "add" ? uiText("Créer", "Create", "Crear") : uiText("Renommer", "Rename", "Renombrar")}
               </button>
             </div>
           }
         >
           <Input
-            label="Nom du fichier"
+            label={uiText("Nom du fichier", "File name", "Nombre del archivo")}
             value={fileNameValue}
             onChange={(e) => setFileNameValue(e.target.value)}
-            placeholder="Ex. niveaux"
+            placeholder={uiText("Ex. niveaux", "E.g. levels", "Ej. niveles")}
             autoFocus
-            error={fileNameCollision ? "Un fichier porte déjà ce nom." : undefined}
+            error={fileNameCollision ? uiText("Un fichier porte déjà ce nom.", "A file already has this name.", "Ya existe un archivo con este nombre.") : undefined}
             onKeyDown={(e) => {
               if (e.key === "Enter") submitFileName();
             }}
@@ -1042,11 +1047,11 @@ export function hello() {
         <Modal
           open
           onClose={() => setClosingScriptId(null)}
-          title="Script non enregistré"
+          title={uiText("Script non enregistré", "Unsaved script", "Script sin guardar")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={() => setClosingScriptId(null)}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               {/* Only for a script that already has a name: a first save has to ask for one, which
                   is a prompt of its own and not something to run from inside this one. */}
@@ -1061,7 +1066,7 @@ export function hello() {
                     setClosingScriptId(null);
                   }}
                 >
-                  Enregistrer et fermer
+                  {uiText("Enregistrer et fermer", "Save and close", "Guardar y cerrar")}
                 </button>
               )}
               <button
@@ -1072,13 +1077,17 @@ export function hello() {
                   setClosingScriptId(null);
                 }}
               >
-                Fermer sans enregistrer
+                {uiText("Fermer sans enregistrer", "Close without saving", "Cerrar sin guardar")}
               </button>
             </div>
           }
         >
           <p className="lq-script-editor-panel__confirm-text">
-            « {closingScript.name} » a des modifications qui n&apos;ont pas été enregistrées. Voulez-vous vraiment le fermer ? Les modifications seront perdues.
+            {uiText(
+              `« ${closingScript.name} » a des modifications qui n'ont pas été enregistrées. Voulez-vous vraiment le fermer ? Les modifications seront perdues.`,
+              `“${closingScript.name}” has unsaved changes. Do you really want to close it? The changes will be lost.`,
+              `«${closingScript.name}» tiene cambios sin guardar. ¿Seguro que quieres cerrarlo? Los cambios se perderán.`,
+            )}
           </p>
         </Modal>
       )}
@@ -1087,23 +1096,35 @@ export function hello() {
         <Modal
           open
           onClose={() => setClosingWindow(false)}
-          title="Fermer l'éditeur ?"
+          title={uiText("Fermer l'éditeur ?", "Close the editor?", "¿Cerrar el editor?")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={() => setClosingWindow(false)}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               <button type="button" className="lq-chart__confirm-button" onClick={discardAndCloseWindow}>
-                Fermer sans enregistrer
+                {uiText("Fermer sans enregistrer", "Close without saving", "Cerrar sin guardar")}
               </button>
             </div>
           }
         >
           <p className="lq-script-editor-panel__confirm-text">
             {windowUnsaved.length === 1
-              ? `« ${windowUnsaved[0].name} » a des modifications qui n'ont pas été enregistrées.`
-              : `${windowUnsaved.length} scripts ont des modifications qui n'ont pas été enregistrées : ${windowUnsaved.map((s) => `« ${s.name} »`).join(", ")}.`}{" "}
-            Voulez-vous vraiment fermer l&apos;éditeur ? Les modifications seront perdues.
+              ? uiText(
+                  `« ${windowUnsaved[0].name} » a des modifications qui n'ont pas été enregistrées.`,
+                  `“${windowUnsaved[0].name}” has unsaved changes.`,
+                  `«${windowUnsaved[0].name}» tiene cambios sin guardar.`,
+                )
+              : uiText(
+                  `${windowUnsaved.length} scripts ont des modifications qui n'ont pas été enregistrées : ${windowUnsaved.map((s) => `« ${s.name} »`).join(", ")}.`,
+                  `${windowUnsaved.length} scripts have unsaved changes: ${windowUnsaved.map((s) => `“${s.name}”`).join(", ")}.`,
+                  `${windowUnsaved.length} scripts tienen cambios sin guardar: ${windowUnsaved.map((s) => `«${s.name}»`).join(", ")}.`,
+                )}{" "}
+            {uiText(
+              "Voulez-vous vraiment fermer l'éditeur ? Les modifications seront perdues.",
+              "Do you really want to close the editor? The changes will be lost.",
+              "¿Seguro que quieres cerrar el editor? Los cambios se perderán.",
+            )}
           </p>
         </Modal>
       )}
@@ -1112,25 +1133,33 @@ export function hello() {
         <Modal
           open
           onClose={() => setModal(null)}
-          title={modal === "nameSaveAs" ? "Enregistrer sous" : "Enregistrer le script"}
+          title={modal === "nameSaveAs" ? uiText("Enregistrer sous", "Save as", "Guardar como") : uiText("Enregistrer le script", "Save the script", "Guardar el script")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={() => setModal(null)}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               <button type="button" className="lq-chart__confirm-button" onClick={handleNameSubmit} disabled={!nameValue.trim() || nameCollision}>
-                Enregistrer
+                {uiText("Enregistrer", "Save", "Guardar")}
               </button>
             </div>
           }
         >
           <Input
-            label="Nom du script"
+            label={uiText("Nom du script", "Script name", "Nombre del script")}
             value={nameValue}
             onChange={(e) => setNameValue(e.target.value)}
-            placeholder="Ex. Momentum Score"
+            placeholder={uiText("Ex. Momentum Score", "E.g. Momentum Score", "Ej. Momentum Score")}
             autoFocus
-            error={collidingScript ? `Un script nommé « ${collidingScript.name} » existe déjà : ouvrez-le pour le modifier, ou choisissez un autre nom.` : undefined}
+            error={
+              collidingScript
+                ? uiText(
+                    `Un script nommé « ${collidingScript.name} » existe déjà : ouvrez-le pour le modifier, ou choisissez un autre nom.`,
+                    `A script named “${collidingScript.name}” already exists: open it to edit it, or choose another name.`,
+                    `Ya existe un script llamado «${collidingScript.name}»: ábrelo para modificarlo o elige otro nombre.`,
+                  )
+                : undefined
+            }
             onKeyDown={(e) => {
               if (e.key === "Enter" && !nameCollision) handleNameSubmit();
             }}
@@ -1146,23 +1175,32 @@ function countLabel(count: number, word: string): string {
   return `${count} ${word}${count > 1 ? "s" : ""}`;
 }
 
+/** Même compte en anglais : le pluriel commence à zéro (« 0 curves »). */
+function countLabelEn(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
 /** Ce que la barre d'état dit de la dernière exécution du script ouvert. */
 function describeLastRun(output: ScriptRunOutput | undefined, kind: ScriptKind): { tone: "idle" | "running" | "ok" | "error"; text: string } {
-  if (output?.running) return { tone: "running", text: "Exécution…" };
+  if (output?.running) return { tone: "running", text: uiText("Exécution…", "Running…", "Ejecutando…") };
   const result = output?.result;
-  if (!result) return { tone: "idle", text: "Pas encore exécuté" };
+  if (!result) return { tone: "idle", text: uiText("Pas encore exécuté", "Not run yet", "Aún no ejecutado") };
   if (result.error) {
-    return { tone: "error", text: result.error.line !== undefined ? `Erreur ligne ${result.error.line}` : "Erreur à l'exécution" };
+    return { tone: "error", text: result.error.line !== undefined ? uiText(`Erreur ligne ${result.error.line}`, `Error on line ${result.error.line}`, `Error en la línea ${result.error.line}`) : uiText("Erreur à l'exécution", "Runtime error", "Error de ejecución") };
   }
   // Ce que l'exécution a produit, dans l'unité de ce genre de script : des courbes pour ce qui
   // dessine, des symboles pour une analyse `@quant` ; un `@report` n'a qu'un document, rien à compter.
+  const count = kind === "quant" ? (result.quant?.rows.length ?? 0) : result.panes.reduce((total, pane) => total + pane.series.length, 0);
   const produced =
-    kind === "quant"
-      ? countLabel(result.quant?.rows.length ?? 0, "symbole")
-      : kind === "report"
-        ? null
-        : countLabel(result.panes.reduce((total, pane) => total + pane.series.length, 0), "courbe");
-  return { tone: "ok", text: produced === null ? "Exécuté sans erreur" : `Exécuté sans erreur · ${produced}` };
+    kind === "report"
+      ? null
+      : uiText(
+          countLabel(count, kind === "quant" ? "symbole" : "courbe"),
+          countLabelEn(count, kind === "quant" ? "symbol" : "curve"),
+          countLabelEn(count, kind === "quant" ? "símbolo" : "curva"),
+        );
+  const done = uiText("Exécuté sans erreur", "Ran without errors", "Ejecutado sin errores");
+  return { tone: "ok", text: produced === null ? done : `${done} · ${produced}` };
 }
 
 /** La ligne d'état sous l'éditeur : le genre du script à gauche (`@indicator · JavaScript`), l'issue

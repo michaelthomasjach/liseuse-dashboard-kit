@@ -22,6 +22,7 @@ import {
   ChevronUpIcon,
   ChevronDownIcon,
 } from "../../../icons";
+import { uiText } from "../uiText";
 
 const STROKE_WIDTH_OPTIONS = [1, 2, 3, 4];
 /** Le surligneur se règle en traits larges (le seul dessin dont le trait dépasse 4 px). */
@@ -217,7 +218,7 @@ export function FloatingDrawingToolbar({
     >
       {/* 6 dots across 2 columns (GripIcon), at reduced opacity until hovered — press-and-hold
           drags the whole toolbar via useFloatingToolbarPosition.startDrag. */}
-      <button type="button" className="lq-chart__floating-toolbar-grip" onPointerDown={startDrag} aria-label="Déplacer la barre d'outils" title="Glisser pour déplacer">
+      <button type="button" className="lq-chart__floating-toolbar-grip" onPointerDown={startDrag} aria-label={uiText("Déplacer la barre d'outils", "Move the toolbar", "Mover la barra de herramientas")} title={uiText("Glisser pour déplacer", "Drag to move", "Arrastra para mover")}>
         <GripIcon size={14} />
       </button>
       {/* Tout sauf la poignée : replié, ce bloc se referme en largeur (hauteur à la verticale) avec un fondu. */}
@@ -231,8 +232,8 @@ export function FloatingDrawingToolbar({
           <ColorPicker
             className="lq-chart__floating-toolbar-swatch"
             swatchClassName="lq-chart__floating-toolbar-color-bar"
-            title="Couleur du trait"
-            aria-label="Couleur du trait"
+            title={uiText("Couleur du trait", "Line color", "Color de la línea")}
+            aria-label={uiText("Couleur du trait", "Line color", "Color de la línea")}
             value={color}
             onChange={onColorChange}
             thickness={strokeWidth}
@@ -243,8 +244,8 @@ export function FloatingDrawingToolbar({
           <ColorPicker
             className="lq-chart__floating-toolbar-swatch"
             swatchClassName="lq-chart__floating-toolbar-color-bar"
-            title="Couleur du texte"
-            aria-label="Couleur du texte"
+            title={uiText("Couleur du texte", "Text color", "Color del texto")}
+            aria-label={uiText("Couleur du texte", "Text color", "Color del texto")}
             value={textColor}
             onChange={onTextColorChange}
           >
@@ -256,9 +257,9 @@ export function FloatingDrawingToolbar({
             type="button"
             className="lq-chart__icon-button"
             onClick={() => setStrokeMenuOpen((o) => !o)}
-            aria-label="Épaisseur du trait"
+            aria-label={uiText("Épaisseur du trait", "Line thickness", "Grosor de la línea")}
             aria-pressed={strokeMenuOpen}
-            title={`Épaisseur du trait : ${strokeWidth}px`}
+            title={`${uiText("Épaisseur du trait :", "Line thickness:", "Grosor de la línea:")} ${strokeWidth}px`}
           >
             {compact ? <span>{strokeWidth}</span> : (
               <>
@@ -298,8 +299,8 @@ export function FloatingDrawingToolbar({
           className={["lq-chart__icon-button", "lq-chart__floating-toolbar-text", angleLock && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={onToggleAngleLock}
           aria-pressed={angleLock ?? false}
-          aria-label={angleLock ? "Débloquer l'angle du tracé" : "Bloquer l'angle du tracé à 0°, 45° ou 90°"}
-          title={angleLock ? "Angle libre (le verrou est actif : 0°, 45°, 90°)" : "Bloquer l'angle à 0°, 45° ou 90° (comme Maj maintenue)"}
+          aria-label={angleLock ? uiText("Débloquer l'angle du tracé", "Unlock the line angle", "Desbloquear el ángulo del trazo") : uiText("Bloquer l'angle du tracé à 0°, 45° ou 90°", "Lock the line angle to 0°, 45° or 90°", "Bloquear el ángulo del trazo a 0°, 45° o 90°")}
+          title={angleLock ? uiText("Angle libre (le verrou est actif : 0°, 45°, 90°)", "Free angle (the lock is on: 0°, 45°, 90°)", "Ángulo libre (el bloqueo está activo: 0°, 45°, 90°)") : uiText("Bloquer l'angle à 0°, 45° ou 90° (comme Maj maintenue)", "Lock the angle to 0°, 45° or 90° (like holding Shift)", "Bloquear el ángulo a 0°, 45° o 90° (como con Mayús pulsada)")}
         >
           45°
         </button>
@@ -310,8 +311,8 @@ export function FloatingDrawingToolbar({
           className={["lq-chart__icon-button", "lq-chart__floating-toolbar-text", timeframeLabel.shown && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={onToggleTimeframeLabel}
           aria-pressed={timeframeLabel.shown}
-          aria-label={timeframeLabel.shown ? `Masquer l'étiquette « ${timeframeLabel.text} »` : `Afficher l'étiquette « ${timeframeLabel.text} »`}
-          title={timeframeLabel.shown ? `Tracé en ${timeframeLabel.text} — masquer l'étiquette` : `Tracé en ${timeframeLabel.text} — afficher l'étiquette`}
+          aria-label={timeframeLabel.shown ? uiText(`Masquer l'étiquette « ${timeframeLabel.text} »`, `Hide the “${timeframeLabel.text}” label`, `Ocultar la etiqueta «${timeframeLabel.text}»`) : uiText(`Afficher l'étiquette « ${timeframeLabel.text} »`, `Show the “${timeframeLabel.text}” label`, `Mostrar la etiqueta «${timeframeLabel.text}»`)}
+          title={timeframeLabel.shown ? uiText(`Tracé en ${timeframeLabel.text} — masquer l'étiquette`, `Drawn on ${timeframeLabel.text} — hide the label`, `Trazado en ${timeframeLabel.text} — ocultar la etiqueta`) : uiText(`Tracé en ${timeframeLabel.text} — afficher l'étiquette`, `Drawn on ${timeframeLabel.text} — show the label`, `Trazado en ${timeframeLabel.text} — mostrar la etiqueta`)}
         >
           {compact ? shortTimeframe(timeframeLabel.text) : timeframeLabel.text}
         </button>
@@ -324,8 +325,8 @@ export function FloatingDrawingToolbar({
           className={["lq-chart__icon-button", patternTags.shown && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={patternTags.onToggle}
           aria-pressed={patternTags.shown}
-          aria-label={patternTags.shown ? "Masquer les tags de la figure" : "Afficher les tags de la figure"}
-          title={patternTags.shown ? "Masquer les tags (étiquettes des points, probabilités, objectif)" : "Afficher les tags (étiquettes des points, probabilités, objectif)"}
+          aria-label={patternTags.shown ? uiText("Masquer les tags de la figure", "Hide the pattern tags", "Ocultar las etiquetas del patrón") : uiText("Afficher les tags de la figure", "Show the pattern tags", "Mostrar las etiquetas del patrón")}
+          title={patternTags.shown ? uiText("Masquer les tags (étiquettes des points, probabilités, objectif)", "Hide the tags (point labels, probabilities, target)", "Ocultar las etiquetas (puntos, probabilidades, objetivo)") : uiText("Afficher les tags (étiquettes des points, probabilités, objectif)", "Show the tags (point labels, probabilities, target)", "Mostrar las etiquetas (puntos, probabilidades, objetivo)")}
         >
           {patternTags.shown ? <TagIcon size={14} /> : <TagOffIcon size={14} />}
         </button>
@@ -336,8 +337,8 @@ export function FloatingDrawingToolbar({
           className={["lq-chart__icon-button", timeframeOnly && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
           onClick={onToggleTimeframeOnly}
           aria-pressed={timeframeOnly ?? false}
-          aria-label={timeframeOnly ? `Afficher sur toutes les unités de temps` : `Masquer sur les autres unités de temps que ${timeframeLabel.text}`}
-          title={timeframeOnly ? `Visible seulement en ${timeframeLabel.text} — afficher partout` : `Masquer sur les autres unités de temps que ${timeframeLabel.text}`}
+          aria-label={timeframeOnly ? uiText("Afficher sur toutes les unités de temps", "Show on all timeframes", "Mostrar en todas las temporalidades") : uiText(`Masquer sur les autres unités de temps que ${timeframeLabel.text}`, `Hide on timeframes other than ${timeframeLabel.text}`, `Ocultar en las temporalidades distintas de ${timeframeLabel.text}`)}
+          title={timeframeOnly ? uiText(`Visible seulement en ${timeframeLabel.text} — afficher partout`, `Only visible on ${timeframeLabel.text} — show everywhere`, `Visible solo en ${timeframeLabel.text} — mostrar en todas`) : uiText(`Masquer sur les autres unités de temps que ${timeframeLabel.text}`, `Hide on timeframes other than ${timeframeLabel.text}`, `Ocultar en las temporalidades distintas de ${timeframeLabel.text}`)}
         >
           <TimeframeLayersIcon size={14} />
         </button>
@@ -347,8 +348,8 @@ export function FloatingDrawingToolbar({
         className={["lq-chart__icon-button", hasAlert && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
         onClick={onOpenAlert}
         aria-pressed={hasAlert}
-        aria-label={hasAlert ? "Alertes sur ce dessin" : "Créer une alerte"}
-        title={hasAlert ? "Alertes sur ce dessin" : "Créer une alerte"}
+        aria-label={hasAlert ? uiText("Alertes sur ce dessin", "Alerts on this drawing", "Alertas en este dibujo") : uiText("Créer une alerte", "Create an alert", "Crear una alerta")}
+        title={hasAlert ? uiText("Alertes sur ce dessin", "Alerts on this drawing", "Alertas en este dibujo") : uiText("Créer une alerte", "Create an alert", "Crear una alerta")}
       >
         <AlarmClockIcon size={14} />
       </button>
@@ -364,8 +365,8 @@ export function FloatingDrawingToolbar({
             className={["lq-chart__icon-button", locked && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
             onClick={onToggleLock}
             aria-pressed={locked ?? false}
-            aria-label={locked ? "Déverrouiller ce dessin" : "Verrouiller ce dessin"}
-            title={locked ? "Déverrouiller ce dessin (il pourra de nouveau être déplacé)" : "Verrouiller ce dessin (il ne pourra plus être déplacé par erreur)"}
+            aria-label={locked ? uiText("Déverrouiller ce dessin", "Unlock this drawing", "Desbloquear este dibujo") : uiText("Verrouiller ce dessin", "Lock this drawing", "Bloquear este dibujo")}
+            title={locked ? uiText("Déverrouiller ce dessin (il pourra de nouveau être déplacé)", "Unlock this drawing (it can be moved again)", "Desbloquear este dibujo (podrá volver a moverse)") : uiText("Verrouiller ce dessin (il ne pourra plus être déplacé par erreur)", "Lock this drawing (it can no longer be moved by mistake)", "Bloquear este dibujo (ya no podrá moverse por error)")}
           >
             {locked ? <LockIcon size={14} /> : <UnlockIcon size={14} />}
           </button>
@@ -374,7 +375,7 @@ export function FloatingDrawingToolbar({
       {onDelete && (
         <>
           <span className="lq-chart__floating-toolbar-divider" aria-hidden="true" />
-          <button type="button" className="lq-chart__icon-button" onClick={onDelete} aria-label="Supprimer ce dessin" title="Supprimer ce dessin">
+          <button type="button" className="lq-chart__icon-button" onClick={onDelete} aria-label={uiText("Supprimer ce dessin", "Delete this drawing", "Eliminar este dibujo")} title={uiText("Supprimer ce dessin", "Delete this drawing", "Eliminar este dibujo")}>
             <TrashIcon size={14} />
           </button>
         </>
@@ -387,8 +388,8 @@ export function FloatingDrawingToolbar({
         className="lq-chart__icon-button lq-chart__floating-toolbar-collapse"
         onClick={toggleCollapsed}
         aria-expanded={!collapsed}
-        aria-label={collapsed ? "Déplier la barre d'outils" : "Replier la barre d'outils"}
-        title={collapsed ? "Déplier la barre d'outils" : "Replier la barre d'outils"}
+        aria-label={collapsed ? uiText("Déplier la barre d'outils", "Expand the toolbar", "Desplegar la barra de herramientas") : uiText("Replier la barre d'outils", "Collapse the toolbar", "Plegar la barra de herramientas")}
+        title={collapsed ? uiText("Déplier la barre d'outils", "Expand the toolbar", "Desplegar la barra de herramientas") : uiText("Replier la barre d'outils", "Collapse the toolbar", "Plegar la barra de herramientas")}
       >
         {compact ? (collapsed ? <ChevronDownIcon size={14} /> : <ChevronUpIcon size={14} />) : collapsed ? <ChevronRightIcon size={14} /> : <ChevronLeftIcon size={14} />}
       </button>
@@ -398,12 +399,17 @@ export function FloatingDrawingToolbar({
 
 export type { DrawingLineStyle };
 
+/** Nombre décimal à la virgule en français et en espagnol, au point en anglais (la saisie accepte les deux). */
+function decimal(n: number): string {
+  return uiText(String(n).replace(".", ","), String(n), String(n).replace(".", ","));
+}
+
 /** Marge d'erreur d'un canal dans la barre du dessin : un bouton l'allume ou l'éteint ; allumée, une petite case à sa
  *  droite règle sa largeur en % du prix (validée à chaque saisie valable, bornée à la sortie du champ). */
 function ChannelMarginControl({ enabled, pct, onChange }: { enabled: boolean; pct: number; onChange: (patch: { enabled?: boolean; pct?: number }) => void }) {
-  const [text, setText] = useState(String(pct).replace(".", ","));
+  const [text, setText] = useState(decimal(pct));
   const [focused, setFocused] = useState(false);
-  const shown = focused ? text : String(pct).replace(".", ",");
+  const shown = focused ? text : decimal(pct);
   const commit = (raw: string) => {
     const v = Number(raw.replace(",", "."));
     if (raw.trim() !== "" && Number.isFinite(v) && v > 0) onChange({ pct: clampChannelMarginPct(v) });
@@ -415,22 +421,22 @@ function ChannelMarginControl({ enabled, pct, onChange }: { enabled: boolean; pc
         className={["lq-chart__icon-button", enabled && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
         onClick={() => onChange({ enabled: !enabled })}
         aria-pressed={enabled}
-        aria-label={enabled ? "Masquer la marge d'erreur du canal" : "Afficher la marge d'erreur du canal"}
-        title={enabled ? `Marge d'erreur : ± ${String(pct).replace(".", ",")} % du prix (cliquer pour la masquer)` : "Marge d'erreur sur les bords du canal"}
+        aria-label={enabled ? uiText("Masquer la marge d'erreur du canal", "Hide the channel error margin", "Ocultar el margen de error del canal") : uiText("Afficher la marge d'erreur du canal", "Show the channel error margin", "Mostrar el margen de error del canal")}
+        title={enabled ? uiText(`Marge d'erreur : ± ${decimal(pct)} % du prix (cliquer pour la masquer)`, `Error margin: ± ${decimal(pct)}% of the price (click to hide it)`, `Margen de error: ± ${decimal(pct)} % del precio (haz clic para ocultarlo)`) : uiText("Marge d'erreur sur les bords du canal", "Error margin on the channel edges", "Margen de error en los bordes del canal")}
       >
         <ChannelMarginIcon />
       </button>
       {enabled && (
-        <label className="lq-chart__channel-margin-field" title="Marge d'erreur, en % du prix du bord">
+        <label className="lq-chart__channel-margin-field" title={uiText("Marge d'erreur, en % du prix du bord", "Error margin, as a % of the edge price", "Margen de error, en % del precio del borde")}>
           <span className="lq-chart__channel-margin-sign" aria-hidden="true">±</span>
           <input
             type="text"
             inputMode="decimal"
             className="lq-chart__channel-margin-input"
-            aria-label="Marge d'erreur du canal, en % du prix"
+            aria-label={uiText("Marge d'erreur du canal, en % du prix", "Channel error margin, as a % of the price", "Margen de error del canal, en % del precio")}
             value={shown}
             onFocus={(e) => {
-              setText(String(pct).replace(".", ","));
+              setText(decimal(pct));
               setFocused(true);
               e.currentTarget.select();
             }}
@@ -448,7 +454,7 @@ function ChannelMarginControl({ enabled, pct, onChange }: { enabled: boolean; pc
               if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                 e.preventDefault();
                 const next = clampChannelMarginPct(pct + (e.key === "ArrowUp" ? 0.1 : -0.1));
-                setText(String(next).replace(".", ","));
+                setText(decimal(next));
                 onChange({ pct: next });
               }
             }}

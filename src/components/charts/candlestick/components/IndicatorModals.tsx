@@ -36,6 +36,7 @@ import { VolumePaneSettings, PriceOverlayToggle } from "./VolumePaneSettings";
 import { ChartSymbolSettings, type ChartSymbolSettingsProps } from "./ChartSettingsDialog";
 import { hasCandleColorOverrides, resetCandleColors } from "../candleColorOverrides";
 import { VOLUME_PANE_ID, isPriceOverlay } from "../attachedIndicators";
+import { uiText } from "../uiText";
 
 /** Où se range un panneau d'indicateur : en bas (le cas courant) ou accroché à gauche / à droite (script). */
 function indicatorDockOf(ind: Indicator): "bottom" | "left" | "right" {
@@ -381,7 +382,7 @@ export function IndicatorModals({
         <Modal
           open
           onClose={() => setDuplicatePrompt(null)}
-          title="Indicateur déjà affiché"
+          title={uiText("Indicateur déjà affiché", "Indicator already shown", "Indicador ya mostrado")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button
@@ -392,7 +393,7 @@ export function IndicatorModals({
                   setDuplicatePrompt(null);
                 }}
               >
-                Supprimer de la chart
+                {uiText("Supprimer de la chart", "Remove from the chart", "Quitar del gráfico")}
               </button>
               <button
                 type="button"
@@ -402,14 +403,17 @@ export function IndicatorModals({
                   setDuplicatePrompt(null);
                 }}
               >
-                Ajouter quand même
+                {uiText("Ajouter quand même", "Add anyway", "Añadir de todos modos")}
               </button>
             </div>
           }
         >
           <p className="lq-chart__indicator-info-text">
-            « {duplicatePrompt.label} » est déjà affiché sur ce graphique. Voulez-vous en ajouter une deuxième instance, ou
-            retirer celle déjà présente ?
+            {uiText(
+              `« ${duplicatePrompt.label} » est déjà affiché sur ce graphique. Voulez-vous en ajouter une deuxième instance, ou retirer celle déjà présente ?`,
+              `"${duplicatePrompt.label}" is already shown on this chart. Do you want to add a second instance, or remove the one already there?`,
+              `«${duplicatePrompt.label}» ya se muestra en este gráfico. ¿Quieres añadir una segunda instancia o quitar la que ya está?`
+            )}
           </p>
         </Modal>
       )}
@@ -430,7 +434,11 @@ export function IndicatorModals({
                   <ScriptDescriptionText text={description} />
                 ) : (
                   <p className="lq-chart__indicator-info-text">
-                    Ce script ne déclare pas de description. Ajoutez @description &quot;…&quot; en haut du script pour en écrire une.
+                    {uiText(
+                      'Ce script ne déclare pas de description. Ajoutez @description "…" en haut du script pour en écrire une.',
+                      'This script declares no description. Add @description "…" at the top of the script to write one.',
+                      'Este script no declara descripción. Añade @description "…" al principio del script para escribir una.'
+                    )}
                   </p>
                 )}
               </Modal>
@@ -458,7 +466,7 @@ export function IndicatorModals({
                         setInfoKind(null);
                       }}
                     >
-                      Aide complète : formule et paramètres
+                      {uiText("Aide complète : formule et paramètres", "Full help: formula and settings", "Ayuda completa: fórmula y parámetros")}
                     </button>
                   </div>
                 ) : undefined
@@ -520,7 +528,7 @@ export function IndicatorModals({
                         setIndicatorPickerOpen(false);
                       }}
                     >
-                      {shared ? "Copier dans mes scripts" : isScript ? "Modifier ce script" : "Ouvrir dans l'éditeur"}
+                      {shared ? uiText("Copier dans mes scripts", "Copy to my scripts", "Copiar a mis scripts") : isScript ? uiText("Modifier ce script", "Edit this script", "Editar este script") : uiText("Ouvrir dans l'éditeur", "Open in the editor", "Abrir en el editor")}
                     </button>
                   </div>
                 ) : undefined
@@ -528,15 +536,19 @@ export function IndicatorModals({
             >
               <p className="lq-chart__indicator-info-text">
                 {shared
-                  ? `Indicateur partagé${shared.author ? ` par ${shared.author}` : ""} : lecture seule. Vous pouvez l'afficher et régler ses entrées, pas modifier son code${onCreateScript ? " — « Copier dans mes scripts » en fait une copie à vous" : ""}.`
+                  ? uiText(
+                      `Indicateur partagé${shared.author ? ` par ${shared.author}` : ""} : lecture seule. Vous pouvez l'afficher et régler ses entrées, pas modifier son code${onCreateScript ? " — « Copier dans mes scripts » en fait une copie à vous" : ""}.`,
+                      `Shared indicator${shared.author ? ` by ${shared.author}` : ""}: read-only. You can show it and set its inputs, not edit its code${onCreateScript ? ' — "Copy to my scripts" makes a copy of your own' : ""}.`,
+                      `Indicador compartido${shared.author ? ` por ${shared.author}` : ""}: solo lectura. Puedes mostrarlo y ajustar sus entradas, no modificar su código${onCreateScript ? " — «Copiar a mis scripts» crea una copia propia" : ""}.`
+                    )
                   : isScript
-                  ? "Le code de ce script, tel qu'il s'exécute en ce moment."
-                  : "Le calcul de cet indicateur, réécrit avec l'API de scripting de cette chart — de quoi le reprendre tel quel et le modifier. Ce n'est pas le code qu'exécute l'indicateur intégré, qui reste calculé en interne sur toute la série d'un coup ; c'est la manière de l'écrire soi-même, bougie par bougie."}
+                  ? uiText("Le code de ce script, tel qu'il s'exécute en ce moment.", "The code of this script, as it runs right now.", "El código de este script, tal como se ejecuta ahora mismo.")
+                  : uiText("Le calcul de cet indicateur, réécrit avec l'API de scripting de cette chart — de quoi le reprendre tel quel et le modifier. Ce n'est pas le code qu'exécute l'indicateur intégré, qui reste calculé en interne sur toute la série d'un coup ; c'est la manière de l'écrire soi-même, bougie par bougie.", "This indicator's calculation, rewritten with this chart's scripting API — ready to reuse as is and modify. It is not the code the built-in indicator runs, which is still computed internally over the whole series at once; it is how to write it yourself, candle by candle.", "El cálculo de este indicador, reescrito con la API de scripting de este gráfico — listo para reutilizar tal cual y modificar. No es el código que ejecuta el indicador integrado, que se sigue calculando internamente sobre toda la serie de una vez; es la forma de escribirlo uno mismo, vela a vela.")}
               </p>
               {code ? (
                 <CodeBlock code={code} filename={label} highlight="javascript" showLineNumbers className="lq-code-block--fill" />
               ) : (
-                <p className="lq-chart__indicator-info-text">Ce script est vide.</p>
+                <p className="lq-chart__indicator-info-text">{uiText("Ce script est vide.", "This script is empty.", "Este script está vacío.")}</p>
               )}
             </Modal>
           );
@@ -546,11 +558,11 @@ export function IndicatorModals({
         <Modal
           open
           onClose={() => setScriptToDelete(null)}
-          title="Supprimer ce script ?"
+          title={uiText("Supprimer ce script ?", "Delete this script?", "¿Eliminar este script?")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={() => setScriptToDelete(null)}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               <button
                 type="button"
@@ -564,17 +576,23 @@ export function IndicatorModals({
                   setScriptToDelete(null);
                 }}
               >
-                Supprimer définitivement
+                {uiText("Supprimer définitivement", "Delete permanently", "Eliminar definitivamente")}
               </button>
             </div>
           }
         >
           <p className="lq-chart__indicator-info-text">
-            «&nbsp;{scriptToDelete.name}&nbsp;» sera supprimé de cette chart et de l&apos;éditeur de script, avec son code. Cette action est
-            irréversible.
+            {uiText(
+              `«\u00a0${scriptToDelete.name}\u00a0» sera supprimé de cette chart et de l'éditeur de script, avec son code. Cette action est irréversible.`,
+              `"${scriptToDelete.name}" will be deleted from this chart and from the script editor, along with its code. This cannot be undone.`,
+              `«${scriptToDelete.name}» se eliminará de este gráfico y del editor de scripts, con su código. Esta acción es irreversible.`
+            )}
             {"\n\n"}
-            Pour seulement l&apos;arrêter sans le perdre, fermez cette fenêtre et cliquez sur la ligne du script : elle le désactive et le
-            laisse dans la liste.
+            {uiText(
+              "Pour seulement l'arrêter sans le perdre, fermez cette fenêtre et cliquez sur la ligne du script : elle le désactive et le laisse dans la liste.",
+              "To only stop it without losing it, close this window and click the script's row: it disables it and keeps it in the list.",
+              "Para solo detenerlo sin perderlo, cierra esta ventana y haz clic en la fila del script: lo desactiva y lo deja en la lista."
+            )}
           </p>
         </Modal>
       )}
@@ -597,11 +615,11 @@ export function IndicatorModals({
               <span className="lq-chart__indicators-manager-name">{label}</span>
               <span className="lq-chart__indicators-manager-actions">
                 {onSettings && (
-                  <button type="button" className="lq-chart__pane-header-action" onClick={onSettings} aria-label={`Paramètres ${label}`}>
+                  <button type="button" className="lq-chart__pane-header-action" onClick={onSettings} aria-label={uiText(`Paramètres ${label}`, `Settings ${label}`, `Parámetros ${label}`)}>
                     <SettingsIcon size={13} />
                   </button>
                 )}
-                <button type="button" className="lq-chart__pane-header-action" onClick={onDelete} aria-label={`Supprimer ${label}`}>
+                <button type="button" className="lq-chart__pane-header-action" onClick={onDelete} aria-label={uiText(`Supprimer ${label}`, `Delete ${label}`, `Eliminar ${label}`)}>
                   <TrashIcon size={13} />
                 </button>
               </span>
@@ -611,12 +629,12 @@ export function IndicatorModals({
             <Modal
               open
               onClose={() => setIndicatorsManagerOpen(false)}
-              title="Dessins et indicateurs"
+              title={uiText("Dessins et indicateurs", "Drawings and indicators", "Dibujos e indicadores")}
               footer={
                 hasAnything ? (
                   <div className="lq-chart__edit-drawing-footer">
                     <button type="button" className="lq-chart__reset-button" onClick={() => setConfirmDeleteAllOpen(true)}>
-                      Tout supprimer
+                      {uiText("Tout supprimer", "Delete all", "Eliminar todo")}
                     </button>
                   </div>
                 ) : null
@@ -624,12 +642,12 @@ export function IndicatorModals({
             >
               <div className="lq-chart__indicators-manager">
                 {!hasAnything ? (
-                  <p className="lq-chart__indicator-picker-empty">Rien à gérer pour l'instant — aucun dessin ni indicateur actif.</p>
+                  <p className="lq-chart__indicator-picker-empty">{uiText("Rien à gérer pour l'instant — aucun dessin ni indicateur actif.", "Nothing to manage yet — no active drawing or indicator.", "Nada que gestionar por ahora — ningún dibujo ni indicador activo.")}</p>
                 ) : (
                   <>
                     {visibleDrawings.length > 0 && (
                       <div className="lq-chart__indicator-picker-group">
-                        <div className="lq-chart__indicator-picker-group-label">Dessins</div>
+                        <div className="lq-chart__indicator-picker-group-label">{uiText("Dessins", "Drawings", "Dibujos")}</div>
                         {visibleDrawings.map((dr) => {
                           const ToolIcon = drawingToolMeta(dr).icon;
                           return row(
@@ -649,12 +667,12 @@ export function IndicatorModals({
                     )}
                     {overlay.length > 0 && (
                       <div className="lq-chart__indicator-picker-group">
-                        <div className="lq-chart__indicator-picker-group-label">Superposés au prix</div>
+                        <div className="lq-chart__indicator-picker-group-label">{uiText("Superposés au prix", "Overlaid on price", "Superpuestos al precio")}</div>
                         {overlay.map((ind) =>
                           row(
                             indicatorLabel(ind),
                             <OverlayBadgeIcon size={13} />,
-                            "Superposé au prix",
+                            uiText("Superposé au prix", "Overlaid on price", "Superpuesto al precio"),
                             () => openIndicatorSettings(ind.id),
                             () => removeIndicator(ind.id),
                             ind.id
@@ -664,14 +682,14 @@ export function IndicatorModals({
                     )}
                     {(own.length > 0 || volumeVisible) && (
                       <div className="lq-chart__indicator-picker-group">
-                        <div className="lq-chart__indicator-picker-group-label">En sous-panneau</div>
+                        <div className="lq-chart__indicator-picker-group-label">{uiText("En sous-panneau", "In a sub-pane", "En subpanel")}</div>
                         {volumeVisible &&
-                          row(volumeLabel(), <PaneBadgeIcon size={13} />, "Panneau séparé", () => setVolumeSettingsOpen(true), () => setVolumePaneState("hidden"), "volume")}
+                          row(volumeLabel(), <PaneBadgeIcon size={13} />, uiText("Panneau séparé", "Separate pane", "Panel separado"), () => setVolumeSettingsOpen(true), () => setVolumePaneState("hidden"), "volume")}
                         {own.map((ind) =>
                           row(
                             indicatorLabel(ind),
                             <PaneBadgeIcon size={13} />,
-                            "Panneau séparé",
+                            uiText("Panneau séparé", "Separate pane", "Panel separado"),
                             () => openIndicatorSettings(ind.id),
                             () => removeIndicator(ind.id),
                             ind.id
@@ -690,20 +708,20 @@ export function IndicatorModals({
         <Modal
           open
           onClose={() => setConfirmDeleteAllOpen(false)}
-          title="Tout supprimer ?"
+          title={uiText("Tout supprimer ?", "Delete everything?", "¿Eliminar todo?")}
           footer={
             <div className="lq-chart__edit-drawing-footer">
               <button type="button" className="lq-chart__reset-button" onClick={() => setConfirmDeleteAllOpen(false)}>
-                Annuler
+                {uiText("Annuler", "Cancel", "Cancelar")}
               </button>
               <button type="button" className="lq-chart__confirm-button" onClick={handleDeleteAll}>
-                Tout supprimer
+                {uiText("Tout supprimer", "Delete all", "Eliminar todo")}
               </button>
             </div>
           }
         >
           <p className="lq-chart__indicators-manager-confirm-text">
-            Tous les dessins et indicateurs actifs sur ce graphique seront supprimés. Cette action est irréversible.
+            {uiText("Tous les dessins et indicateurs actifs sur ce graphique seront supprimés. Cette action est irréversible.", "All active drawings and indicators on this chart will be deleted. This cannot be undone.", "Se eliminarán todos los dibujos e indicadores activos de este gráfico. Esta acción es irreversible.")}
           </p>
         </Modal>
       )}
@@ -750,10 +768,10 @@ export function IndicatorModals({
       setIndicatorDraft(indicatorDefaults(draft));
       if (script) for (const p of params) if (script.paramValues?.[p.name] !== undefined) setScriptParamValue(script.id, p.name, p.defaultValue);
     };
-    const kindLabel = draft.customData ? (script ? "Indicateur scripté" : "Indicateur personnalisé") : indicatorKindName(draft.kind);
+    const kindLabel = draft.customData ? (script ? uiText("Indicateur scripté", "Scripted indicator", "Indicador con script") : uiText("Indicateur personnalisé", "Custom indicator", "Indicador personalizado")) : indicatorKindName(draft.kind);
     const scriptParams =
       script && params.length > 0 ? (
-        <SettingsSection title="Paramètres du script">
+        <SettingsSection title={uiText("Paramètres du script", "Script settings", "Parámetros del script")}>
           <div className="lq-ind-settings__script-params">
             <ScriptParamsFields params={params} values={script.paramValues} onChange={(name, value) => setScriptParamValue(script.id, name, value)} />
           </div>
@@ -775,7 +793,7 @@ export function IndicatorModals({
       />
     ) : (
       <button type="button" className="lq-ind-settings__link" onClick={resetAll} disabled={!canReset}>
-        Réinitialiser les valeurs par défaut
+        {uiText("Réinitialiser les valeurs par défaut", "Reset to defaults", "Restablecer los valores por defecto")}
       </button>
     );
     return { canReset, resetAll, kindLabel, scriptParams, everyIndicator: everyIndicatorWith(draft), helpButton, templatesMenu };
@@ -784,7 +802,7 @@ export function IndicatorModals({
   function renderIndicatorModal(draft: Indicator) {
     const { kindLabel, scriptParams, everyIndicator, helpButton, templatesMenu } = indicatorEditing(draft);
     // « MACD(12,26,9) » n'a pas besoin du sous-titre « MACD » : le nom dit déjà le type.
-    const subtitle = indicatorLabel(draft).startsWith(kindLabel) ? "Paramètres de l'indicateur" : kindLabel;
+    const subtitle = indicatorLabel(draft).startsWith(kindLabel) ? uiText("Paramètres de l'indicateur", "Indicator settings", "Parámetros del indicador") : kindLabel;
     return (
       <Modal
         open
@@ -796,22 +814,22 @@ export function IndicatorModals({
             <span className="lq-ind-settings__heading-kind">{subtitle}</span>
           </span>
         }
-        closeLabel="Fermer les paramètres"
+        closeLabel={uiText("Fermer les paramètres", "Close settings", "Cerrar los parámetros")}
         headerActions={helpButton}
         // Pas de bouton « Enregistrer » : chaque réglage s'applique et s'enregistre aussitôt (voir usePaneLayout).
         footer={
           <div className="lq-ind-settings__footer">
             {templatesMenu}
             <button type="button" className="lq-ind-settings__button" onClick={closeIndicatorSettings}>
-              Fermer
+              {uiText("Fermer", "Close", "Cerrar")}
             </button>
           </div>
         }
       >
         <Tabs
           items={[
-            { id: "inputs", label: "Entrées" },
-            { id: "style", label: "Style" },
+            { id: "inputs", label: uiText("Entrées", "Inputs", "Entradas") },
+            { id: "style", label: uiText("Style", "Style", "Estilo") },
           ]}
           value={settingsTab}
           onChange={(id) => setSettingsTab(id as "inputs" | "style")}
@@ -844,12 +862,12 @@ export function IndicatorModals({
     const isPrice = paneId === PRICE_PANE_ID;
     const host = isVolume || isPrice ? undefined : all.find((i) => i.id === paneId);
     const attached = isPrice ? all.filter((i) => !i.sourceId && indicatorCatalogEntry(i).pane === "price") : all.filter((i) => i.sourceId === paneId);
-    const symbolLabel = symbol?.trim() || "Prix";
+    const symbolLabel = symbol?.trim() || uiText("Prix", "Price", "Precio");
     const mainTab = isVolume
       ? { id: VOLUME_PANE_ID, label: volumeLabel() }
       : isPrice
         ? { id: PRICE_PANE_ID, label: symbolLabel }
-        : { id: paneId, label: host ? indicatorLabel(host) : "Panneau" };
+        : { id: paneId, label: host ? indicatorLabel(host) : uiText("Panneau", "Pane", "Panel") };
     const tabs = [mainTab, ...attached.map((i) => ({ id: i.id, label: indicatorLabel(i) }))];
     const activeTab = draft ? draft.id : mainTab.id;
     const close = () => {
@@ -900,10 +918,10 @@ export function IndicatorModals({
         title={
           <span className="lq-ind-settings__heading">
             <span className="lq-ind-settings__heading-name">{mainTab.label}</span>
-            <span className="lq-ind-settings__heading-kind">{isPrice ? "Paramètres du graphique" : "Paramètres du panneau"}</span>
+            <span className="lq-ind-settings__heading-kind">{isPrice ? uiText("Paramètres du graphique", "Chart settings", "Parámetros del gráfico") : uiText("Paramètres du panneau", "Pane settings", "Parámetros del panel")}</span>
           </span>
         }
-        closeLabel={isPrice ? "Fermer les paramètres du graphique" : "Fermer les paramètres du panneau"}
+        closeLabel={isPrice ? uiText("Fermer les paramètres du graphique", "Close chart settings", "Cerrar los parámetros del gráfico") : uiText("Fermer les paramètres du panneau", "Close pane settings", "Cerrar los parámetros del panel")}
         headerActions={editing?.helpButton}
         footer={
           <div className="lq-ind-settings__footer">
@@ -919,13 +937,13 @@ export function IndicatorModals({
                       selectTab(mainTab.id);
                     }}
                   >
-                    {isPrice ? "Retirer du graphique" : "Retirer du panneau"}
+                    {isPrice ? uiText("Retirer du graphique", "Remove from chart", "Quitar del gráfico") : uiText("Retirer du panneau", "Remove from pane", "Quitar del panel")}
                   </button>
                 )}
               </span>
             ) : isPrice ? (
               <button type="button" className="lq-ind-settings__link" disabled={!hasCandleColorOverrides(symbolProps)} onClick={() => resetCandleColors(symbolProps)}>
-                Revenir aux couleurs du thème
+                {uiText("Revenir aux couleurs du thème", "Back to theme colors", "Volver a los colores del tema")}
               </button>
             ) : (
               <button
@@ -937,11 +955,11 @@ export function IndicatorModals({
                   setVolumeDownColorOverride(undefined);
                 }}
               >
-                Réinitialiser aux couleurs des bougies
+                {uiText("Réinitialiser aux couleurs des bougies", "Reset to candle colors", "Restablecer a los colores de las velas")}
               </button>
             )}
             <button type="button" className="lq-ind-settings__button" onClick={close}>
-              Fermer
+              {uiText("Fermer", "Close", "Cerrar")}
             </button>
           </div>
         }
@@ -954,21 +972,21 @@ export function IndicatorModals({
               <PriceOverlayToggle
                 checked={isPriceOverlay(draft)}
                 onChange={(on) => setIndicatorDraft({ ...draft, priceOverlay: on })}
-                hint="Sa propre échelle, cachée : ses unités ne sont pas celles du cours. Son panneau disparaît ; les indicateurs posés dessus le suivent."
+                hint={uiText("Sa propre échelle, cachée : ses unités ne sont pas celles du cours. Son panneau disparaît ; les indicateurs posés dessus le suivent.", "Its own hidden scale: its units are not the price's. Its pane disappears; the indicators placed on it follow it.", "Su propia escala, oculta: sus unidades no son las del precio. Su panel desaparece; los indicadores colocados encima lo siguen.")}
               />
             )}
             <div className="lq-pane-settings__group">
-              <h3 className="lq-pane-settings__group-title">Paramètres</h3>
+              <h3 className="lq-pane-settings__group-title">{uiText("Paramètres", "Settings", "Parámetros")}</h3>
               <IndicatorSettingsInputs
                 indicatorDraft={draft}
                 setIndicatorDraft={setIndicatorDraft}
                 indicators={editing.everyIndicator}
                 leading={editing.scriptParams}
-                emptyText="Pas de paramètre de calcul."
+                emptyText={uiText("Pas de paramètre de calcul.", "No calculation setting.", "Sin parámetro de cálculo.")}
               />
             </div>
             <div className="lq-pane-settings__group">
-              <h3 className="lq-pane-settings__group-title">Style</h3>
+              <h3 className="lq-pane-settings__group-title">{uiText("Style", "Style", "Estilo")}</h3>
               <IndicatorSettingsStyle
                 indicatorDraft={draft}
                 setIndicatorDraft={setIndicatorDraft}
@@ -982,11 +1000,11 @@ export function IndicatorModals({
         ) : isPrice ? (
           <>
             <div className="lq-pane-settings__group">
-              <h3 className="lq-pane-settings__group-title">Paramètres</h3>
+              <h3 className="lq-pane-settings__group-title">{uiText("Paramètres", "Settings", "Parámetros")}</h3>
               <ChartSymbolSettings {...symbolProps} part="params" />
             </div>
             <div className="lq-pane-settings__group">
-              <h3 className="lq-pane-settings__group-title">Style</h3>
+              <h3 className="lq-pane-settings__group-title">{uiText("Style", "Style", "Estilo")}</h3>
               <ChartSymbolSettings {...symbolProps} part="style" />
               {/* Les règles des indicateurs qui citent le cours (« SMA(20) au-dessus du cours »). */}
               {updateIndicatorStyleRules && (

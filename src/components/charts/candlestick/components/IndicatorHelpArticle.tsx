@@ -87,6 +87,22 @@ function ParamList({ params }: { params: IndicatorHelpParam[] }) {
   );
 }
 
+/** Nom d'une catégorie du catalogue dans la langue de l'interface (les catégories restent des clés françaises). */
+function categoryLabel(category: string): string {
+  const labels: Record<string, [string, string]> = {
+    "Communauté": ["Community", "Comunidad"],
+    Fondamentaux: ["Fundamentals", "Fundamentales"],
+    Momentum: ["Momentum", "Momentum"],
+    "Moyennes mobiles": ["Moving averages", "Medias móviles"],
+    Statistiques: ["Statistics", "Estadísticas"],
+    Structure: ["Structure", "Estructura"],
+    Tendance: ["Trend", "Tendencia"],
+    "Volatilité": ["Volatility", "Volatilidad"],
+  };
+  const hit = labels[category];
+  return hit ? uiText(category, hit[0], hit[1]) : category;
+}
+
 function paneLabel(pane: "price" | "own" | "attached"): string {
   if (pane === "price") return uiText("Superposé au prix", "Overlaid on price", "Superpuesto al precio");
   if (pane === "own") return uiText("Panneau séparé", "Separate pane", "Panel separado");
@@ -139,14 +155,14 @@ export function IndicatorHelpArticle({ kind, hrefFor, onOpenIndicator, showTitle
             {page.label}
           </h1>
           <p className="lq-indicator-help__meta">
-            {page.category} · {paneLabel(page.pane)} · <code>{page.shortLabel}</code>
+            {categoryLabel(page.category)} · {paneLabel(page.pane)} · <code>{page.shortLabel}</code>
           </p>
           {headerExtra}
         </header>
       )}
       {!showTitle && (
         <p className="lq-indicator-help__meta">
-          {page.category} · {paneLabel(page.pane)} · <code>{page.shortLabel}</code>
+          {categoryLabel(page.category)} · {paneLabel(page.pane)} · <code>{page.shortLabel}</code>
         </p>
       )}
 
@@ -312,7 +328,7 @@ export function IndicatorHelpIndex({ hrefFor, onOpenIndicator, className }: Indi
     <div className={["lq-indicator-help-index", className].filter(Boolean).join(" ")}>
       {Array.from(groups.entries()).map(([category, kinds]) => (
         <section key={category} className="lq-indicator-help-index__group">
-          <h2 className="lq-indicator-help__h2">{category}</h2>
+          <h2 className="lq-indicator-help__h2">{categoryLabel(category)}</h2>
           <ul className="lq-indicator-help-index__list">
             {kinds.map((k) => {
               const page = indicatorHelpPage(k)!;

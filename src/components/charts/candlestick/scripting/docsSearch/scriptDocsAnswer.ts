@@ -9,6 +9,8 @@
 import type { AiSend } from "../../ai/interfaces/AiMessage.interface";
 import { answerScriptAiRequest } from "../../ai/answerScriptAiRequest";
 import { scriptDocsEntries, unknownScriptNames, type ScriptDocsExcerpt, type ScriptDocsUnknownName } from "./scriptDocsSearch";
+import { getIndicatorLanguage, type IndicatorLanguage } from "../../indicatorLanguage";
+import { scriptDocsLanguage, type ScriptDocsLanguage } from "../scriptDocsLanguage";
 
 /** existe : la documentation décrit de quoi le faire ; partiel : en partie, ou avec une limite
  *  importante ; absent : rien dans la documentation. */
@@ -17,7 +19,7 @@ export type ScriptDocsVerdict = "existe" | "partiel" | "absent";
 /** Ce que l'IA de l'application renvoie. */
 export interface ScriptDocsAnswer {
   verdict: ScriptDocsVerdict;
-  /** Deux à quatre phrases, en français. */
+  /** Deux à quatre phrases, dans la langue de la documentation (`context.language`). */
   explanation: string;
   /** Les identifiants (`ScriptDocsExcerpt.id`) des extraits sur lesquels la réponse s'appuie. */
   references: string[];
@@ -31,7 +33,13 @@ export interface ScriptDocsAnswer {
 export type AskScriptDocs = (
   question: string,
   excerpts: ScriptDocsExcerpt[],
-  context?: { unknownNames: ScriptDocsUnknownName[]; signal?: AbortSignal },
+  context?: {
+    unknownNames: ScriptDocsUnknownName[];
+    signal?: AbortSignal;
+    /** Langue de l'interface, donc des extraits et de la réponse attendue (« fr » ou « en » ; l'espagnol lit
+     *  l'anglais). Absente : le français. */
+    language?: ScriptDocsLanguage;
+  },
 ) => Promise<ScriptDocsAnswer>;
 
 /** La réponse telle qu'elle s'affiche, une fois vérifiée contre les extraits. */
@@ -60,20 +68,49 @@ export const SCRIPT_DOCS_SYSTEM_PROMPT = [
   'Réponds uniquement par un objet JSON : {"verdict":"existe|partiel|absent","explication":"…","references":[1],"exemple":"…"}',
 ].join("\n");
 
-/** Le message envoyé au modèle : la question, puis les extraits numérotés. */
-export function scriptDocsPrompt(question: string, excerpts: ScriptDocsExcerpt[], unknownNames: ScriptDocsUnknownName[] = []): { system: string; prompt: string } {
-  const notes = unknownNames.map(
-    (u) => `Remarque : « ${u.name} » n'existe pas dans la documentation${u.suggestions.length ? ` (noms proches qui existent : ${u.suggestions.join(", ")})` : ""}.`,
+/** `SCRIPT_DOCS_SYSTEM_PROMPT` for the English documentation: same rules, the answer in English. */
+export const SCRIPT_DOCS_SYSTEM_PROMPT_EN = [
+  "You are the documentation assistant for the scripting language of a stock-market chart. You are given a question and numbered excerpts from the official documentation.",
+  "You answer ONLY from these excerpts: never use what you think you know about other languages (Pine Script, JavaScript, Python…).",
+  "Rules:",
+  "- verdict \"exists\" if the excerpts describe how to do what is asked; \"partial\" if they only allow it in part or with a significant limitation (say which); \"absent\" otherwise.",
+  "- Never cite a function, parameter or option that does not appear word for word in the excerpts, and never give a function a role its excerpt does not describe.",
+  "- If a note says that a name in the question does not exist, the verdict is \"absent\" (unless an excerpt does exactly the same thing under another name), and the explanation says so first.",
+  "- If the excerpts do not answer, the explanation starts with \"Not found in the documentation.\", then suggests the closest alternative present in the excerpts, citing it.",
+  "- The explanation is in English, 2 to 4 sentences, with no heading and no list.",
+  "- \"references\": the numbers of the excerpts you rely on, most useful first.",
+  "- \"example\": a short code example COPIED verbatim from an excerpt, or an empty string. Never write new code.",
+  'Reply only with a JSON object: {"verdict":"exists|partial|absent","explanation":"…","references":[1],"example":"…"}',
+].join("\n");
+
+/** Le message envoyé au modèle : la question, puis les extraits numérotés (dans la langue de la documentation). */
+export function scriptDocsPrompt(
+  question: string,
+  excerpts: ScriptDocsExcerpt[],
+  unknownNames: ScriptDocsUnknownName[] = [],
+  language: IndicatorLanguage = "fr",
+): { system: string; prompt: string } {
+  const fr = scriptDocsLanguage(language) === "fr";
+  const notes = unknownNames.map((u) =>
+    fr
+      ? `Remarque : « ${u.name} » n'existe pas dans la documentation${u.suggestions.length ? ` (noms proches qui existent : ${u.suggestions.join(", ")})` : ""}.`
+      : `Note: "${u.name}" does not exist in the documentation${u.suggestions.length ? ` (close names that exist: ${u.suggestions.join(", ")})` : ""}.`,
   );
   const blocks = excerpts.map((e, i) =>
-    [`[${i + 1}] ${e.signature ?? e.title} — section ${e.sectionTitle}`, e.text, e.code ? `Exemple :\n${e.code}` : ""].filter(Boolean).join("\n"),
+    [`[${i + 1}] ${e.signature ?? e.title} — section ${e.sectionTitle}`, e.text, e.code ? `${fr ? "Exemple :" : "Example:"}\n${e.code}` : ""].filter(Boolean).join("\n"),
   );
-  const prompt = [
-    `Question : ${question.trim()}`,
-    ...notes,
-    excerpts.length ? `Extraits de la documentation :\n\n${blocks.join("\n\n")}` : "Aucun extrait de la documentation ne correspond à cette question.",
-  ].join("\n\n");
-  return { system: SCRIPT_DOCS_SYSTEM_PROMPT, prompt };
+  const prompt = fr
+    ? [
+        `Question : ${question.trim()}`,
+        ...notes,
+        excerpts.length ? `Extraits de la documentation :\n\n${blocks.join("\n\n")}` : "Aucun extrait de la documentation ne correspond à cette question.",
+      ].join("\n\n")
+    : [
+        `Question: ${question.trim()}`,
+        ...notes,
+        excerpts.length ? `Documentation excerpts:\n\n${blocks.join("\n\n")}` : "No documentation excerpt matches this question.",
+      ].join("\n\n");
+  return { system: fr ? SCRIPT_DOCS_SYSTEM_PROMPT : SCRIPT_DOCS_SYSTEM_PROMPT_EN, prompt };
 }
 
 function verdictOf(raw: unknown): ScriptDocsVerdict {
@@ -118,7 +155,8 @@ const squash = (code: string): string => code.replace(/\s+/g, " ").trim();
  *  gardé seulement s'il est copié de la documentation (sinon celui du premier extrait cité), et
  *  noms de fonctions cités qui n'existent pas relevés. */
 /** Une explication qui dit qu'une chose n'existe pas. */
-const SAYS_MISSING = /n['’]existe pas|pas trouv|inexistant|n['’]est pas (?:dans|document)|aucune? (?:fonction|méthode)/i;
+const SAYS_MISSING =
+  /n['’]existe pas|pas trouv|inexistant|n['’]est pas (?:dans|document)|aucune? (?:fonction|méthode)|does(?:n['’]t| not) exist|not found|is(?:n['’]t| not) (?:in|document)|no (?:such )?(?:function|method)/i;
 
 /** La question nomme une fonction qui n'existe pas (`unknownNames`, relevés par la recherche) : le
  *  verdict est « n'existe pas », quoi qu'en dise le modèle ; et une explication qui ne le dit pas
@@ -127,18 +165,28 @@ export function guardUnknownNames(
   answer: { verdict: ScriptDocsVerdict; explanation: string },
   unknownNames: ScriptDocsUnknownName[],
   closest: string | null,
+  language: IndicatorLanguage = "fr",
 ): { verdict: ScriptDocsVerdict; explanation: string } {
   if (unknownNames.length === 0) return answer;
   if (SAYS_MISSING.test(answer.explanation)) return { verdict: "absent", explanation: answer.explanation };
-  const names = unknownNames.map((u) => `« ${u.name} »`).join(", ");
+  const fr = scriptDocsLanguage(language) === "fr";
+  const names = unknownNames.map((u) => (fr ? `« ${u.name} »` : `"${u.name}"`)).join(", ");
   const near = closest ?? unknownNames[0]?.suggestions[0] ?? null;
   return {
     verdict: "absent",
-    explanation: `Pas trouvé dans la documentation : ${names} n'existe pas.${near ? ` Le plus proche dans la documentation : ${near}.` : ""}`,
+    explanation: fr
+      ? `Pas trouvé dans la documentation : ${names} n'existe pas.${near ? ` Le plus proche dans la documentation : ${near}.` : ""}`
+      : `Not found in the documentation: ${names} ${unknownNames.length > 1 ? "do" : "does"} not exist.${near ? ` Closest in the documentation: ${near}.` : ""}`,
   };
 }
 
-export function checkScriptDocsAnswer(answer: ScriptDocsAnswer, excerpts: ScriptDocsExcerpt[], unknownNames: ScriptDocsUnknownName[] = []): CheckedScriptDocsAnswer {
+export function checkScriptDocsAnswer(
+  answer: ScriptDocsAnswer,
+  excerpts: ScriptDocsExcerpt[],
+  unknownNames: ScriptDocsUnknownName[] = [],
+  language: IndicatorLanguage = getIndicatorLanguage(),
+): CheckedScriptDocsAnswer {
+  const fr = scriptDocsLanguage(language) === "fr";
   const byId = new Map(excerpts.map((e) => [e.id, e]));
   const seen = new Set<string>();
   const references = answer.references.flatMap((id) => {
@@ -148,14 +196,16 @@ export function checkScriptDocsAnswer(answer: ScriptDocsAnswer, excerpts: Script
     return [excerpt];
   });
   // Le code de toute la documentation des passages fournis (l'extrait n'en montre qu'un morceau).
-  const entries = new Map(scriptDocsEntries().map((e) => [e.id, e]));
+  const entries = new Map(scriptDocsEntries(language).map((e) => [e.id, e]));
   const documented = excerpts.flatMap((e) => [...(entries.get(e.id)?.code ?? []), e.code ?? ""]).filter(Boolean).map(squash);
-  const guarded = guardUnknownNames(answer, unknownNames, references.find((r) => r.signature)?.signature ?? null);
+  const guarded = guardUnknownNames(answer, unknownNames, references.find((r) => r.signature)?.signature ?? null, language);
   const proposed = answer.example?.trim() ?? "";
   let example: string | null = proposed && documented.some((code) => code.includes(squash(proposed))) ? proposed : null;
   if (!example && guarded.verdict !== "absent") example = references.find((r) => r.code)?.code ?? null;
-  const warnings = unknownScriptNames(guarded.explanation).map(
-    (u) => `« ${u.name} » n'est pas dans la documentation${u.suggestions.length ? ` (le plus proche : ${u.suggestions[0]})` : ""}.`,
+  const warnings = unknownScriptNames(guarded.explanation).map((u) =>
+    fr
+      ? `« ${u.name} » n'est pas dans la documentation${u.suggestions.length ? ` (le plus proche : ${u.suggestions[0]})` : ""}.`
+      : `"${u.name}" is not in the documentation${u.suggestions.length ? ` (closest: ${u.suggestions[0]})` : ""}.`,
   );
   return { verdict: guarded.verdict, explanation: guarded.explanation.trim(), references, example, warnings };
 }
@@ -164,10 +214,10 @@ export function checkScriptDocsAnswer(answer: ScriptDocsAnswer, excerpts: Script
  *  pour une démo ou une application qui n'a pas de route dédiée. */
 export function askScriptDocsWithSend(send: AiSend): AskScriptDocs {
   return async (question, excerpts, context) => {
-    const { system, prompt } = scriptDocsPrompt(question, excerpts, context?.unknownNames ?? []);
+    const { system, prompt } = scriptDocsPrompt(question, excerpts, context?.unknownNames ?? [], context?.language ?? "fr");
     const raw = await answerScriptAiRequest(send, prompt, { format: "json", system }, [], context?.signal ?? new AbortController().signal);
     const answer = parseScriptDocsAnswer(raw, excerpts);
-    if (!answer) throw new Error("La réponse de l'IA est illisible.");
+    if (!answer) throw new Error(context?.language === "en" ? "The AI's answer could not be read." : "La réponse de l'IA est illisible.");
     return answer;
   };
 }

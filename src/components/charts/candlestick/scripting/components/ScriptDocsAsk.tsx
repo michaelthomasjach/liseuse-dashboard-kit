@@ -8,6 +8,7 @@ import { searchScriptDocs, type ScriptDocsExcerpt, type ScriptDocsSearchResult }
 import { checkScriptDocsAnswer, type AskScriptDocs, type CheckedScriptDocsAnswer, type ScriptDocsVerdict } from "../docsSearch/scriptDocsAnswer";
 import "./ScriptDocsAsk.css";
 import { uiTable, uiText } from "../../uiText";
+import { scriptDocsLanguage } from "../scriptDocsLanguage";
 
 export interface ScriptDocsAskProps {
   /** L'IA de l'application. Absente, la question passe seulement par la recherche locale, et les
@@ -41,6 +42,7 @@ function verdictLabel(verdict: ScriptDocsVerdict): string {
 }
 
 const DEFAULT_SUGGESTIONS = ["Peut-on utiliser plusieurs unités de temps ?", "Comment mémoriser une valeur d'une bougie à l'autre ?"];
+const DEFAULT_SUGGESTIONS_EN = ["Can I use several timeframes?", "How do I keep a value from one bar to the next?"];
 
 /** La première phrase d'un passage, pour la liste des résultats. */
 function firstSentence(text: string): string {
@@ -50,14 +52,16 @@ function firstSentence(text: string): string {
   return sentence.length > 180 ? `${sentence.slice(0, 177).trim()}…` : sentence;
 }
 
-/** « Demander à la documentation » : une question en français, une réponse qui dit si la
+/** « Demander à la documentation » : une question dans la langue de l'interface, une réponse qui dit si la
  *  fonctionnalité existe, avec les fonctions documentées et des liens vers leurs sections.
  *
  *  La recherche locale (`searchScriptDocs`) passe toujours en premier et s'affiche seule sans IA ;
  *  avec `onAskDocs`, l'IA ne reçoit que les passages trouvés, et sa réponse est vérifiée contre eux
  *  (`checkScriptDocsAnswer`) avant de s'afficher : une fonction qui n'est pas dans la documentation
  *  ne peut pas apparaître comme un lien, ni dans l'exemple. */
-export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = DEFAULT_SUGGESTIONS, defaultQuestion = "", className }: ScriptDocsAskProps) {
+export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions: suggestionsProp, defaultQuestion = "", className }: ScriptDocsAskProps) {
+  const language = scriptDocsLanguage();
+  const suggestions = suggestionsProp ?? (language === "fr" ? DEFAULT_SUGGESTIONS : DEFAULT_SUGGESTIONS_EN);
   const [question, setQuestion] = useState(defaultQuestion);
   const [result, setResult] = useState<ScriptDocsSearchResult | null>(null);
   const [answer, setAnswer] = useState<CheckedScriptDocsAnswer | null>(null);
@@ -71,7 +75,7 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
     const q = raw.trim();
     if (!q) return;
     abortRef.current?.abort();
-    const found = searchScriptDocs(q);
+    const found = searchScriptDocs(q, { language });
     setResult(found);
     setAnswer(null);
     setError(null);
@@ -84,9 +88,9 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
     abortRef.current = controller;
     setPending(true);
     try {
-      const raw = await onAskDocs(q, found.excerpts, { unknownNames: found.unknownNames, signal: controller.signal });
+      const raw = await onAskDocs(q, found.excerpts, { unknownNames: found.unknownNames, signal: controller.signal, language });
       if (controller.signal.aborted) return;
-      setAnswer(checkScriptDocsAnswer(raw, found.excerpts, found.unknownNames));
+      setAnswer(checkScriptDocsAnswer(raw, found.excerpts, found.unknownNames, language));
     } catch (err) {
       if (controller.signal.aborted) return;
       setError(err instanceof Error && err.message ? err.message : uiText("erreur inconnue", "unknown error", "error desconocido"));
@@ -120,13 +124,13 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
           {onAskDocs
             ? uiText(
                 "Une question en français : la réponse dit si la fonctionnalité existe et cite les fonctions documentées.",
-                "A question in French (the documentation is in French): the answer says whether the feature exists and cites the documented functions.",
-                "Una pregunta en francés (la documentación está en francés): la respuesta dice si la función existe y cita las funciones documentadas.",
+                "Ask a question: the answer says whether the feature exists and cites the documented functions.",
+                "Haz una pregunta (la documentación está en inglés): la respuesta dice si la función existe y cita las funciones documentadas.",
               )
             : uiText(
                 "Une question en français : les passages de la documentation qui y répondent.",
-                "A question in French (the documentation is in French): the passages of the documentation that answer it.",
-                "Una pregunta en francés (la documentación está en francés): los pasajes de la documentación que la responden.",
+                "Ask a question: the passages of the documentation that answer it.",
+                "Haz una pregunta (la documentación está en inglés): los pasajes de la documentación que la responden.",
               )}
         </span>
       </div>
@@ -135,7 +139,7 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
           containerClassName="lq-script-docs-ask__input"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ex. : peut-on utiliser plusieurs unités de temps ?"
+          placeholder={uiText("Ex. : peut-on utiliser plusieurs unités de temps ?", "E.g. can I use several timeframes?", "Ej.: can I use several timeframes?")}
           aria-label={uiText("Question sur la documentation", "Question about the documentation", "Pregunta sobre la documentación")}
           leadingIcon={<SearchIcon size={14} />}
           maxLength={400}
@@ -232,8 +236,8 @@ export function ScriptDocsAsk({ onAskDocs, aiNotice, onNavigate, suggestions = D
             <p className="lq-script-docs-ask__empty">
               {uiText(
                 "Pas trouvé dans la documentation. Essayez d'autres mots (le nom d'une fonction, « unité de temps », « alerte »…), ou parcourez le sommaire.",
-                "Not found in the documentation. Try other words (a function name, « unité de temps », « alerte »…), or browse the contents.",
-                "No encontrado en la documentación. Prueba otras palabras (el nombre de una función, « unité de temps », « alerte »…), o recorre el índice.",
+                "Not found in the documentation. Try other words (a function name, “timeframe”, “alert”…), or browse the contents.",
+                "No encontrado en la documentación. Prueba otras palabras (el nombre de una función, “timeframe”, “alert”…), o recorre el índice.",
               )}
             </p>
           ) : (

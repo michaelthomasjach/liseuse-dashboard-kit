@@ -20,6 +20,20 @@ import { uiText } from "../uiText";
  * dans sa couleur, et ouvre une fenêtre de choix — une grille de toutes les icônes repères du kit (`MARKER_ICONS`),
  * avec une recherche (nom, synonymes, sans accents) et un filtre par catégorie. Un clic choisit et referme.
  */
+
+/** Nom d'une catégorie d'icônes dans la langue de l'interface (`MARKER_ICON_CATEGORIES` garde le français, la valeur
+ *  sert de clé). */
+function categoryLabel(value: MarkerIconCategory, fallback: string): string {
+  const names: Record<MarkerIconCategory, [string, string, string]> = {
+    arrows: ["Flèches", "Arrows", "Flechas"],
+    shapes: ["Formes", "Shapes", "Formas"],
+    signals: ["Signaux", "Signals", "Señales"],
+    symbols: ["Symboles", "Symbols", "Símbolos"],
+    money: ["Finance", "Finance", "Finanzas"],
+  };
+  const n = names[value];
+  return n ? uiText(n[0], n[1], n[2]) : fallback;
+}
 export function RuleIconPicker({
   value,
   color,
@@ -80,7 +94,10 @@ export function RuleIconModal({ value, color, onClose, onPick }: { value: string
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [onClose]);
-  const chips: { value: MarkerIconCategory | null; label: string }[] = [{ value: null, label: uiText("Toutes", "All", "Todas") }, ...MARKER_ICON_CATEGORIES];
+  const chips: { value: MarkerIconCategory | null; label: string }[] = [
+    { value: null, label: uiText("Toutes", "All", "Todas") },
+    ...MARKER_ICON_CATEGORIES.map((c) => ({ value: c.value, label: categoryLabel(c.value, c.label) })),
+  ];
   return (
     <Modal open onClose={onClose} title={uiText("Choisir une icône", "Choose an icon", "Elegir un icono")} footer={null} className="lq-chart__icon-modal">
       <div className="lq-chart__icon-picker">

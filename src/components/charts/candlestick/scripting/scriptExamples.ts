@@ -1,4 +1,7 @@
 import type { Indicator } from "../interfaces/Indicator.interface";
+import { getIndicatorLanguage, type IndicatorLanguage } from "../indicatorLanguage";
+import { scriptDocsLanguage, translateCodeComments } from "./scriptDocsLanguage";
+import { SCRIPT_EXAMPLE_COMMENTS_EN, SCRIPT_EXAMPLE_TEXT_EN } from "./scriptExamplesEn";
 
 export interface ScriptExample {
   id: string;
@@ -15,6 +18,14 @@ export interface ScriptExample {
    *  RSI/MACD off the chart rather than computing them itself via `ta.*`); every other example
    *  computes everything on demand and needs none. */
   indicators?: Indicator[];
+  /** Set on a translated example only: its French title, from which the anchor id is derived (see
+   *  `exampleAnchorTitle`), so a link to an example is the same in every language. */
+  anchorTitle?: string;
+}
+
+/** The title an example's anchor id is derived from — always the French one. */
+export function exampleAnchorTitle(example: ScriptExample): string {
+  return example.anchorTitle ?? example.title;
 }
 
 /** The "Exemples" section's own seven complete, runnable scripts — migrated out of
@@ -1710,3 +1721,27 @@ if (AFFICHER_TABLEAU) {
 }`,
   },
 ];
+
+let englishExamples: ScriptExample[] | null = null;
+
+/** The examples in the documentation's language: French as written above, or the same scripts with their English
+ *  title, description and code comments (`scriptExamplesEn.ts`). The code itself is never duplicated — only its
+ *  comments are translated, at read time — so a fix to an example's code reaches both languages. `anchorTitle`
+ *  keeps the French title, from which the example's anchor id is derived in every language. */
+export function getScriptExamples(language: IndicatorLanguage = getIndicatorLanguage()): ScriptExample[] {
+  if (scriptDocsLanguage(language) === "fr") return SCRIPT_EXAMPLES;
+  if (!englishExamples) {
+    englishExamples = SCRIPT_EXAMPLES.map((example) => {
+      const text = SCRIPT_EXAMPLE_TEXT_EN[example.id];
+      return {
+        ...example,
+        anchorTitle: example.title,
+        title: text?.title ?? example.title,
+        description: text?.description ?? example.description,
+        code: translateCodeComments(example.code, SCRIPT_EXAMPLE_COMMENTS_EN),
+        files: example.files?.map((file) => ({ ...file, code: translateCodeComments(file.code, SCRIPT_EXAMPLE_COMMENTS_EN) })),
+      };
+    });
+  }
+  return englishExamples;
+}

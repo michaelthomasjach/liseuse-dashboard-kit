@@ -1,3 +1,7 @@
+import { getIndicatorLanguage, type IndicatorLanguage } from "../indicatorLanguage";
+import { scriptDocsLanguage, translateCodeComments } from "./scriptDocsLanguage";
+import { SCRIPT_BLOCK_TEMPLATE_COMMENTS_EN, SCRIPT_BLOCK_TEMPLATE_TEXT_EN } from "./scriptBlockTemplatesEn";
+
 /** The no-code palette: the blocks you can drag onto the canvas (see `ScriptGraphEditor.tsx`).
  *
  *  Every one of these is a real, runnable fragment of the scripting language — not a pseudo-code
@@ -107,14 +111,33 @@ export const SCRIPT_BLOCK_TEMPLATES: ScriptBlockTemplate[] = [
   },
 ];
 
-/** Palette groups in the order they render. Derived from the templates rather than listed twice,
- *  so adding a template with a new group cannot forget to declare it. */
-export function scriptBlockTemplateGroups(): { group: string; templates: ScriptBlockTemplate[] }[] {
+/** Palette groups in the order they render, in the interface language (`getScriptBlockTemplates`). Derived from
+ *  the templates rather than listed twice, so adding a template with a new group cannot forget to declare it. */
+export function scriptBlockTemplateGroups(language: IndicatorLanguage = getIndicatorLanguage()): { group: string; templates: ScriptBlockTemplate[] }[] {
   const groups: { group: string; templates: ScriptBlockTemplate[] }[] = [];
-  for (const template of SCRIPT_BLOCK_TEMPLATES) {
+  for (const template of getScriptBlockTemplates(language)) {
     const existing = groups.find((g) => g.group === template.group);
     if (existing) existing.templates.push(template);
     else groups.push({ group: template.group, templates: [template] });
   }
   return groups;
+}
+
+let englishTemplates: ScriptBlockTemplate[] | null = null;
+
+/** The palette in the documentation's language (English: `scriptBlockTemplatesEn.ts`): group, title, hint and the
+ *  body's comments translated. `key` and the body's code never change. */
+export function getScriptBlockTemplates(language: IndicatorLanguage = getIndicatorLanguage()): ScriptBlockTemplate[] {
+  if (scriptDocsLanguage(language) === "fr") return SCRIPT_BLOCK_TEMPLATES;
+  englishTemplates ??= SCRIPT_BLOCK_TEMPLATES.map((template) => {
+    const text = SCRIPT_BLOCK_TEMPLATE_TEXT_EN[template.key];
+    return {
+      ...template,
+      group: text?.group ?? template.group,
+      title: text?.title ?? template.title,
+      hint: text?.hint ?? template.hint,
+      body: translateCodeComments(template.body, SCRIPT_BLOCK_TEMPLATE_COMMENTS_EN),
+    };
+  });
+  return englishTemplates;
 }

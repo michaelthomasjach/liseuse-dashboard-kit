@@ -7,6 +7,7 @@ import { scriptIndicatorToChartIndicator } from "../scriptIndicatorToChartIndica
 import { SCRIPT_EXAMPLE_DATA } from "../scriptExampleSampleData";
 import type { ScriptExample } from "../scriptExamples";
 import { headingAnchorId } from "../scriptDocsNav";
+import { exampleAnchorTitle } from "../scriptExamples";
 import { ScriptTableOverlay } from "../../components/ScriptTableOverlay";
 import { ScriptXYChart } from "./ScriptXYChart";
 import { ScriptErrorPanel } from "./ScriptErrorPanel";
@@ -95,7 +96,7 @@ export function ScriptExampleRunner({ example }: ScriptExampleRunnerProps) {
   const chartIndicators = useMemo(() => engine.scriptIndicators.map(scriptIndicatorToChartIndicator), [engine.scriptIndicators]);
 
   return (
-    <div id={headingAnchorId("examples", example.title)} className="lq-script-example">
+    <div id={headingAnchorId("examples", exampleAnchorTitle(example))} className="lq-script-example">
       <h4 className="lq-script-docs__example-heading">{example.title}</h4>
       <p>{example.description}</p>
       <CodeBlock code={example.code} language="JavaScript" className="lq-script-docs__code" />
@@ -139,7 +140,7 @@ export function ScriptExampleRunner({ example }: ScriptExampleRunnerProps) {
           defaultDrawings={engine.scriptDrawings}
           height={280}
           zoomable
-          symbol="Démo"
+          symbol={uiText("Démo", "Demo", "Demo")}
         />
         {engine.scriptTable && <ScriptTableOverlay tables={[engine.scriptTable]} />}
       </div>

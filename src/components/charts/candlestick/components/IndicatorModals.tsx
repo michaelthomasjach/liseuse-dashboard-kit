@@ -19,7 +19,7 @@ import type { CustomIndicatorDef } from "../interfaces/CustomIndicatorDef.interf
 import type { ScriptDef } from "../interfaces/ScriptDef.interface";
 import { type IndicatorCatalogEntry, indicatorCatalogEntry, indicatorKindName, indicatorLabel } from "../indicatorCatalog";
 import { volumeLabel } from "../indicatorLanguage";
-import { INDICATOR_DESCRIPTIONS, VOLUME_DESCRIPTION } from "../indicatorDescriptions";
+import { indicatorDescription, volumeDescription } from "../indicatorDescriptions";
 import { INDICATOR_SCRIPT_SOURCES } from "../indicatorScriptSources";
 import { CodeBlock } from "../../../primitives/CodeBlock";
 import { INDICATOR_DIAGRAMS, VolumeDiagram } from "../diagrams/indicatorDiagramRegistry";
@@ -445,7 +445,7 @@ export function IndicatorModals({
             );
           }
           const title = infoKind === "volume" ? volumeLabel() : indicatorKindName(infoKind as IndicatorCatalogEntry["kind"]);
-          const description = infoKind === "volume" ? VOLUME_DESCRIPTION : INDICATOR_DESCRIPTIONS[infoKind];
+          const description = infoKind === "volume" ? volumeDescription() : indicatorDescription(infoKind as IndicatorCatalogEntry["kind"]);
           // "volume" has no INDICATOR_DIAGRAMS entry for the same reason it has no canned
           // description keyed by IndicatorKind — it isn't one — so its diagram is named directly.
           const Diagram = infoKind === "volume" ? VolumeDiagram : INDICATOR_DIAGRAMS[infoKind];

@@ -18,6 +18,9 @@ import { REPORT_SECTION, AI_SECTION } from "./apiReference/reportAi";
 import { MATH_SECTION } from "./apiReference/math";
 import { FORMAT_SECTION } from "./apiReference/format";
 import { TA_SECTION } from "./apiReference/ta";
+import { SCRIPT_API_REFERENCE_EN } from "./scriptApiReferenceEn";
+import { scriptDocsLanguage } from "./scriptDocsLanguage";
+import { getIndicatorLanguage, type IndicatorLanguage } from "../indicatorLanguage";
 
 export const SCRIPT_API_REFERENCE: ScriptReferenceSection[] = [
   // No `blocks` of its own — ScriptDocumentationModal.tsx special-cases `id === "keywords"` to
@@ -367,3 +370,25 @@ if (AFFICHER_SIGNAUX) plot.signal("BUY");`
     blocks: [],
   },
 ];
+
+let englishReference: ScriptReferenceSection[] | null = null;
+
+/** The reference in the documentation's language (`scriptDocsLanguage`): French as written above, or its English
+ *  mirror (`scriptApiReferenceEn.ts`, same sections, same blocks). Each English heading carries the French heading
+ *  text as `anchorText`, so anchors (`headingAnchorId`) and links to them are the same in every language. */
+export function getScriptApiReference(language: IndicatorLanguage = getIndicatorLanguage()): ScriptReferenceSection[] {
+  if (scriptDocsLanguage(language) === "fr") return SCRIPT_API_REFERENCE;
+  if (!englishReference) {
+    englishReference = SCRIPT_API_REFERENCE_EN.map((section) => {
+      const french = SCRIPT_API_REFERENCE.find((s) => s.id === section.id);
+      return {
+        ...section,
+        blocks: section.blocks.map((block, i) => {
+          const frenchBlock = french?.blocks[i];
+          return block.kind === "heading" && frenchBlock?.kind === "heading" && frenchBlock.text ? { ...block, anchorText: frenchBlock.text } : block;
+        }),
+      };
+    });
+  }
+  return englishReference;
+}

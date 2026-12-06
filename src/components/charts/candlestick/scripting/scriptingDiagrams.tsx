@@ -1,3 +1,4 @@
+import { uiText } from "../uiText";
 import { InfoDiagram, SampleCandles, SamplePriceLine, DiagramPoint, DiagramLabel } from "../diagrams/DiagramPrimitives";
 
 /** Small illustrative SVG diagrams for the script documentation modal — same shared primitives/
@@ -16,8 +17,8 @@ export function ScriptReplayDiagram() {
           the replay simply hasn't reached them. */}
       <rect x={148} y={0} width={72} height={110} fill="var(--lq-color-panel)" opacity={0.75} />
       <line x1={147} y1={4} x2={147} y2={106} stroke="var(--lq-color-accent)" strokeWidth={1.5} strokeDasharray="3 2" />
-      <DiagramLabel x={147} y={100} text="bougie courante" color="var(--lq-color-accent)" anchor="middle" />
-      <DiagramLabel x={6} y={12} text="déjà rejouées →" color="var(--lq-color-text-muted)" />
+      <DiagramLabel x={147} y={100} text={uiText("bougie courante", "current bar", "vela actual")} color="var(--lq-color-accent)" anchor="middle" />
+      <DiagramLabel x={6} y={12} text={uiText("déjà rejouées →", "already replayed →", "ya reproducidas →")} color="var(--lq-color-text-muted)" />
     </InfoDiagram>
   );
 }
@@ -32,7 +33,7 @@ export function MarketOffsetDiagram() {
       <text x={216} y={20} textAnchor="end" fontSize={16} fontWeight={700} fill="var(--lq-color-down)">
         ✕
       </text>
-      <DiagramLabel x={216} y={34} text="futur : inaccessible" color="var(--lq-color-down)" anchor="end" />
+      <DiagramLabel x={216} y={34} text={uiText("futur : inaccessible", "future: out of reach", "futuro: inaccesible")} color="var(--lq-color-down)" anchor="end" />
     </InfoDiagram>
   );
 }
@@ -55,7 +56,7 @@ export function ChartIndicatorDiagram() {
       <line x1={192} y1={30} x2={192} y2={88} stroke="var(--lq-color-text-muted)" strokeWidth={1} strokeDasharray="2 2" />
       <DiagramPoint x={192} y={88} color="var(--lq-color-accent)" />
       <DiagramLabel x={216} y={78} text='chart.indicator("rsi")' color="var(--lq-color-accent)" anchor="end" />
-      <DiagramLabel x={6} y={40} text="même bougie" color="var(--lq-color-text-muted)" />
+      <DiagramLabel x={6} y={40} text={uiText("même bougie", "same bar", "misma vela")} color="var(--lq-color-text-muted)" />
     </InfoDiagram>
   );
 }
@@ -66,7 +67,7 @@ export function PlotOwnPaneDiagram() {
       <g transform="translate(0, -20) scale(1, 0.45)">
         <SampleCandles dim />
       </g>
-      <DiagramLabel x={6} y={16} text="prix" color="var(--lq-color-text-muted)" />
+      <DiagramLabel x={6} y={16} text={uiText("prix", "price", "precio")} color="var(--lq-color-text-muted)" />
       <line x1={4} y1={54} x2={216} y2={54} stroke="var(--lq-color-border)" strokeWidth={1.5} />
       <polyline
         points="12,88 42,72 72,94 102,70 132,90 162,66 192,80"
@@ -77,7 +78,7 @@ export function PlotOwnPaneDiagram() {
         strokeLinejoin="round"
       />
       <DiagramLabel x={6} y={68} text='plot.pane("Score").line(…)' color="var(--lq-color-accent)" />
-      <DiagramLabel x={6} y={104} text="nouveau panneau, dédié" color="var(--lq-color-text-muted)" />
+      <DiagramLabel x={6} y={104} text={uiText("nouveau panneau, dédié", "new, dedicated pane", "panel nuevo, dedicado")} color="var(--lq-color-text-muted)" />
     </InfoDiagram>
   );
 }
@@ -95,7 +96,7 @@ export function PlotOverlayDiagram() {
         strokeLinejoin="round"
       />
       <DiagramLabel x={6} y={16} text="plot.overlay(…).line(…)" color="var(--lq-color-accent)" />
-      <DiagramLabel x={6} y={100} text="superposé directement au prix" color="var(--lq-color-text-muted)" />
+      <DiagramLabel x={6} y={100} text={uiText("superposé directement au prix", "drawn straight over the price", "superpuesto directamente al precio")} color="var(--lq-color-text-muted)" />
     </InfoDiagram>
   );
 }
@@ -146,7 +147,7 @@ export function StateMemoryDiagram() {
           <path d="M0,0 L6,3 L0,6 Z" fill="var(--lq-color-text-muted)" />
         </marker>
       </defs>
-      <DiagramLabel x={6} y={16} text="state.get/set — une même valeur portée de bougie en bougie" color="var(--lq-color-text-muted)" />
+      <DiagramLabel x={6} y={16} text={uiText("state.get/set — une même valeur portée de bougie en bougie", "state.get/set — one value carried from bar to bar", "state.get/set — un mismo valor llevado de vela en vela")} color="var(--lq-color-text-muted)" />
       <DiagramLabel x={6} y={90} text="state.set(“count”, n + 1)" color="var(--lq-color-accent)" />
     </InfoDiagram>
   );
@@ -167,10 +168,10 @@ export function ResampleDiagram() {
         <rect key={i} x={b.x - 5} y={b.top} width={10} height={b.bottom - b.top} rx={1} fill="var(--lq-color-text-muted)" opacity={0.7} />
       ))}
       <line x1={10} y1={78} x2={84} y2={78} stroke="var(--lq-color-text-muted)" strokeWidth={1} />
-      <DiagramLabel x={47} y={94} text="4 bougies de 15 min" color="var(--lq-color-text-muted)" anchor="middle" />
+      <DiagramLabel x={47} y={94} text={uiText("4 bougies de 15 min", "4 bars of 15 min", "4 velas de 15 min")} color="var(--lq-color-text-muted)" anchor="middle" />
       <line x1={92} y1={55} x2={128} y2={55} stroke="var(--lq-color-accent)" strokeWidth={1.5} markerEnd="url(#lq-resample-arrow)" />
       <rect x={157} y={groupTop} width={16} height={groupBottom - groupTop} rx={2} fill="var(--lq-color-accent)" />
-      <DiagramLabel x={165} y={groupTop - 6} text="1 bougie de 1H" color="var(--lq-color-accent)" anchor="middle" />
+      <DiagramLabel x={165} y={groupTop - 6} text={uiText("1 bougie de 1H", "1 bar of 1H", "1 vela de 1H")} color="var(--lq-color-accent)" anchor="middle" />
       <DiagramLabel x={165} y={94} text='market.resample("1h")' color="var(--lq-color-accent)" anchor="middle" />
       <defs>
         <marker id="lq-resample-arrow" markerWidth={6} markerHeight={6} refX={5} refY={3} orient="auto">
@@ -241,8 +242,8 @@ export function MarketProfileDiagram() {
       <DiagramPoint x={200} y={92} />
       <line x1={0} y1={36} x2={194} y2={36} stroke="var(--lq-color-text-muted)" strokeWidth={1} strokeDasharray="2 2" />
       <line x1={0} y1={92} x2={200} y2={92} stroke="var(--lq-color-text-muted)" strokeWidth={1} strokeDasharray="2 2" />
-      <DiagramLabel x={6} y={32} text="niveau détecté" color="var(--lq-color-accent)" />
-      <DiagramLabel x={6} y={106} text="profil de prix (KDE) →" color="var(--lq-color-text-muted)" />
+      <DiagramLabel x={6} y={32} text={uiText("niveau détecté", "detected level", "nivel detectado")} color="var(--lq-color-accent)" />
+      <DiagramLabel x={6} y={106} text={uiText("profil de prix (KDE) →", "price profile (KDE) →", "perfil de precio (KDE) →")} color="var(--lq-color-text-muted)" />
     </InfoDiagram>
   );
 }
@@ -258,7 +259,7 @@ export function BarIsNewDiagram() {
         <rect x={185} y={38} width={14} height={20} fill="var(--lq-color-up)" />
       </g>
       <DiagramLabel x={192} y={10} text="bar.isNew() === true" color="var(--lq-color-up)" anchor="end" />
-      <DiagramLabel x={6} y={100} text="vrai uniquement pour la toute dernière bougie du rejeu" color="var(--lq-color-text-muted)" />
+      <DiagramLabel x={6} y={100} text={uiText("vrai uniquement pour la toute dernière bougie du rejeu", "true only for the very last bar of the replay", "verdadero solo para la última vela de la reproducción")} color="var(--lq-color-text-muted)" />
     </InfoDiagram>
   );
 }

@@ -5,7 +5,8 @@ import { ScriptXYChart } from "./ScriptXYChart";
 import { PlayIcon, PauseIcon, RefreshIcon, ChevronLeftIcon, ChevronRightIcon } from "../../../../icons";
 import { useScriptEngine } from "../hooks/useScriptEngine";
 import { scriptIndicatorToChartIndicator } from "../scriptIndicatorToChartIndicator";
-import { SCRIPT_TUTORIAL_TRACKS } from "../scriptTutorialSteps";
+import { getScriptTutorialTracks } from "../scriptTutorialSteps";
+import { uiText } from "../../uiText";
 import { SCRIPT_TUTORIAL_DATA } from "../scriptTutorialSampleData";
 import { SCRIPT_DIAGRAM_REGISTRY } from "../scriptDiagramRegistry";
 import { isCellInstrumentationLog } from "../scriptCellSentinels";
@@ -43,13 +44,14 @@ const LazyScriptEditorCodeMirror = lazy(() =>
  *  below the preview chart rather than overlaid on it (unlike the table, an X/Y chart has its own
  *  axes and doesn't read as "on top of price" the way a corner-anchored table does). */
 export function ScriptInteractiveTutorial() {
+  const tracks = getScriptTutorialTracks();
   const [trackIndex, setTrackIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
-  const [draft, setDraft] = useState(SCRIPT_TUTORIAL_TRACKS[0].steps[0].code ?? "");
+  const [draft, setDraft] = useState(tracks[0].steps[0].code ?? "");
   const [runVersion, setRunVersion] = useState(0);
   const codeMirrorRef = useRef<ScriptEditorCodeMirrorHandle>(null);
 
-  const track = SCRIPT_TUTORIAL_TRACKS[trackIndex];
+  const track = tracks[trackIndex];
   const steps = track.steps;
   const step = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;
@@ -114,7 +116,7 @@ export function ScriptInteractiveTutorial() {
     <div className="lq-script-tutorial">
       <div className="lq-script-tutorial__instructions">
         <div className="lq-script-tutorial__tracks-nav">
-          {SCRIPT_TUTORIAL_TRACKS.map((t, i) => (
+          {tracks.map((t, i) => (
             <button
               key={t.id}
               type="button"
@@ -156,22 +158,22 @@ export function ScriptInteractiveTutorial() {
         )}
         {isLastStep && (
           <button type="button" className="lq-script-tutorial__restart" onClick={() => setStepIndex(0)}>
-            <RefreshIcon size={13} /> Recommencer le tutoriel
+            <RefreshIcon size={13} /> {uiText("Recommencer le tutoriel", "Restart the tutorial", "Reiniciar el tutorial")}
           </button>
         )}
         <div className="lq-script-tutorial__pager">
           <button type="button" onClick={() => setStepIndex((i) => Math.max(0, i - 1))} disabled={stepIndex === 0}>
-            <ChevronLeftIcon size={13} /> Précédent
+            <ChevronLeftIcon size={13} /> {uiText("Précédent", "Previous", "Anterior")}
           </button>
           <span className="lq-script-tutorial__pager-count">
-            Étape {stepIndex + 1} / {steps.length}
+            {uiText("Étape", "Step", "Paso")} {stepIndex + 1} / {steps.length}
           </span>
           <button
             type="button"
             onClick={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
             disabled={isLastStep}
           >
-            Suivant <ChevronRightIcon size={13} />
+            {uiText("Suivant", "Next", "Siguiente")} <ChevronRightIcon size={13} />
           </button>
         </div>
       </div>
@@ -181,15 +183,19 @@ export function ScriptInteractiveTutorial() {
           <div className="lq-script-tutorial__editor">
             <div className="lq-script-tutorial__toolbar">
               <button type="button" className="lq-script-tutorial__toolbar-button" onClick={() => engine.run(withScriptParams(draft, undefined))}>
-                <PlayIcon size={13} /> Exécuter
+                <PlayIcon size={13} /> {uiText("Exécuter", "Run", "Ejecutar")}
               </button>
               <button
                 type="button"
                 className="lq-script-tutorial__toolbar-button"
                 onClick={() => codeMirrorRef.current?.runCurrentCell()}
-                title="Exécute depuis le début jusqu'à la fin de la cellule (@block) où se trouve le curseur (Maj+Entrée)"
+                title={uiText(
+                  "Exécute depuis le début jusqu'à la fin de la cellule (@block) où se trouve le curseur (Maj+Entrée)",
+                  "Runs from the start to the end of the cell (@block) the cursor is in (Shift+Enter)",
+                  "Ejecuta desde el principio hasta el final de la celda (@block) donde está el cursor (Mayús+Intro)",
+                )}
               >
-                <PlayIcon size={13} /> Exécuter la cellule
+                <PlayIcon size={13} /> {uiText("Exécuter la cellule", "Run cell", "Ejecutar la celda")}
               </button>
               <button
                 type="button"
@@ -197,7 +203,7 @@ export function ScriptInteractiveTutorial() {
                 onClick={() => engine.stop()}
                 disabled={!engine.running}
               >
-                <PauseIcon size={13} /> Arrêter
+                <PauseIcon size={13} /> {uiText("Arrêter", "Stop", "Detener")}
               </button>
               <button
                 type="button"
@@ -205,11 +211,11 @@ export function ScriptInteractiveTutorial() {
                 onClick={() => setDraft(step.code ?? "")}
                 disabled={draft === step.code}
               >
-                <RefreshIcon size={13} /> Réinitialiser
+                <RefreshIcon size={13} /> {uiText("Réinitialiser", "Reset", "Restablecer")}
               </button>
-              {engine.running && <span className="lq-script-tutorial__status">Exécution…</span>}
+              {engine.running && <span className="lq-script-tutorial__status">{uiText("Exécution…", "Running…", "Ejecutando…")}</span>}
             </div>
-            <Suspense fallback={<div className="lq-script-tutorial__loading">Chargement de l'éditeur…</div>}>
+            <Suspense fallback={<div className="lq-script-tutorial__loading">{uiText("Chargement de l'éditeur…", "Loading the editor…", "Cargando el editor…")}</div>}>
               <LazyScriptEditorCodeMirror
                 ref={codeMirrorRef}
                 value={draft}
@@ -240,7 +246,7 @@ export function ScriptInteractiveTutorial() {
               defaultDrawings={engine.scriptDrawings}
               height={320}
               zoomable
-              symbol="Démo"
+              symbol={uiText("Démo", "Demo", "Demo")}
             />
             {engine.scriptTable && <ScriptTableOverlay tables={[engine.scriptTable]} />}
           </div>

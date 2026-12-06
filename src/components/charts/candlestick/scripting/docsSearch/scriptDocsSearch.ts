@@ -8,10 +8,12 @@
  *  La recherche ne dépend d'aucune IA. Elle sert seule quand l'application n'en branche pas (ou que
  *  l'offre de l'utilisateur ne l'inclut pas), et elle choisit les seuls extraits que l'IA reçoit
  *  sinon : le modèle répond à partir de ces passages, jamais de sa mémoire. */
-import { SCRIPT_API_REFERENCE, type ScriptReferenceBlock, type ScriptReferenceSection } from "../scriptApiReference";
+import { getScriptApiReference, type ScriptReferenceBlock, type ScriptReferenceSection } from "../scriptApiReference";
 import { SCRIPT_API_COMPLETIONS } from "../scriptApiCompletions";
-import { SCRIPT_EXAMPLES } from "../scriptExamples";
-import { headingAnchorId } from "../scriptDocsNav";
+import { exampleAnchorTitle, getScriptExamples } from "../scriptExamples";
+import { blockAnchorId, headingAnchorId } from "../scriptDocsNav";
+import { getIndicatorLanguage, type IndicatorLanguage } from "../../indicatorLanguage";
+import { scriptDocsLanguage, type ScriptDocsLanguage } from "../scriptDocsLanguage";
 
 /** Un passage de la documentation : une section (son introduction), un sous-titre ou un exemple. */
 export interface ScriptDocsEntry {
@@ -89,7 +91,7 @@ function sectionEntries(section: ScriptReferenceSection): ScriptDocsEntry[] {
       const heading = block.text.trim();
       const isCall = SIGNATURE.test(heading) || /^[a-z]+\.[a-zA-Z_]\w*$/.test(heading);
       current = {
-        id: headingAnchorId(section.id, heading),
+        id: blockAnchorId(section.id, block),
         sectionId: section.id,
         sectionTitle: section.title,
         title: heading,
@@ -111,12 +113,12 @@ function sectionEntries(section: ScriptReferenceSection): ScriptDocsEntry[] {
   return entries.filter((e) => e.text.trim() !== "" || e.code.length > 0 || e.kind !== "section");
 }
 
-function exampleEntries(): ScriptDocsEntry[] {
-  const section = SCRIPT_API_REFERENCE.find((s) => s.id === "examples");
-  return SCRIPT_EXAMPLES.map((example) => ({
-    id: headingAnchorId("examples", example.title),
+function exampleEntries(language: ScriptDocsLanguage): ScriptDocsEntry[] {
+  const section = getScriptApiReference(language).find((s) => s.id === "examples");
+  return getScriptExamples(language).map((example) => ({
+    id: headingAnchorId("examples", exampleAnchorTitle(example)),
     sectionId: "examples",
-    sectionTitle: section?.title ?? "Exemples",
+    sectionTitle: section?.title ?? (language === "fr" ? "Exemples" : "Examples"),
     title: example.title,
     signature: null,
     kind: "example" as const,
@@ -126,19 +128,22 @@ function exampleEntries(): ScriptDocsEntry[] {
   }));
 }
 
-let cachedEntries: ScriptDocsEntry[] | null = null;
+const cachedEntries: Partial<Record<ScriptDocsLanguage, ScriptDocsEntry[]>> = {};
 
-/** Tous les passages de la documentation, dans l'ordre de lecture (calculés une fois). */
-export function scriptDocsEntries(): ScriptDocsEntry[] {
-  if (cachedEntries) return cachedEntries;
+/** Tous les passages de la documentation, dans l'ordre de lecture (calculés une fois par langue). Les identifiants
+ *  (ancres) sont les mêmes dans toutes les langues ; le texte est celui de la langue de la documentation. */
+export function scriptDocsEntries(language: IndicatorLanguage = getIndicatorLanguage()): ScriptDocsEntry[] {
+  const docsLanguage = scriptDocsLanguage(language);
+  const cached = cachedEntries[docsLanguage];
+  if (cached) return cached;
   const entries: ScriptDocsEntry[] = [];
-  for (const section of SCRIPT_API_REFERENCE) {
+  for (const section of getScriptApiReference(docsLanguage)) {
     // L'index des mots-clés n'a pas de texte propre ; les exemples ont le leur, plus bas.
     if (section.id === "keywords" || section.id === "examples") continue;
     entries.push(...sectionEntries(section));
   }
-  entries.push(...exampleEntries());
-  cachedEntries = entries;
+  entries.push(...exampleEntries(docsLanguage));
+  cachedEntries[docsLanguage] = entries;
   return entries;
 }
 
@@ -175,7 +180,8 @@ const STOPWORDS = new Set(
     "existe exister existent existant faire fait fonction fonctions fonctionnalite fonctionnalites si oui non bien aussi tout tous " +
     "toute toutes tres deja encore alors donc mais car via entre chaque meme dire savoir voir veux voudrais aimerais souhaite " +
     "plusieurs multiple multiples multi requeter requete requetes interroger utiliser utilise script scripts " +
-    "the an is are be can could i we you it to of in on for with how do does there any use using query function functions feature"
+    "the an is are be can could i we you it to of in on for with how do does there any use using query function functions feature " +
+    "what which where why who my your from by as at or and not no this that these those will would should did has have want need way"
   ).split(" "),
 );
 
@@ -277,12 +283,14 @@ interface Index {
   namespaces: Set<string>;
 }
 
-let cachedIndex: Index | null = null;
+const cachedIndex: Partial<Record<ScriptDocsLanguage, Index>> = {};
 
-function buildIndex(): Index {
-  if (cachedIndex) return cachedIndex;
+function buildIndex(language: IndicatorLanguage = getIndicatorLanguage()): Index {
+  const docsLanguage = scriptDocsLanguage(language);
+  const cached = cachedIndex[docsLanguage];
+  if (cached) return cached;
   const df = new Map<string, number>();
-  const entries = scriptDocsEntries().map((entry) => {
+  const entries = scriptDocsEntries(docsLanguage).map((entry) => {
     const title = new Set(terms(`${entry.title} ${entry.kind === "section" ? "" : entry.sectionTitle}`).map((t) => t.term));
     const keywords = new Set(entry.keywords.flatMap((k) => [foldText(k), ...terms(k).map((t) => t.term)]));
     const text = new Map<string, number>();
@@ -303,8 +311,9 @@ function buildIndex(): Index {
     if (e.entry.signature) addKnown(e.entry.signature);
   }
   const namespaces = new Set([...known.keys()].map((k) => k.split(".")[0]));
-  cachedIndex = { entries, df, known, namespaces };
-  return cachedIndex;
+  const index = { entries, df, known, namespaces };
+  cachedIndex[docsLanguage] = index;
+  return index;
 }
 
 function levenshtein(a: string, b: string): number {
@@ -324,7 +333,8 @@ function levenshtein(a: string, b: string): number {
 /** Les noms de la question qui ressemblent à une fonction de l'API (`market.foo`) sans être
  *  documentés, avec les fonctions documentées les plus proches. */
 export function unknownScriptNames(question: string): ScriptDocsUnknownName[] {
-  const index = buildIndex();
+  // Les noms documentés sont ceux de l'API, les mêmes dans toutes les langues.
+  const index = buildIndex("fr");
   const seen = new Set<string>();
   const out: ScriptDocsUnknownName[] = [];
   for (const match of question.matchAll(/\b([a-zA-Z_]\w*)\.([a-zA-Z_]\w*)(?:\.[a-zA-Z_]\w*)*/g)) {
@@ -360,6 +370,9 @@ function shorten(text: string, max: number): string {
 export interface ScriptDocsSearchOptions {
   /** Nombre de passages au plus (6 par défaut). */
   limit?: number;
+  /** Langue de la documentation cherchée (celle de l'interface par défaut) : la recherche porte sur le texte de
+   *  cette langue et renvoie ses passages. Les synonymes français / anglais servent dans les deux. */
+  language?: IndicatorLanguage;
 }
 
 /** Les passages de la documentation qui répondent le mieux à une question, du plus pertinent au
@@ -370,7 +383,7 @@ export interface ScriptDocsSearchOptions {
  *  dans la question l'emporte sur tout le reste. */
 export function searchScriptDocs(question: string, options: ScriptDocsSearchOptions = {}): ScriptDocsSearchResult {
   const limit = options.limit ?? 6;
-  const index = buildIndex();
+  const index = buildIndex(options.language);
   const unknownNames = unknownScriptNames(question);
   // Un mot écrit deux fois ne compte qu'une fois, avec son poids le plus fort.
   const queryTerms = new Map<string, number>();
@@ -429,18 +442,22 @@ export function searchScriptDocs(question: string, options: ScriptDocsSearchOpti
 }
 
 /** Les passages de la documentation sous forme de texte, pour un modèle (outil de l'assistant). */
-export function formatScriptDocsExcerpts(result: ScriptDocsSearchResult): string {
+export function formatScriptDocsExcerpts(result: ScriptDocsSearchResult, language: IndicatorLanguage = getIndicatorLanguage()): string {
+  const fr = scriptDocsLanguage(language) === "fr";
   const parts: string[] = [];
   for (const unknown of result.unknownNames) {
+    const near = unknown.suggestions.join(", ");
     parts.push(
-      `« ${unknown.name} » n'existe pas dans la documentation.${unknown.suggestions.length ? ` Les plus proches : ${unknown.suggestions.join(", ")}.` : ""}`,
+      fr
+        ? `« ${unknown.name} » n'existe pas dans la documentation.${unknown.suggestions.length ? ` Les plus proches : ${near}.` : ""}`
+        : `"${unknown.name}" does not exist in the documentation.${unknown.suggestions.length ? ` Closest: ${near}.` : ""}`,
     );
   }
   result.excerpts.forEach((e, i) => {
     parts.push(
-      [`[${i + 1}] ${e.signature ?? e.title} (section ${e.sectionTitle})`, e.text, e.code ? `Exemple :\n${e.code}` : ""].filter(Boolean).join("\n"),
+      [`[${i + 1}] ${e.signature ?? e.title} (section ${e.sectionTitle})`, e.text, e.code ? `${fr ? "Exemple :" : "Example:"}\n${e.code}` : ""].filter(Boolean).join("\n"),
     );
   });
-  if (result.excerpts.length === 0) parts.push("Rien de pertinent dans la documentation pour cette question.");
+  if (result.excerpts.length === 0) parts.push(fr ? "Rien de pertinent dans la documentation pour cette question." : "Nothing relevant in the documentation for this question.");
   return parts.join("\n\n");
 }

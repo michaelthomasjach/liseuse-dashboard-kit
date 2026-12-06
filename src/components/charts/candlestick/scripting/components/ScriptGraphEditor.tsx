@@ -253,7 +253,7 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
     const id = slugifyBlockId("groupe", taken);
     const frame: ScriptGraphFrame = {
       id,
-      title: "Groupe",
+      title: uiText("Groupe", "Group", "Grupo"),
       at: { x: Math.round(topLeft.x), y: Math.round(topLeft.y) },
       size: { width: 360, height: 260 },
       fill: DEFAULT_FRAME_FILL,
@@ -618,7 +618,11 @@ export function ScriptGraphEditor({ code, onChange, onRunBlock, running, renderB
                     {/* A second, invisible, much thicker copy: a 1.5px curve is impossible to hit
                         with a pointer, and this is what carries the click that removes the link. */}
                     <path className="lq-script-graph__edge-hit" d={path} onClick={() => disconnect(parentId, childId, input)}>
-                      <title>{input ? `Cliquer pour supprimer ce lien vers « ${input} »` : "Cliquer pour supprimer ce lien"}</title>
+                      <title>
+                        {input
+                          ? uiText(`Cliquer pour supprimer ce lien vers « ${input} »`, `Click to remove this link to “${input}”`, `Haz clic para quitar este enlace a «${input}»`)
+                          : uiText("Cliquer pour supprimer ce lien", "Click to remove this link", "Haz clic para quitar este enlace")}
+                      </title>
                     </path>
                   </g>
                 );

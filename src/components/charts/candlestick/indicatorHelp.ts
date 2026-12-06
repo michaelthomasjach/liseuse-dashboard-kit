@@ -1,6 +1,8 @@
 import type { IndicatorKind } from "./interfaces/IndicatorKind.interface";
-import { INDICATOR_CATALOG, type IndicatorCatalogEntry } from "./indicatorCatalog";
-import { INDICATOR_DESCRIPTIONS } from "./indicatorDescriptions";
+import { INDICATOR_CATALOG, indicatorCatalogEntry, type IndicatorCatalogEntry } from "./indicatorCatalog";
+import { INDICATOR_DESCRIPTIONS, indicatorDescription } from "./indicatorDescriptions";
+import { INDICATOR_HELP_DETAILS_EN } from "./indicatorHelp.en";
+import { getIndicatorLanguage } from "./indicatorLanguage";
 import { INDICATOR_SCRIPT_SOURCES } from "./indicatorScriptSources";
 
 /** Un réglage d'un indicateur, tel que la fenêtre de paramètres le montre : son nom à l'écran, sa
@@ -842,12 +844,13 @@ function splitDescription(text: string): { intro: string; sections: { title: str
   return { intro, sections };
 }
 
-const isLimits = (title: string): boolean => /^ce qu['’](il|elle|ils|elles) ne di/i.test(title);
-const isSettings = (title: string): boolean => /^(réglages|affichage)$/i.test(title);
-const isHistory = (title: string): boolean => /^histoire$/i.test(title);
-const isBasics = (title: string): boolean => /^les bases$/i.test(title);
-const isLookFor = (title: string): boolean => /^ce qu['’]il faut rechercher$/i.test(title);
-const isSummary = (title: string): boolean => /^résumé$/i.test(title);
+// Titres des parties, en français (indicatorDescriptions.ts) ou en anglais (indicatorDescriptions.en.ts).
+const isLimits = (title: string): boolean => /^ce qu['’](il|elle|ils|elles) ne di/i.test(title) || /^what (it|they) (doesn|don)['’]t tell you$/i.test(title);
+const isSettings = (title: string): boolean => /^(réglages|affichage|settings|display)$/i.test(title);
+const isHistory = (title: string): boolean => /^(histoire|history)$/i.test(title);
+const isBasics = (title: string): boolean => /^(les bases|the basics)$/i.test(title);
+const isLookFor = (title: string): boolean => /^(ce qu['’]il faut rechercher|what to look for)$/i.test(title);
+const isSummary = (title: string): boolean => /^(résumé|summary)$/i.test(title);
 const isNamed = (title: string): boolean => isLimits(title) || isSettings(title) || isHistory(title) || isBasics(title) || isLookFor(title) || isSummary(title);
 
 /** « Ce qu'il faut rechercher » : le texte avant le premier `### `, puis un cas par sous-titre. */
@@ -862,12 +865,15 @@ function splitCases(body: string): { intro: string; cases: { title: string; body
   };
 }
 
-/** La page d'aide d'un indicateur intégré, ou null s'il n'en a pas (indicateur personnalisé). */
+/** La page d'aide d'un indicateur intégré, dans la langue de l'interface, ou null s'il n'en a pas (indicateur
+ *  personnalisé). */
 export function indicatorHelpPage(kind: string): IndicatorHelpPage | null {
   if (!hasIndicatorHelp(kind)) return null;
-  const entry = INDICATOR_CATALOG.find((e) => e.kind === kind)!;
-  const details = INDICATOR_HELP_DETAILS[kind]!;
-  const { intro, sections } = splitDescription(INDICATOR_DESCRIPTIONS[kind]!);
+  // Noms, réglages et texte dans la langue de l'interface ; l'espagnol prend l'anglais, une entrée anglaise absente le
+  // français.
+  const entry = indicatorCatalogEntry(kind);
+  const details = (getIndicatorLanguage() !== "fr" ? INDICATOR_HELP_DETAILS_EN[kind] : undefined) ?? INDICATOR_HELP_DETAILS[kind]!;
+  const { intro, sections } = splitDescription(indicatorDescription(kind)!);
   return {
     kind,
     label: entry.label,

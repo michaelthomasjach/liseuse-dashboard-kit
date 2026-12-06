@@ -1,6 +1,8 @@
-import { SCRIPT_API_REFERENCE } from "./scriptApiReference";
+import { SCRIPT_API_REFERENCE, getScriptApiReference } from "./scriptApiReference";
 import type { ScriptReferenceBlock, ScriptReferenceSection } from "./scriptApiReference";
-import { SCRIPT_EXAMPLES } from "./scriptExamples";
+import { exampleAnchorTitle, getScriptExamples } from "./scriptExamples";
+import { getIndicatorLanguage, type IndicatorLanguage } from "../indicatorLanguage";
+import { scriptDocsLanguage, type ScriptDocsLanguage } from "./scriptDocsLanguage";
 
 /** Same slugification as `scriptOutputToCustomIndicatorDef.ts`'s own local `slugify` — duplicated
  *  rather than imported (that one lives under `scripting/`'s worker-output-conversion concern,
@@ -12,6 +14,12 @@ function slugifyHeading(text: string): string {
 
 export function headingAnchorId(sectionId: string, headingText: string): string {
   return `lq-script-docs-heading-${sectionId}-${slugifyHeading(headingText)}`;
+}
+
+/** The anchor id of a reference heading block — derived from its French text (`anchorText` on a translated
+ *  heading), so it is the same in every language. */
+export function blockAnchorId(sectionId: string, block: ScriptReferenceBlock): string {
+  return headingAnchorId(sectionId, block.anchorText ?? block.text ?? "");
 }
 
 export interface DocsNavHeading {
@@ -35,17 +43,29 @@ export interface DocsNavSection {
  *  come from `SCRIPT_EXAMPLES` (`scriptExamples.ts`) instead, one per runnable script, using the
  *  exact same `headingAnchorId("examples", ...)` scheme `ScriptExampleRunner.tsx` stamps on each
  *  example's own container so a nav click still scrolls to the right place. */
-export const SCRIPT_DOCS_NAV: DocsNavSection[] = SCRIPT_API_REFERENCE.map((section) => ({
-  id: section.id,
-  title: section.title,
-  group: section.group,
-  headings:
-    section.id === "examples"
-      ? SCRIPT_EXAMPLES.map((example) => ({ id: headingAnchorId("examples", example.title), text: example.title }))
-      : section.blocks
-          .filter((block) => block.kind === "heading" && block.text)
-          .map((block) => ({ id: headingAnchorId(section.id, block.text ?? ""), text: block.text ?? "" })),
-}));
+function buildDocsNav(language: IndicatorLanguage): DocsNavSection[] {
+  return getScriptApiReference(language).map((section) => ({
+    id: section.id,
+    title: section.title,
+    group: section.group,
+    headings:
+      section.id === "examples"
+        ? getScriptExamples(language).map((example) => ({ id: headingAnchorId("examples", exampleAnchorTitle(example)), text: example.title }))
+        : section.blocks
+            .filter((block) => block.kind === "heading" && block.text)
+            .map((block) => ({ id: blockAnchorId(section.id, block), text: block.text ?? "" })),
+  }));
+}
+
+export const SCRIPT_DOCS_NAV: DocsNavSection[] = buildDocsNav("fr");
+
+const navByLanguage: Partial<Record<ScriptDocsLanguage, DocsNavSection[]>> = { fr: SCRIPT_DOCS_NAV };
+
+/** The nav tree in the documentation's language (`scriptDocsLanguage`); anchor ids are the same in every language. */
+export function getScriptDocsNav(language: IndicatorLanguage = getIndicatorLanguage()): DocsNavSection[] {
+  const docsLanguage = scriptDocsLanguage(language);
+  return (navByLanguage[docsLanguage] ??= buildDocsNav(docsLanguage));
+}
 
 /** Every `SCRIPT_API_COMPLETIONS` label (`scriptApiCompletions.ts`) that a specific heading names
  *  as its own primary explanation (`ScriptReferenceBlock.keywords` — see that field's own doc),
@@ -124,8 +144,8 @@ function blocksByHeading(section: ScriptReferenceSection): { heading: string | n
 /** Everything the "examples" section holds, keyed the same way — its own blocks are empty by
  *  design (a whole-section override, see SCRIPT_API_REFERENCE's own doc), so its searchable text
  *  is each runnable example's own title, description and code instead. */
-function exampleGroups(): { heading: string | null; text: string }[] {
-  return SCRIPT_EXAMPLES.map((example) => ({
+function exampleGroups(language: IndicatorLanguage): { heading: string | null; text: string }[] {
+  return getScriptExamples(language).map((example) => ({
     heading: example.title,
     text: [example.title, example.description, example.code].filter(Boolean).join("\n"),
   }));
@@ -141,17 +161,18 @@ function exampleGroups(): { heading: string | null; text: string }[] {
  *  section kept for a title match keeps all its headings, one kept for a content match shows only
  *  the headings that actually matched, so the result stays a set of places to go rather than the
  *  whole tree again. */
-export function searchDocsNav(query: string): DocsNavSection[] {
+export function searchDocsNav(query: string, language: IndicatorLanguage = getIndicatorLanguage()): DocsNavSection[] {
   const needle = query.trim().toLowerCase();
-  if (!needle) return SCRIPT_DOCS_NAV;
+  const nav = getScriptDocsNav(language);
+  if (!needle) return nav;
 
   const groupsBySectionId = new Map<string, { heading: string | null; text: string }[]>();
-  for (const section of SCRIPT_API_REFERENCE) {
-    groupsBySectionId.set(section.id, section.id === "examples" ? exampleGroups() : blocksByHeading(section));
+  for (const section of getScriptApiReference(language)) {
+    groupsBySectionId.set(section.id, section.id === "examples" ? exampleGroups(language) : blocksByHeading(section));
   }
 
   const result: DocsNavSection[] = [];
-  for (const section of SCRIPT_DOCS_NAV) {
+  for (const section of nav) {
     if (section.title.toLowerCase().includes(needle)) {
       result.push(section);
       continue;

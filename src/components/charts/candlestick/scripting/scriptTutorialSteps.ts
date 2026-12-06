@@ -1,5 +1,8 @@
 import type { Candle } from "../interfaces/Candle.interface";
 import { SCRIPT_TUTORIAL_INTRADAY_DATA } from "./scriptTutorialIntradaySampleData";
+import { getIndicatorLanguage, type IndicatorLanguage } from "../indicatorLanguage";
+import { scriptDocsLanguage, translateCodeComments } from "./scriptDocsLanguage";
+import { SCRIPT_TUTORIAL_COMMENTS_EN, SCRIPT_TUTORIAL_TEXT_EN } from "./scriptTutorialStepsEn";
 
 /** Steps for `ScriptInteractiveTutorial.tsx` — plain data, same "no JSX" convention as
  *  `scriptApiReference.ts` (see its own doc), migrated from that file's former static "tutorial"
@@ -946,3 +949,32 @@ export const SCRIPT_TUTORIAL_TRACKS: ScriptTutorialTrack[] = [
   { id: "notebook", title: "Mode notebook", steps: NOTEBOOK_TRACK_STEPS },
   { id: "kde-levels", title: "Niveaux de support/résistance (KDE)", steps: KDE_LEVELS_TRACK_STEPS },
 ];
+
+let englishTracks: ScriptTutorialTrack[] | null = null;
+
+/** The tutorial in the documentation's language: French as written above, or the same tracks and steps with their
+ *  English text and code comments (`scriptTutorialStepsEn.ts`). Code is never duplicated, only its comments are
+ *  translated at read time. */
+export function getScriptTutorialTracks(language: IndicatorLanguage = getIndicatorLanguage()): ScriptTutorialTrack[] {
+  if (scriptDocsLanguage(language) === "fr") return SCRIPT_TUTORIAL_TRACKS;
+  if (!englishTracks) {
+    englishTracks = SCRIPT_TUTORIAL_TRACKS.map((track) => {
+      const text = SCRIPT_TUTORIAL_TEXT_EN[track.id];
+      return {
+        ...track,
+        title: text?.title ?? track.title,
+        steps: track.steps.map((step) => {
+          const stepText = text?.steps[step.id];
+          return {
+            ...step,
+            title: stepText?.title ?? step.title,
+            paragraphs: stepText?.paragraphs ?? step.paragraphs,
+            list: step.list ? (stepText?.list ?? step.list) : undefined,
+            code: step.code === undefined ? undefined : translateCodeComments(step.code, SCRIPT_TUTORIAL_COMMENTS_EN),
+          };
+        }),
+      };
+    });
+  }
+  return englishTracks;
+}

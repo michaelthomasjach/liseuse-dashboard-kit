@@ -1,3 +1,7 @@
+import { getIndicatorLanguage, type IndicatorLanguage } from "../indicatorLanguage";
+import { scriptDocsLanguage } from "./scriptDocsLanguage";
+import { SCRIPT_API_COMPLETION_DETAILS_EN } from "./scriptApiCompletionsEn";
+
 /** One entry in the editor's own lightweight autocomplete list — a plain static table, not a real
  *  TypeScript language service (too heavy for what this needs: the sandboxed API surface is small
  *  and fixed, see `buildScriptApi.ts`/`buildPlotApi.ts`/`mathLib.ts`/`taLib.ts`/`buildStateApi.ts`/
@@ -264,3 +268,13 @@ export const SCRIPT_API_COMPLETIONS: ScriptApiCompletion[] = [
   { label: "ta.vwma", type: "function", detail: "(values, volumes, period) => number | null", apply: "ta.vwma(, , )" },
   { label: "ta.zlema", type: "function", detail: "(values, period) => number | null", apply: "ta.zlema(, )" },
 ];
+
+let englishCompletions: ScriptApiCompletion[] | null = null;
+
+/** The completions with their `detail` in the documentation's language (English: `scriptApiCompletionsEn.ts`).
+ *  Labels and inserted text never change: they are the script API's own names. */
+export function getScriptApiCompletions(language: IndicatorLanguage = getIndicatorLanguage()): ScriptApiCompletion[] {
+  if (scriptDocsLanguage(language) === "fr") return SCRIPT_API_COMPLETIONS;
+  englishCompletions ??= SCRIPT_API_COMPLETIONS.map((entry) => ({ ...entry, detail: SCRIPT_API_COMPLETION_DETAILS_EN[entry.label] ?? entry.detail }));
+  return englishCompletions;
+}

@@ -1,0 +1,1909 @@
+import type { IndicatorKind } from "./interfaces/IndicatorKind.interface";
+
+/** English counterparts of `VOLUME_DESCRIPTION` and `INDICATOR_DESCRIPTIONS` (indicatorDescriptions.ts): same keys, same
+ *  `InfoText` dialect, same headings in English (« Résumé » → "Summary", « Les bases » → "The basics", « Histoire » →
+ *  "History", « Ce qu'il faut rechercher » → "What to look for", « Ce qu'il ne dit pas » → "What it doesn't tell you",
+ *  « Réglages » → "Settings"), which `indicatorHelpPage` recognises. The French file stays the reference: a change there
+ *  must be carried over here (indicatorDescriptionsLanguage.test.ts checks that every French key has an English entry).
+ *  Read through `indicatorDescription` / `volumeDescription`, which pick the language of the interface; Spanish falls
+ *  back to English. */
+export const VOLUME_DESCRIPTION_EN = `**Volume is the number of shares traded during each candle**, shown as a histogram in its own pane below the price.
+
+Each bar takes the color of the matching candle: the up color when the close is greater than or equal to the open, the down color otherwise. You can see at a glance whether activity was concentrated on rising or falling sessions.
+
+## Why it matters
+
+It is **the only data on the chart that cannot be derived from price**.
+
+It measures the actual participation of market players, and so it serves to **confirm or refute what price is saying**.
+
+## The classic readings
+
+- **A breakout on high volume**, clearly above the recent average, is far more credible than a breakout nobody cares about.
+- **A rise on declining volume** betrays a move carried by fewer and fewer participants. Often the end of the run.
+- **An isolated spike after a long decline** frequently marks a *capitulation*, that is, a turning point.
+
+## What it doesn't tell you
+
+Volume naturally swells around **earnings releases and market expiries**, without any technical signal being involved.
+
+And it is **always read in relative terms**, compared with its own recent average on the same instrument: absolute levels are comparable neither from one stock to another nor from one exchange to another.
+
+Some instruments, such as indices and currencies, have **no truly usable volume**.
+
+## Settings
+
+The pane can be collapsed to free up space without losing the setting.`;
+
+export const INDICATOR_DESCRIPTIONS_EN: Partial<Record<IndicatorKind, string>> = {
+  sma: `**The simple moving average (SMA) is the average of the last N closes, recalculated at every candle.** Every candle in the window carries exactly the same weight; with each new candle, the most recent one enters the calculation and the oldest one drops out.
+
+The result is a smoothed line, drawn over the price, that follows the underlying trend while ironing out the jolts from one session to the next. It is used to **identify the direction of the trend**, to spot **dynamic support and resistance**, and to build **crossover signals**, with price or with another average. It is also the basic building block of many other indicators, starting with Bollinger Bands.
+
+## History
+
+The moving average has no recognized inventor: it is an old statistical tool used to smooth a numerical series and bring out its trend. Market analysts adopted it in the first half of the 20th century, at a time when it was still calculated by hand, price after price.
+
+It became established with the first trend-following systems of the 1950s and 1960s, including those of Richard Donchian, built on moving-average crossovers, and with the rules for reading price against the 200-day average popularized by Joseph Granville. The 50- and 200-session averages have since become benchmarks the whole market watches.
+
+## The basics
+
+You choose a period, 20 candles by default. At each candle, the average of the last 20 closes gives one point; joined together, these points form the line. Since every candle in the window counts equally, the average represents the "typical" price of the period, with a lag of about half of it: an SMA 20 roughly describes where the market was ten candles ago.
+
+Reading it comes down to three elements:
+
+- **the slope**: it rises, falls or flattens, and gives the direction of the trend over the chosen horizon;
+- **the position of price**: above the line, recent closes exceed the period's average and the market is bullish; below it, the opposite;
+- **the gap between price and the line**: a price very far from its average signals a stretched move, which often comes back toward it.
+
+The period sets the horizon. A short average (10 to 20) hugs the price and reacts quickly; a long average (100 or 200) keeps only the underlying trend. Two or three averages of different periods are often combined on the same chart.
+
+A peculiarity of the simple average: when a very distant close drops out of the window, the line can move even though the day's price has barely changed. This is the *drop-off effect*, which the exponential average does not have.
+
+The average can also be placed on a pane: right-click on the RSI, the volume or another indicator, then "Add indicator on…". It is then calculated on that pane's series (14 candles by default), for example to smooth the RSI or to spot volume above its average.
+
+## What to look for
+
+### Confirmation of an uptrend
+
+In a healthy uptrend, price stays above the average, the slope rises, and pullbacks find support on the line before moving higher again: it acts as **dynamic support**. As long as these supports hold, the trend is intact; a clear close below the average, followed by a flattening slope, is the first sign of exhaustion. In a downtrend, it is symmetrical: the average acts as resistance to rebounds.
+
+[[illustration:example-sma-uptrend|Uptrend: price stays above the SMA 20, and consolidations find support on it.]]
+
+### Crossover of two averages
+
+A short average crossing below a long average signals that recent prices are now lower than those of the wider period: the trend has turned down. The opposite crossover, the short one moving back above the long one, signals a bullish recovery. With the 50- and 200-session averages, these are called the **golden cross** on the upside and the **death cross** on the downside.
+
+This signal always comes after the top or the bottom: it confirms a reversal more than it announces it.
+
+[[illustration:example-sma-crossover|Reversal: the SMA 20 crosses below the SMA 50 nearly twenty candles after the top.]]
+
+### Price crossing the average
+
+The simplest signal is a close that crosses the average. A close above a falling average draws attention to a possible end of the decline; it gains credibility if the slope then turns. On a long average, these crossings are rare and significant; on a short average, they are frequent and much less reliable.
+
+### Trendless market
+
+When the average flattens and price crosses it one way and then the other, the market is ranging. Crossovers follow one another, each one arriving after the move it claims to signal: this is the ground where the moving average loses money. Better to set it aside then and read the range boundaries instead.
+
+[[illustration:example-sma-range|Range: the SMA 20 and 50 meander without direction and cross repeatedly, each signal arriving too late.]]
+
+## Summary
+
+The SMA is the simplest and most universal trend tool: its slope gives the direction, the position of price the bias, its crossovers the regime changes. Its even smoothing makes it a stable reference, shared by the whole market, at the cost of significant lag. It pairs well with an EMA, which is more responsive, with an indicator that tells whether there really is a trend (ADX, Choppiness Index), and with Bollinger Bands, which add the dispersion around that same average.
+
+## What it doesn't tell you
+
+It **lags by construction**: it reacts only once the move is under way, all the later as the period gets longer. It predicts nothing; it summarizes the past.
+
+In a directionless market, price crosses it constantly and its signals contradict each other. Finally, only closes count: it ignores volume and the extremes reached during the session.`,
+
+  ema: `**The exponential moving average (EMA) is an average of closes that gives more weight to the most recent ones.** Each new close enters the calculation with a fixed weight, which depends on the period; the weight of older closes then decays exponentially, without ever quite reaching zero.
+
+It is read exactly like a simple average (direction of the slope, position of price, crossovers), but it hugs the price more closely and signals a reversal earlier. It is preferred when responsiveness matters: short timeframes, crossover signals, and as a building block for other indicators, starting with the *MACD*.
+
+## History
+
+Exponential smoothing comes from applied statistics and forecasting: it was formalized in the 1950s, notably by Robert G. Brown to forecast demand and manage inventory, then by Charles Holt, who extended it to trending series. Its practical appeal was decisive before computers: you only need to know the previous value and the new data point, without keeping the whole window in memory.
+
+Technical analysts adopted it as calculations became automated. Gerald Appel's MACD, built in the late 1970s on the difference between two exponential averages, did much to spread it.
+
+## The basics
+
+You choose a period, 20 by default. The calculation starts from the simple average of the first N closes; then, at each candle, the average takes a step toward the new close, a step that is larger the shorter the period. An EMA 20 gives about 9.5% of the weight to the latest close, an EMA 50 about 4%.
+
+The link between this weight and the period is not arbitrary: it gives the EMA the same average data age as a simple average of the same period. The two can therefore be compared at an equal horizon, with the exponential remaining more sensitive to the latest candles.
+
+Unlike the simple average, **no data drops abruptly out of the window**: there is no drop-off effect, and the line moves only in response to new closes.
+
+Reading it is the same as for any moving average: the slope gives the direction of the trend, the position of price the bias, the gap between the two how stretched the move is. The most widely followed periods are 9, 12 and 26 (those two are the MACD's), 20, 50 and 200. Like the SMA, the EMA can also be placed on a pane (right-click, "Add indicator on…"), for example to smooth an RSI.
+
+## What to look for
+
+### A faster reaction than the simple average
+
+At the top or bottom of a move, the EMA bends before the SMA of the same period and is crossed by price earlier. This head start of a few candles is its whole point: it confirms a reversal faster, at the cost of greater sensitivity to the market's mere breathing.
+
+[[illustration:example-ema-reversal|Reversal: the EMA 20 turns before the SMA 20 and tracks the decline more closely.]]
+
+### Crossover of two EMAs
+
+A pair of short and long EMAs (9 and 21, 12 and 26, 20 and 50…) serves as a trend signal: the short one crossing above the long one indicates bullish acceleration, the opposite bearish acceleration. The signal comes earlier than with two simple averages: an advantage in a trend, a drawback in a range, where false crossovers multiply. The MACD is nothing more than the gap between two EMAs, plotted in a pane.
+
+[[illustration:example-ema-crossover|Reversal: the EMA 9 crosses below the EMA 21 about ten candles after the top, in a single clean crossover.]]
+
+### Dynamic support in a trend
+
+In an established trend, the EMA 20 or 21 often acts as a support zone: pullbacks come to touch it, then the move resumes. A decisive close on the other side, followed by the slope turning, signals that the trend is losing its structure.
+
+### Distance from price
+
+The further price moves from its EMA, the more stretched the move. An exceptional gap compared with what the stock usually does often precedes a pause or a return toward the average, without saying when.
+
+## Summary
+
+The EMA is the moving average for those who want responsiveness: same reading as the SMA, but an earlier signal and no drop-off effect. It is the basis of the MACD and of many crossover systems. It pairs well with a slower SMA for the underlying trend, a regime filter (ADX, Choppiness Index) to weed out false signals, and an oscillator such as the RSI to judge momentum.
+
+## What it doesn't tell you
+
+The downside is mechanical: **what makes it more responsive also makes it noisier**. More false crossovers during consolidation, for exactly the same reason it is faster in a trend.
+
+It remains an average: lagging behind price, descriptive rather than predictive. And its first values depend on the starting point of the loaded history: two histories of different lengths give very slightly different values at the start, the gap fading away over the candles.`,
+
+  wma: `**The weighted moving average (WMA) gives each close a weight proportional to how recent it is**: 1 for the oldest in the window, 2 for the next, and so on up to N for the most recent.
+
+Like the exponential average, it favors the recent past, but with a **sharp cutoff**: beyond N candles, a data point no longer counts at all, whereas the exponential average always keeps a trace of it. Like any moving average, it is used to read the direction of the trend, to place price relative to it and to produce crossover signals, with a line that stays closer to price than a simple average's.
+
+## History
+
+The weighted average has no recognized inventor: giving decreasing weight to older data is one of the simplest ways to favor recent information, and it is one of the basic averages described in technical analysis textbooks.
+
+Its recent prominence owes most to the indicators that use it as a building block, in particular the *Hull Moving Average*, proposed by the Australian Alan Hull in the mid-2000s, which combines several weighted averages to reduce lag.
+
+## The basics
+
+You choose a period, 20 by default. For a WMA 20, the latest close weighs 20 times more than the oldest in the window, and the weights decrease steadily in between. The weighted sum is divided by the total of the weights, so the average stays on the price scale.
+
+Compared with the other two averages, at an equal period:
+
+- the **simple** one gives the same weight to all closes: it is the slowest;
+- the **exponential** one favors the latest closes, but keeps a trace of the whole history;
+- the **weighted** one also favors the latest closes and forgets everything before the window. The average age of its data is about a third of the period, versus half for the other two: at an equal period, it is the most responsive of the three.
+
+It has only a softened version of the simple average's drop-off effect: the close leaving the window had only the smallest weight, so its departure barely moves the line.
+
+Reading it is the same as for any moving average: the direction of the slope, price crossings, crossovers between two periods. It can also be placed on a pane (right-click, "Add indicator on…"), for example on the RSI or the volume.
+
+## What to look for
+
+### A reversal spotted early
+
+At the top of a trend, the WMA bends and is crossed by price earlier than an SMA of the same period, then tracks the decline more closely. That is what justifies choosing it: reducing lag without switching to a shorter period, which would be noisier still.
+
+[[illustration:example-wma-reversal|Reversal: the WMA 20 turns and follows the decline well ahead of the SMA 20.]]
+
+### Slope and position of price
+
+Rising slope and price above: uptrend. Falling slope and price below: downtrend. Price moving back to the other side of a WMA whose slope has already turned is a stronger signal than an isolated crossing, which is often just a breather.
+
+### Crossovers
+
+A short WMA crossing a long WMA, or a WMA crossing an SMA of the same period, serves as a trend-change signal. Since the WMA is fast, these crossovers come early, but they are also more numerous in a hesitant market.
+
+## Summary
+
+The WMA is a responsive moving average that linearly favors recent closes and forgets everything else. It is read like its two siblings and suits those who want a line close to price without the noise of a very short period. It pairs well with a slower average for the underlying trend, and a regime filter (ADX, Choppiness Index) to weed out signals taken in a range.
+
+## What it doesn't tell you
+
+The same as its two siblings: it **describes what just happened**, it anticipates nothing, and it becomes useless in a directionless market.
+
+Its responsiveness has the same downside as the exponential average's: more false signals as soon as the market hesitates.`,
+
+  vwap: `**The VWAP (*Volume Weighted Average Price*) is the average price actually paid for a security over the period**, each candle counting in proportion to the number of shares traded during it.
+
+A very active session therefore weighs much more than a quiet one: it is not an average of quotes, it is an average of *transactions*. It serves as a **fair-price benchmark**: it tells whether the current price is above or below what buyers paid on average, and therefore who, the period's buyers or sellers, holds the upper hand.
+
+## History
+
+The VWAP was born on the institutional trading desks of the 1980s, as a yardstick for execution quality: a fund manager buying a large block of shares in several tranches compares their average price with the day's VWAP. Academic research on transaction costs then adopted it as a benchmark measure, and orders executed "at VWAP" became a standard broker service.
+
+Retail traders later took it up as a chart reading level, especially intraday.
+
+## The basics
+
+For each candle, a representative price (the average of the high, the low and the close) is multiplied by the volume traded. These amounts are added up from the start of the calculation and divided by the total volume: the result is the average price at which shares changed hands.
+
+In this implementation, the calculation is **cumulative from the first candle of the loaded history**: it is not reset at each session, as the session VWAP of intraday platforms is. Direct consequence: the longer the history, the less each new candle weighs, and the more inert the line becomes. It is therefore far more telling over a short window or intraday than over several years of daily candles. That is also why it has no period to set.
+
+Reading it:
+
+- **price above the VWAP**: on average, those who bought during the period are in profit, the pressure is on the buy side;
+- **price below**: the period's buyers are at a loss, the pressure is on the sell side;
+- **price returning to the VWAP**: the market is testing the period's "fair" price, a level watched as both support and resistance.
+
+## What to look for
+
+### Price persistently above
+
+An established uptrend keeps price above the VWAP: pullbacks stop before touching it, or bounce off it. As long as that holds, buyers remain in control. Price persistently below characterizes, symmetrically, a downtrend.
+
+[[illustration:example-vwap-uptrend|Uptrend: price stays above the VWAP, which rises slowly beneath the price.]]
+
+### The return toward the VWAP
+
+After a fast move that takes price away from the VWAP, a return toward it is common: it is the level around which most of the trading took place. Market players watch it as a buy-the-dip zone in an uptrend, or a sell-the-rally zone in a downtrend. A decisive crossing, on rising volume, signals on the contrary that the balance of power is shifting.
+
+### A market in balance
+
+When price oscillates on either side of an almost flat VWAP, nobody dominates: the VWAP marks the center of gravity of the range, and its crossings have little value as signals.
+
+[[illustration:example-vwap-range|Range: the VWAP flattens in the middle of the zone and price crosses it in both directions.]]
+
+### An execution benchmark
+
+For anyone who has to buy or sell a position, the VWAP is a yardstick: buying below the VWAP or selling above it means having done better than the market's average price over the period.
+
+## Summary
+
+The VWAP sums up in one line the average price actually paid, taking activity into account. It serves as an equilibrium level, as dynamic support or resistance, and as an execution benchmark. Cumulative here, it is mostly useful on short histories. It pairs well with volume itself, a market profile (TPO) to see where price spent its time, and a moving average for the trend.
+
+## What it doesn't tell you
+
+Two points specific to this implementation, and the first one matters a lot:
+
+- the calculation is **cumulative from the first candle of the loaded history**, with no reset per session: over a long history, it barely moves and no longer reflects the recent market;
+- since it relies on volume, it is **meaningless** on an instrument whose data has none (indices, some currencies): without volume, nothing is plotted.
+
+Finally, it gives no direction on its own: it is a reference level, not a signal.`,
+
+  bollinger: `**Bollinger Bands frame price between two envelopes that widen or narrow with its volatility.** In the middle, a simple moving average, the **middle band**; on either side, an **upper band** and a **lower band**, placed a chosen number of standard deviations away from that average, calculated over the same window.
+
+Since standard deviation measures the dispersion of closes, **the bands narrow when the market calms down and widen when it gets agitated**. The indicator is used to measure volatility, to place price within its usual range (high or low *relative* to its recent history) and to spot the compression phases that often precede a large move.
+
+## History
+
+The bands were developed by the American analyst **John Bollinger** in the early 1980s. They extend the older idea of envelopes placed at a fixed percentage around an average, with one decisive difference: the width is no longer set in advance, it adapts to volatility as measured by standard deviation.
+
+Bollinger detailed their use in his book *Bollinger on Bollinger Bands* (2001), where he also presents two derived indicators: *%b*, the position of price between the bands, and *BandWidth*, their relative width. In it, he recommends not using the bands alone, but together with indicators from another family.
+
+## The basics
+
+By default, 20 candles and 2 standard deviations: the middle band is the SMA 20 of the closes, and the bands sit two standard deviations of those same 20 closes away from it. With these settings, the vast majority of closes stay inside the bands; a touch therefore signals a price that is *relatively* high or low compared with its own recent history, not a price that is "too" high or "too" low in absolute terms.
+
+Three things can be read:
+
+- **the width**: its narrowing or widening tells whether volatility is falling or rising;
+- **the position of price**: near the upper band, it is high for the period; near the lower band, it is low; around the middle band, it is at its average;
+- **the middle band** itself, which reads like a moving average: its slope gives the trend, and it often acts as support during pullbacks.
+
+The bands can also be placed on a pane's series: right-click on the RSI, the volume or another indicator, then "Add indicator on…". **Bollinger(20, 2) on the RSI** shows when momentum leaves its usual range; **on volume**, they spot abnormally active sessions. Same settings, same three lines and same fill as on price; the value tracked by alerts is the middle band.
+
+## What to look for
+
+### The squeeze
+
+A marked narrowing of the bands, the *squeeze*, signals a compression of volatility. These calm phases do not last: they frequently precede a sharp breakout, accompanied by a sudden widening of the bands. The squeeze **does not tell you which way**: it is the first decisive close outside the bands, or another indicator, that settles it.
+
+[[illustration:example-bollinger-squeeze|Downtrend: the bands narrow during each consolidation, then widen when the decline resumes.]]
+
+### Price riding a band
+
+In a strong trend, price can **ride the upper band for dozens of candles**, touching or exceeding it repeatedly without reversing. Each touch is then a sign of strength, not a sell signal. The trend remains intact as long as pullbacks stop around the middle band; a pullback that crosses the middle band and runs all the way to the opposite band signals a regime change. In a decline, price symmetrically rides the lower band.
+
+[[illustration:example-bollinger-uptrend|Uptrend: price rides the upper band during the rallies, and pullbacks stop around the middle band.]]
+
+### The return to the middle band in a range
+
+Without a trend, the middle band meanders without direction and price moves from one band to the other: a touch of the upper band is followed by a return toward the middle band, then often toward the lower band. This is the only context where selling the upper band and buying the lower band makes sense, and you need to know when to stop as soon as the bands start to widen.
+
+[[illustration:example-bollinger-range|Range: price touches the two bands alternately and returns toward the middle band each time.]]
+
+### Double bottoms and double tops
+
+A first low that pierces the lower band, then a second low at the same price level, or even lower, that this time stays inside the bands: selling pressure is weakening, even if price does not show it yet. The symmetrical pattern at a top signals that the rally is running out of steam. These readings, which John Bollinger describes as W and M patterns, are best confirmed by an oscillator such as the RSI.
+
+## Summary
+
+Bollinger Bands sum up at a glance the trend (the middle band), volatility (the width) and the relative position of price (where it sits between the bands). They read differently depending on the context: in a trend, price riding a band confirms the move; in a range, the bands act as boundaries; in all cases, a squeeze heralds a return of volatility. They pair well with a momentum oscillator (RSI, MACD) to judge the strength of a move, with the ATR for volatility in absolute terms, and with the Choppiness Index to know whether the market is trending.
+
+## What they don't tell you
+
+The classic mistake is to treat a touch of the upper band as a sell signal. In a strong trend, the touch indicates a statistically extreme move, not a reversal.
+
+The squeeze announces a move without giving either its direction or its timing. And standard deviation assumes prices neatly distributed around their average: markets produce more extremes than this model, so band breakouts are more frequent than the statistics would suggest.`,
+
+  donchian: `**Donchian Channels frame the price between the highest high and the lowest low of the last N candles.** Three lines: the **upper band**, the highest price reached over the window; the **lower band**, the lowest; and the **basis**, halfway between the two.
+
+It is a band indicator, like Bollinger Bands, but built on price extremes rather than on a standard deviation: it shows where the price sits within the corridor it has recently travelled. It is used to **measure volatility** (the width of the channel) and above all to **spot breakouts**: a price touching the upper band sets a new high for the period, a price touching the lower band a new low. These touches are what traders read as potential signals.
+
+## History
+
+The indicator is named after **Richard Donchian** (1905-1993), an American commodity fund manager often described as the father of trend following. As early as the 1950s, he formalised fully mechanical buy and sell rules based on breakouts of recent highs and lows — the best known, the "four-week" rule, buys a break of the 20-session high and sells a break of the 20-session low.
+
+These rules fed generations of trend-following systems, including that of Richard Dennis's *Turtle Traders* in the 1980s: entry on a break of the 20-day (or 55-day) channel, exit on a break of a shorter channel.
+
+## The basics
+
+It is one of the simplest indicators to compute and understand. You choose a number of candles (20 by default); the upper band is the highest price reached over that window, the lower band the lowest price, and the basis the average of the two.
+
+The bands move **in steps**: a band only moves when a new extreme enters the window, or when the old one drops out of it. A flat step therefore means the period's record still holds.
+
+The **channel width measures volatility**: it widens when the price has moved a lot over the period and narrows when the market calms down. When the price reaches or crosses a band, it is overbought (upper band) or oversold (lower band) in Donchian's sense. Two outcomes are possible:
+
+- the breakout **confirms the trend**, and the price keeps moving clearly in the same direction;
+- the trend is already established, and the breakout heralds a **slight pullback** before the move resumes.
+
+## What to look for
+
+### Confirming an uptrend
+
+In a clear uptrend, the price regularly comes back to touch the upper band. Each touch is a new high for the period: **a sign of strength, not of excess**. The more frequent these touches, the stronger the trend. The basis and the lower band step up beneath the price.
+
+[[illustration:example-donchian-uptrend|Uptrend: the price touches the upper band repeatedly, while the basis and the lower band step up beneath the price.]]
+
+### Confirming a downtrend
+
+The mirror case: in an established decline, the price leans on the lower band again and again. Each touch is a new low for the period, and repeated touches reflect a strengthening downtrend.
+
+[[illustration:example-donchian-downtrend|Downtrend: the price keeps coming back to the lower band, and the bands step down.]]
+
+### Short-term overbought and oversold
+
+A trend breathes. During a rise, the price can drop back toward the basis, or even briefly touch the lower band: this is a **short-term oversold** condition, which does not call the trend into question as long as the lower band and the basis keep rising. These pullbacks often precede the resumption of the move.
+
+Likewise, during a decline, a rebound up to the basis or the upper band is a **temporary overbought** condition: the downtrend often resumes afterwards.
+
+### Range and narrowing
+
+Without a trend, the bands flatten and the price touches one, then the other: breakouts fail and fall back into the channel. A channel that narrows over time signals falling volatility; breakout systems watch for the exit from such a narrow channel.
+
+[[illustration:example-donchian-range|Range: flat bands, the price travels from one band to the other with no lasting breakout.]]
+
+## Summary
+
+Donchian Channels measure volatility and place the price between its recent extremes, to judge whether a market is overbought or oversold. They work best **in a clearly established trend**: in an uptrend, frequent overbought readings (upper band) reinforce the trend; in a downtrend, frequent oversold readings (lower band) do the same. Conversely, an oversold reading during an uptrend, or an overbought reading during a downtrend, is often temporary.
+
+Correctly identifying the underlying trend is therefore the key. The channels pair well with tools that qualify it: trend lines, ADX (+DI / −DI) or a long moving average.
+
+## What it doesn't tell you
+
+A touched band is a past fact: the channel merely records a new extreme, it does not forecast what comes next. In a range, false breakouts are the rule rather than the exception. And the indicator ignores volume: a breakout on thin trading carries less weight than it seems.`,
+
+  rsi: `**The RSI (*Relative Strength Index*) is an oscillator that compares the size of recent gains with that of recent losses, on a bounded scale from 0 to 100.**
+
+It measures the speed and strength of price changes, in other words the market's *momentum*. An RSI of 70 means gains have largely outweighed losses over the window, **not** that the price is "too high" in absolute terms. It is used to spot excesses (overbought, oversold), to detect exhaustion through divergences, and to gauge the market's bias around its 50 midline. It is displayed in its own pane: its scale has nothing to do with the price scale.
+
+## History
+
+The RSI was created by the American engineer **J. Welles Wilder Jr.** and published in 1978 in his book *New Concepts in Technical Trading Systems*, the same work that introduced the ATR, the Parabolic SAR and the directional movement system (ADX). Wilder proposed the 14-period setting and the 70 and 30 thresholds, still used as defaults today.
+
+Despite its name, it does not compare a security with the market, as "relative strength" does in the classic sense: it compares a security with itself. Later practitioners, notably Andrew Cardwell and Constance Brown, showed that its range of fluctuation shifts with the trend, which greatly enriched how it is read.
+
+## The basics
+
+On each candle, the change in close is classified as a gain or a loss. Gains and losses are smoothed separately over the period (14 by default), using Wilder's own smoothing method, then compared: when gains dominate, the RSI rises toward 100; when losses dominate, it falls toward 0; when they balance out, it hovers around 50.
+
+The reference levels:
+
+- **above 70**, the overbought zone: gains have clearly dominated;
+- **below 30**, the oversold zone: losses have clearly dominated;
+- **50**, the midline, which separates bullish bias from bearish bias.
+
+These thresholds must be read in context. In a solid uptrend, the RSI tends to move between 40 and 80 and can stay above 70 for weeks; in a downtrend, rather between 20 and 60. Selling at the first cross above 70 in an uptrend often means exiting at the start of the move.
+
+The period sets the sensitivity: shorter, the RSI becomes jumpy and often hits the extremes; longer, it smooths out and hardly ever reaches them.
+
+## What to look for
+
+### Overbought and oversold in a range
+
+In a trendless market, the RSI swings back and forth between its two thresholds: moves above 70 accompany the range highs, moves below 30 the lows. The classic signal is not the entry into the zone but the **exit**: an RSI falling back below 70, or rising back above 30, indicates that the excess is fading.
+
+[[illustration:example-rsi-range|Range: the RSI swings from one threshold to the other in step with the price highs and lows.]]
+
+### A trend range
+
+In an uptrend, the RSI holds above 40 to 50 and often visits the overbought zone; its pullbacks stop before 30. The reverse holds in a downtrend. An RSI that can no longer hold its usual range, dropping below 40 in the middle of an uptrend for example, is an early sign of a regime change.
+
+[[illustration:example-rsi-uptrend|Uptrend: the RSI never drops below 50 and often rises above 70.]]
+
+### Divergences
+
+The price sets a new high while the RSI makes a lower peak: this is a **bearish divergence**, a loss of momentum visible before the price turns. The bullish divergence is the mirror image: a new price low, a higher RSI trough.
+
+A divergence is not an entry signal on its own: it can repeat several times before the reversal, and is confirmed by a break in the price structure (a previous trough taken out, a broken trend line).
+
+The "Divergences" option in the settings draws them automatically, between two RSI pivots, in the pane and on the price.
+
+[[illustration:example-rsi-divergence|Reversal: the price climbs to the top through successive higher highs, while the RSI peaks decline; the fall follows.]]
+
+### Crossing 50
+
+An RSI moving back above 50 indicates that gains dominate again over the period; below it, that losses have taken over. Slower than the thresholds, this level serves as a trend filter: favour buying as long as the RSI holds above 50. The midline can be shown from the Style tab.
+
+## Summary
+
+The RSI measures momentum on a fixed scale from 0 to 100. Its 70 and 30 thresholds flag excesses, to be read in context: a reversal signal in a range, a sign of strength in a trend. Its divergences with price and its position relative to 50 are often more informative than the raw thresholds. It pairs well with a trend tool (moving averages, ADX), with the Choppiness Index to tell whether the market is ranging, and with the MACD for another reading of momentum. The "RSI: oversold and overbought zones" variant adapts the thresholds to the security's own behaviour.
+
+## What it doesn't tell you
+
+An extreme is not a deadline: the RSI says a move is unusual, never that it will stop, nor when.
+
+It measures neither the size of the move in price terms nor volume. And its thresholds are the same for every security, even though some live permanently near the extremes and others almost never get there.`,
+
+  rsiZones: `**This indicator is an RSI that remembers its own extremes.** In addition to the RSI curve and its two thresholds, it draws four horizontal lines, measured over the **last 30 visits** to each zone: the **average** and the **highest** of the peaks reached in overbought territory, then the **average** and the **lowest** of the troughs reached in oversold territory. The same lines can be added to the classic RSI by ticking "Computed overbought and oversold lines".
+
+These lines answer a question the RSI alone leaves open: *on this security, and lately, how far does an excess usually go?* An RSI of 25 does not mean the same thing on a stock that rarely drops below 30 as on one that regularly touches 15.
+
+## History
+
+The RSI was published by **J. Welles Wilder** in 1978, in *New Concepts in Technical Trading Systems*, with the 70 and 30 thresholds. These thresholds are fixed and identical for all markets; very early on, practitioners sought to adapt them to each security's own behaviour (80 / 20 thresholds for volatile stocks, dynamic thresholds…). This indicator follows that idea: it measures the instrument's actual excesses rather than applying a norm to it.
+
+## The basics
+
+The RSI calculation is unchanged (Wilder smoothing over N closes). Then:
+
+- each **visit above the overbought threshold** (consecutive candles) yields a **peak**: the RSI's highest value during that visit;
+- each **visit below the oversold threshold** yields a **trough**: the lowest value during that visit;
+- over the last 30 peaks, the **average** and the **highest** become two horizontal lines; over the last 30 troughs, the **average** and the **lowest** become two more. Their values are written on the right of the pane.
+
+Counting peaks rather than candles prevents a long stay in a zone from weighing more than a brief one: each excess counts once, at its own height.
+
+The lines are measured up to the last candle of the history (or up to the replay cut-off): they do not move when you scroll the chart. A zone the RSI has never entered has no line; a visit still in progress counts with its current peak.
+
+## What to look for
+
+### A "normal" or unusual excess
+
+An RSI that reaches its zone's **average** line is in an ordinary excess for this security. An RSI that exceeds the **maximum** line goes beyond all its recent peaks: a rare excess that deserves attention — possible exhaustion, or on the contrary the start of a move of a different magnitude.
+
+[[illustration:example-rsiZones-range|Range: the RSI swings between its zones, and the average lines mark the security's usual excess.]]
+
+### Asymmetric zones
+
+Compare the two zones. In an uptrend, the RSI often goes overbought and rarely oversold: the overbought line is high and well populated, the oversold line absent or close to 30. The asymmetry of the lines thus sums up the market's bias over the period.
+
+[[illustration:example-rsiZones-uptrend|Uptrend: frequent overbought visits, little or no oversold.]]
+
+### Tailor-made thresholds
+
+The average lines make good custom thresholds: an "RSI below its average oversold" signal adapts to the security, whereas "RSI below 30" adapts to nothing. They can be styled like full-fledged levels (colour, style, opacity) to stay readable without overwhelming the curve.
+
+## Summary
+
+The zoned RSI places each excess in the security's recent history: the average tells you what is usual, the maximum what is exceptional, for oversold as well as overbought. The larger the number of peaks, the more stable these references; the smaller, the more closely they track the current market regime.
+
+## What it doesn't tell you
+
+A past maximum is neither a floor nor a ceiling: the RSI can always go further. And as with the RSI, an excess is not a deadline — it says a move is unusual, never that it will stop.`,
+
+  chop: `**The Choppiness Index (CHOP) measures whether the market is moving forward or going round in circles**, on a scale of roughly 0 to 100.
+
+It says nothing about the direction of the move: it measures its *nature*. A high value describes a choppy, directionless market that goes back and forth; a low value, a directional market that moves decisively. It is used mainly as a **filter**: choosing between a trend-following method and a range method, and weeding out false signals from trend tools when the market hesitates. It occupies its own pane.
+
+## History
+
+The Choppiness Index is attributed to the Australian commodity trader **E. W. Dreiss**, who drew on chaos theory and fractal geometry. The index indeed compares the length of the path travelled by the price with the range it actually covered, an idea close to the fractal dimension of a curve: a straight line is "simple", a zigzagging line fills more of the space.
+
+Its usual thresholds, 61.8 and 38.2, are borrowed from Fibonacci ratios, which are widespread in technical analysis.
+
+## The basics
+
+Over the window (14 candles by default), the indicator takes two measurements:
+
+- the sum of each candle's range, gaps included: the **path** travelled candle after candle;
+- the distance between the highest high and the lowest low of the whole window: the **range** actually covered.
+
+It then compares the two on a logarithmic scale, mapped to 0-100. The intuition fits in one sentence: *if the price has travelled a long way candle after candle but ends up in the same corridor it started in, it has been going back and forth.* The value rises. In a straight line, path and range get closer, and it falls.
+
+The reference levels:
+
+- above about **61.8**: an undecided market, consolidating or ranging;
+- below about **38.2**: a directional, trending market;
+- in between: a transition zone, with no clear verdict.
+
+Extreme values do not last: after a very clear trend (very low CHOP), the market eventually rests; after a long consolidation (very high CHOP), a trend eventually takes off again.
+
+## What to look for
+
+### A trend in progress
+
+A CHOP falling below 38.2 confirms that the market is moving: this is the context where trend-following tools (moving averages, breakouts, trailing stops) work best. The lower it goes, the straighter the move, and the more stretched it is.
+
+[[illustration:example-chop-uptrend|Stepwise rise: the CHOP dives below 38.2 during each leg up and climbs back above 61.8 during the consolidations.]]
+
+### A consolidation
+
+A CHOP rising above 61.8 signals a hesitant market: moving average crossovers and breakouts often fail there. It is time to lighten trend positions, or to switch to range methods (oscillators, buying near the floor and selling near the ceiling).
+
+### The exit from consolidation
+
+The most useful signal is the **CHOP falling from high levels**: after a period of hesitation, an index that drops back decisively signals that a direction is emerging. It does not say which one: the price, or a directional indicator, provides that.
+
+[[illustration:example-chop-reversal|Reversal: the pause before the top pushes the CHOP above 61.8; during the fall that follows, it stays below 30.]]
+
+### A filter for another method
+
+The CHOP is rarely used on its own. Combined with a trend signal, it acts as a safeguard: you take a moving average crossover only if the CHOP is below a threshold, and you take a range oscillator's signal only if it is above.
+
+## Summary
+
+The Choppiness Index answers a question that comes before any decision: is the market trending or ranging? Low, it validates trend methods; high, it warns against them. It never gives a direction: it is therefore paired with an indicator that does (moving averages, MACD, ADX with its +DI and −DI) and, in a range, with an oscillator such as the RSI. This library's "Range detection (early)" actually relies on it.
+
+## What it doesn't tell you
+
+**Nothing about the direction of the move**, only about its nature.
+
+It is descriptive, not predictive: it records a regime that is already in place and takes time to acknowledge a change. Its 61.8 and 38.2 thresholds are conventions, not laws: depending on the instrument and the timeframe, other levels sometimes separate regimes better. Finally, it depends heavily on the period: a slow, wide oscillation can look directional over 14 candles, while it forms a range over a longer horizon.`,
+
+  macd: `**The MACD (*Moving Average Convergence Divergence*) measures the gap between two exponential moving averages of price, a fast one and a slow one, to track both the trend and its momentum.** It is read through three elements, drawn in its own pane:
+
+- **the MACD line**, the difference between the fast EMA and the slow EMA of the closes (12 and 26 candles by default);
+- **the signal line**, an EMA of the MACD line itself (9 candles), which smooths it to serve as a reference;
+- **the histogram**, the gap between the two, which shows at a glance whether the move is accelerating or slowing down.
+
+It is both a trend indicator (the sign of the MACD line says which of the two averages is above the other) and a momentum indicator (its slope and the histogram say whether the gap is widening or narrowing).
+
+## History
+
+The MACD was created in the late 1970s by **Gerald Appel**, an American fund manager and author. Its 12, 26 and 9-period settings became the universal standard. The histogram was added in 1986 by **Thomas Aspray**, to anticipate crossovers between the MACD line and its signal line.
+
+Appel presented his full method in *Technical Analysis: Power Tools for Active Investors* (2005). The name sums up the principle: the two averages *converge* when the trend slows down and *diverge* when it accelerates.
+
+## The basics
+
+The MACD line is positive when the fast EMA is above the slow one, that is when recent prices exceed older prices: the trend is up. It is negative in the opposite case, and crosses zero exactly when the two averages cross. The further it moves from zero, the more the averages spread apart: the trend is accelerating. When it comes back toward zero, they draw closer: the trend is slowing down.
+
+The signal line follows the MACD line with a lag. The histogram measures the gap between the two: growing bars show strengthening momentum, shrinking bars fading momentum, often before the MACD line itself turns. Here, a bar takes the up colour when the MACD line is above its signal, the down colour otherwise.
+
+The MACD is unbounded: its values are expressed in price units. They therefore cannot be compared from one security to another, nor even between two very different periods of the same security.
+
+## What to look for
+
+### The signal line crossover
+
+The MACD line **crossing back above its signal line**, with the histogram turning from negative to positive, signals a return of bullish momentum; the opposite crossover, a return of bearish momentum. It is the MACD's most frequent and fastest signal, and therefore also the most prone to false starts.
+
+### The zero line cross
+
+The MACD line moving above zero means the fast EMA has crossed above the slow one: the underlying trend has changed. It is a weightier and later signal than the signal line crossover, often used to confirm it. A move below zero reads symmetrically.
+
+### Divergences
+
+The price sets a new high, but the MACD line makes a lower peak: the gap between the averages is shrinking, momentum is fading. This is a **bearish divergence**, read like those of the *RSI*; the bullish divergence is the mirror image. It often gives warning several candles before the lines cross, and only counts as a signal once confirmed by price. The "Divergences" option in the settings draws them automatically, in the pane and on the price.
+
+[[illustration:example-macd-reversal|Reversal: the MACD makes a lower peak while the price is still rising, drops below its signal, then below zero during the fall.]]
+
+### False signals in a range
+
+Without a trend, the MACD oscillates around zero and crosses its signal on every wave: each crossover arrives when the move is already well advanced, and the opposite crossover follows shortly after. A MACD line hugging zero and a tiny histogram describe a market without momentum, where its crossovers are best ignored.
+
+[[illustration:example-macd-range|Range: the MACD line crosses its signal and the zero line on every wave, always late.]]
+
+## Summary
+
+The MACD condenses into one pane the trend (the sign of the MACD line), momentum (its slope and the histogram) and change signals (crossovers with the signal and with zero, divergences). It is very useful in a trend and misleading in a range. It pairs well with a regime filter (Choppiness Index, ADX), a bounded oscillator such as the RSI to judge excesses, and moving averages on price, of which it is merely another reading.
+
+## What it doesn't tell you
+
+It is a **trend-following** indicator, and therefore lagging by construction: built on averages, it confirms reversals more than it anticipates them, and it is particularly prone to false crossovers in a directionless market.
+
+Being unbounded, it does not define overbought or oversold levels that hold everywhere. And a shrinking histogram signals a slowdown, not necessarily a reversal.`,
+
+  zigzag: `**The Zig Zag reduces the price curve to its significant highs and lows**, joined by a broken line. Any move smaller than a deviation threshold, expressed as a percentage, is ignored: only the swings that matter remain.
+
+It is not a signal indicator but a **tool for reading market structure**. It shows at a glance the sequence of highs and lows, measures the size of each up or down leg, and reveals the moment when that sequence changes character — that is, when a trend starts to deteriorate.
+
+## History
+
+The idea of filtering out small swings to keep only moves of a certain size is an old one: it lies at the heart of **Dow theory**, formulated at the end of the 19th century, which defines an uptrend as a series of higher highs and higher lows, and a downtrend as the reverse.
+
+The modern form of the indicator is often traced back to **Arthur A. Merrill**'s work on *filtered waves* (*Filtered Waves*, 1977), which studied market moves exceeding a minimum percentage. The Zig Zag has since become a staple of charting software, used to count Elliott waves, anchor Fibonacci retracements or spot chart patterns.
+
+## The basics
+
+You choose a deviation threshold (5% by default). The calculation follows the price and keeps track of the current extreme: the highest point reached since the last low, or the lowest since the last high. As long as the price has not pulled back by at least the threshold from that extreme, **no pivot is confirmed**: the extreme can still be exceeded. As soon as the pullback reaches the threshold, the extreme becomes a **confirmed pivot**, and the search starts again in the other direction.
+
+Two implementation choices worth knowing:
+
+- the calculation uses **closes, not wicks**: an intraday spike that did not hold until the close does not count;
+- the last leg, the one still forming, **is deliberately not drawn**. The line always stops at the last confirmed pivot, which prevents an already drawn segment from being redrawn when the market changes its mind.
+
+Each confirmed pivot can carry a label comparing it with the previous pivot of the same kind:
+
+- **HH** (*higher high*) — a high above the previous one;
+- **LH** (*lower high*) — a lower high;
+- **HL** (*higher low*) — a higher low;
+- **LL** (*lower low*) — a lower low.
+
+The very first high and the very first low have no label: they have nothing to be compared with. The length of a segment gives the size of a leg, its slope the speed of the move.
+
+## What to look for
+
+### A healthy trend
+
+An uptrend reads as a sequence of **HH and HL**: each high exceeds the previous one, each low stays above the previous one. A downtrend is its mirror image, with **LH and LL**. As long as the sequence continues, the trend structure is intact, even if some pullbacks look violent candle by candle.
+
+Comparing leg lengths refines the reading: up legs that get shorter while pullbacks get longer betray a trend running out of steam even before the sequence breaks.
+
+### The break in structure
+
+In an uptrend, **the first LH or the first LL** is the signal to watch for: the market can no longer exceed its previous high, or it breaks its last low. This is often the first objective sign of a reversal, and the last confirmed low becomes the level whose break validates it. The reasoning is symmetrical in a downtrend, with the first HL or HH.
+
+### A directionless market
+
+In a range, the labels alternate with no logic: an HH followed by an LL, then an HL, then an LH. The highs keep returning to roughly the same level, and so do the lows. The Zig Zag then draws the boundaries of the range, and the regular size of its legs gives its height.
+
+[[illustration:example-zigzag-range|Range: highs and lows return to the same levels, and the labels alternate without forming a sequence.]]
+
+### The leg not yet drawn
+
+What is missing matters as much as what is drawn. When the line stops far from the last candle, it means the current move has not yet been contradicted by a pullback of at least the threshold: it can still extend, and its extreme is not known. A clean reversal with no sufficient bounce can therefore go a long time without a new pivot.
+
+[[illustration:example-zigzag-reversal|Reversal: the line rises to the confirmed high and then stops; the decline that follows is not drawn, since no 5% bounce has yet confirmed a low.]]
+
+## Summary
+
+The Zig Zag brings the chart back to its structure: a series of highs and lows confirmed by a deviation threshold. It is used to qualify the trend (HH and HL, or LH and LL), to spot the first break in that sequence and to measure the size of moves. It combines naturally with tools that need anchor points — Fibonacci retracements, support and resistance, chart patterns — and with a trend indicator (moving average, ADX) to confirm what the structure suggests.
+
+## What it doesn't tell you
+
+It is backward-looking by nature: a pivot is only known after a pullback of at least the threshold, and the line never reaches the last candle. It therefore provides **no real-time signal** and says nothing about the current leg.
+
+The result depends entirely on the threshold: the same chart can show an intact trend at 5% and a break at 2%. And since it is calculated on closes, it ignores wicks, which sometimes mark the true extremes of a move.`,
+
+  atr: `**The ATR (Average True Range) measures the average size of price moves, gaps included.** It answers a simple question: *how much does this instrument usually move in one candle?*
+
+It is a **volatility** indicator, not a trend indicator: it never says which way the price is going, only how far it travels. It is mainly used for **calibration** — placing a stop outside the usual noise, sizing a position, judging whether a move is out of the ordinary — and it serves as a building block for many other tools, including the Supertrend and the Chandelier Exit. It is displayed in its own pane, in price units.
+
+## History
+
+The ATR was introduced by **J. Welles Wilder Jr.** in 1978, in *New Concepts in Technical Trading Systems*, the same book as the RSI, the Parabolic SAR and the ADX. Wilder worked on commodity markets, where opening gaps and limit-locked sessions are frequent: a simple high-low range underestimated the real volatility there. The *true range* was designed to measure it despite these holes.
+
+The ATR has since become practitioners' reference volatility measure. Trend-following systems use it to set position sizes and stop distances, like the "N" volatility of the *Turtle Traders* in the 1980s.
+
+## The basics
+
+The calculation starts from the *true range* of each candle, the largest of three values:
+
+- its high-low range;
+- the distance between its high and the previous close;
+- the distance between its low and the previous close.
+
+This construction is what allows **opening gaps to be counted**, which a simple high-low range would ignore. The true ranges are then smoothed over the period (14 candles by default) with Wilder's average, a slow average that gives each new candle a weight of 1/14.
+
+The reading is direct: **a rising ATR** signals larger candles, hence a more agitated market; **a falling ATR** signals a market calming down. The absolute level is expressed in price units — an ATR of 2 on an instrument priced at 100 means the price travels 2 units per candle on average, i.e. 2%.
+
+## What to look for
+
+### A stop outside the noise
+
+A stop placed at one or two times the normal size of a candle will be hit by mere market noise. Placing it **two or three ATRs** from the entry price keeps it away from these ordinary swings, and adapts it automatically to the instrument: wider on a jumpy instrument, tighter on a calm one. This is the principle behind ATR-based trailing stops, such as the Supertrend or the Chandelier Exit.
+
+### Constant-risk position sizing
+
+By dividing the amount you are willing to lose by the stop distance expressed in ATR, you get a position size that **risks the same amount** on a volatile instrument and on a calm one. You buy less of an instrument that moves a lot, more of one that moves little.
+
+### Expansion and contraction
+
+Volatility alternates between calm and agitated phases. A long contraction of the ATR often accompanies a consolidation; **a range breakout accompanied by an expansion of the ATR** is more credible than a sluggish one. Conversely, a sharp spike in the ATR after a long decline frequently accompanies a panic phase, sometimes near a bottom.
+
+### Comparing over time: ATR as a % of price
+
+In price units, the ATR tracks the price level: an instrument that doubles sees its ATR double without being any more agitated. Expressed relative to price, it becomes comparable again over time and from one instrument to another.
+
+[[illustration:example-atr-up|Uptrend, ATR in price units: it rises with the price, even though the candles are not proportionally more agitated.]]
+
+[[illustration:example-atr-up-percent|The same series as a % of price: the ATR stays roughly flat, between 1.5 and 2.1%, with no drift from one end to the other.]]
+
+## Summary
+
+The ATR measures the usual size of an instrument's moves, gaps included. It is a calibration tool rather than a decision tool: it tells you where to place a stop, how large a position should be and whether a move is out of the ordinary. It combines with a tool that gives direction — moving average, ADX, structure of highs and lows — and underpins trailing stops (Supertrend, Chandelier Exit) and the expected daily volatility.
+
+## What it doesn't tell you
+
+**No direction.** It rises in a violent sell-off just as in a rally, and it falls in any calm phase, whether the market is going up or down.
+
+Its value is in price units: it **is not comparable from one instrument to another**, nor over a long period, unless it is expressed relative to price. And Wilder's smoothing is slow: an isolated shock, such as an earnings gap, inflates the ATR for many candles afterwards.`,
+
+  supertrend: `**The Supertrend is a trailing stop that never moves back: a single line that gives both the direction of the trend and the level at which it would be invalidated.** Below the candles, in the up color, as long as the trend is up; above them, in the down color, as soon as it turns down.
+
+It is a volatility-based **trend-following** indicator: the distance between the line and the price is a multiple of the ATR, so it widens when the market gets agitated and tightens when it calms down. It is used to stay in a trend as long as it holds, to place a stop that follows it, and to signal its reversal.
+
+## History
+
+The Supertrend is generally credited to French trader **Olivier Seban**, who popularised it among retail traders. It is based on the *Average True Range* published by **J. Welles Wilder Jr.** in 1978, and extends an old trend-follower idea: a stop placed a few times the price volatility away, only ever moved in the direction of the position. Its readability — one line, two colors — has made it one of the most widespread indicators on trading platforms.
+
+## The basics
+
+For each candle, you start from its median price (halfway between high and low) and build two bands, one above and one below, at a distance equal to **multiplier × ATR** (3 × the 10-candle ATR by default).
+
+Its distinctive feature is a memory rule: as long as the trend keeps the same direction, **the active band can only move closer to the price**. In an uptrend, the lower band rises or stays flat, it never moves back down; it tightens like a ratchet. It takes a **close on the other side** of the band for the trend to flip: the line then jumps to the other side of the price and changes color.
+
+Only the active band is drawn. The reading is therefore immediate: **the position of the line gives the regime**, its flip is the reversal signal, and the distance between the price and the line measures the margin left before that flip.
+
+## What to look for
+
+### The trend regime
+
+A line that stays below price, in the up color, and rises like a staircase describes an established uptrend. Pullbacks come close to the line without closing below it: as long as that is the case, the trend is intact, however large the pullbacks may appear.
+
+[[illustration:example-supertrend-up|Uptrend: the line stays below price from start to finish and rises like a staircase, without a single flip.]]
+
+### The flip
+
+When a close crosses the line, the line moves to the other side and changes color: this is the **reversal signal**. It always comes after the high or the low, since the price must already have travelled several ATRs in the opposite direction. The Supertrend does not try to buy the bottom or sell the top, but to capture the body of the move.
+
+[[illustration:example-supertrend-reversal|Reversal: the line follows the rise below price, then flips above shortly after the high and follows the decline.]]
+
+### A stop that follows the trend
+
+Since the line never moves back, it makes an excellent **invalidation level**: you keep it as a stop, raised candle after candle, as long as the trend holds. A line that stays flat signals a hesitant market; a line that rises quickly, an accelerating trend.
+
+### Whipsaws in a range
+
+Without a trend, the price crosses the line on every swing and the Supertrend **flips repeatedly**, each signal arriving near the opposite extreme. A series of closely spaced flips is information in itself: the market has no direction, and the indicator's signals are then no longer reliable.
+
+[[illustration:example-supertrend-range|Range: the line switches sides on every swing, a series of false signals.]]
+
+## Summary
+
+The Supertrend sums up the trend in one line: its position gives the direction, its flip the reversal, its level the stop. Very effective in a clear trend, it loses its footing in a directionless market. It benefits from being filtered by a tool that measures whether a trend exists — ADX, Choppiness Index — and complemented by a reading of structure (highs and lows) or volume to judge the quality of a flip.
+
+## What it doesn't tell you
+
+The weakness of all trend followers: **in a sideways market, it flips repeatedly** and produces one false signal after another. Its flips are late by construction, and a gap can make the price jump well beyond the line, so the actual exit happens further away than the displayed level. Nor does it measure trend strength: a line below price says nothing about how vigorous the rise is.`,
+
+  parabolicSar: `**The Parabolic SAR is a trailing stop that moves closer to the price faster and faster as the trend lasts.** It appears as a series of dots: below the candles as long as the trend is up, above them as soon as it turns down.
+
+SAR stands for *Stop And Reverse*: each dot is the exit level of the current position, and when the price reaches it, the indicator exits and reverses in the other direction in the same move. It is above all an **exit and stop-management** tool, much more than an entry tool, designed for trending markets.
+
+## History
+
+The Parabolic SAR was introduced by **J. Welles Wilder Jr.** in 1978, in *New Concepts in Technical Trading Systems*, the book that also introduced the RSI, the ATR and the ADX. Wilder was looking for a stop that takes into account not only price but also **time**: the older a position and the further the trend has progressed, the closer the stop should get. The settings he proposed — a step of 0.02 and a maximum of 0.20 — have remained the reference values.
+
+## The basics
+
+On each candle, the dot advances by a fraction of the distance separating it from the **trend extreme** (the highest point reached in an uptrend, the lowest in a downtrend). This fraction, the **acceleration factor**, starts at the step (0.02) and increases by one step each time a new extreme is reached, up to the maximum (0.2).
+
+This is what gives the series its parabolic shape: at the start of a trend, the dots advance slowly and leave room; *the longer the trend lasts and sets new records, the faster the stop tightens*. The dot can never, however, move inside the range of the two previous candles.
+
+When the price touches the dots, the series **flips to the other side**: the new dot starts again from the extreme of the previous trend and the acceleration factor resets to the step. Dots below the close take the up color, those above take the down color.
+
+## What to look for
+
+### An accelerating trend
+
+In an uptrend, the dots rise below the candles and approach them faster and faster. As long as the price does not touch them, the trend is in place and the latest dot serves as a stop. A rapidly narrowing gap between the dots and the price signals that the trend has aged: the slightest pullback will be enough to trigger the exit.
+
+### The reversal
+
+The flip of the dots to the other side of the price is the SAR's signal. After a long trend, it comes shortly after the extreme, because the stop has tightened a lot; it then often marks the end of the move and the start of a correction or reversal phase.
+
+[[illustration:example-parabolicSar-reversal|Reversal: the dots follow the rise below the candles, apart from two brief flips, then move above shortly after the high and stay there throughout the decline.]]
+
+### Repeated reversals
+
+Without a trend, every swing is enough to touch the dots, and the SAR reverses constantly, often near the opposite extreme of the swing. This is where it is downright **counterproductive**: a series of closely spaced flips is above all a sign that the market has no direction.
+
+[[illustration:example-parabolicSar-range|Range: the dots switch sides on every swing, each signal arriving near the opposite extreme.]]
+
+### A trend filter
+
+Because it is always "in position", the SAR benefits from being combined with a tool that says whether a trend exists: only take its signals in the direction of a long moving average, or only when the ADX indicates a strong trend. It then serves as a trailing stop rather than a signal generator.
+
+## Summary
+
+The Parabolic SAR is a trailing stop that accelerates with the trend: it leaves room at the start of a move and tightens as the move extends, then reverses when the price touches it. It excels in clear trends and loses its footing in directionless markets. It is complemented by a trend filter (ADX, long moving average) and, for entries, by other tools; a Supertrend or a Chandelier Exit offers a slower, volatility-based alternative.
+
+## What it doesn't tell you
+
+It was designed for trending markets and becomes downright **counterproductive in a range**, where it reverses on every swing. It is always in the market, long or short, and cannot say "no trend". Its tightening depends on time and new records, not on volatility: in a slow but steady trend, it can exit on a perfectly ordinary pullback.`,
+
+  gaps: `**A gap is a price void between two consecutive candles: a zone where no trading took place.** Here, two candles form a gap when they do not overlap at any price level. Detection does not compare a close with the next open, but the full ranges of the two candles:
+
+- **bullish gap** — a candle's low stays above the previous candle's high;
+- **bearish gap** — its high stays below the previous candle's low.
+
+The indicator draws each gap on the chart and tracks what becomes of it: filled by a return of the price, or still open. A gap betrays a **sudden imbalance between buyers and sellers**, most often caused by news released outside trading hours, and the empty zone left behind then remains a reference point that the market tends to revisit.
+
+## History
+
+Gaps have been part of classical chart analysis since its beginnings. **Robert D. Edwards and John Magee**, in *Technical Analysis of Stock Trends* (1948), established the classification still used today: common gap, breakaway gap, continuation (or measuring) gap and exhaustion gap, each read according to where in the trend it appears.
+
+The Japanese candlestick tradition knows them too, under the name **windows**: a window opened in the direction of the trend confirms it, and its zone then acts as support or resistance. This terminology was popularised in the West by **Steve Nison** in the early 1990s.
+
+## The basics
+
+A minimum percentage threshold (0.1% by default) filters out insignificant gaps, so that a noisy intraday series does not flag a gap at every fraction of a cent.
+
+Each gap is shown as a **rectangle covering the price zone left empty**, in the up color for a bullish gap and the down color for a bearish gap. The indicator then scans the following candles for the first one whose range comes back into that zone, even only partially: that is where the rectangle stops and the gap is marked as **filled**, in a paler color. Otherwise it runs to the edge of the data.
+
+This distinction is the whole point of the tool. **An unfilled gap remains a zone of imbalance**, often watched as a magnet, or as potential support and resistance when the price returns.
+
+## What to look for
+
+### The breakaway gap
+
+It appears at the **exit from a consolidation zone** or at the break of a major level: the price leaves its range, leaving a void behind it. Accompanied by volume well above average, it is a sign of a change of opinion in the market, and it often remains unfilled for a long time. A breakaway gap that stays open confirms the breakout.
+
+### The continuation gap
+
+In the middle of a trend, after an initial move is already under way, a new gap in the same direction reflects an accelerating trend. Chartists also call it a *measuring gap*, because it often sits around the middle of the move: the distance travelled before it gives an idea of how much may be left to go.
+
+### The exhaustion gap
+
+It occurs **at the end of a long, fast move**, often on record volume: a final burst, after which the price stalls and quickly comes back to fill the void. A gap filled within the next few candles is the hallmark of exhaustion. When an exhaustion gap is followed by a gap in the opposite direction, the small isolated zone between the two forms an *island reversal*.
+
+### The open gap as a reference point
+
+A gap that remains open marks a zone where the price has never traded. On a return, its nearest edge often acts as **support** (bullish gap) or **resistance** (bearish gap); conversely, many practitioners expect the price to come back sooner or later to fill it. Common gaps, small and without any particular context, are usually filled quickly and do not have this reference value.
+
+## Summary
+
+Gaps signal sudden market imbalances, and the indicator tracks what happens to them: filled or still open. Their meaning depends entirely on context — range exit, mid-trend, end of a move — and is often confirmed after the fact, depending on whether they are filled quickly or not. They are read together with volume, trend structure (Zig Zag, support and resistance) and the candlestick patterns around them.
+
+## What it doesn't tell you
+
+On daily candles, most gaps simply correspond to the difference between two sessions: their number means nothing in itself. The type of a gap (breakaway, continuation, exhaustion) is often only known from what follows, and the indicator does not classify it. Finally, a gap is declared filled as soon as a candle comes back into the zone, even partially: a complete fill may take longer.`,
+
+  patternRecognition: `**This indicator automatically spots the classic chart patterns forming on the most recent candles**: double tops and double bottoms, head and shoulders, triangles, flags, cup and handle, diamond, Wolfe wave, as well as short-term support and resistance.
+
+It works on a recent window — at most 20 candles ending at the cut-off date chosen in the settings, by default the latest available one, so it moves forward on its own. It does not inventory the whole history: it tells you **what is taking shape right now**. Each pattern found is drawn on the chart, with its name, in the color of its bias.
+
+## History
+
+Chart pattern analysis was born with the observation of stock prices at the end of the 19th century, in the wake of **Charles Dow**. In the 1930s, **Richard W. Schabacker** produced the first systematic catalogue (*Technical Analysis and Stock Market Profits*, 1932); his brother-in-law **Robert D. Edwards**, with **John Magee**, extended it in *Technical Analysis of Stock Trends* (1948), which remains the reference for reversal and continuation patterns: head and shoulders, double tops, triangles, flags, diamonds.
+
+Other patterns came later: the **cup and handle** was described by **William O'Neil** in *How to Make Money in Stocks* (1988), and the **Wolfe wave** bears the name of its author, **Bill Wolfe**.
+
+## The basics
+
+The indicator first identifies the **pivot points** of the window: a candle whose high is strictly above that of its two immediate neighbors is a swing high, a candle whose low is strictly below that of its neighbors is a swing low. It then tests each pattern family on these pivots, with numerical criteria:
+
+- **Double top** (or **double bottom**) — the last two swing highs within 1.5% of each other, separated by a trough of at least 2%.
+- **Head and shoulders** (or **inverse**) — on the last three swing highs, a head exceeding both shoulders by at least 1%, with shoulders level to within 3%.
+- **Triangles** — the slopes of the line of highs and of the line of lows are compared: flat ceiling and rising lows for the ascending triangle, falling highs and flat floor for the descending one, two converging lines for the symmetrical one.
+- **Flag** — a directional move worth at least three times the average candle range (the pole), followed by a consolidation half as wide as that move.
+- **Cup and handle** — a rim returning to within 5% of the starting point, followed by a pullback that retraces at most half the depth of the cup.
+- **Diamond** — swings that widen, then narrow.
+- **Wolfe wave** — five alternating pivots, each extreme exceeding the previous one of the same kind.
+- **Support and resistance** — pivots close in price, grouped into a level.
+
+Each pattern is drawn as a polyline through its points, with its name at the last point; the flag is dotted, support and resistance are dotted horizontal lines running to the right edge. Bullish patterns take the up color, bearish ones the down color, neutral ones (symmetrical triangle, diamond) the indicator's color. If two patterns end on the same candle, only the first in list order is displayed.
+
+## What to look for
+
+### Reversal patterns
+
+The double top, the head and shoulders and their inverse versions announce the possible end of a trend. They only make sense **after a trend to reverse**: a double top in the middle of a range is just one more swing. The pattern is classically confirmed only by the break of its *neckline* — the trough between the two tops, or the line joining the troughs on either side of the head — which the indicator does not check: it is up to you to watch for it.
+
+### Continuation patterns
+
+Triangles and flags describe a pause within a trend. The flag follows a fast move and most often resolves in the direction of that move. The ascending triangle carries a bullish bias, the descending one a bearish bias; the symmetrical one is neutral and is read in the direction of the preceding trend. Here again, the signal is the exit from the pattern, preferably on rising volume.
+
+### Context: trend, levels and volume
+
+A pattern carries more weight when it rests on an already known level (a longer-term support or resistance, an open gap) and when volume confirms it: volume that declines during the formation, then swells on the breakout. The support and resistance levels the indicator draws itself help place the pattern in its immediate surroundings.
+
+### Going back in time with the cut-off date
+
+By setting a past cut-off date, you see what the indicator was detecting that day, without the following candles. It is the right way to judge, on a given stock, what these patterns actually foretold, rather than relying on their reputation.
+
+## Summary
+
+This indicator scans the last 20 candles for the major patterns of chart analysis and draws them with their bias. It saves time and draws the eye to a structure in the making, but a pattern is only a hypothesis until it is confirmed by a breakout. Read it together with the underlying trend (moving averages, ADX), volume, longer-term support and resistance, and the candlestick patterns that mark turning points.
+
+## What it doesn't tell you
+
+Each family is tested independently, so **several patterns can coexist** on the same window — including patterns that contradict each other. And a recognized pattern is a **geometric resemblance**, not a forecast: the criteria above describe a shape, never what comes next.
+
+The 20-candle window only reveals short-term patterns; a head and shoulders stretching over six months escapes it. The diamond and the Wolfe wave have no rigorous definition and are only approximated. Finally, since the window moves forward with the data, a pattern displayed today may disappear tomorrow.`,
+
+  candleRecognition: `**This indicator identifies the Japanese candlestick pattern formed by the current candle.** It answers a single question: *what does the last candle say, read together with the ones before it?*
+
+It does not scan the history: it examines the candle at the chosen cut-off date, by default the latest available one, and names the pattern it completes — morning or evening star, *three inside*, engulfing, hammer, hanging man, inverted hammer, shooting star or doji. The label sits below the candle for a bullish pattern, above it for a bearish one. These patterns help spot **short-term hesitations and reversals**, where the balance between buyers and sellers tips over.
+
+## History
+
+Japanese candlesticks come from the rice futures markets of 18th-century Japan, in particular the Dojima exchange in Osaka. Tradition attributes their principles to the merchant **Munehisa Homma**, who is said to have studied market psychology from the prices of each session; the vivid names of the patterns — hammer, evening star, doji — come from this tradition.
+
+The method remained specific to Japan until **Steve Nison** introduced it to the West with *Japanese Candlestick Charting Techniques* (1991). Candlestick charts have since become the standard for market charts.
+
+## The basics
+
+A candle breaks down into a **body** (from open to close) and two **wicks** (up to the high and down to the low). A large body reflects a decisive session, a small body an indecisive one; a long wick shows a rejected price, pushed far and then brought back.
+
+The recognized patterns, and what sets them apart:
+
+- **Morning or evening star** — a strong first candle (body more than half its range), a second with a tiny body, a third of the opposite color to the first that closes beyond the middle of its body.
+- **Three inside up / down** — the body of the second fits entirely within that of the first, then a third, of the opposite color to the first, closes beyond its open.
+- **Engulfing** — a larger body, of the opposite color, that fully engulfs the body of the previous candle.
+- **Hammer, hanging man, inverted hammer, shooting star** — a small body at one end of the candle and a long wick on the other side, at least twice as long as the body. The hammer and the hanging man have *exactly the same silhouette* (long lower wick), as do the inverted hammer and the shooting star (long upper wick): only **the trend of the five previous candles** tells them apart. The same shape is bullish after a decline and bearish after a rise; without a trend, it is not flagged.
+- **Doji** — an almost nonexistent body (at most 10% of the range), a sign of indecision.
+
+Patterns are tested from the most specific to the most general — stars, *three inside*, engulfing, hammers, doji — and **only one is kept per date**. A multi-candle pattern is underlined by a dotted line connecting its candles. Up color for a bullish pattern, down color for a bearish one, neutral for the doji.
+
+## What to look for
+
+### Three-candle reversals
+
+The **morning star** tells the story of a reversal in three steps: a strong decline, a session of hesitation with a tiny body, then a strong rise that wipes out a good part of the decline. The **evening star** is its mirror image at a top. The *three inside* follows the same pattern with a middle candle contained within the first: hesitation, then confirmation. These are the most complete patterns on the list, because the third candle already provides the confirmation.
+
+### Engulfing
+
+A candle whose body fully engulfs the previous one's, in the opposite direction, shows one side taking back control in a single session. It carries more weight when it occurs **after a clear move**, at a support or resistance level, and when its body is large relative to recent candles.
+
+### One silhouette, two meanings: hammer and hanging man
+
+The hammer, at the end of a decline, shows sellers who pushed the price very low before being driven back: the long lower wick is a rejection. The hanging man, the same candle at the end of a rise, shows on the contrary that selling pressure appeared during the session. The inverted hammer and the shooting star form the same pair with a long upper wick. In both cases, one generally waits for **the next candle** to confirm: a close beyond the body in the announced direction.
+
+### The doji, indecision
+
+An isolated doji within a range says almost nothing. After a long trend, however, it marks a sudden balance between buyers and sellers, sometimes the first sign of exhaustion. It is always read together with the candle that follows.
+
+## Summary
+
+This indicator names the candlestick pattern formed by the current candle, taking into account the trend that precedes it. It helps spot short-term hesitations and reversals, but a pattern is only worth its context: the trend it interrupts, the level where it appears, the volume that accompanies it and the candle that confirms it. Combine it with support and resistance, chart patterns, gaps and a momentum indicator such as the RSI.
+
+## What it doesn't tell you
+
+A candlestick pattern is **context**, not a signal. The hammer and the hanging man show this well: the same candle, read in two trends, says two opposite things.
+
+The indicator examines only one candle, and the trend used as context covers only the five previous candles. It ignores price levels, volume and confirmation by the next candle. Taken in isolation, candlestick patterns have modest and disputed predictive power.`,
+
+  candleDetection: `**This indicator marks the classic Japanese candlestick patterns.** By default, it reads only the **last candle**: what does it say, read together with the ones before it? The "Candles analyzed" setting switches to **the whole history**, to see where each pattern appeared and what price did next. Each candle that completes a pattern gets a small tag: below the candle for a bullish pattern, above it for a bearish or neutral one. Hovering the candle shows the full name of each pattern.
+
+It can place **several patterns on the same candle** (a dragonfly doji that also completes a harami, for example). One checkbox per pattern, in the settings, shows or hides it.
+
+## Patterns detected
+
+- **Doji** (hidden by default), **dragonfly doji**, **gravestone doji** — an almost zero body (at most 10% of the range); the dragonfly has only a long lower wick, the gravestone only a long upper wick.
+- **Hammer, hanging man, inverted hammer, shooting star** — a small body at one end, a wick at least twice as long as the body on the other side. The meaning comes from the **trend of the five previous candles**: hammer and inverted hammer after a decline, hanging man and shooting star after a rise.
+- **Bullish or bearish engulfing** — a body of the opposite color that fully engulfs that of the previous candle.
+- **Bullish or bearish harami** — a large candle, then a small one of the opposite color whose body fits within its own.
+- **Piercing line** and **dark cloud cover** — after a large candle, a candle in the opposite direction that opens beyond its close and closes beyond the middle of its body, without engulfing it.
+- **Morning star, evening star** — a large candle, a small candle that stays beyond its close, then a candle in the opposite direction that closes beyond the middle of the first.
+- **Abandoned baby** — a star whose middle candle is a doji isolated by two gaps: its wicks touch neither the candle before nor the one after. It then replaces the star.
+- **Three white soldiers, three black crows** — three large candles of the same color, each opening within the body of the previous one and closing further on.
+- **Three inside up or down** — a harami (the body of the 2nd candle fits within that of the 1st), confirmed by a 3rd candle that closes beyond the open of the 1st.
+
+## Why the plain doji is hidden by default
+
+A body smaller than 10% of the range occurs several times a month on a stock in daily data, and carries no direction on its own. If displayed, it would cover the chart with gray tags that drown out the useful patterns; its directional variants, which are rarer, remain displayed.
+
+## What it doesn't tell you
+
+A candlestick pattern describes a shape, not what comes next. It is only worth its context: the trend it interrupts, the level where it appears, the volume, and the candle that confirms it. The thresholds (doji body, wick length, large candle, trend) can be adjusted in the settings.`,
+
+  ichimoku: `**The Ichimoku Kinko Hyo — "equilibrium at a glance" — is a complete trend analysis system that overlays five components on the price chart.** All of them are built on *range midpoints* (the average of the high and the low over a period), not on averages of closes.
+
+At a single glance, it gives the direction of the trend, its momentum, support and resistance levels and confirmation from past prices. Its centerpiece is the **cloud** (*kumo*), a colored band that separates the bullish regime from the bearish regime and acts as a support or resistance zone.
+
+## History
+
+Ichimoku was developed by the Japanese journalist **Goichi Hosoda**, who wrote under the pen name *Ichimoku Sanjin*. He worked on it from the late 1930s before publishing his method in the late 1960s.
+
+The original settings — 9, 26 and 52 — reflect the Japanese trading calendar of the time, which had six sessions per week: a week and a half, a month and two months of sessions. Long confined to Japan, the indicator spread to the rest of the world with charting software; some practitioners adapt these values to the five-day week, but no set of settings has replaced the original.
+
+## The basics
+
+Five components, with the default settings:
+
+- **Tenkan** (conversion line), range midpoint of the last 9 candles: the short-term equilibrium;
+- **Kijun** (base line), range midpoint of the last 26 candles: the medium-term equilibrium;
+- **Senkou A**, average of the Tenkan and the Kijun, shifted 26 candles forward;
+- **Senkou B**, range midpoint of the last 52 candles, also shifted 26 candles forward;
+- **Chikou** (lagging line), the close plotted 26 candles back.
+
+The area between the two Senkou lines forms the **cloud**. It takes the up color when Senkou A is above Senkou B, the down color otherwise. The lines have fixed colors: Tenkan orange, Kijun blue, Senkou A in the up color, Senkou B in the down color, Chikou gray and dashed.
+
+Because they rest on range midpoints, the Tenkan and the Kijun **stay flat** as long as the high and the low of their period do not change: a horizontal Kijun marks an equilibrium level to which price often returns. With the default settings, 78 candles of history (52 + 26) are needed before the cloud appears.
+
+## What to look for
+
+### Price versus the cloud
+
+This is the basic reading: **price above the cloud** indicates a bullish regime, below it a bearish regime, inside it an absence of trend. A cloud in the up color, under a price that clearly towers over it, describes an established uptrend; the cloud then acts as a support zone during pullbacks.
+
+[[illustration:example-ichimoku-up|Uptrend: as soon as it appears, the cloud is in the up color and price stays above it; the Tenkan holds above the Kijun almost all the time.]]
+
+### The Tenkan / Kijun cross
+
+When the Tenkan crosses above the Kijun, short-term momentum turns bullish; below, bearish. The signal carries more weight when it goes **in the direction of the cloud**: a bullish cross above the cloud is strong, the same cross below the cloud is weak. In a reversal, this cross comes first, then price crosses the cloud, then the cloud itself changes color, much later.
+
+[[illustration:example-ichimoku-reversal|Reversal: after the top, the Tenkan crosses below the Kijun, price crosses the cloud and then moves below it; the cloud changes color only much later.]]
+
+### The cloud as support and resistance
+
+**The thickness of the cloud** indicates how much resistance it will offer: a thick cloud is hard to cross, a thin cloud is easily cleared. A flat Senkou B, holding the same level for a long time, forms a particularly solid support or resistance. Finally, **the lagging line** checks that the current price is indeed above that of 26 candles ago: a Chikou above past prices confirms an uptrend.
+
+### A trendless market
+
+When price keeps moving in and out of the cloud, the cloud is thin and often changes color, and the Tenkan and the Kijun cross repeatedly, Ichimoku clearly says there is no trend. Its signals should then be ignored: it is a trend tool.
+
+[[illustration:example-ichimoku-range|Range: price crosses the cloud in both directions, the cloud changes color with every swing, Tenkan and Kijun cross repeatedly.]]
+
+## Summary
+
+Ichimoku brings together in a single plot the trend (price versus the cloud), momentum (the Tenkan versus the Kijun), support and resistance (the cloud and the flat lines) and confirmation (the Chikou). Its strength lies in cross-checking these layers: a signal is solid when they all point the same way. It is complemented by a tool that measures trend strength (ADX) and an oscillator (RSI) to judge excesses within a trend.
+
+## What it doesn't tell you
+
+It is a complete system, and therefore **slow**. Its signals arrive confirmed and late, which is the tool's deliberate trade-off, and it is worthless in a directionless market.
+
+Here, the cloud is not drawn beyond the last candle: the "future" part of the cloud, which many platforms project 26 candles ahead, is not plotted. And its original settings, designed for six-session weeks, are only a convention in today's markets.`,
+
+  pivotPoints: `**Pivot points are a grid of horizontal levels calculated in advance for an entire period**, from the high, the low and the close of the previous period. Each period has seven: the **central pivot** (PP), three **resistances** above (R1, R2, R3) and three **supports** below (S1, S2, S3).
+
+The grid stays fixed until the end of the period — day, week or month — and then a new one is calculated: hence the staircase look. These levels serve as **objective reference points, known to everyone from the open**: placing price within its period, setting a target or a stop, judging the strength of a move by the levels it clears.
+
+## History
+
+Pivot points come from the **trading floors of the Chicago exchanges**, long before computers. Every morning, floor traders calculated by hand, from the previous day's high, low and close, an equilibrium price and a few levels on either side: enough to find their bearings for the whole session without a chart, with a pencil and a scrap of paper. Hence their name, *floor pivots*.
+
+The original formula — the pivot as the average of the high, the low and the close — later gave rise to variants. The **Camarilla** formula is generally attributed to the trader Nick Scott, in the late 1980s; the **Woodie** formula bears the nickname of its author, the American trader Ken Wood; the **Fibonacci** formula spaces the levels according to the ratios derived from the sequence of the same name. Trading platforms have made it one of the most widespread intraday tools.
+
+## The basics
+
+Everything starts from three prices of the previous period: its high, its low and its last close. Their average gives the **central pivot**, the equilibrium price of the previous day (or week, or month). The resistances and supports are derived from it by adding or subtracting all or part of the **range** of that period, the distance between its high and its low: the more volatile the previous period, the wider the grid.
+
+Four formulas are available:
+
+- **Classic** — the pivot is the high-low-close average; R1 and S1 mirror the low and the high on either side of the pivot, R2 and S2 are one range away from the pivot, R3 and S3 further still;
+- **Fibonacci** — same pivot, but the levels are spaced at 38.2%, 61.8% and 100% of the range;
+- **Woodie** — the close counts twice in the pivot, which **brings the grid closer to the last price**;
+- **Camarilla** — the levels start not from the pivot but from the close, in narrow fractions of the range: a **much tighter** grid, designed for the very short term.
+
+On the chart, each level is a dotted line spanning its period, with its name (PP, R1, S1…) on the left. The central pivot takes the indicator's color, supports and resistances a neutral tint. The first period of the history has no previous period: nothing is drawn there.
+
+## What to look for
+
+### Price versus the central pivot
+
+The central pivot splits the period into two camps. A price that settles above it reflects a **bullish bias**; below it, a **bearish bias**. A market that keeps crossing it back and forth has no direction: the grid then serves as boundaries rather than targets.
+
+[[illustration:example-pivotPoints-uptrend|Uptrend: price holds above the central pivot week after week and often exceeds R1.]]
+
+### Ready-made targets and stops
+
+With a bullish bias, R1 then R2 are the natural targets, and a return below the pivot invalidates the scenario; with a bearish bias, it is the reverse with S1 and S2. Since these levels are known to everyone in advance, orders pile up there: price often slows down or bounces off them.
+
+[[illustration:example-pivotPoints-downtrend|Downtrend: below the central pivot, price regularly reaches S1, the natural target of a bearish bias.]]
+
+### Breakout or rejection of a level
+
+A level that is clearly broken and held changes role: a broken resistance then acts as support, and vice versa. Conversely, a price that pierces a level intra-candle but closes on the other side signals a **rejection**, often followed by a return toward the pivot. Reaching R3 or S3 signals an exceptional move relative to the previous period.
+
+### The right reference period
+
+The reference period should match your trading horizon: a daily grid for intraday, weekly for positions of a few days, monthly for positions of several weeks. On daily candles, a daily grid changes with every candle and adds almost nothing; the weekly grid, the default setting, is much more readable there.
+
+## Summary
+
+Pivot points turn the previous period into a grid of reference points known to everyone: a central pivot that separates the buying and selling camps, and resistances and supports that serve as targets, stops and breakout thresholds. Their value lies mainly in the consensus they create, hence the importance of choosing the formula and period that participants in your market watch. They pair well with levels drawn from past prices (automatic support and resistance, TPO profile) and with a trend indicator, which tells you whether to aim for the next levels or expect bounces.
+
+## What it doesn't tell you
+
+Their only authority comes from the fact that many people watch them: it is a partly self-fulfilling prophecy, **not a property of the market**. They ignore everything that happened before the previous period, and an opening gap can make a grid obsolete from the very first candle.
+
+Periods are cut in UTC time (the week starts on Monday, the month on the 1st): for an exchange that does not run on UTC time, a period may not line up exactly with the sessions.`,
+
+  supportResistance: `**This indicator automatically draws the price levels that have most often stopped the market**: **supports**, where declines stopped, and **resistances**, where rallies stalled.
+
+It does the work of the eye that searches a chart for the prices where highs and lows repeat. Each level is drawn as a dotted line from its first touch to the right edge of the chart, with its price and its **number of touches** ("×3": three swing highs or lows at that level). It helps spot the zones where price is likely to slow down, bounce or break, and to place targets and stops there.
+
+## History
+
+The notions of support and resistance have been at the heart of technical analysis since its beginnings. They were codified in 1948 by **Robert Edwards and John Magee** in *Technical Analysis of Stock Trends*, who notably describe the **role reversal**: a broken support becomes resistance, and a broken resistance becomes support.
+
+Automatic detection relies on a more recent idea, **local extremes**: a candle whose high (or low) exceeds that of its neighbors. The *fractals* popularized by Bill Williams in the 1990s are its best-known form. The combination used here — local extremes over three candles on each side, grouping by proximity, ranking by number of touches — is **specific to this chart**.
+
+## The basics
+
+The calculation covers the last N candles of the history (100 by default) and works in three steps:
+
+- it spots the **local extremes**: a candle whose high is strictly above that of the three candles on each side (a swing high), or whose low is strictly below theirs (a swing low);
+- it **groups** these extremes by proximity: two points less than 1% of the window's range apart form the same level. Without this grouping, you would get one level per swing high;
+- each group gives a level, at the **average price** of its members, with its number of touches. A single-point group is discarded — *an isolated extreme is not a level* — and only the most-touched levels are kept (6 at most by default).
+
+The color tells the level's **current role**: up color (green) when the last close is above it, it is a support; down color (red) when the close is below it, it is a resistance. A level that is crossed therefore changes color.
+
+The last three candles cannot be extremes yet: they lack neighbors on the right.
+
+## What to look for
+
+### The most-touched levels
+
+The more a level has been touched, the more **significant** it is: many participants remember it and place orders there. A "×4" level deserves more attention than a "×2" level, and its breakout, when it occurs, has greater reach.
+
+### Role reversal
+
+A broken support often becomes resistance, and a broken resistance becomes support: those who bought on the old floor try to get out without a loss when price returns there. The level's change of color marks this switch; price returning to the level from the other side (the *pullback*) is the classic test of a breakout.
+
+[[illustration:example-supportResistance-downtrend|Downtrend: the levels left by the decline are all above price, drawn as resistances.]]
+
+### The steps of a trend
+
+In a trend, levels form mainly during pauses: a consolidation leaves several highs and lows at the same price. In an uptrend, these steps stay below price and provide support during pullbacks; in a downtrend, they stay above and cap the rebounds.
+
+[[illustration:example-supportResistance-uptrend|Uptrend: the consolidation steps leave supports below price.]]
+
+### Price between two levels
+
+The nearest level above price and the nearest below delimit the immediate playing field: a target on one side, a stop on the other. A price squeezed between two close levels often signals a range, whose exit will be the break of one of the two.
+
+## Summary
+
+This indicator picks out, over a recent window, the prices where the market has turned around several times, and ranks them by number of touches; their color tells whether they currently act as support or resistance. They are used to place targets and stops, and to judge a breakout: the more the broken level was touched, the more it matters. They pair well with pivot points (levels calculated in advance rather than observed), the Zig Zag (which shows the swing highs and lows themselves) and volume, to judge whether a breakout is backed by trading activity.
+
+## What it doesn't tell you
+
+The analysis is **purely retrospective**, and a level is a price, not a zone: the market rarely respects a level to the cent. The window slides with new data: an old level eventually drops out of it and **disappears from the display**, even though the market has not forgotten it.
+
+The grouping tolerance is fixed (1% of the window's range): on a very wide window, neighboring levels may merge; in a noisy market, highs that are close but not close enough may form no level at all. And a number of touches says nothing about the volume traded at that price.`,
+
+  adx: `**The ADX (Average Directional Index) measures the strength of a trend, never its direction.** It comes with two directional lines: **+DI**, the buying pressure, and **−DI**, the selling pressure.
+
+A high ADX signals a pronounced trend, whether up or down; a low ADX, a directionless market. The two DIs give the direction: whichever is above the other shows which side is in control. It is used above all as a **filter**: to know whether the market suits a trend-following strategy (moving averages, breakouts) or rather a range strategy (oscillators, buying near support and selling near resistance).
+
+## History
+
+**J. Welles Wilder Jr.**, a mechanical engineer turned trader, introduced the *Directional Movement System* in 1978 in *New Concepts in Technical Trading Systems*, the book in which he also published the RSI, the ATR and the Parabolic SAR. He was trying to answer the question every trend follower asks: *is the market trending or not?* A trend-following method applied to a directionless market loses money most of the time.
+
+The ADX and its two directional lines have remained one of the most widely used trend indicators ever since. Wilder's 14-period setting is still the standard, and the 25 threshold has become the usual benchmark for an established trend.
+
+## The basics
+
+For each candle, its high and low are compared with those of the previous candle. If it went higher than the previous one by more than it went lower, that is a **positive directional movement**; in the opposite case, a negative directional movement. These movements are smoothed and then divided by the average candle range (the *true range*, the one used by the ATR): this gives +DI and −DI, two percentages between 0 and 100.
+
+The ADX comes next: it measures the **gap between the two DIs**, relative to their sum, and smooths it a second time. When one side clearly dominates, the gap is wide and the ADX rises; when the two sides cancel each other out, the gap narrows and the ADX falls. This is why the ADX rises just as much in a strong decline as in a strong rally.
+
+The pane shows the ADX as a thicker line, the two DIs in the up and down colors, and a dotted line at the strong-trend threshold (25 by default). The usual benchmarks:
+
+- **above 25** — an established trend;
+- **below 20** — a directionless market;
+- **in between** — a zone of uncertainty, where the slope of the ADX matters more than its level.
+
+## What to look for
+
+### A strong trend getting stronger
+
+An ADX above the threshold and pointing up confirms a trend that is gaining strength. The direction is read from the DIs: +DI above −DI for an uptrend, the reverse for a downtrend. In this configuration, pullbacks are opportunities to follow the trend rather than reversal signals.
+
+[[illustration:example-adx-uptrend|Uptrend: the ADX stays well above the threshold, and +DI dominates −DI from start to finish.]]
+
+### The DI crossover
+
++DI crossing above −DI is the buy signal of Wilder's system, the opposite crossover the sell signal. On their own, these crossovers are frequent and often misleading; they become more valuable when the ADX confirms that a trend exists, or turns up right after the crossover.
+
+[[illustration:example-adx-reversal|Reversal: the DIs cross after the top, the ADX dips during the switch and then rises again with the decline. It measures strength, not direction.]]
+
+### A falling ADX
+
+An ADX coming down from a high level signals **exhaustion**: the trend is losing vigor, and the market often enters a consolidation phase. This is **not** a reversal signal: the trend can resume after the pause. It is, however, a good time to tighten stops or reduce the position.
+
+### A trendless market
+
+A low, flat ADX, below 20, describes a hesitant market: DI crossovers multiply there without follow-through. These are the phases where range strategies work best. An ADX rising from these low levels often heralds the start of a new trend, in the direction of the dominant DI.
+
+## Summary
+
+The ADX tells you whether a trend exists and how strong it is; the DIs tell you which way it is going. Together, they help choose a strategy (follow the trend above 25, trade the range below 20) and filter the signals of other tools: keep a moving-average crossover, a breakout or a DI crossover only when the ADX confirms it. It pairs well with the Choppiness Index (another measure of directionality), the ATR (the size of the moves) and a trailing stop such as the Parabolic SAR, designed by Wilder for the trending phases the ADX flags.
+
+## What it doesn't tell you
+
+Its **double smoothing** makes it lag: the ADX confirms a trend that is already well under way, rarely its start, and takes time to fall back after a reversal. It tells you neither the direction (that is the DIs' job) nor how far the move will go, and a very high ADX sometimes precedes the exhaustion of the trend rather than its continuation.
+
+The 20 and 25 thresholds are conventions: depending on the instrument and the timeframe, the ADX can stay above or below them for long periods.`,
+
+  chandelierExit: `**The Chandelier Exit is a trailing stop hung from the recent high**, at a distance measured in ATR — like a chandelier hanging from the ceiling, hence its name. In a long position, the stop sits below the highest high of the last N candles; in a short position, symmetrically, above the lowest low.
+
+It is used to **exit a position** at the right time: stay in the trend as long as it holds, and get out when price pulls back more than current volatility justifies. The version offered here also turns it into a regime indicator: only one stop is drawn at a time, the one for the current direction, and each switch carries a **Buy** or **Sell** label.
+
+## History
+
+The Chandelier Exit is credited to the American trader **Chuck LeBeau**, a specialist in futures trading systems known for the importance he gave to exit strategies. It was popularized in the early 2000s by **Alexander Elder**, in *Come Into My Trading Room* (2002). It measures volatility with the ATR, published by **J. Welles Wilder** in 1978.
+
+The classic settings — 22 candles, roughly one month of sessions, and 3 ATR — come from this tradition. The version on this chart, with its two stops that never move back and its buy and sell signals, is adapted from a widely shared Pine script.
+
+## The basics
+
+Two stops are calculated on every candle:
+
+- the **long stop**: the highest high of the last N candles, minus a multiple of the ATR (3 × ATR over 22 candles by default);
+- the **short stop**: the lowest low of the last N candles, plus the same multiple.
+
+By default, the extremes are taken from **closes** rather than wicks, which makes the stop less sensitive to an isolated spike.
+
+Each stop **never moves back** as long as price stays on the right side: the long stop can only rise, the short stop can only fall. If the previous close has crossed to the other side, the stop restarts from its raw value instead of staying stuck at a level that no longer applies.
+
+The direction switches to buy when a close crosses above the short stop, and to sell when a close crosses below the long stop. Only one stop is then drawn: below price in the up color, above it in the down color. The area between price and the active stop is lightly shaded, and a dot marks each switch, with its label.
+
+## What to look for
+
+### A stop that follows the trend
+
+In a solid trend, the stop rises below price without being hit: each new high lifts it by the same amount. This is the use it was designed for: keep the position as long as the trend holds, without setting a target in advance.
+
+[[illustration:example-chandelierExit-uptrend|Uptrend: the long stop rises below price and is never hit, despite the pullbacks.]]
+
+### The exit signal
+
+A close below the long stop ends the long position: the **Sell** label appears and the stop moves above price. At the top of a trend, this signal necessarily comes after the high, some 3 ATR away by construction: that is the price of not exiting on every pullback.
+
+[[illustration:example-chandelierExit-reversal|Reversal: a single Sell signal, a few candles after the top, then the short stop follows the decline.]]
+
+### A multiplier suited to the market
+
+The multiplier sets the trade-off between protection and breathing room. At 3 ATR, the stop tolerates ordinary pullbacks; tighter (2 ATR or less), it better protects the gains made but exits more often for nothing; wider (4 ATR and more), it suits long-term positions in volatile markets.
+
+### Whipsaws in a range
+
+Without a trend, price keeps crossing the stops: Buy and Sell signals follow one another a few candles apart, and each one costs a small loss. Closely spaced switches are a sign that the indicator is better set aside, or that you should wait for an ADX or a Choppiness Index to confirm the return of a trend.
+
+[[illustration:example-chandelierExit-range|Range: Buy and Sell signals follow one another, often at the wrong time.]]
+
+## Summary
+
+The Chandelier Exit places a stop a few ATR below the recent high (or above the recent low) and never lets it move back: it keeps the position as long as the trend holds and closes it when the pullback exceeds usual volatility. It is a **position management** tool more than an entry tool, and it works best in an established trend. It pairs well with the ADX or the Choppiness Index (to know whether a trend exists), the Supertrend (a similar logic, built around the median price rather than the extremes) and the ATR itself.
+
+## What it doesn't tell you
+
+It is not an entry signal: a switch comes after the reversal by construction, and in a range the signals are frequent and losing. Like any trailing stop, it also exits during deep pullbacks in a trend that is still intact.
+
+The change of direction is decided on closes: during a candle, price can dip below the stop and then recover without triggering a signal. And a gap can carry price well beyond the stop, which therefore guarantees no exit price.`,
+
+  expectedVolatility: `**For each period, this indicator plots how far price can reasonably travel from its open**, based on the average range of the previous periods, the ATR.
+
+At the start of each period — a day, an hour, a 4-hour candle, or each candle of the current timeframe — it sets horizontal levels that hold for the whole period: the **open** (the median), the **open plus and minus one ATR**, and the **open plus and minus the ATR average**. These bands give the order of magnitude of a "normal" move over the period: enough to set a realistic target, place a stop outside the noise, or recognize a session that is out of the ordinary.
+
+## History
+
+The ATR (*Average True Range*) was published by **J. Welles Wilder** in 1978, in *New Concepts in Technical Trading Systems*. It measures the average range of candles while accounting for gaps, and has since been the reference volatility measure for sizing stops and positions.
+
+Projecting this range around the open is a common practice among intraday traders, who read it as the likely reach of a session: a simple version of the *expected move* that options traders derive from implied volatility. The indicator on this chart is ported from a Pine script ("Expected daily volatility (ATR)"); the combination of two bands, one on the ATR and the other on its average, frozen at the open of each period, is **specific to this indicator**.
+
+## The basics
+
+The ATR is calculated on candles of the **chosen timeframe**: daily candles with the "1 day" timeframe, hourly candles with "1 hour", and so on. If the chosen timeframe is not larger than the chart's, the indicator uses the current timeframe: each candle then has its own levels.
+
+At the open of each period, it takes the ATR and its average from the **last closed period** — never the current one, which is not yet known — and sets:
+
+- the **median**, the open of the period, dotted gray;
+- **open ± ATR**, solid orange: the recent range, smoothed over 9 periods by default;
+- **open ± ATR average**, dashed cyan: the usual range over a longer horizon (the average of the last 14 ATRs).
+
+The levels are **frozen** for the whole period: they no longer move, whatever price does. The current period is extended to its scheduled end. Only the most recent periods are drawn (5 by default); each line carries an "Expected volatility - …" label with its level, and the legend gives the ATR and its average for the hovered period.
+
+## What to look for
+
+### A period that has already covered its ground
+
+When price reaches the open + ATR band, or open − ATR, the period has already traveled its usual range. The move can extend, but this is less likely than at the start of the period: a logical place to take partial profits, and a bad place to enter in the direction of the move.
+
+### Targets and stops suited to the market
+
+The bands give realistic distances. A target beyond the ATR band assumes an exceptional session; a stop placed very close to the open, well inside the bands, will often be hit by mere noise. Since the levels are known from the open, they lend themselves well to a session plan written in advance.
+
+### Volatility above or below normal
+
+Compare the two bands. An ATR band **wider** than the average band signals recent volatility above its norm: choppier sessions, stops to widen. **Narrower**, the market is calmer than usual; these compression phases often precede a pickup in activity.
+
+### A session that breaks out of the frame
+
+Price clearly exceeding the ATR band, up to two ATRs or more, signals an unusual session: an announcement, an earnings release, a market shock. This is not the time to bet on a return inside the bands: the usual frame no longer applies.
+
+## Summary
+
+Expected volatility sets, from the open of each period, the range price usually travels, based on the ATR and its average. It helps place realistic targets and stops, avoid chasing a move that has already done its period's work, and spot phases where volatility departs from its norm. Designed for intraday trading, it pairs well with the ATR itself, pivot points (levels also set at the open, but drawn from the previous period's prices) and Bollinger Bands, which measure dispersion around an average rather than around the open.
+
+## What it doesn't tell you
+
+**No direction**, and no limit: an announcement day can exceed two or three ATRs. The levels describe past range, not a target the market should reach.
+
+They are calculated on the loaded history: the ATR of a larger timeframe needs enough candles to warm up (9 days in "1 day" with the default settings), and nothing is drawn before that.`,
+
+  rangeDetection: `**This indicator spots early a market entering a range** — a directionless phase between a ceiling and a floor — and draws the zone as a rectangle on the price chart.
+
+It combines three signs that almost always accompany a consolidation: **falling volume**, **contracting volatility** and a **rising Choppiness Index (CHOP)**. Its goal is to announce the range from its first candles, without waiting for the rectangle to become obvious, so you can adapt: stop following a fading trend, trade the edges of the range, or watch for the breakout that will end it.
+
+## History
+
+Each of the three notions has its own origin. The **range**, or *rectangle*, is one of the consolidation patterns described in 1948 by **Robert Edwards and John Magee** in *Technical Analysis of Stock Trends*, who already noted that volume tends to dry up within it. The **ATR** was published by **J. Welles Wilder** in 1978 to measure volatility. The **Choppiness Index** was designed by the Australian trader **E. W. Dreiss** to distinguish a market that is moving from one going round in circles, with thresholds taken from Fibonacci ratios (38.2 and 61.8).
+
+The combination of the three, with its two levels of detection (probable and confirmed) and its rectangles, is **specific to this chart**: it is a library indicator, listed under the "Community" tab.
+
+## The basics
+
+Three conditions are monitored on every candle:
+
+- **volume** — the short volume average (10 candles) falls clearly below the long average (30 candles);
+- **volatility** — the ATR, relative to price, drops into the lowest quarter of its values over the last 100 candles;
+- **CHOP** — the Choppiness Index rises above 50, then above 61.8.
+
+**Why a rising CHOP, not a falling one?** A high CHOP means a choppy, trendless market: that is the range signal. A falling CHOP, on the contrary, heralds a trend getting under way. Below 38.2, unless it turns back up, the market is considered clearly directional and no range is announced, whatever volume and volatility say.
+
+Each condition has two levels. It **begins** when its slope points toward a range: short volume average falling and below the long one, ATR falling faster and faster or already below its median, CHOP above 50 and rising. It is **established** when its threshold is crossed. This gives two states:
+
+- **probable range** — two of the three conditions under way, without waiting for them to be established (if none is established yet, the signal must hold for two consecutive candles);
+- **confirmed range** — all three conditions under way, at least two of them established.
+
+The legend gives the state and a **score** from 0 to 100%: an established condition counts for 1, a beginning condition for ½.
+
+The **rectangle** starts at the first detected candle and extends as long as the range holds, between the highest high and the lowest low of its candles. It stops on a **breakout** — a close beyond the rectangle by more than one ATR — or after a few candles without a signal. Dashed orange: probable range; solid blue: confirmed range. On a symbol without volume (index, currency), only volatility and CHOP count, and both must then agree.
+
+## What to look for
+
+### A pause in the trend
+
+A trend does not move in a straight line: it alternates thrusts and plateaus. The indicator spots these plateaus as they form — volume receding, shorter candles, CHOP climbing. As long as the rectangle holds, the trend is on hold; a breakout in its direction restarts it.
+
+[[illustration:example-rangeDetection-uptrend|Uptrend: a plateau is detected, then confirmed, and ends with an upside breakout.]]
+
+### Probable, then confirmed
+
+A probable range, dashed orange, is a warning: two of the three signs are present, but the market can still resume trending. When the rectangle turns solid blue, all three signs agree and the market has really entered consolidation. The legend score lets you follow this build-up from one candle to the next.
+
+### A range at the top
+
+After a long rally, a range forming near the highs reflects a renewed balance between buyers and sellers. It is often just a pause, but it is also the shape many tops take: a downside exit from such a range is a reversal signal to take seriously.
+
+[[illustration:example-rangeDetection-reversal|Reversal: a probable range forms around the top before the decline sets in.]]
+
+### The breakout
+
+The rectangle ends on a close that leaves it by more than one ATR, labeled "breakout ↑" or "breakout ↓". This is the logical continuation of a range: a volatility compression is often followed by an expansion. The direction of that breakout, however, is not announced by the indicator.
+
+## Summary
+
+Early range detection combines three signs of consolidation — falling volume, contracted volatility, rising CHOP — to announce a range from its beginnings, first as probable, then as confirmed, and outlines it as a rectangle until its breakout. It helps you stop following a trend that is running out of steam and prepare for what comes next. It pairs well with the Choppiness Index and the ATR on their own (to read each condition in detail), Bollinger Bands (whose narrowing signals the same compression) and automatic support and resistance, which give the boundaries the range respects.
+
+## What it doesn't tell you
+
+Neither the **exit** from the range nor its direction. An early detection is wrong more often: a "probable" range can resume trending a few candles later, and a rectangle in progress can still widen or fade with the following candles.
+
+A finished zone shorter than the minimum duration is discarded: very small ranges are not shown. And on a symbol without volume, detection relies on two signs instead of three.`,
+
+  srBounce: `**This indicator detects support and resistance zones and estimates, for each one, the percentage chance that price bounces off it on the next touch.** Each zone is drawn as a rectangle — green below price (support), red above (resistance) — with its price and its bounce probability.
+
+The estimate combines five classic indicators — **ATR, simple and exponential moving averages, ADX and Bollinger Bands** — with the zone's own history: how many times price has already bounced off it, how many times it has broken it. The "Calculation details" option writes under each zone the factors that weigh most, with their effect in points.
+
+## History
+
+The notions of support and resistance are as old as technical analysis itself: Charles Dow, at the end of the 19th century, and after him Robert Edwards and John Magee (*Technical Analysis of Stock Trends*, 1948) already described these levels where buyers or sellers regain control. The tools used here are more recent: the ATR and ADX of **J. Welles Wilder** (1978), the bands of **John Bollinger** (1980s).
+
+The combination is specific to this chart: it takes widely shared reading rules — a level that is often respected is solid, a strong trend breaks levels, contracting volatility heralds a breakout — and quantifies them for each zone.
+
+## The basics
+
+**The zones.** The calculation finds the local highs and lows of recent candles (a candle higher, or lower, than its neighbors on each side), then groups those that fall at the same price, within half an ATR. Each group of at least two pivots forms a zone, from its lowest pivot to its highest. A zone below the current price is a support; above it, a resistance.
+
+**The history.** Each past touch of the zone is tracked: it *held* if price then moved away from it by at least 1 ATR on the side it came from, it *gave way* if price closed more than half an ATR on the other side. The hold rate, smoothed so as not to draw conclusions from a single touch, is the starting point of the estimate.
+
+**The market factors**, added to or subtracted from this starting point:
+
+- **Pivots**: more highs or lows at the same price, a more widely recognized level;
+- **ADX and ±DI**: a strong trend (ADX above 25) heading toward the zone breaks it more often; a trendless market (ADX below 20) respects its levels better;
+- **ATR**: surging volatility (ATR above 130% of its average) weakens levels, calm volatility strengthens them;
+- **Moving averages in the zone**: an EMA 20, SMA 50 or SMA 200 running through the zone strengthens it ("dynamic" support or resistance);
+- **Moving average trend**: a support holds better when price is above the SMA 200 and the EMA 20 is above the SMA 50; a resistance, in the opposite case;
+- **Bollinger Bands**: the lower band inside a support (or the upper band inside a resistance) signals a stretched price, favorable to a bounce; very tight bands, on the contrary, herald a breakout.
+
+The whole is brought back to a probability between 5 and 95%. A zone below 50% is drawn dashed.
+
+## What to look for
+
+### A well-defined range
+
+In a trendless market, the same zones stop price on every pass: the hold history is excellent and the weak ADX adds further points. These are the situations where probabilities are highest, and where buying near support or selling near resistance makes the most sense.
+
+[[illustration:example-srBounce-range|Range: support and resistance tested several times, bounce probabilities above 80%, calculation details under each zone.]]
+
+### Stair-step supports in a trend
+
+In an uptrend, each consolidation plateau leaves a support below price. Recent supports, aligned with the moving average trend, get the highest probabilities; older ones, often broken along the way, lower ones.
+
+[[illustration:example-srBounce-uptrend|Uptrend: consolidation plateaus become supports, the most recent ones are the strongest.]]
+
+### A zone that has already given way
+
+A zone broken several times loses its credibility: its history penalizes it, and it drops to around 50% or below — drawn dashed. After a reversal, former supports turned resistance should be watched with caution.
+
+[[illustration:example-srBounce-reversal|Reversal: the old zones, broken several times, fall to around 50% bounce probability.]]
+
+### The detail that changes the reading
+
+Read the calculation details before trusting the number: a 70% driven by the zone's history is not worth the same as a 70% driven by a moving average that happens to pass through. A strongly negative ADX factor (a trend racing toward the zone) or tight Bollinger Bands are warning signs, even on a zone reputed to be solid.
+
+## Summary
+
+For each detected support and resistance, the indicator gives a quantified estimate of the bounce probability, combining the zone's history with the trend (ADX, moving averages), volatility (ATR, Bollinger) and moving-average confluence. It is most reliable on zones tested several times, and in a trendless market. Confirm a bounce with price behavior at the touch (wicks, reversal candlesticks) and with volume.
+
+## What it doesn't tell you
+
+This percentage is an **estimate built from technical analysis rules and the instrument's history**, not a statistically calibrated probability: it ranks zones against each other and says which have the most arguments in their favor; it guarantees nothing. Zones and probabilities are recalculated on every new candle; a new earnings release, an announcement or a gap can wipe out a level in one go.`,
+
+  correlation: `**The correlation coefficient measures how closely two instruments move together**, on a scale from −1 to +1.
+
+- **+1** — they move perfectly in step: when one rises, the other rises too, in a constant proportion;
+- **0** — no readable relationship over the window;
+- **−1** — they move in perfect opposition: when one rises, the other falls.
+
+It compares the chart's price with that of a second symbol, chosen when the indicator is added, over a rolling window (20 candles by default), and plots the result in its own pane. It is used to check **diversification**, to spot an **instrument decoupling** from those it usually moves with, and to follow links between markets: a stock and its index, a currency and a commodity, stocks and rates.
+
+## History
+
+The coefficient used here is that of **Karl Pearson**, a British statistician who formalized it in the 1890s, building on **Francis Galton**'s work on correlation, carried out a few years earlier in the study of heredity. It is still the most widely used measure of association in statistics today.
+
+In finance, correlation took on its full importance in 1952 with **Harry Markowitz** and his portfolio theory: the risk of a portfolio depends not only on the risk of each security, but also on how the securities move together. Rolling correlation, recalculated candle after candle, has become the standard tool for tracking these links over time.
+
+## The basics
+
+Over each window of N candles, the indicator compares the deviations of the two series from their own average. When both are above their average at the same time, or below at the same time, the correlation strengthens; when one is above while the other is below, it weakens, then turns negative. The result is scaled between −1 and +1, whatever the scale of the two prices: a stock at 10 and an index at 7,000 compare without difficulty.
+
+The calculation uses **closing levels**, not candle-to-candle changes. The second symbol's close is carried onto each chart candle (last known value), which aligns two markets with different trading hours. The pane plots the curve, a zero line and two dotted lines at plus and minus the strong-correlation threshold (0.7 by default).
+
+## What to look for
+
+### A strong and stable correlation
+
+Above the +0.7 threshold, the two instruments tell the same story. Two positions in the same direction on instruments correlated at 0.9 are not two bets: they are **the same bet taken twice**, with double the risk. Conversely, one can serve as a leading indicator or a confirmation for the other.
+
+### A negative correlation
+
+Below −0.7, the two instruments offset each other: what one loses, the other tends to gain. This is the property sought in a **hedge**. It is never guaranteed: a negative correlation can fade, or even reverse, at the very moment you were counting on it.
+
+### A correlation breakdown
+
+Two usually linked instruments that stop moving together often signal that something is happening to one of them: company-specific news, a regime change, a sector rotation. A sudden drop in a long-high correlation deserves a look at what explains it before relying on the old relationship.
+
+### A correlation hovering around zero
+
+A curve oscillating around zero without ever moving away from it for long describes two markets driven by different forces: a genuine source of diversification. If it keeps swinging from one extreme to the other, the window is probably too short to draw a conclusion.
+
+## Summary
+
+The correlation coefficient tells you, over a rolling window, whether two instruments move together (close to +1), in opposition (close to −1) or independently (close to 0). It helps judge the real diversification of a set of positions, choose a hedge and spot relationship breakdowns that signal a change. It pairs well with a volatility measure such as the ATR: two highly correlated instruments with different volatilities do not carry the same risk.
+
+## What it doesn't tell you
+
+**Correlation is not causation**, and it is not stable: it is calculated over a window and changes with it. Two assets with low correlation in calm times can become much more correlated in a panic, exactly when diversification mattered.
+
+Calculated on price levels, it can also be misleading: two completely unrelated instruments that are both in an uptrend will show a high correlation. And a short window reacts quickly but gives unstable values, while a long window smooths so much that it can hide a recent breakdown.`,
+
+  tpo: `**TPO (Time Price Opportunity) measures the time the market spent at each price level**, not the volume traded there.
+
+Each session is split into time blocks (30 minutes by default); each block leaves a mark, a letter or a number, on every price level it visited. Stacked row by row, these marks draw a **profile** lying on its side next to the candles: wide where the market lingered, narrow where it only passed through. It is used to spot *accepted* prices, where buyers and sellers met at length, and *rejected* prices, crossed in a hurry.
+
+## History
+
+TPO is the building block of **Market Profile**, designed by **J. Peter Steidlmayer**, a floor trader at the Chicago Board of Trade, and made available to market participants by that exchange in the mid-1980s. Steidlmayer wanted to make visible what floor traders sensed by instinct: the market is constantly searching for the price that allows the most trade, and the time spent at a price measures its acceptance.
+
+The split into 30-minute periods, each labelled with a letter, comes from this origin. The volume profile, which counts volume rather than time, is a more recent cousin.
+
+## The basics
+
+For each session, here a calendar day, the indicator splits the price range — from the session low to the session high — into equal rows (24 by default). It then walks through the session block by block: each block marks every row its candles touched, with its letter (A for the first block, B for the next…) or its number. The marks on each row line up from left to right in chronological order, and their color shifts from the first to the last block of the session.
+
+Three reference levels stand out, drawn as dotted lines:
+
+- the **POC** (*point of control*), the row with the most marks: the price where the market spent the most time;
+- the **VAH** and **VAL**, the top and bottom of the **value area**: the rows around the POC that hold 70% of the marks;
+- outside the value area, the marks are paler.
+
+On candles longer than a block — a daily chart, for example — the path taken by price within each candle is unknown. The indicator reconstructs it by assuming an open, low, high, close path for a bullish candle (open, high, low, close for a bearish one). The profile is then an **approximation**: it is only exact with candles shorter than the blocks.
+
+## What to look for
+
+### The point of control
+
+The POC is the price the market judged fairest during the session. It acts like a magnet: in a quiet session, price that drifts away from it tends to come back. The previous session's POC remains a reference for the next one, often tested right from the open.
+
+### The value area
+
+The value area concentrates most of the activity. An open inside the previous day's value area points to a balanced session, with price moving between VAH and VAL. An open outside it raises a question: either price is rejected and returns to the old area, or it is accepted and the market looks for a new value, often in the direction of the open.
+
+### The shape of the profile
+
+A bell-shaped profile, wide in the middle and narrow at the ends, describes a balanced session. A long, thin profile, with few marks at each price, describes a trend session, where the market lingered nowhere. A profile bulging at the top ("P"-shaped) or at the bottom ("b"-shaped) shows a move followed by acceptance at the new level.
+
+### Thin areas
+
+Rows that received only one or two marks are prices the market crossed quickly, without lingering. At the extremes, they often mark a clear rejection; in the middle of the profile, they separate two areas of acceptance. Price tends to cross them quickly again, too.
+
+## Summary
+
+TPO shows where the market spent its time during each session: the POC for the most accepted price, the value area for the bulk of the activity, thin areas for rejected prices. It helps read the balance or imbalance of a session and set references for the next one. It pairs well with VWAP (the volume-weighted average price), pivot points and automatic support and resistance, which provide other levels to compare with its own.
+
+## What it doesn't tell you
+
+It describes **where the market held**, not where it is going. And it counts time, not transactions: a level visited at length in calm conditions can carry less weight than a brief pass on massive volume.
+
+Sessions are calendar days, not the trading hours of a specific exchange; and on candles longer than the blocks, the profile relies on an assumed path within each candle, not on actual trades.`,
+
+  freeCashFlow: `**Free cash flow (FCF) is the cash a company has left once it has paid its operating expenses and its capital expenditures.** It is obtained by subtracting capital expenditures (machinery, plants, buildings, software…) from the cash generated by operations.
+
+It is the cash actually available to pay down debt, pay a dividend, buy back shares, fund an acquisition or build up the cash pile. Where net income says what the company earned *on paper*, free cash flow says what it actually collected, once its productive assets have been maintained and expanded. It is one of investors' favorite measures for judging the quality of earnings and a company's ability to fund itself.
+
+## History
+
+Of the three main financial statements, the cash flow statement is the most recent. The balance sheet and the income statement are as old as modern accounting; the cash flow statement only became mandatory in the United States in the late 1980s (FAS 95, 1987), then spread internationally with IAS 7. It answers a simple observation: a company can report profits and still run short of cash, because its sales have not yet been collected, its inventories are swelling or its investments are absorbing everything.
+
+The notion of free cash flow spread among analysts at the same time. Economist **Michael Jensen** gave it a central place in 1986, in a paper on agency costs: a company that generates a lot of cash without profitable projects to invest it in is tempted to waste it, hence the case for returning it to shareholders. Free cash flow is also the raw material of discounted cash flow valuations (the so-called DCF method).
+
+It is not, however, a standardized measure: no accounting standard defines it, and each source may calculate it slightly differently.
+
+## The basics
+
+The calculation comes down to one subtraction:
+
+- start from **operating cash flow**: net income, adjusted for items that involve no cash movement (depreciation, amortization, provisions) and for the change in working capital (inventories, accounts receivable, accounts payable);
+- subtract **capital expenditures** (*capex*).
+
+The figure is **not calculated by the chart**: it is supplied by the application, at each reporting date, at whatever frequency it is supplied — often quarterly. Between two reports, the last known value is carried forward on every candle: the line moves **in steps** and only changes on reporting dates, whatever the price does in the meantime. The "Step" plot type makes this visible; "Area" fills the space down to zero, which highlights the periods when cash flow turns negative.
+
+In **"1-year change"** mode, the line shows the percentage change versus the report from at least one year earlier, which neutralizes the seasonality of some businesses. A report whose year-earlier reference was zero or negative has no change value (a percentage calculated from a negative base would be meaningless): for a measure that often dips below zero like this one, the previous change then stays displayed for longer.
+
+## What to look for
+
+### A steady trajectory over several years
+
+What matters is less the level of a given quarter than **the trajectory over several years**, and its consistency. Free cash flow that rises steadily signals a company whose business funds its own growth, dividends and share buybacks.
+
+A very choppy cash flow, alternating positive and negative quarters, is easier to read by taking in several years at a glance, or in "1-year change" mode, which compares each quarter with the same quarter of the previous year.
+
+### The gap with net income
+
+Compare it with net income for the same period. Over time, the two should move in the same direction and stay of the same order of magnitude. Cash flow is often preferred to earnings because it is **harder to dress up**: reported earnings depend on depreciation and provisioning choices, cash much less so.
+
+Earnings that rise while cash flow stalls or falls are therefore a signal worth digging into: swelling receivables, piling inventories, or earnings driven by non-cash items. Conversely, cash flow persistently above net income often reflects heavy depreciation on past investments.
+
+### Negative cash flow: growth or trouble?
+
+Negative cash flow is not a bad sign in itself: a fast-growing company invests more than it collects, **by design**. Look at revenue alongside it: if revenue is growing strongly, the negative cash flow is probably funding that growth.
+
+It is negative cash flow *without* growth that raises questions, especially if it persists and the company has to borrow or issue shares to cover it. The debt-to-equity ratio then shows it rising.
+
+### Cash flow versus price
+
+Investors often relate free cash flow to the company's market value: this is the *free cash flow yield*. On the chart, the comparison is made by eye: a price rising much faster than cash flow means the stock is getting ever more expensive for each unit of cash actually collected; a price falling while cash flow grows can, on the contrary, signal a discount.
+
+## Summary
+
+Free cash flow measures the cash the company actually generates, once its productive assets are funded. It complements net income, which is more sensitive to accounting choices, and is read over several years rather than quarter by quarter. It is usefully compared with **net income** (earnings quality), **revenue** (is negative cash flow funding growth?) and the **debt-to-equity ratio** (is the company borrowing to cover negative cash flow?).
+
+## What it doesn't tell you
+
+It is **not a standardized measure**: depending on the source, interest paid, lease payments or acquisitions are treated differently. To compare two companies, you need figures from the same source.
+
+Capital expenditures are partly at management's discretion: cutting them makes a quarter's cash flow jump, at the expense of the future. And a single quarter can mislead, distorted by a large customer payment, a delayed tax payment or a change in inventories.
+
+Finally, it says nothing about price: excellent cash flow may already be largely priced in.`,
+
+  netIncome: `**Net income is what a company has left after all its expenses, all its interest and all its taxes.** It is the last line of the income statement, hence its nickname, the *bottom line*. When it is negative, it is called a net loss.
+
+It measures the company's final profitability over the period: what accrues to its shareholders, and what can be paid out to them as dividends or retained to fund the future. It is also the starting point for the measures the market follows most closely — earnings per share, and through it the P/E ratio.
+
+## History
+
+The notion of profit is as old as double-entry bookkeeping, described by the Italian friar **Luca Pacioli** in 1494: closing the revenue and expense accounts reveals the gain or loss for the period. What has changed since is standardization.
+
+In the 20th century, the requirement for listed companies to publish audited accounts (in the United States with the securities laws of 1933 and 1934), then national and finally international accounting standards — IFRS, mandatory for the consolidated accounts of European listed companies since 2005 — set out how this figure is calculated and presented. They have not erased every difference, though: US and international standards still diverge on several points.
+
+## The basics
+
+The income statement reads from top to bottom: start from revenue, subtract the cost of sales (giving gross profit), then selling, general, administrative and research expenses (operating income), then the cost of debt and other financial items, and finally corporate income tax. What remains is net income. In a group's accounts, the figure followed is generally the share attributable to the parent company's shareholders, excluding that of minority shareholders in subsidiaries.
+
+The figure is **not calculated by the chart**: it is supplied by the application, at each reporting date, often every quarter. Between two reports, the last known value is carried forward on every candle: the line moves **in steps**. Because it covers a period (a quarter, for example), it is compared with the same quarter of the previous year rather than with the preceding one, because of the seasonality of many businesses.
+
+**"1-year change"** mode makes exactly this comparison: each report is compared with the one from at least one year earlier, as a percentage. A report whose year-earlier reference was a loss, or zero earnings, has no change value: a return to profit has no meaningful growth rate.
+
+## What to look for
+
+### Steady growth
+
+The trajectory matters more than the absolute level: a company whose earnings grow steadily, year after year, tells you something a single quarter does not. Consistency counts as much as slope: earnings that rise in fits and starts are harder to forecast, and the market generally values them less.
+
+### Earnings and revenue
+
+It is usefully compared with **revenue** for the same period — that is the net margin, which tells you whether growth turns into profit. Earnings growing faster than sales signal operating leverage: fixed costs are already covered, and each additional sale brings in more.
+
+Conversely, sales that grow while earnings stall describe costly growth: price cuts, rising costs, or heavy sales and marketing spending.
+
+### An isolated jump
+
+A surge or a collapse in a single quarter, with no comparable move in revenue, often comes from a **one-off item**: a gain on a disposal, an asset impairment, litigation, a tax change. The following quarter generally tells you whether it was an accident: if the line returns to its trend, the business has probably not changed.
+
+### Earnings and price
+
+Over the long run, a stock's price follows its earnings. A price climbing while earnings stall means the market is paying more for each unit of earnings: the P/E expands, on hopes of future growth. A price falling while earnings grow reflects the opposite move, P/E compression, which may point to a discount or to doubts about what comes next.
+
+## Summary
+
+Net income is the final measure of profitability: what is left for shareholders once everything has been paid. It is read over time and by comparison with the same quarter of the previous year. It is compared with **revenue** and **net margin** (is growth profitable?), **free cash flow** (do earnings turn into cash?) and **earnings per share** (what accrues to each share?).
+
+## What it doesn't tell you
+
+It is an **accounting figure**, sensitive to one-off items: an asset sale, an impairment, a change in tax regime can make it surge or collapse without the business having changed. It also depends on accounting choices (depreciation periods, provisions) and says nothing about the cash actually collected. That is precisely why it is looked at alongside *free cash flow*.
+
+Its raw amount says nothing about relative profitability: it has to be related to revenue (net margin) or to the number of shares (earnings per share). And two companies that follow different accounting standards are not perfectly comparable.`,
+
+  totalRevenue: `**Revenue is the total amount a company has billed its customers over the period, before any expenses.** It is the first line of the income statement (the *top line*), and the most direct measure of the size of the business.
+
+It tells you how much the company sells, not how much it earns. Yet its growth is the primary driver of long-term earnings: a margin can be improved for a while by cutting costs, but not indefinitely, whereas a growing business widens the base on which all future profits are calculated. It is the first measure to look at for a young company that is not yet making money.
+
+## History
+
+Counting sales is the oldest of accounting practices. The modern difficulty is knowing **when** a sale counts: at the order, on delivery, on invoicing, on collection? For a three-year subscription, a long-running construction project, or software sold with its maintenance, the answer changes everything.
+
+Because revenue is one of the lines most often restated, and sometimes manipulated, the US and international standard setters jointly developed a common revenue recognition standard (IFRS 15 and its US equivalent ASC 606), issued in 2014 and applied since 2018: revenue is recognized as the company fulfils its obligations to its customer.
+
+## The basics
+
+Revenue adds up the sales of goods and services for the period, net of discounts, rebates and returns, and excluding taxes collected on behalf of the government, such as VAT.
+
+The figure is **not calculated by the chart**: it is supplied by the application, at each reporting date, often every quarter. Between two reports, the last known value is carried forward on every candle: the line moves **in steps**. The "Area" plot type, which fills the space down to zero, suits this amount well.
+
+Many businesses are seasonal (retail and its year-end holidays, tourism and its summer): a quarter is therefore compared with the same quarter of the previous year, not with the preceding one. That is exactly what **"1-year change"** mode does, plotting percentage growth versus the report from at least one year earlier. For this measure, it is often the most telling mode.
+
+## What to look for
+
+### The pace of growth
+
+Its **growth** is what you look at: as a percentage, from one period to the same period of the previous year. Beyond the level, what matters is **acceleration** or **deceleration**. For a growth stock, revenue that is still rising but ever more slowly often weighs on the price, because the price paid was based on the past pace.
+
+### Growth and profitability
+
+Compared with *net income*, it tells you whether the company is growing **while making money** or while losing it. Sales and earnings rising together describe healthy growth; sales surging with a collapsing margin describe a company buying its growth, through slashed prices or massive sales and marketing spending.
+
+### A break in the series
+
+A sudden step, up or down, often comes from a change in scope: an **acquisition** adds the acquired company's revenue all at once, a disposal removes it. Currency movements also play a part for a company that sells abroad. That is why companies report "organic" growth, or growth "at constant scope and exchange rates", which this raw figure does not show.
+
+### Price versus sales
+
+For a company that is not yet profitable, investors relate market value to revenue (the price-to-sales ratio). On the chart, a price rising much faster than sales means the market is paying more and more for each unit of revenue; it is then anticipating future margins that the figures do not yet show.
+
+## Summary
+
+Revenue measures the size of the business and, above all through its growth, its momentum. It is read as a 1-year change, to strip out seasonality, distinguishing organic growth from growth bought through acquisitions. It only makes sense alongside a measure of profitability: **gross margin** and **net margin**, **net income** and **free cash flow**.
+
+## What it doesn't tell you
+
+Nothing about profitability: revenue surging with a collapsing margin describes a company buying its growth. Its level cannot be compared from one sector to another: a retailer reports enormous revenue on thin margins, a software publisher the reverse.
+
+How it is counted also varies: a marketplace may record the total value of sales made on its platform, or only its commission, depending on whether it is considered the seller or a mere intermediary. And the raw figure mixes organic growth, acquisitions and currency effects.`,
+
+  netMargin: `**Net margin is the share of revenue that ends up as net income.** It is expressed as a percentage: net income divided by revenue, multiplied by 100. A net margin of 12% means that out of 100 euros of sales, 12 remain with the company once all its expenses, interest and taxes have been paid.
+
+It tells you **how much of what the company bills it actually keeps**, something neither figure tells you on its own. Because it is a ratio, it does not depend on the size of the company: it lets you compare a small firm with a giant in the same sector, or a company with itself ten years earlier. It is the most concise measure of a business's profitability.
+
+## History
+
+Ratio analysis developed in the early 20th century, among bankers assessing their borrowers and among the managers of large industrial companies. Net margin has held a central place in it since the **DuPont formula**, devised in the 1910s by **Donaldson Brown** at the chemical group DuPont: it breaks down return on invested capital into two levers, the margin earned on each sale and asset turnover (the revenue generated by each unit of capital). Later extended to return on equity with a third lever, leverage, this decomposition remains a classic of financial analysis.
+
+## The basics
+
+Net margin is calculated over a single period, from that period's net income and revenue. It is negative when the company loses money.
+
+The figure is **not calculated by the chart**: it is supplied by the application at each reporting date, often every quarter. Between two reports, the last known value is carried forward onto each candle: the line moves **in steps**. In automatic format, it is shown as a percentage with one decimal place.
+
+In **"1-year change"** mode, read carefully: the line shows the **relative** change in the margin, not a difference in percentage points. A margin that went from 10% to 12% in one year is shown as +20%, not +2 points. A report whose margin one year earlier was zero or negative has no change.
+
+## What to look for
+
+### The level, compared with the sector
+
+It only means something when compared: with the same company's history, and with competitors in the same sector. A net margin of 5% is excellent in mass retail, which lives on huge volumes and thin margins, and disappointing for a software publisher, for which each additional license costs almost nothing to produce.
+
+### Expansion or erosion
+
+The trend often says more than the level. A margin that widens year after year signals pricing power, economies of scale or better cost control. A margin that erodes betrays stiffer competition, costs rising faster than prices, or a business becoming commoditized. These moves often show up in the margin before they show up in revenue.
+
+### Margin and revenue together
+
+The two are read together. Sales and margin rising at the same time describe the best case: the company is growing and earning more on each sale. Rising sales with a falling margin describe bought growth. And **a margin that improves while revenue declines** most often comes from cost cuts: a real effect, but one with a limit.
+
+### The gap with gross margin
+
+The difference between gross margin and net margin measures everything that weighs between the product and the bottom line: overhead, research, selling expenses, interest and taxes. A stable gross margin with a falling net margin places the problem downstream of the product: drifting overheads, more expensive debt, less favorable taxation.
+
+## Summary
+
+Net margin tells you what share of each sale becomes profit. It is compared with the company's history and with its sector, never across sectors, and its trend often matters more than its level. Read it with **revenue** (is the growth profitable?), **gross margin** (where is profitability being lost?) and **net income**, whose strengths and weaknesses it inherits.
+
+## What it doesn't tell you
+
+It inherits all the weaknesses of net income: a one-off item or a tax change distorts it for a quarter. It also depends on financing: two companies with identical businesses, one heavily indebted and the other not, do not have the same net margin, because of interest.
+
+It says nothing about the capital needed to generate it: a high margin achieved with very expensive plants can return less, relative to the sums invested, than a modest margin in an asset-light business. And it says nothing about size: a 30% margin on small revenue is still a small profit.`,
+
+  grossMargin: `**Gross margin is the share of revenue left once only the cost of what was sold has been paid.** It is expressed as a percentage: revenue minus cost of sales, divided by revenue, multiplied by 100. It is measured before overhead, research, selling expenses, interest and tax.
+
+It is the first tier of profitability: the money the product itself generates, which must then fund everything else. It is also the measure of **pricing power**: a high, stable gross margin signals a company that can charge well above its production cost without losing customers — thanks to a brand, a technology or a position that is hard to compete with.
+
+## History
+
+Separating production costs from other expenses comes from cost accounting (management accounting), which developed with industrialization in the 19th and early 20th centuries, when manufacturers wanted to know the cost of each product in order to set their prices. In trade, reasoning on the gap between purchase price and selling price is far older still.
+
+Gross margin does not appear in every income statement. International standards allow two presentations: **by function**, common among American companies, which isolates cost of sales and therefore shows gross margin; **by nature** (purchases, salaries, depreciation…), traditional in the French chart of accounts, which does not show it directly.
+
+## The basics
+
+Cost of sales covers what had to be spent to produce or buy what was sold: raw materials, production labor, energy, and often machine depreciation for a manufacturer; the purchase price of goods for a retailer; hosting and support for a software publisher. The details vary from one company to another.
+
+The figure is **not calculated by the chart**: it is supplied by the application at each reporting date, often every quarter. Between two reports, the last known value is carried forward onto each candle: the line moves **in steps**. In automatic format, it is shown as a percentage with one decimal place.
+
+In **"1-year change"** mode, the line shows the **relative** change in the margin, not a difference in percentage points: a margin that went from 40% to 44% is shown as +10%, not +4 points. A report whose margin one year earlier was zero or negative has no change.
+
+## What to look for
+
+### The level, a signature of the business model
+
+The level of gross margin says a lot about the business. A software publisher often exceeds 70%, because one more copy costs almost nothing; a retailer or a maker of everyday products sits much lower. The comparison therefore only makes sense between companies in the same sector, and against the company's own history.
+
+### Stability, a sign of pricing power
+
+Watch gross margin when costs rise (raw materials, energy, wages). A margin that holds signals a company able to pass its cost increases on to its customers. A margin that plunges with every cost increase betrays the opposite: the company is a price taker rather than a price setter.
+
+### Gradual erosion
+
+A gross margin that slips slowly, quarter after quarter, is often an early warning: stiffer competition, a price war, flagship products that are aging, or sales shifting toward less profitable products. It frequently heralds a coming decline in net margin.
+
+### The gap with net margin
+
+It is **more stable and more comparable** than net margin, because it is unaffected by financing and tax choices. The gap between the two measures the weight of the cost structure: a high gross margin with a low net margin signals very heavy research, marketing or administrative expenses. The question is whether these are investments that growth will pay back, or a lasting burden.
+
+## Summary
+
+Gross margin measures what the product itself brings in, before the company's overhead. High and stable, it signals pricing power; eroding, it often heralds trouble before other measures do. It is compared with the company's history and with its sector, and read with **net margin** (what is left in the end), **revenue** and **net income**.
+
+## What it doesn't tell you
+
+A comfortable gross margin can coexist with a net loss if the downstream cost structure is too heavy: it describes the product, not the whole company.
+
+Its comparability is limited, even within a sector: depending on the company, equipment depreciation, logistics or shipping costs are counted in cost of sales, or not. It is not reported as such by a company that presents its accounts by nature (the figure supplied is then reconstructed, or missing), and it means little for a bank or an insurer, which have no cost of sales in the usual sense.`,
+
+  peRatio: `**The P/E ratio (price-to-earnings ratio) is a share's price divided by earnings per share.** It answers a simple question: *how many years of current earnings is the market willing to pay for?* A P/E of 20 means you are paying 20 times what the share earned over one year. The calculation comes to the same thing at company level: its market capitalization divided by its net income.
+
+It is the most widely used valuation multiple. Its inverse, the **earnings yield** (5% for a P/E of 20), can be compared with a bond yield: it is what the share would return if earnings stayed stable and went entirely to the shareholder.
+
+## History
+
+The idea of valuing a business as a multiple of its earnings is old, but it was **Benjamin Graham and David Dodd** who placed it at the heart of financial analysis, in *Security Analysis* (1934). They warned against paying a multiple of a single good year, and recommended reasoning on average earnings over several years to smooth out cycles. In *The Intelligent Investor*, Graham sets a ceiling for the defensive investor of around 15 times average earnings over the past few years.
+
+The economist **Robert Shiller** took up this idea with his cyclically adjusted P/E (the CAPE), calculated on ten years of inflation-adjusted earnings, which has become a classic measure of how expensive an entire market is.
+
+## The basics
+
+The numerator is the share price, the denominator earnings per share. Two variants coexist: the **trailing P/E**, calculated on earnings over the last twelve reported months, and the **forward P/E**, calculated on the earnings analysts expect for the next twelve months. The two should not be mixed.
+
+The figure is **not calculated by the chart**: it is supplied by the application at each reporting date. Between two reports, the last known value is carried forward onto each candle: the line moves **in steps**. This is an important difference from the P/E shown on financial websites, which moves every day with the price: here, the line only changes on the dates supplied, even if the price has moved a lot in the meantime. In automatic format, it is shown with two decimal places.
+
+In **"1-year change"** mode, the line shows the change in the multiple itself: +25% means the market is paying 25% more for each unit of earnings than a year earlier. A report with no positive P/E one year earlier has no change.
+
+## What to look for
+
+### The P/E against its own history
+
+It can only be read by comparison, first of all with the stock's own history. A P/E at the top of its ten-year range signals high expectations, which leave little room for disappointment; a P/E at the bottom may signal a discount, or a deterioration in prospects the market has already priced in.
+
+### The P/E against the sector
+
+A high P/E signals **growth expectations**; a low P/E, either a discount or doubts. "Normal" levels differ widely from one sector to another: a fast-growing technology company commonly trades at a much higher multiple than a bank or an electric utility. The comparison only makes sense between comparable companies.
+
+### The price is rising: earnings or multiple?
+
+The price is the product of the P/E and earnings per share. When the price rises, two stories are possible. If earnings per share rise at the same pace, the P/E stays stable: the rise is driven by results. If it is the P/E that rises, the market is paying more for the same earnings: it expects an acceleration, or is getting carried away. Adding earnings per share to the chart lets you tell the two apart.
+
+### The P/E and growth
+
+A high P/E is only justified by future earnings growth. To link the two, investors use the **PEG** ratio (the P/E divided by the expected earnings growth rate), popularized by **Peter Lynch**: a PEG close to 1 indicates a price in line with growth, a PEG well above 1 growth that is dearly paid for.
+
+## Summary
+
+The P/E tells you how much the market pays for each unit of earnings. It is compared with the stock's history and its sector, never in absolute terms, and always read with **earnings per share**, which tells you whether the price move comes from results or from the multiple. **Net income**, **net margin** and **free cash flow** tell you whether the earnings the calculation rests on are solid.
+
+## What it doesn't tell you
+
+Four classic traps:
+
+- **earnings can be close to zero**, and the ratio explodes without it meaning anything;
+- **negative earnings** give no P/E at all;
+- a low P/E is often low **for a reason** — the so-called *value trap*;
+- for a **cyclical** company, the P/E is at its lowest at the top of the cycle, when earnings are exceptional, and at its highest at the trough: reading it naively makes you buy at the worst moment.
+
+It also inherits the weaknesses of net income (a single one-off item is enough to distort it) and ignores debt: two companies with the same P/E, one debt-free and the other heavily indebted, are not equally expensive.`,
+
+  eps: `**Earnings per share (EPS) is net income divided by the number of shares outstanding.** It is the share of the profit attributable to one share.
+
+It brings the company's earnings down to the shareholder's scale: what each of their shares "earns". It is the measure analysts forecast and the market rewards or punishes, and the bridge between results and the share price, since the price is the product of earnings per share and the P/E.
+
+## History
+
+Analysts have long reasoned on a per-share basis — Graham and Dodd already did so in *Security Analysis* (1934). Reporting earnings per share became mandatory in the United States in 1969 (APB Opinion No. 15), which required it to appear on the income statement. The American standard FAS 128 (1997) and then the international standard IAS 33 set the current rule: report two figures, **basic EPS** and **diluted EPS**.
+
+## The basics
+
+The numerator is the net income attributable to ordinary shareholders (after dividends owed on preferred shares, if any). The denominator is the **weighted average number** of shares outstanding over the period, not the number at the closing date: a capital increase during the year only counts for the time the new shares existed.
+
+**Diluted EPS** adds to the denominator the shares that could be created: employee stock options, free shares, convertible bonds. It is therefore lower than or equal to basic EPS, and it is generally the one the market follows. Which of the two is plotted depends on the data source.
+
+The figure is **not calculated by the chart**: it is supplied by the application at each reporting date, often every quarter. Between two reports, the last known value is carried forward onto each candle: the line moves **in steps**. In automatic format, it is shown in dollars, with two decimal places. **"1-year change"** mode plots its growth rate relative to the report from at least one year earlier, which removes seasonality; a report whose reference was a loss or zero earnings has no change.
+
+## What to look for
+
+### Steady growth
+
+Its **growth** over time is what matters. Earnings per share that rise steadily, year after year, are what most long-term investors look for: over time, the price generally ends up following. Companies that manage this in every environment are rare, and the market pays a high price for them.
+
+### The report against the consensus
+
+Before each report, analysts publish their forecasts; their average forms the *consensus*. A result above or below the consensus often moves the price far more than the figure itself would justify. The chart does not show the consensus, but it does show the reaction: look at the candles around the step, on the reporting day.
+
+### Earnings per share and net income
+
+Compare its growth with that of net income. If it grows faster, the share count is falling: the company is buying back its shares. If it grows more slowly, the share count is rising: the company is issuing shares (capital increase, stock-based compensation, acquisition paid in stock) and each shareholder sees their share of the profit diluted.
+
+### Earnings per share and price
+
+Since the price is the product of earnings per share and the P/E, overlaying the two lines shows where a price move comes from. A price that tracks earnings per share is driven by results; a price that diverges from it for a long time reflects a change in the P/E, and therefore in market sentiment.
+
+## Summary
+
+Earnings per share brings the result down to the scale of one share; its steady growth is what the market rewards, and the gap with the consensus what it punishes or rewards on reporting day. Read it with the **P/E** (the price paid for those earnings), **net income** (does growth come from the business or from share buybacks?) and **free cash flow** (are the earnings actually collected in cash?).
+
+## What it doesn't tell you
+
+It can rise **without the company earning more**: a share buyback shrinks the denominator, and earnings per share rise mechanically. It also inherits all the weaknesses of net income, one-off items included. Many companies highlight an "adjusted" earnings per share, excluding items they deem non-recurring, which can differ significantly from the reported figure.
+
+Its absolute level cannot be compared from one company to another: it depends on the number of shares, a choice unrelated to profitability. A stock split (one share replaced by several) divides it accordingly; sources generally restate the history, but an abrupt step on that date is worth checking.`,
+
+  debtToEquity: `**The debt-to-equity ratio (or gearing ratio) compares what the company owes its creditors with what belongs to its shareholders.** It tells you how much the company has borrowed for each euro of equity: at 1, it has as much debt as equity; at 0.5, fifty cents of debt per euro of equity.
+
+It is a measure of **leverage** and **fragility**. Debt amplifies: in good years, it boosts return on equity, because the company invests more than its shareholders have contributed; in bad years, it amplifies losses, and interest remains due whatever happens. The higher the ratio, the more the company depends on its creditors, and the more heavily a rise in interest rates or a sudden slump weighs on it.
+
+## History
+
+Leverage ratios are among the oldest tools of credit analysis: bankers examined their borrowers' balance sheets long before financial analysis became a discipline, and ratio analysis took shape in the early 20th century around that need.
+
+The theory came later. In 1958, **Franco Modigliani and Merton Miller** showed that, in an ideal world without taxes or bankruptcy costs, a company's value does not depend on how its financing is split between debt and equity. Subsequent work reintroduced what that framework left out: interest is tax-deductible, which favors debt, while the risk of bankruptcy limits its use. The right level of debt is a trade-off between the two.
+
+## The basics
+
+The numerator is debt: most often financial debt, short- and long-term (bank loans, bonds), sometimes including lease liabilities; some sources use total liabilities on the balance sheet. The denominator is book equity. Since the IFRS 16 standard (2019), most leases appear on the balance sheet as liabilities, which has raised the ratio for companies that lease heavily (retailers, airlines…).
+
+It is a **balance-sheet** measure: a snapshot at the closing date, not a flow over the period. The figure is **not calculated by the chart**: it is supplied by the application at each reporting date. Between two reports, the last known value is carried forward onto each candle: the line moves **in steps**. In automatic format, it is shown with two decimal places. Some sources express it as a percentage (150 for debt equal to 1.5 times equity): check the scale before comparing.
+
+In **"1-year change"** mode, the line shows the relative change in the ratio compared with the report from at least one year earlier; a report whose reference was zero or negative (negative equity) has no change.
+
+## What to look for
+
+### The level, compared with the sector
+
+Like all balance-sheet measures, it is compared **with the sector**: an infrastructure company, an electricity grid or a real estate company normally live with a level of debt that would be alarming for a software publisher, because their revenues are regular and their assets long-lived. For banks and insurers, for which debt is the raw material, the ratio means little: they are judged on their regulatory ratios.
+
+### The trend
+
+A rising ratio is read according to its cause: a debt-financed acquisition, debt-financed share buybacks, or losses eating into equity. The first two are choices, the third a deterioration. A steadily falling ratio describes a company that is deleveraging, which makes it more resilient but can also signal that it lacks projects to invest in.
+
+### Debt against the ability to repay
+
+The ratio tells you how much the company owes, not whether it can repay. Compare it with **free cash flow**: high debt covered by abundant, regular cash generation is easily sustained; the same debt with negative cash flow is fragile, especially when rates rise. Bankers also supplement this ratio with net debt relative to EBITDA (operating income before depreciation and amortization).
+
+### Tiny or negative equity
+
+When equity approaches zero, the ratio soars; when it turns negative, the ratio changes sign and loses its meaning. This happens after heavy losses, but also at very profitable companies that have bought back their own shares on a massive scale: an extreme ratio is therefore not always a sign of distress, and should then be judged alongside cash flow and earnings.
+
+## Summary
+
+The debt-to-equity ratio measures financial leverage: the size of the debt relative to what belongs to the shareholders. It is compared with the sector and the company's history, and read in light of its cause. Compare it with **free cash flow** (ability to repay), **net income** (is debt boosting profitability or deepening losses?) and **net margin**, which bears the weight of interest.
+
+## What it doesn't tell you
+
+Debt is not bad in itself: borrowed at a low rate to finance a profitable investment, it creates value. The ratio tells you **the size**, never the quality: it shows neither the debt's maturity, nor its rate, nor its currency, nor off-balance-sheet commitments.
+
+It ignores cash: a company with a lot of debt but even more cash is less indebted than it appears, hence the use of net debt. Equity is a book value, often very far from market value, which ignores a good part of intangible assets and falls with every impairment. Finally, the definition of debt varies from one source to another.`,
+};

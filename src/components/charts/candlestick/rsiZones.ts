@@ -1,6 +1,7 @@
 import type { Indicator } from "./interfaces/Indicator.interface";
 import type { IndicatorValue } from "./interfaces/IndicatorValue.interface";
 import type { RsiZoneLineKey, RsiZoneLineStyle } from "./interfaces/RsiZoneLine.interface";
+import { uiTable } from "./uiText";
 
 /** « RSI : zones de survente et de surachat » (`kind: "rsiZones"`, et le RSI classique avec `rsiZonesEnabled`) : le RSI,
  *  plus quatre lignes horizontales relevées sur les `rsiZonesPeaks` derniers passages en zone (30 par défaut) — chaque
@@ -20,12 +21,37 @@ export const RSI_ZONE_LINE_DEFAULTS: Record<RsiZoneLineKey, Required<RsiZoneLine
   oversoldExtreme: { show: true, color: "#26a69a", lineStyle: "dotted", opacity: 80, width: 1 },
 };
 
-/** Nom complet (paramètres) et libellé court (sur le panneau, devant la valeur). */
+/** Nom complet (paramètres) et libellé court (sur le panneau, devant la valeur), dans la langue de l'interface (lus à
+ *  l'affichage seulement : les réglages sont rangés par clé de ligne, jamais par libellé). */
 export const RSI_ZONE_LINE_LABELS: Record<RsiZoneLineKey, { name: string; short: string }> = {
-  overboughtExtreme: { name: "Surachat : plus haut des pics", short: "Max surachat" },
-  overboughtMean: { name: "Surachat : moyenne des pics", short: "Moy. surachat" },
-  oversoldMean: { name: "Survente : moyenne des creux", short: "Moy. survente" },
-  oversoldExtreme: { name: "Survente : plus bas des creux", short: "Min survente" },
+  get overboughtExtreme() {
+    return uiTable({
+      fr: { name: "Surachat : plus haut des pics", short: "Max surachat" },
+      en: { name: "Overbought: highest peak", short: "Max overbought" },
+      es: { name: "Sobrecompra: pico más alto", short: "Máx. sobrecompra" },
+    });
+  },
+  get overboughtMean() {
+    return uiTable({
+      fr: { name: "Surachat : moyenne des pics", short: "Moy. surachat" },
+      en: { name: "Overbought: average of peaks", short: "Avg overbought" },
+      es: { name: "Sobrecompra: media de los picos", short: "Media sobrecompra" },
+    });
+  },
+  get oversoldMean() {
+    return uiTable({
+      fr: { name: "Survente : moyenne des creux", short: "Moy. survente" },
+      en: { name: "Oversold: average of troughs", short: "Avg oversold" },
+      es: { name: "Sobreventa: media de los valles", short: "Media sobreventa" },
+    });
+  },
+  get oversoldExtreme() {
+    return uiTable({
+      fr: { name: "Survente : plus bas des creux", short: "Min survente" },
+      en: { name: "Oversold: lowest trough", short: "Min oversold" },
+      es: { name: "Sobreventa: valle más bajo", short: "Mín. sobreventa" },
+    });
+  },
 };
 
 /** La hauteur de chaque ligne, ou null quand aucune bougie de la fenêtre n'est entrée dans la zone. */

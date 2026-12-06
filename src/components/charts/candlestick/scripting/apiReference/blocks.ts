@@ -17,6 +17,9 @@ export interface ScriptReferenceBlock {
    *  the index lands on this heading rather than merely on its parent section. Each keyword should
    *  appear in at most one heading's own list. */
   keywords?: string[];
+  /** Only for `kind: "heading"` in a translated section — the French heading text the anchor id is
+   *  derived from (`headingAnchorId`), so a link to a heading stays the same in every language. */
+  anchorText?: string;
 }
 
 export interface ScriptReferenceSection {
@@ -72,17 +75,31 @@ export interface ScriptFunctionDoc {
   caveat?: string;
 }
 
-/** Expands one documented function into the blocks that render it. */
-export function fn(doc: ScriptFunctionDoc): ScriptReferenceBlock[] {
+function expand(doc: ScriptFunctionDoc, paramsLabel: string, returnsLabel: string): ScriptReferenceBlock[] {
   const blocks: ScriptReferenceBlock[] = [h(doc.signature, doc.keywords), t(doc.purpose)];
-  if (doc.params.length > 0) blocks.push(t("Paramètres :"), l(doc.params));
-  blocks.push(t(`Renvoie : ${doc.returns}`));
+  if (doc.params.length > 0) blocks.push(t(paramsLabel), l(doc.params));
+  blocks.push(t(`${returnsLabel}${doc.returns}`));
   if (doc.example) blocks.push(c(doc.example));
   if (doc.caveat) blocks.push(t(doc.caveat));
   return blocks;
 }
 
+/** Expands one documented function into the blocks that render it. */
+export function fn(doc: ScriptFunctionDoc): ScriptReferenceBlock[] {
+  return expand(doc, "Paramètres :", "Renvoie : ");
+}
+
 /** Every documented function of one namespace, in order. */
 export function fns(docs: ScriptFunctionDoc[]): ScriptReferenceBlock[] {
   return docs.flatMap(fn);
+}
+
+/** `fn` for the English reference (`apiReference/en/`): same blocks, English labels. */
+export function fnEn(doc: ScriptFunctionDoc): ScriptReferenceBlock[] {
+  return expand(doc, "Parameters:", "Returns: ");
+}
+
+/** `fns` for the English reference (`apiReference/en/`). */
+export function fnsEn(docs: ScriptFunctionDoc[]): ScriptReferenceBlock[] {
+  return docs.flatMap(fnEn);
 }

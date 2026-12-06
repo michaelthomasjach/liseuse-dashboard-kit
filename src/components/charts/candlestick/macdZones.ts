@@ -4,6 +4,7 @@ import type { IndicatorMACD } from "./interfaces/IndicatorMACD.interface";
 import type { IndicatorLineStyle } from "./interfaces/IndicatorLineStyle.interface";
 import type { MacdZoneLineKey } from "./interfaces/MacdZoneLine.interface";
 import { rsiZonePeaks } from "./rsiZones";
+import { uiTable } from "./uiText";
 
 /** Option « Lignes des pics et des creux » du MACD (`macdZonesEnabled`), le pendant des lignes de zones du RSI.
  *
@@ -27,10 +28,18 @@ export const MACD_ZONE_LINE_DEFAULTS: Record<MacdZoneLineKey, Required<Indicator
 
 /** Nom complet (paramètres) et libellé court (sur le panneau, devant la valeur). */
 export const MACD_ZONE_LINE_LABELS: Record<MacdZoneLineKey, { name: string; short: string }> = {
-  peakMax: { name: "Pics : plus haut", short: "Max pics" },
-  peakMean: { name: "Pics : moyenne", short: "Moy. pics" },
-  troughMean: { name: "Creux : moyenne", short: "Moy. creux" },
-  troughMin: { name: "Creux : plus bas", short: "Min creux" },
+  get peakMax() {
+    return uiTable({ fr: { name: "Pics : plus haut", short: "Max pics" }, en: { name: "Peaks: highest", short: "Max peaks" }, es: { name: "Picos: el más alto", short: "Máx. picos" } });
+  },
+  get peakMean() {
+    return uiTable({ fr: { name: "Pics : moyenne", short: "Moy. pics" }, en: { name: "Peaks: average", short: "Avg peaks" }, es: { name: "Picos: media", short: "Media picos" } });
+  },
+  get troughMean() {
+    return uiTable({ fr: { name: "Creux : moyenne", short: "Moy. creux" }, en: { name: "Troughs: average", short: "Avg troughs" }, es: { name: "Valles: media", short: "Media valles" } });
+  },
+  get troughMin() {
+    return uiTable({ fr: { name: "Creux : plus bas", short: "Min creux" }, en: { name: "Troughs: lowest", short: "Min troughs" }, es: { name: "Valles: el más bajo", short: "Mín. valles" } });
+  },
 };
 
 /** La hauteur de chaque ligne, ou null quand la ligne MACD n'est jamais passée de ce côté de zéro. */

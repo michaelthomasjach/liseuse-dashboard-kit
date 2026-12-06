@@ -164,8 +164,10 @@ export { ScriptDocsAsk } from "./candlestick/scripting/components/ScriptDocsAsk"
 export type { ScriptDocsAskProps } from "./candlestick/scripting/components/ScriptDocsAsk";
 export { searchScriptDocs, scriptDocsEntries, unknownScriptNames, formatScriptDocsExcerpts } from "./candlestick/scripting/docsSearch/scriptDocsSearch";
 export type { ScriptDocsEntry, ScriptDocsExcerpt, ScriptDocsSearchResult, ScriptDocsUnknownName, ScriptDocsSearchOptions } from "./candlestick/scripting/docsSearch/scriptDocsSearch";
-export { askScriptDocsWithSend, checkScriptDocsAnswer, parseScriptDocsAnswer, scriptDocsPrompt, SCRIPT_DOCS_SYSTEM_PROMPT } from "./candlestick/scripting/docsSearch/scriptDocsAnswer";
+export { askScriptDocsWithSend, checkScriptDocsAnswer, parseScriptDocsAnswer, scriptDocsPrompt, SCRIPT_DOCS_SYSTEM_PROMPT, SCRIPT_DOCS_SYSTEM_PROMPT_EN } from "./candlestick/scripting/docsSearch/scriptDocsAnswer";
 export type { AskScriptDocs, ScriptDocsAnswer, ScriptDocsVerdict, CheckedScriptDocsAnswer } from "./candlestick/scripting/docsSearch/scriptDocsAnswer";
+export { scriptDocsLanguage } from "./candlestick/scripting/scriptDocsLanguage";
+export type { ScriptDocsLanguage } from "./candlestick/scripting/scriptDocsLanguage";
 // Sons des alertes (synthétisés) et capture d'un graphique en PNG, réutilisables par l'application.
 export { playAlertSound, ALERT_SOUND_OPTIONS } from "./candlestick/alertSounds";
 // Les outils que l'assistant du graphique offre au modèle (nom, description, paramètres), pour les lister ailleurs

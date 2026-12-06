@@ -36,7 +36,7 @@ import { tags } from "@lezer/highlight";
 import type { Candle } from "../../interfaces/Candle.interface";
 import type { CustomIndicatorDef } from "../../interfaces/CustomIndicatorDef.interface";
 import type { ScriptError, ScriptRunResult } from "../interfaces/ScriptRunResult.interface";
-import { SCRIPT_API_COMPLETIONS } from "../scriptApiCompletions";
+import { getScriptApiCompletions } from "../scriptApiCompletions";
 import { CELL_OUTPUT_SENTINEL, CELL_VALUE_SENTINEL, isCellInstrumentationLog } from "../scriptCellSentinels";
 import { scriptPaneToCustomIndicatorDef } from "../scriptOutputToCustomIndicatorDef";
 import { scriptIndicatorToChartIndicator } from "../scriptIndicatorToChartIndicator";
@@ -115,7 +115,7 @@ function apiCompletionSource(context: CompletionContext): CompletionResult | nul
   if (!word || (word.from === word.to && !context.explicit)) return null;
   return {
     from: word.from,
-    options: SCRIPT_API_COMPLETIONS.map((c) => ({ label: c.label, type: c.type, detail: c.detail, apply: c.apply ?? c.label })),
+    options: getScriptApiCompletions().map((c) => ({ label: c.label, type: c.type, detail: c.detail, apply: c.apply ?? c.label })),
   };
 }
 

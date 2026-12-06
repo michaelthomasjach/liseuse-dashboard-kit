@@ -13,6 +13,7 @@ import type {
 } from "./interfaces/IndicatorStyleRule.interface";
 import { indicatorCatalogEntry, indicatorLabel } from "./indicatorCatalog";
 import { VOLUME_PANE_ID, mainValue } from "./attachedIndicators";
+import { uiText } from "./uiText";
 
 /**
  * Règles de couleur des indicateurs (onglet Style, « Style conditionnel ») : ce que l'éditeur et le rendu
@@ -92,13 +93,13 @@ export function indicatorSeriesFields(indicator: Indicator): { field?: string; l
   if (NOT_A_LINE.has(indicator.kind)) return [];
   const custom = indicator.customData;
   if (custom?.draw === "multi") {
-    return (custom.multiSeries ?? []).filter((s) => s.draw !== "band").map((s, k) => ({ field: s.key, label: s.label || `Série ${k + 1}` }));
+    return (custom.multiSeries ?? []).filter((s) => s.draw !== "band").map((s, k) => ({ field: s.key, label: s.label || uiText(`Série ${k + 1}`, `Series ${k + 1}`, `Serie ${k + 1}`) }));
   }
   if (indicator.kind === "macd") {
     return [
       { field: "macd", label: "MACD" },
-      { field: "signal", label: "signal" },
-      { field: "histogram", label: "histogramme" },
+      { field: "signal", label: uiText("signal", "signal", "señal") },
+      { field: "histogram", label: uiText("histogramme", "histogram", "histograma") },
     ];
   }
   if (indicator.kind === "adx") {
@@ -118,16 +119,16 @@ export function indicatorSeriesFields(indicator: Indicator): { field?: string; l
   }
   if (indicator.kind === "donchian") {
     return [
-      { field: "upper", label: "bande supérieure" },
-      { field: "middle", label: "base" },
-      { field: "lower", label: "bande inférieure" },
+      { field: "upper", label: uiText("bande supérieure", "upper band", "banda superior") },
+      { field: "middle", label: uiText("base", "basis", "base") },
+      { field: "lower", label: uiText("bande inférieure", "lower band", "banda inferior") },
     ];
   }
   if (indicator.kind === "bollinger" || custom?.draw === "band") {
     return [
-      { field: "upper", label: "bande haute" },
-      { field: "middle", label: "médiane" },
-      { field: "lower", label: "bande basse" },
+      { field: "upper", label: uiText("bande haute", "upper band", "banda superior") },
+      { field: "middle", label: uiText("médiane", "middle band", "banda media") },
+      { field: "lower", label: uiText("bande basse", "lower band", "banda inferior") },
     ];
   }
   return [{ label: indicatorLabel(indicator) }];
@@ -191,7 +192,7 @@ export function styleSeriesOptions(owner: Indicator, indicators: Indicator[]): S
     }
   }
   const pane = stylePaneKind(owner);
-  if (pane === "price") options.push({ key: "close", ref: { source: "close" }, label: "Cours de clôture" });
+  if (pane === "price") options.push({ key: "close", ref: { source: "close" }, label: uiText("Cours de clôture", "Close price", "Precio de cierre") });
   if (pane === "volume") options.push({ key: "volume", ref: { source: "volume" }, label: "Volume" });
   return options;
 }
@@ -325,11 +326,19 @@ export function styleLevelOptions(owner: Indicator): StyleLevelOption[] {
   if (owner.kind !== "rsi" && owner.kind !== "chop") return [];
   const names =
     owner.kind === "rsi"
-      ? { upper: "le seuil de surachat", lower: "le seuil de survente", middle: "la ligne médiane" }
-      : { upper: "le seuil haut", lower: "le seuil bas", middle: "la ligne médiane" };
+      ? {
+          upper: uiText("le seuil de surachat", "the overbought threshold", "el umbral de sobrecompra"),
+          lower: uiText("le seuil de survente", "the oversold threshold", "el umbral de sobreventa"),
+          middle: uiText("la ligne médiane", "the midline", "la línea media"),
+        }
+      : {
+          upper: uiText("le seuil haut", "the upper threshold", "el umbral superior"),
+          lower: uiText("le seuil bas", "the lower threshold", "el umbral inferior"),
+          middle: uiText("la ligne médiane", "the midline", "la línea media"),
+        };
   return (["upper", "lower", "middle"] as const).map((level) => ({
     key: levelKey(level),
-    label: `${names[level]} (${String(indicatorLevelValue(owner, level)).replace(".", ",")})`,
+    label: `${names[level]} (${uiText(String(indicatorLevelValue(owner, level)).replace(".", ","), String(indicatorLevelValue(owner, level)))})`,
     ref: { source: "level", level },
   }));
 }
@@ -349,7 +358,7 @@ export function styleRuleTemplates(owner: Indicator, indicators: Indicator[]): S
   if (owner.kind === "rsi" && !owner.sourceId) {
     templates.push({
       id: "overbought",
-      label: "Surachat / survente",
+      label: uiText("Surachat / survente", "Overbought / oversold", "Sobrecompra / sobreventa"),
       rules: () => [
         // Les seuils de l'indicateur, pas leur valeur du moment : la règle suit un seuil déplacé.
         { id: newRuleId(), a, condition: "above", b: { source: "level", level: "upper" }, effect: "fill", color: RULE_DOWN, opacity: 35 },
@@ -360,17 +369,20 @@ export function styleRuleTemplates(owner: Indicator, indicators: Indicator[]): S
   if (other) {
     templates.push({
       id: "between-curves",
-      label: "Remplir entre deux courbes",
+      label: uiText("Remplir entre deux courbes", "Fill between two curves", "Rellenar entre dos curvas"),
       rules: () => [{ id: newRuleId(), a, condition: "above", b: other.ref, effect: "fill", color: RULE_UP, elseColor: RULE_DOWN, opacity: 25 }],
     });
     templates.push({
       id: "line-vs",
-      label: other.ref.source === "close" ? "Courbe au-dessus / en dessous du cours" : "Courbe au-dessus / en dessous de l'autre",
+      label:
+        other.ref.source === "close"
+          ? uiText("Courbe au-dessus / en dessous du cours", "Curve above / below price", "Curva por encima / por debajo del precio")
+          : uiText("Courbe au-dessus / en dessous de l'autre", "Curve above / below the other", "Curva por encima / por debajo de la otra"),
       rules: () => [{ id: newRuleId(), a, condition: "above", b: other.ref, effect: "line", color: RULE_UP, elseColor: RULE_DOWN, opacity: 100 }],
     });
     templates.push({
       id: "cross",
-      label: "Croisements",
+      label: uiText("Croisements", "Crossovers", "Cruces"),
       rules: () => [
         { id: newRuleId(), a, condition: "crossUp", b: other.ref, effect: "icon", icon: defaultRuleIcon("crossUp"), color: RULE_UP, opacity: 100 },
         { id: newRuleId(), a, condition: "crossDown", b: other.ref, effect: "icon", icon: defaultRuleIcon("crossDown"), color: RULE_DOWN, opacity: 100 },
@@ -420,5 +432,5 @@ export function linkedStyleRuleGroups(target: StyleRuleTarget, indicators: Indic
  *  règles qui citent celui-ci. */
 export function styleRulesCountLabel(own: number, linked: number): string | number {
   if (linked === 0) return own;
-  return `${own} + ${linked} ${linked > 1 ? "liées" : "liée"}`;
+  return `${own} + ${linked} ${linked > 1 ? uiText("liées", "linked", "vinculadas") : uiText("liée", "linked", "vinculada")}`;
 }

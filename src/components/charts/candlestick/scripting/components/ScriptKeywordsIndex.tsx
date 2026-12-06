@@ -1,5 +1,5 @@
 import { PinIcon } from "../../../../icons";
-import { SCRIPT_API_COMPLETIONS } from "../scriptApiCompletions";
+import { getScriptApiCompletions } from "../scriptApiCompletions";
 import { keywordAnchorId } from "../scriptDocsNav";
 import "./ScriptKeywordsIndex.css";
 import { uiText } from "../../uiText";
@@ -24,6 +24,13 @@ function groupFor(label: string): string {
 }
 const GROUP_ORDER = ["market.*", "chart.*", "chart.indicator(id) — méthodes", "plot.*", "state.*", "bar.*", "math.*", "ta.*", "Autres"];
 
+/** A group's displayed name — the two prose groups are translated, the namespaces are API names. */
+function groupLabel(group: string): string {
+  if (group === "chart.indicator(id) — méthodes") return uiText(group, "chart.indicator(id) — methods", "chart.indicator(id) — métodos");
+  if (group === "Autres") return uiText(group, "Other", "Otros");
+  return group;
+}
+
 /** The documentation's own searchable index of every keyword `SCRIPT_API_COMPLETIONS` knows about
  *  (exigence : « la liste de tout les mots clefs disponibles ») — rendered by
  *  `ScriptDocumentationModal.tsx` as a whole-section override for `id === "keywords"`, the same
@@ -33,13 +40,14 @@ const GROUP_ORDER = ["market.*", "chart.*", "chart.indicator(id) — méthodes",
  *  the top of the scrollable content pane while the reader scrolls past it. */
 export function ScriptKeywordsIndex({ query, pinned, onTogglePin, onKeywordClick }: ScriptKeywordsIndexProps) {
   const normalizedQuery = query.trim().toLowerCase();
+  const completions = getScriptApiCompletions();
   const filtered = normalizedQuery
-    ? SCRIPT_API_COMPLETIONS.filter(
+    ? completions.filter(
         (c) => c.label.toLowerCase().includes(normalizedQuery) || c.detail.toLowerCase().includes(normalizedQuery)
       )
-    : SCRIPT_API_COMPLETIONS;
+    : completions;
 
-  const groups = new Map<string, typeof SCRIPT_API_COMPLETIONS>();
+  const groups = new Map<string, typeof completions>();
   for (const completion of filtered) {
     const group = groupFor(completion.label);
     const existing = groups.get(group);
@@ -77,7 +85,7 @@ export function ScriptKeywordsIndex({ query, pinned, onTogglePin, onKeywordClick
       ) : (
         GROUP_ORDER.filter((group) => groups.has(group)).map((group) => (
           <div key={group} className="lq-script-keywords__group">
-            <span className="lq-script-keywords__group-title">{group}</span>
+            <span className="lq-script-keywords__group-title">{groupLabel(group)}</span>
             <div className="lq-script-keywords__list">
               {groups.get(group)?.map((completion) => (
                 <button

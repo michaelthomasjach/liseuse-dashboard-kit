@@ -2,6 +2,7 @@ import type { Candle } from "./interfaces/Candle.interface";
 import type { Indicator } from "./interfaces/Indicator.interface";
 import type { IndicatorBand } from "./interfaces/IndicatorBand.interface";
 import type { DonchianBackground, DonchianLineKey, IndicatorLineStyle } from "./interfaces/IndicatorLineStyle.interface";
+import { uiText } from "./uiText";
 
 /** Canaux de Donchian (`kind: "donchian"`) : sur les N dernières bougies, la bande supérieure est le plus haut des plus
  *  hauts, la bande inférieure le plus bas des plus bas, et la base le milieu des deux. Valeur au format `IndicatorBand`
@@ -18,10 +19,17 @@ export const DONCHIAN_LINE_DEFAULTS: Record<DonchianLineKey, Required<IndicatorL
   lower: { show: true, color: "#2962ff", lineStyle: "solid", opacity: 100, width: 1 },
 };
 
+/** Noms des lignes dans la langue de l'interface (affichage seulement : les réglages sont rangés par clé de ligne). */
 export const DONCHIAN_LINE_LABELS: Record<DonchianLineKey, string> = {
-  basis: "Base (milieu du canal)",
-  upper: "Bande supérieure",
-  lower: "Bande inférieure",
+  get basis() {
+    return uiText("Base (milieu du canal)", "Basis (channel midline)", "Base (centro del canal)");
+  },
+  get upper() {
+    return uiText("Bande supérieure", "Upper band", "Banda superior");
+  },
+  get lower() {
+    return uiText("Bande inférieure", "Lower band", "Banda inferior");
+  },
 };
 
 export const DONCHIAN_BACKGROUND_DEFAULT: Required<DonchianBackground> = { show: true, color: "#2962ff", opacity: 8 };

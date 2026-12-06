@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../../../../primitives/Modal";
 import { CodeBlock } from "../../../../primitives/CodeBlock";
 import { ChevronRightIcon, CloseIcon, DetachWindowIcon, SearchIcon } from "../../../../icons";
-import { SCRIPT_API_REFERENCE } from "../scriptApiReference";
+import { getScriptApiReference } from "../scriptApiReference";
 import { SCRIPT_DIAGRAM_REGISTRY } from "../scriptDiagramRegistry";
-import { SCRIPT_DOCS_NAV, headingAnchorId, searchDocsNav } from "../scriptDocsNav";
+import { blockAnchorId, getScriptDocsNav, searchDocsNav } from "../scriptDocsNav";
+import { getIndicatorLanguage, setIndicatorLanguage, type IndicatorLanguage } from "../../indicatorLanguage";
 import { ScriptInteractiveTutorial } from "./ScriptInteractiveTutorial";
 import { ScriptKeywordsIndex } from "./ScriptKeywordsIndex";
 import { ScriptExamplesSection } from "./ScriptExamplesSection";
@@ -31,6 +32,10 @@ export interface ScriptDocumentationModalProps {
   askDocsNotice?: ReactNode;
   /** `false` masque l'encadré « Demander à la documentation ». Vrai par défaut. */
   askDocs?: boolean;
+  /** Langue de la documentation (« fr », « en » ; « es » lit l'anglais). Absente : celle de l'interface des
+   *  graphiques (`getIndicatorLanguage()`). Utile hors d'un graphique, par exemple sur une page de documentation
+   *  seule : elle devient alors la langue de l'interface, comme le fait un graphique avec sa `locale`. */
+  language?: IndicatorLanguage;
 }
 
 /** The script editor's own "Documentation" button — an exhaustive, offline reference for every
@@ -39,9 +44,15 @@ export interface ScriptDocumentationModalProps {
  *  own `ScriptEditorWindow`, reading a reference doc while writing code has no reason to stay
  *  non-blocking or resizable, and a full-height scrollable page is the most readable shape for
  *  genuinely long reference content. */
-export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detached = false, onAskDocs, askDocsNotice, askDocs = true }: ScriptDocumentationModalProps) {
+export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detached = false, onAskDocs, askDocsNotice, askDocs = true, language }: ScriptDocumentationModalProps) {
+  // Same contract as the chart: the language is a module value read by every part of the docs (tutorial,
+  // examples, keyword index, search), set here at render when the host gives one.
+  if (language && language !== getIndicatorLanguage()) setIndicatorLanguage(language);
+  const docsLanguage = language ?? getIndicatorLanguage();
+  const reference = getScriptApiReference(docsLanguage);
+  const docsNav = getScriptDocsNav(docsLanguage);
   const contentRef = useRef<HTMLDivElement>(null);
-  const [activeId, setActiveId] = useState(SCRIPT_API_REFERENCE[0]?.id);
+  const [activeId, setActiveId] = useState(reference[0]?.id);
   // The specific sub-heading (if any) currently under the reader's eye, *within* the active
   // section — exigence : le menu précédent était « difficile de se retrouver dedans ». Two things
   // fix that: this (so the exact sub-topic you're reading is bolded, not just its whole section —
@@ -63,7 +74,7 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
   // them, see searchDocsNav's own doc. Matching titles alone used to mean a term like `close`
   // returned nothing at all: no heading is named after it, it only ever appears in the prose and
   // the code samples, which is exactly where a reader looking it up expects it to be found.
-  const filteredNav = useMemo(() => searchDocsNav(query), [query]);
+  const filteredNav = useMemo(() => searchDocsNav(query, docsLanguage), [query, docsLanguage]);
 
   // Scroll-spy: highlights whichever section (and, within it, whichever sub-heading) has scrolled
   // past the content pane's own top edge most recently — a plain scroll listener recomputing
@@ -80,9 +91,9 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
     function onScroll() {
       if (!content) return;
       const containerTop = content.getBoundingClientRect().top;
-      let currentSection = SCRIPT_DOCS_NAV[0]?.id;
+      let currentSection = docsNav[0]?.id;
       let currentHeading: string | null = null;
-      for (const section of SCRIPT_DOCS_NAV) {
+      for (const section of docsNav) {
         const el = document.getElementById(`lq-script-docs-${section.id}`);
         if (!el) continue;
         // 80px: a heading counts as "current" once it's crossed near the top of the pane, not
@@ -103,7 +114,7 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
     content.addEventListener("scroll", onScroll);
     onScroll();
     return () => content.removeEventListener("scroll", onScroll);
-  }, [open]);
+  }, [open, docsNav]);
 
   // A plain `<a href="#...">` here would trigger the browser's own real hash-navigation on the
   // *whole document* — inside Storybook's own iframe (or any host app with its own router), that
@@ -124,7 +135,7 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
   // without this, clicking a sub-title or a keyword wouldn't expand its own section in the nav (see
   // showHeadingsFor below) until the scroll-spy effect caught up on its own, a beat later.
   function scrollToAnchor(anchorId: string) {
-    const owningSection = SCRIPT_DOCS_NAV.find((section) => section.headings.some((h) => h.id === anchorId));
+    const owningSection = docsNav.find((section) => section.headings.some((h) => h.id === anchorId));
     if (owningSection) {
       setActiveId(owningSection.id);
       setActiveHeadingId(anchorId);
@@ -232,7 +243,7 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
         </nav>
         <div className="lq-script-docs__content" ref={contentRef}>
           {askDocs && <ScriptDocsAsk onAskDocs={onAskDocs} aiNotice={askDocsNotice} onNavigate={scrollToAnchor} />}
-          {SCRIPT_API_REFERENCE.map((section) => (
+          {reference.map((section) => (
             <section
               key={section.id}
               id={`lq-script-docs-${section.id}`}
@@ -265,7 +276,7 @@ export function ScriptDocumentationModal({ open, onClose, onRequestDetach, detac
                 section.blocks.map((block, i) => {
                   if (block.kind === "heading")
                     return (
-                      <h4 key={i} id={headingAnchorId(section.id, block.text ?? "")} className="lq-script-docs__example-heading">
+                      <h4 key={i} id={blockAnchorId(section.id, block)} className="lq-script-docs__example-heading">
                         {block.text}
                       </h4>
                     );

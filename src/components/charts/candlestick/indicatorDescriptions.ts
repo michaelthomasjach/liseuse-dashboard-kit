@@ -1,4 +1,6 @@
 import type { IndicatorKind } from "./interfaces/IndicatorKind.interface";
+import { getIndicatorLanguage, type IndicatorLanguage } from "./indicatorLanguage";
+import { INDICATOR_DESCRIPTIONS_EN, VOLUME_DESCRIPTION_EN } from "./indicatorDescriptions.en";
 
 /** Plain-language "how this works" text for the info icon next to each row in the "Ajouter un
  *  indicateur" picker (see IndicatorModals.tsx) — deliberately separate from indicatorCatalog.ts's
@@ -1925,3 +1927,16 @@ La dette n'est pas mauvaise en soi : empruntée à taux bas pour financer un inv
 
 Il ignore la trésorerie : une entreprise qui a beaucoup de dette mais encore plus de liquidités est moins endettée qu'il n'y paraît, d'où l'usage de la dette nette. Les capitaux propres sont une valeur comptable, souvent très éloignée de la valeur de marché, qui ignore une bonne part des actifs immatériels et baisse à chaque dépréciation. Enfin, la définition de la dette varie d'une source à l'autre.`,
 };
+
+/** La description d'un indicateur dans la langue de l'interface (`getIndicatorLanguage`) : le français ci-dessus, ou
+ *  l'anglais d'indicatorDescriptions.en.ts (aussi pour l'espagnol, qui n'a pas encore sa traduction). Une entrée
+ *  anglaise absente retombe sur le français. */
+export function indicatorDescription(kind: IndicatorKind, language: IndicatorLanguage = getIndicatorLanguage()): string | undefined {
+  if (language === "fr") return INDICATOR_DESCRIPTIONS[kind];
+  return INDICATOR_DESCRIPTIONS_EN[kind] ?? INDICATOR_DESCRIPTIONS[kind];
+}
+
+/** `VOLUME_DESCRIPTION` dans la langue de l'interface. */
+export function volumeDescription(language: IndicatorLanguage = getIndicatorLanguage()): string {
+  return language === "fr" ? VOLUME_DESCRIPTION : VOLUME_DESCRIPTION_EN;
+}

@@ -221,7 +221,7 @@ export function useFutureCandles({
       baseVolume: stats.baseVolume,
     });
     const times = nextCandleTimes(clock, last.date.getTime(), count);
-    const segment: FutureCandlesSegment = { unit: clock.unit, ...(timeframe ? { tf: timeframe } : {}), c: path.candles.map((c, i) => toFutureCandleTuple(times[i], c)) };
+    const segment: FutureCandlesSegment = { unit: clock.unit, ...(timeframe ? { tf: timeframe } : {}), c: path.candles.map((c, i) => toFutureCandleTuple(times[i], c)), s: settings };
     return { segment, path, count };
   }, [pointer, disabled, clock, committed, committedCount, settings, stats, timeframe]);
 
@@ -314,15 +314,37 @@ export function useFutureCandles({
     setSelectedIndex(null);
   }, [selected, record, symbolKey, segments, clock]);
 
-  /** Recalcule le segment sélectionné avec les réglages actuels : autre nombre de bougies, autre prix d'arrivée, ou un
-   *  nouveau tirage (`newDraw`). Rend faux quand rien n'a changé. */
+  // Modification en direct (fenêtre des paramètres d'un segment) : chaque réglage redessine le segment sans créer
+  // d'étape d'annulation ; la fermeture en crée une seule, de l'état d'avant à celui d'après.
+  const editSession = useRef<{ symbol: string; before: FutureCandlesSegment[] } | null>(null);
+  const beginEdit = useCallback(() => {
+    if (!editSession.current) editSession.current = { symbol: symbolKey, before: bookRef.current[symbolKey] ?? EMPTY };
+  }, [symbolKey]);
+  const endEdit = useCallback(() => {
+    const session = editSession.current;
+    editSession.current = null;
+    if (!session) return;
+    const after = bookRef.current[session.symbol] ?? EMPTY;
+    if (after === session.before) return;
+    undoStack.current.push({ symbol: session.symbol, before: session.before, after });
+    if (undoStack.current.length > 100) undoStack.current.shift();
+    redoStack.current = [];
+    onUndoStepRef.current?.();
+  }, []);
+
+  /** Réglages d'un segment : les siens, sinon ceux de l'outil. */
+  const segmentSettings = useCallback((index: number): FutureCandlesSettings => segments[index]?.s ?? settingsRef.current, [segments]);
+
+  /** Recalcule le segment sélectionné : autre nombre de bougies, autre prix d'arrivée, autres réglages (les siens
+   *  modifiés), ou un nouveau tirage (`newDraw`). Rend `reached` (prix atteint dans les bornes). */
   const regenerateSelected = useCallback(
-    (change: { count?: number; target?: number; newDraw?: boolean }): { reached: boolean } | null => {
+    (change: { count?: number; target?: number; newDraw?: boolean; settings?: Partial<FutureCandlesSettings> }): { reached: boolean } | null => {
       if (selected === null) return null;
-      const base = settingsRef.current;
+      const current = bookRef.current[symbolKey] ?? EMPTY;
+      const base = normalizeFutureCandlesSettings({ ...(current[selected]?.s ?? settingsRef.current), ...change.settings });
       const draw = change.newDraw ? { ...base, seed: nextFutureCandlesSeed(base.seed + selected * 7919) } : base;
       const result = regenerateFutureSegment({
-        segments,
+        segments: current,
         index: selected,
         count: change.count,
         target: change.target,
@@ -332,10 +354,21 @@ export function useFutureCandles({
         baseVolume: stats.baseVolume,
       });
       if (!result) return null;
-      record(symbolKey, segments, result.segments);
+      if (editSession.current) writeSymbol(symbolKey, result.segments);
+      else record(symbolKey, current, result.segments);
       return { reached: result.path.reached };
     },
-    [selected, segments, clock, stats, record, symbolKey],
+    [selected, clock, stats, record, writeSymbol, symbolKey],
+  );
+
+  /** Supprime un segment par son rang (liste des dessins), sélectionné ou non. */
+  const deleteAt = useCallback(
+    (index: number) => {
+      if (!segments[index]) return;
+      record(symbolKey, segments, removeFutureSegment(segments, index, clock));
+      setSelectedIndex(null);
+    },
+    [segments, record, symbolKey, clock],
   );
 
   // ---- Pointeur ---------------------------------------------------------------------------------------------------
@@ -465,7 +498,11 @@ export function useFutureCandles({
     select,
     hitTest,
     deleteSelected,
+    deleteAt,
     regenerateSelected,
+    segmentSettings,
+    beginEdit,
+    endEdit,
   };
 }
 

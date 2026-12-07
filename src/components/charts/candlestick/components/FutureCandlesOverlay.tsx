@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CloseIcon, FutureCandlesIcon, PencilIcon, RefreshIcon, SettingsIcon, TrashIcon, UndoIcon } from "../../../icons";
+import { CloseIcon, FutureCandlesIcon, RefreshIcon, SettingsIcon, TrashIcon, UndoIcon } from "../../../icons";
 import { Modal } from "../../../primitives/Modal";
 import { InputNumber } from "../../../forms/InputNumber";
 import { Slider } from "../../../forms/Slider";
@@ -289,8 +289,8 @@ export function FutureCandlesSelectionBar({ x, y, plotLeft, plotWidth, count, to
         {formatPrice(close)} · {pct(totalPct)}
       </span>
       <div className="lq-chart__floating-toolbar-divider" aria-hidden="true" />
-      <button type="button" className="lq-chart__icon-button" onClick={onEdit} aria-label={uiText("Modifier ces bougies", "Edit these candles", "Editar estas velas")} title={uiText("Modifier : nombre de bougies, prix d'arrivée (double-clic)", "Edit: number of candles, target price (double-click)", "Editar: número de velas, precio objetivo (doble clic)")}>
-        <PencilIcon size={14} />
+      <button type="button" className="lq-chart__icon-button" onClick={onEdit} aria-label={uiText("Paramètres de ces bougies", "Settings of these candles", "Ajustes de estas velas")} title={uiText("Paramètres : nombre, arrivée, aléa, bornes, mèches, volume (double-clic)", "Settings: count, target, randomness, bounds, wicks, volume (double-click)", "Ajustes: número, objetivo, azar, límites, mechas, volumen (doble clic)")}>
+        <SettingsIcon size={14} />
       </button>
       <button type="button" className="lq-chart__icon-button" onClick={onReroll} aria-label={uiText("Nouveau tirage", "New draw", "Nuevo sorteo")} title={uiText("Nouveau tirage : même arrivée, autre chemin", "New draw: same target, different path", "Nuevo sorteo: mismo objetivo, otro camino")}>
         <RefreshIcon size={14} />
@@ -314,15 +314,20 @@ export interface FutureCandlesSegmentModalProps {
   maxCount: number;
   open0: number;
   target: number;
+  /** Réglages du segment (les siens, sinon ceux de l'outil). */
+  settings: FutureCandlesSettings;
   formatPrice: (v: number) => string;
-  /** Recalcule le segment ; rend `reached: false` quand les bornes par bougie empêchent d'atteindre le prix. */
-  onApply: (change: { count: number; target: number }) => { reached: boolean } | null;
-  onOpenSettings: () => void;
+  /** Redessine le segment tout de suite ; rend `reached: false` quand les bornes empêchent d'atteindre le prix. */
+  onChange: (change: { count?: number; target?: number; settings?: Partial<FutureCandlesSettings>; newDraw?: boolean }) => { reached: boolean } | null;
+  onDelete: () => void;
 }
 
-/** Modifier un segment de bougies futures : son nombre de bougies et son prix d'arrivée, recalculés avec les réglages
- *  actuels de l'outil (aléa, bornes, mèches, volume). Les bougies d'après repartent de la nouvelle arrivée. */
-export function FutureCandlesSegmentModal({ open, onClose, count, maxCount, open0, target, formatPrice, onApply, onOpenSettings }: FutureCandlesSegmentModalProps) {
+/**
+ * Paramètres d'un segment de bougies futures (clic sur ses bougies, puis la roue dentée, ou double-clic) : son nombre
+ * de bougies, son prix d'arrivée et ses réglages (aléa, bornes par bougie, mèches, volume, tirage). Chaque changement
+ * le redessine aussitôt ; les bougies d'après repartent de sa nouvelle arrivée.
+ */
+export function FutureCandlesSegmentModal({ open, onClose, count, maxCount, open0, target, settings, formatPrice, onChange, onDelete }: FutureCandlesSegmentModalProps) {
   const [countDraft, setCountDraft] = useState<number | "">(count);
   const [targetDraft, setTargetDraft] = useState<number | "">(target);
   const [warning, setWarning] = useState(false);
@@ -331,29 +336,44 @@ export function FutureCandlesSegmentModal({ open, onClose, count, maxCount, open
     setCountDraft(count);
     setTargetDraft(Number(target.toFixed(target >= 100 ? 2 : target >= 1 ? 4 : 6)));
     setWarning(false);
-  }, [open, count, target]);
-  if (!open) return null;
-  const valid = countDraft !== "" && countDraft >= 1 && targetDraft !== "" && targetDraft > 0;
-  const change = valid ? ((targetDraft as number) / open0 - 1) * 100 : null;
-  const apply = () => {
-    if (!valid) return;
-    const result = onApply({ count: Math.min(maxCount, Math.max(1, Math.round(countDraft as number))), target: targetDraft as number });
-    if (result && !result.reached) setWarning(true);
-    else onClose();
+    // À l'ouverture seulement : les valeurs suivent ensuite la saisie.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const apply = (change: Parameters<FutureCandlesSegmentModalProps["onChange"]>[0]) => {
+    const result = onChange(change);
+    setWarning(!!result && !result.reached);
   };
+  // Nombre et prix : appliqués quand la saisie se pose (un chiffre tapé à moitié ne redessine pas tout).
+  useEffect(() => {
+    if (!open) return;
+    const n = countDraft === "" ? null : Math.min(maxCount, Math.max(1, Math.round(countDraft)));
+    const t = targetDraft === "" || !(targetDraft > 0) ? null : targetDraft;
+    if (n === null || t === null) return;
+    if (n === count && Math.abs(t / target - 1) < 1e-9) return;
+    const id = setTimeout(() => apply({ count: n, target: t }), 350);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countDraft, targetDraft]);
+  if (!open) return null;
+  const L = FUTURE_CANDLES_LIMITS;
+  const num = (key: keyof FutureCandlesSettings) => (v: number | "") => {
+    if (v === "") return;
+    apply({ settings: { [key]: v } });
+  };
+  const change = targetDraft !== "" && targetDraft > 0 ? (targetDraft / open0 - 1) * 100 : null;
   return (
     <Modal
       open
       onClose={onClose}
-      title={uiText("Modifier les bougies futures", "Edit future candles", "Editar las velas futuras")}
+      title={uiText("Paramètres des bougies futures", "Future candles settings", "Ajustes de las velas futuras")}
       className="lq-chart__future-candles-modal"
       footer={
         <div className="lq-chart__edit-drawing-footer">
-          <button type="button" className="lq-chart__reset-button" onClick={onOpenSettings}>
-            {uiText("Paramètres de l'outil…", "Tool settings…", "Ajustes de la herramienta…")}
+          <button type="button" className="lq-chart__reset-button" onClick={onDelete}>
+            {uiText("Supprimer ces bougies", "Delete these candles", "Eliminar estas velas")}
           </button>
-          <button type="button" className="lq-chart__confirm-button" onClick={apply} disabled={!valid}>
-            {uiText("Appliquer", "Apply", "Aplicar")}
+          <button type="button" className="lq-chart__confirm-button" onClick={onClose}>
+            {uiText("Fermer", "Close", "Cerrar")}
           </button>
         </div>
       }
@@ -361,26 +381,52 @@ export function FutureCandlesSegmentModal({ open, onClose, count, maxCount, open
       <div className="lq-chart__future-candles-settings">
         <p className="lq-chart__future-candles-settings-intro">
           {uiText(
-            `Départ : ${formatPrice(open0)}. Les bougies sont recalculées avec les paramètres actuels de l'outil ; celles qui suivent repartent de la nouvelle arrivée.`,
-            `Start: ${formatPrice(open0)}. The candles are recalculated with the tool's current settings; the following ones start again from the new target.`,
-            `Inicio: ${formatPrice(open0)}. Las velas se recalculan con los ajustes actuales de la herramienta; las siguientes parten del nuevo objetivo.`,
+            `Départ : ${formatPrice(open0)}. Chaque changement redessine ces bougies ; celles qui suivent repartent de leur arrivée.`,
+            `Start: ${formatPrice(open0)}. Each change redraws these candles; the following ones start again from their end.`,
+            `Inicio: ${formatPrice(open0)}. Cada cambio vuelve a dibujar estas velas; las siguientes parten de su final.`,
           )}
         </p>
         <div className="lq-chart__edit-drawing-row">
           <InputNumber label={uiText("Nombre de bougies", "Number of candles", "Número de velas")} min={1} max={maxCount} step={1} value={countDraft} onChange={setCountDraft} />
-          <InputNumber label={uiText("Prix d'arrivée", "Target price", "Precio objetivo")} min={0} step={Math.max(1e-6, Number((open0 / 1000).toPrecision(1)))} value={targetDraft} onChange={(v) => { setTargetDraft(v); setWarning(false); }} />
+          <InputNumber label={uiText("Prix d'arrivée", "Target price", "Precio objetivo")} min={0} step={Math.max(1e-6, Number((open0 / 1000).toPrecision(1)))} value={targetDraft} onChange={setTargetDraft} />
         </div>
         {change !== null && (
           <span className="lq-chart__future-candles-settings-note">
             {uiText("Variation totale :", "Total change:", "Variación total:")} {pct(change)}
           </span>
         )}
+        <div className="lq-chart__future-candles-settings-slider">
+          <Slider
+            label={`${uiText("Aléa :", "Randomness:", "Azar:")} ${settings.randomness} %`}
+            min={L.randomness[0]}
+            max={L.randomness[1]}
+            step={1}
+            value={settings.randomness}
+            onChange={(v) => apply({ settings: { randomness: v } })}
+            showValue="auto"
+            formatValue={(v: number) => `${v} %`}
+          />
+        </div>
+        <div className="lq-chart__edit-drawing-row">
+          <InputNumber label={uiText("Baisse max. par bougie", "Max. fall per candle", "Bajada máx. por vela")} min={L.minChangePct[0]} max={L.minChangePct[1]} step={0.5} suffix="%" value={settings.minChangePct} onChange={num("minChangePct")} />
+          <InputNumber label={uiText("Hausse max. par bougie", "Max. rise per candle", "Subida máx. por vela")} min={L.maxChangePct[0]} max={L.maxChangePct[1]} step={0.5} suffix="%" value={settings.maxChangePct} onChange={num("maxChangePct")} />
+        </div>
+        <div className="lq-chart__edit-drawing-row">
+          <InputNumber label={uiText("Taille des mèches", "Wick size", "Tamaño de las mechas")} min={L.wickPct[0]} max={L.wickPct[1]} step={10} suffix="%" value={settings.wickPct} onChange={num("wickPct")} />
+          <InputNumber label={uiText("Variation du volume", "Volume variation", "Variación del volumen")} min={L.volumeVariationPct[0]} max={L.volumeVariationPct[1]} step={5} suffix="%" value={settings.volumeVariationPct} onChange={num("volumeVariationPct")} />
+        </div>
+        <div className="lq-chart__future-candles-settings-actions">
+          <button type="button" className="lq-chart__icon-button" onClick={() => apply({ newDraw: true })}>
+            <RefreshIcon size={14} />
+            {uiText("Nouveau tirage", "New draw", "Nuevo sorteo")}
+          </button>
+        </div>
         {warning && (
           <span className="lq-chart__future-candles-tag-warning">
             {uiText(
-              "Prix hors des bornes par bougie : les bougies s'arrêtent au plus loin. Augmentez le nombre de bougies ou les bornes dans les paramètres.",
-              "Price beyond the per-candle bounds: the candles stop as far as possible. Increase the number of candles or the bounds in the settings.",
-              "Precio fuera de los límites por vela: las velas se detienen lo más lejos posible. Aumente el número de velas o los límites en los ajustes.",
+              "Prix hors des bornes par bougie : les bougies s'arrêtent au plus loin. Augmentez le nombre de bougies ou les bornes.",
+              "Price beyond the per-candle bounds: the candles stop as far as possible. Increase the number of candles or the bounds.",
+              "Precio fuera de los límites por vela: las velas se detienen lo más lejos posible. Aumente el número de velas o los límites.",
             )}
           </span>
         )}
@@ -388,4 +434,3 @@ export function FutureCandlesSegmentModal({ open, onClose, count, maxCount, open
     </Modal>
   );
 }
-

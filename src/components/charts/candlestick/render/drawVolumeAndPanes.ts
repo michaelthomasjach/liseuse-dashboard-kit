@@ -8,6 +8,7 @@ import { drawIndicatorStyleRules, type StyleRulePane } from "./drawIndicatorStyl
 import { VOLUME_PANE_ID } from "../attachedIndicators";
 import { candleDensity, contextPixelRatio, drawDenseVolume } from "./denseCandles";
 import { textPx } from "./canvasTextScale";
+import { drawProjectionStartInBands } from "./drawProjectedCandles";
 
 /** Phase 3 of `renderCandlestickChart`, painted outside the price section's own clip: the volume
  *  pane's bars and any "horizontal"/"ray" drawing anchored to it, each "own"-pane indicator's
@@ -288,4 +289,12 @@ export function drawVolumeAndPanes(ctx: CanvasRenderingContext2D, params: Render
       ctx.stroke();
       ctx.restore();
     }
+  // Début des bougies futures : le même trait en tirets que sur les prix, prolongé dans le volume et dans chaque
+  // panneau d'indicateur ouvert (sans étiquette : celle du panneau des prix suffit).
+  const bands: { top: number; height: number }[] = [];
+  if (volumeVisible && volumeHeight > 0 && !volumeCollapsed) bands.push({ top: priceHeight + volumeTop, height: volumeHeight });
+  ownPaneIndicators.forEach((ind, idx) => {
+    if (!ind.paneCollapsed && indicatorPaneHeights[idx] > 0) bands.push({ top: priceHeight + indicatorPaneTops[idx], height: indicatorPaneHeights[idx] });
+  });
+  drawProjectionStartInBands(ctx, params, style, bands);
 }

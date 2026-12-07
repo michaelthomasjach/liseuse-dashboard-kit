@@ -150,7 +150,7 @@ import { dayMonthYearFormat } from "./internal/dateFormat";
 import { axisLabelsAttribute, chartStyleCssVars, chartStyleDateFormatter, DEFAULT_RESET_ZOOM_BARS, effectiveChartStyle, isTranslucentChart, type ChartYAxisGutter } from "./candlestick/chartStyle";
 import { paneValueFormatter } from "./candlestick/indicatorCatalog";
 import { indicatorLanguageOf, setIndicatorLanguage, volumeLabel } from "./candlestick/indicatorLanguage";
-import { uiText } from "./candlestick/uiText";
+import { uiLocale, uiText } from "./candlestick/uiText";
 import { formatCompactNumber } from "./candlestick/formatting";
 import { DEFAULT_MARGIN, MOBILE_LAYOUT_BREAKPOINT, NARROW_EMBED_BREAKPOINT, PRICE_AXIS_WIDTH_MOBILE, SUB_PANE_COLLAPSED_HEIGHT, TOOLS_RAIL_HEIGHT_MOBILE, TOOLS_RAIL_WIDTH } from "./candlestick/constants";
 import { formatPercentFromReference, computeOhlcReadout, toDayInputValue, candleIndexForDay, formatVolumeValue } from "./candlestick/formatting";
@@ -1998,6 +1998,14 @@ function CandlestickChartBody({
           },
     [projection.from, projection.realLength, realData, futureSelectionRange],
   );
+  // Fenêtre des paramètres d'un segment : ses changements en direct forment une seule étape d'annulation.
+  const futureSegmentEditing = futureSegmentEditOpen && futureCandles.selection !== null;
+  const { beginEdit: beginFutureEdit, endEdit: endFutureEdit } = futureCandles;
+  useEffect(() => {
+    if (!futureSegmentEditing) return;
+    beginFutureEdit();
+    return () => endFutureEdit();
+  }, [futureSegmentEditing, beginFutureEdit, endFutureEdit]);
   // Un outil armé ou un dessin sélectionné : les bougies futures ne le sont plus.
   const selectFutureSegment = futureCandles.select;
   const hasFutureSelection = futureCandles.selection !== null;
@@ -2727,6 +2735,23 @@ function CandlestickChartBody({
   // Le nom du symbole cité par le menu du clic droit : le nom complet s'il est connu (prop, résultats de recherche),
   // sinon le ticker.
   const symbolDisplayName = symbolName?.trim() || symbolSearchResults?.find((r) => r.ticker === symbol)?.name || symbol;
+  // Les segments de bougies futures pour la fenêtre « Dessins et indicateurs » : nombre, variation et dates.
+  const futureSegmentsForList = futureCandles.segments;
+  // Calcul direct (pas de hook : on est après les retours anticipés du composant).
+  const futureSegmentList =
+      futureCandlesTool
+        ? futureSegmentsForList.map((seg, i) => {
+            const first = seg.c[0];
+            const last = seg.c[seg.c.length - 1];
+            const change = first && last && first[1] > 0 ? (last[4] / first[1] - 1) * 100 : 0;
+            const sign = change > 0 ? "+" : change < 0 ? "−" : "";
+            return {
+              key: `future-${i}-${first?.[0] ?? 0}`,
+              label: `${seg.c.length} ${seg.c.length > 1 ? uiText("bougies", "candles", "velas") : uiText("bougie", "candle", "vela")} ${sign}${Math.abs(change).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`,
+              detail: first && last ? `${dFmt(new Date(first[0]))} → ${dFmt(new Date(last[0]))}` : "",
+            };
+          })
+        : [];
   const contextMenuItems = buildChartContextMenu({
     timeframeMove: (() => {
       const options = (timeframes ?? []).flatMap((entry) => (isTimeframeGroup(entry) ? entry.options : [entry]));
@@ -3718,9 +3743,15 @@ function CandlestickChartBody({
           maxCount={Math.min(MAX_FUTURE_CANDLES_PER_SEGMENT, MAX_FUTURE_CANDLES_PER_SYMBOL - futureCandles.committedCount + (futureCandles.selection?.count ?? 0))}
           open0={futureCandles.selection?.open ?? 1}
           target={futureCandles.selection?.close ?? 1}
+          settings={futureCandles.segmentSettings(futureCandles.selection?.index ?? 0)}
           formatPrice={pFmt}
-          onApply={(change) => futureCandles.regenerateSelected(change)}
-          onOpenSettings={() => setFutureCandlesSettingsOpen(true)}
+          onChange={(change) => futureCandles.regenerateSelected(change)}
+          onDelete={() => {
+            // La séance de modification se termine d'abord (son étape d'annulation), puis la suppression a la sienne.
+            futureCandles.endEdit();
+            setFutureSegmentEditOpen(false);
+            futureCandles.deleteSelected();
+          }}
         />
         <FutureCandlesSettingsModal
           open={futureCandlesSettingsOpen}
@@ -4009,6 +4040,14 @@ function CandlestickChartBody({
         setIndicatorsManagerOpen={setIndicatorsManagerOpen}
         indicators={indicators} commitIndicators={commitIndicators}
         ownPaneIndicators={ownPaneIndicators}
+        futureSegments={futureSegmentList}
+        onFutureSegmentSettings={(index: number) => {
+          setIndicatorsManagerOpen(false);
+          futureCandles.select(index);
+          setFutureSegmentEditOpen(true);
+        }}
+        onFutureSegmentDelete={futureCandles.deleteAt}
+        onFutureSegmentsClear={futureCandles.clear}
         volumeVisible={volumeVisible}
         visibleDrawings={visibleDrawings}
         setEditingId={setEditingId}

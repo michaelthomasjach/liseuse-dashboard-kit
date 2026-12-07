@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal } from "../../../primitives/Modal";
 import { InfoText } from "./InfoText";
 import { Tabs } from "../../../primitives/Tabs";
-import { SettingsIcon, TrashIcon, OverlayBadgeIcon, PaneBadgeIcon } from "../../../icons";
+import { SettingsIcon, TrashIcon, OverlayBadgeIcon, PaneBadgeIcon, FutureCandlesIcon } from "../../../icons";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorKind } from "../interfaces/IndicatorKind.interface";
@@ -131,6 +131,12 @@ export interface IndicatorModalsProps {
   indicators: Indicator[];
   commitIndicators: (next: Indicator[]) => void;
   ownPaneIndicators: Indicator[];
+  /** Segments de bougies futures du symbole (outil « Bougies futures »), listés avec les dessins : leurs paramètres et
+   *  leur suppression, chacun à part. Absent ou vide : pas de groupe. */
+  futureSegments?: { key: string; label: string; detail: string }[];
+  onFutureSegmentSettings?: (index: number) => void;
+  onFutureSegmentDelete?: (index: number) => void;
+  onFutureSegmentsClear?: () => void;
   volumeVisible: boolean;
   visibleDrawings: TrendLineDrawing[];
   setEditingId: (id: string | null) => void;
@@ -236,6 +242,10 @@ export function IndicatorModals({
   indicators,
   commitIndicators,
   ownPaneIndicators,
+  futureSegments,
+  onFutureSegmentSettings,
+  onFutureSegmentDelete,
+  onFutureSegmentsClear,
   volumeVisible,
   visibleDrawings,
   setEditingId,
@@ -341,6 +351,7 @@ export function IndicatorModals({
     commitDrawings(drawings.filter((d) => !visibleDrawings.some((v) => v.id === d.id)));
     commitIndicators([]);
     if (volumeVisible) setVolumePaneState("hidden");
+    if (futureSegments && futureSegments.length > 0) onFutureSegmentsClear?.();
     setConfirmDeleteAllOpen(false);
   }
 
@@ -601,7 +612,8 @@ export function IndicatorModals({
         (() => {
           const overlay = indicators.filter((ind) => indicatorCatalogEntry(ind).pane === "price");
           const own = ownPaneIndicators;
-          const hasAnything = overlay.length > 0 || own.length > 0 || volumeVisible || visibleDrawings.length > 0;
+          const segments = futureSegments ?? [];
+          const hasAnything = overlay.length > 0 || own.length > 0 || volumeVisible || visibleDrawings.length > 0 || segments.length > 0;
           // A row's own two actions mirror exactly what's already reachable from the chart itself
           // (the legend's roue crantée/corbeille for an overlay, a pane header's for an "own" one,
           // Suppr/double-clic for a drawing) — this list is a second way to reach the same actions,
@@ -663,6 +675,21 @@ export function IndicatorModals({
                             dr.id
                           );
                         })}
+                      </div>
+                    )}
+                    {segments.length > 0 && (
+                      <div className="lq-chart__indicator-picker-group">
+                        <div className="lq-chart__indicator-picker-group-label">{uiText("Bougies futures", "Future candles", "Velas futuras")}</div>
+                        {segments.map((seg, index) =>
+                          row(
+                            `${seg.label} · ${seg.detail}`,
+                            <FutureCandlesIcon size={13} />,
+                            uiText("Bougies futures", "Future candles", "Velas futuras"),
+                            onFutureSegmentSettings ? () => onFutureSegmentSettings(index) : null,
+                            () => onFutureSegmentDelete?.(index),
+                            seg.key,
+                          ),
+                        )}
                       </div>
                     )}
                     {overlay.length > 0 && (

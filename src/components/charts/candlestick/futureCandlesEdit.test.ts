@@ -5,6 +5,7 @@ import {
   normalizeFutureCandlesSettings,
   regenerateFutureSegment,
   removeFutureSegment,
+  sanitizeFutureSegments,
   segmentDisplayRange,
   segmentIndexAt,
   type FutureCandleTuple,
@@ -81,5 +82,20 @@ describe("modification d'un segment", () => {
   it("sans volume au départ, pas de volume inventé", () => {
     const r = regenerateFutureSegment({ segments, index: 0, settings, clock: null, baseVolume: 1000 });
     expect(r!.segments[0].c.every((c) => c[5] === null)).toBe(true);
+  });
+});
+
+describe("réglages propres à un segment", () => {
+  it("le segment recalculé garde ses réglages, relus tels quels depuis le JSON", () => {
+    const segments = [seg(T0 + H, 4, 100, 104)];
+    const own = { ...settings, randomness: 40, wickPct: 120, seed: 7 };
+    const r = regenerateFutureSegment({ segments, index: 0, settings: own, clock: null, typicalRange: 0.01 });
+    expect(r!.segments[0].s).toEqual(own);
+    const back = sanitizeFutureSegments(JSON.parse(JSON.stringify(r!.segments)));
+    expect(back[0].s).toEqual(own);
+    expect(back[0].c[3][4]).toBeCloseTo(104, 6);
+  });
+  it("un segment sans réglages reste sans réglages à la relecture", () => {
+    expect(sanitizeFutureSegments([seg(T0, 2, 100, 101)])[0].s).toBeUndefined();
   });
 });

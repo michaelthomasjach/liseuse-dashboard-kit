@@ -40,6 +40,9 @@ export interface FutureCandlesSegment {
   tf?: string;
   /** Les bougies, de la plus ancienne à la plus récente. */
   c: FutureCandleTuple[];
+  /** Les réglages qui l'ont produit (aléa, bornes, mèches, volume, tirage) : ses paramètres, qui le redessinent.
+   *  Absent (segment ajouté avant cette option) : les réglages de l'outil. */
+  s?: FutureCandlesSettings;
 }
 
 /** Bougies futures de chaque symbole (clé : `symbol` du graphique, `""` sans symbole). Sérialisable en JSON tel quel. */
@@ -736,7 +739,7 @@ export function regenerateFutureSegment(input: RegenerateFutureSegmentInput): { 
   // Le volume reste absent quand le segment n'en avait pas.
   const hadVolume = seg.c.some((c) => c[5] !== null);
   const c = path.candles.map((candle, k) => toFutureCandleTuple(times[k], hadVolume ? candle : { ...candle, volume: undefined }));
-  const updated: FutureCandlesSegment = { ...seg, c };
+  const updated: FutureCandlesSegment = { ...seg, c, s: normalizeFutureCandlesSettings(settings) };
   const placed = [...segments.slice(0, index), updated, ...segments.slice(index + 1)];
   const lastT = times[times.length - 1];
   const moved = lastT !== seg.c[seg.c.length - 1][0];
@@ -779,7 +782,8 @@ export function sanitizeFutureSegments(value: unknown): FutureCandlesSegment[] {
     }
     if (candles.length === 0) continue;
     total += candles.length;
-    out.push({ unit: seg.unit, ...(typeof seg.tf === "string" ? { tf: seg.tf } : {}), c: candles });
+    const settings = seg.s && typeof seg.s === "object" && !Array.isArray(seg.s) ? normalizeFutureCandlesSettings(seg.s) : null;
+    out.push({ unit: seg.unit, ...(typeof seg.tf === "string" ? { tf: seg.tf } : {}), c: candles, ...(settings ? { s: settings } : {}) });
   }
   return out;
 }

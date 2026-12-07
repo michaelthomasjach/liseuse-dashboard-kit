@@ -113,3 +113,23 @@ export function drawProjectionStart(ctx: CanvasRenderingContext2D, params: Rende
   ctx.fillText(label, left, priceHeight - 4);
   ctx.restore();
 }
+
+/** Le trait « Projection » dans les panneaux sous les prix (volume, indicateurs) : `bands` en px du tracé. */
+export function drawProjectionStartInBands(ctx: CanvasRenderingContext2D, params: RenderCandlestickChartParams, style: ChartCanvasStyle, bands: { top: number; height: number }[]) {
+  const projection = params.projection;
+  if (!projection || projection.from === null || bands.length === 0) return;
+  const x = Math.round(params.zoomedXScale(projection.from)) + 0.5;
+  if (x < 0 || x > params.dims.boundedWidth) return;
+  ctx.save();
+  ctx.strokeStyle = style.colorMuted;
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  for (const b of bands) {
+    ctx.moveTo(x, b.top + 2);
+    ctx.lineTo(x, b.top + b.height);
+  }
+  ctx.stroke();
+  ctx.restore();
+}

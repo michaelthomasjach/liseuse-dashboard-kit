@@ -273,6 +273,7 @@ function CandlestickChartBody({
   onRecentEmojisChange,
   emojiTool = true,
   futureCandlesTool = true,
+  timeframeMove = true,
   defaultDrawingStylePresets,
   onDrawingStylePresetsChange,
   defaultIndicatorSettings,
@@ -2729,7 +2730,7 @@ function CandlestickChartBody({
   const contextMenuItems = buildChartContextMenu({
     timeframeMove: (() => {
       const options = (timeframes ?? []).flatMap((entry) => (isTimeframeGroup(entry) ? entry.options : [entry]));
-      if (options.length < 2) return undefined;
+      if (!timeframeMove || options.length < 2) return undefined;
       // Comme depuis la barre du dessin : si l'objet quitte l'unité affichée alors qu'il n'y serait plus visible, le
       // graphique le suit sur sa nouvelle unité.
       const follow = (tf: string, only: boolean) => {
@@ -3816,7 +3817,7 @@ function CandlestickChartBody({
             timeframeChoice={(() => {
               const sel = drawings.find((d) => d.id === selectedDrawingId);
               const options = (timeframes ?? []).flatMap((entry) => (isTimeframeGroup(entry) ? entry.options : [entry]));
-              if (!sel?.timeframe || options.length < 2) return undefined;
+              if (!timeframeMove || !sel?.timeframe || options.length < 2) return undefined;
               return {
                 options,
                 value: sel.timeframe,

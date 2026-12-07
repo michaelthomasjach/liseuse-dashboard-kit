@@ -1,3 +1,4 @@
+import { calendarTickValues } from "../timeTicks";
 import { sessionExtrapolation } from "../sessionExtrapolation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
@@ -1181,8 +1182,14 @@ export function useZoomAndScales({
   // real data, rather than narrowing the range first and evenly spacing what's left of it.
   const dateTickValues = useMemo(
     // Dates agrandies (taille du texte de l'axe du temps) : moins de graduations, pour qu'elles ne se chevauchent pas.
-    () => computeDateTickValues(zoomedXScale, data.length, dims.boundedWidth / Math.max(1, dateLabelScale)),
-    [zoomedXScale, data.length, dims.boundedWidth, dateLabelScale]
+    () => {
+      // Graduations calées sur le calendrier (jours, puis heures en zoomant) ; l'ancien pas régulier en secours.
+      const [i0, i1] = zoomedXScale.domain();
+      const w = dims.boundedWidth / Math.max(1, dateLabelScale);
+      const cal = calendarTickValues(data, i0!, i1!, w);
+      return cal.length >= 2 ? cal : computeDateTickValues(zoomedXScale, data.length, w);
+    },
+    [zoomedXScale, data, dims.boundedWidth, dateLabelScale]
   );
 
   return {

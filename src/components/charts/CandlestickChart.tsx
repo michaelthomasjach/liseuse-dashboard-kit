@@ -79,6 +79,8 @@ import type { StrategySettings } from "./candlestick/interfaces/StrategySettings
 import { ChartSidePaneColumn } from "./candlestick/components/ChartSidePaneColumn";
 import { ToolsRail } from "./candlestick/components/ToolsRail";
 import { SketchOverlay } from "./candlestick/components/SketchOverlay";
+import { calendarTickLabel } from "./candlestick/timeTicks";
+import { getIndicatorLanguage } from "./candlestick/indicatorLanguage";
 import { SketchHelpModal } from "./candlestick/components/SketchHelpModal";
 import { CustomToolbarsLayer } from "./candlestick/components/CustomToolbarsLayer";
 import { useCustomToolbars } from "./candlestick/hooks/useCustomToolbars";
@@ -1691,7 +1693,8 @@ function CandlestickChartBody({
   // index-to-date lookup, same fix BarChart/DeltaChart already use for their categorical axis.
   function dateTickFormat(v: number): string {
     const idx = Math.min(data.length - 1, Math.max(0, Math.round(v - 0.5)));
-    return dFmt(data[idx].date);
+    const lang = getIndicatorLanguage();
+    return calendarTickLabel(data[idx].date, lang === "en" ? "en-US" : lang === "es" ? "es-ES" : "fr-FR");
   }
 
   const {

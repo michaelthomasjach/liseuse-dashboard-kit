@@ -1331,6 +1331,7 @@ function ChartWorkspaceBody({
       {showTopBar && topBar && (
         <WorkspaceTopBar
           {...topBar}
+          onSearch={topBar.onSearch ?? (topBar.search ? () => void activePanelContext()?.controls?.openSymbolSearch?.() : undefined)}
           alerts={hasAlerts ? { open: sidePanelState.open && activeTab === "alerts", onToggle: () => toggleTab("alerts") } : undefined}
           onCapture={(action) => void captureFrontPanel(action)}
           gridLayout={currentGridLayout}
@@ -1475,7 +1476,7 @@ function ChartWorkspaceBody({
             // Le pont des outils, comme l'assistant : au seul graphique au premier plan.
             onToolBridge: onToolBridge && i === (effectiveFocusedPanelIndex ?? 0) ? onToolBridge : undefined,
             // Chaque fenêtre donne son contexte d'assistant : les outils agissent sur la fenêtre active.
-            onAiContext: onToolBridge || ai || statusBar ? (get: (() => import("./candlestick/ai/interfaces/AiChartContext.interface").AiChartContext) | null) => {
+            onAiContext: onToolBridge || ai || statusBar || topBar ? (get: (() => import("./candlestick/ai/interfaces/AiChartContext.interface").AiChartContext) | null) => {
               if (get) aiPanelContextsRef.current.set(i, get);
               else aiPanelContextsRef.current.delete(i);
             } : undefined,

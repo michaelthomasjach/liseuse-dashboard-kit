@@ -136,6 +136,8 @@ export interface AiChartControls {
 
   undo: () => boolean;
   redo: () => boolean;
+  /** Ouvre la recherche de symbole du graphique (faux s'il n'en a pas). */
+  openSymbolSearch?: () => boolean;
 
   openDialog: (target: AiDialogTarget) => boolean;
 
@@ -248,6 +250,8 @@ export interface AiControlsState {
   rangeAskEnabled: boolean;
   undo: () => boolean;
   redo: () => boolean;
+  /** Ouvre la recherche de symbole du graphique (faux s'il n'en a pas). */
+  openSymbolSearch?: () => boolean;
 
   openSystemSettings: () => void;
   openSymbolSettings: () => void;
@@ -489,6 +493,7 @@ export function buildAiChartControls(get: () => AiControlsState): AiChartControl
 
     undo: () => get().undo(),
     redo: () => get().redo(),
+    openSymbolSearch: () => get().openSymbolSearch?.() ?? false,
 
     openDialog: (target) => {
       const s = get();

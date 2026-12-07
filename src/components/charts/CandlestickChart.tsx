@@ -2335,6 +2335,11 @@ function CandlestickChartBody({
     isFullscreen, toggleFullscreen: () => toggleFullscreen(), symbolInfoHidden, setSymbolInfoHidden, marketStateOpen, setMarketStateOpen,
     rangeAsk: askRange, setRangeAsk: (r: ChartRangeAsk | null) => setAskRange(r && clampRangeToCandles(r, data, lastCandleOpen)), rangeAskEnabled: rangeAsk && (onRangeAsk !== undefined || Boolean(ai?.send || ai?.apiKey)),
     undo: () => historyRef.current.undo(), redo: () => historyRef.current.redo(),
+    openSymbolSearch: () => {
+      if (!onSymbolSelect) return false;
+      openSymbolSearch("select");
+      return true;
+    },
     openSystemSettings: () => setSettingsOpen(true), openSymbolSettings: () => setPriceSettingsOpen(true), openVolumeSettings: () => setVolumeSettingsOpen(true),
     openDaySeparators: () => setDaySeparatorsSettingsOpen(true), openIndicatorSettings,
   };

@@ -23,7 +23,9 @@ export interface ChartWorkspaceTopBar {
   onCloseTab?: (id: string) => void;
   /** Bouton « + » après les onglets. */
   onNewTab?: () => void;
-  /** Champ de recherche : ouvre la recherche de l'application. Ctrl+K (⌘K) aussi. */
+  /** Champ de recherche, Ctrl+K (⌘K) aussi : ouvre la recherche de symbole de la fenêtre active. `onSearch` la
+   *  remplace par celle de l'application. */
+  search?: boolean;
   onSearch?: () => void;
   searchPlaceholder?: string;
   /** Boutons de l'application à droite, avant les alertes. */
@@ -37,7 +39,7 @@ export interface WorkspaceTopBarProps extends ChartWorkspaceTopBar {
   onGridLayoutChange: (layout: ChartWorkspaceGridLayout) => void;
 }
 
-export function WorkspaceTopBar({ tabs, activeTabId, onSelectTab, onCloseTab, onNewTab, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
+export function WorkspaceTopBar({ tabs, activeTabId, onSelectTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
   useEffect(() => {
     if (!onSearch) return;
     const onKey = (e: KeyboardEvent) => {

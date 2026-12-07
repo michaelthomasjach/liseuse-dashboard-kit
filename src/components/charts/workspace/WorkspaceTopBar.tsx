@@ -12,6 +12,8 @@ export interface WorkspaceTab {
   label: string;
   /** Petite ligne sous le nom ou à côté (unité de temps, nombre de fenêtres). */
   hint?: string;
+  /** Infobulle au survol : symboles affichés (avec leur unité de temps), nombre de graphiques, dernière modification. */
+  info?: { symbols: { symbol: string; timeframe?: string }[]; panels?: number; updated?: string };
 }
 
 /** Barre du haut de l'espace de travail : onglets, recherche (Ctrl+K), puis alertes, capture et disposition. */
@@ -103,6 +105,29 @@ export function WorkspaceTopBar({ brand, tabs, activeTabId, onSelectTab, onRenam
                     <span className="lq-ws-top__tab-label">{t.label}</span>
                     {t.hint && <span className="lq-ws-top__tab-hint">{t.hint}</span>}
                   </button>
+                )}
+                {t.info && editing?.id !== t.id && (
+                  <div className="lq-ws-top__tab-card" role="tooltip">
+                    <div className="lq-ws-top__tab-card-title">{t.label}</div>
+                    <div className="lq-ws-top__tab-card-row">
+                      {t.info.symbols.map((x) => (
+                        <span key={x.symbol} className="lq-ws-top__tab-card-item">
+                          <strong>{x.symbol}</strong>
+                          {x.timeframe && (
+                            <span className="lq-ws-top__tab-card-muted">
+                              {x.timeframe}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                      {t.info.panels !== undefined && (
+                        <span className="lq-ws-top__tab-card-muted">
+                          <GridIcon size={11} /> {uiText(`${t.info.panels} graphique${t.info.panels > 1 ? "s" : ""}`, `${t.info.panels} chart${t.info.panels > 1 ? "s" : ""}`, `${t.info.panels} gráfico${t.info.panels > 1 ? "s" : ""}`)}
+                        </span>
+                      )}
+                    </div>
+                    {t.info.updated && <div className="lq-ws-top__tab-card-muted">{t.info.updated}</div>}
+                  </div>
                 )}
                 {onCloseTab && tabs.length > 1 && (
                   <button type="button" className="lq-ws-top__tab-close" onClick={() => onCloseTab(t.id)} aria-label={uiText(`Fermer ${t.label}`, `Close ${t.label}`, `Cerrar ${t.label}`)}>

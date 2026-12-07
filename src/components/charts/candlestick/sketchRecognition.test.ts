@@ -283,3 +283,42 @@ describe("sketchCandidateToDrawing", () => {
     expect(dr.color).toBe("#123456");
   });
 });
+
+describe("rectangle tracé à la main", () => {
+  // Côtés un peu penchés et tremblés, coins arrondis, départ au milieu d'un côté : ce que la souris donne vraiment.
+  function handRect(): { x: number; y: number }[] {
+    const pts: { x: number; y: number }[] = [];
+    const W = 220;
+    const H = 90;
+    const r = 9;
+    const wob = (i: number) => Math.sin(i * 1.7) * 1.8;
+    let i = 0;
+    const line = (x0: number, y0: number, x1: number, y1: number, n: number) => {
+      for (let k = 0; k <= n; k++) pts.push({ x: x0 + ((x1 - x0) * k) / n + wob(i++), y: y0 + ((y1 - y0) * k) / n + wob(i++) });
+    };
+    const arc = (cx: number, cy: number, a0: number, a1: number) => {
+      for (let k = 0; k <= 6; k++) {
+        const a = a0 + ((a1 - a0) * k) / 6;
+        pts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+      }
+    };
+    line(W / 2, 0, W - r, 3, 20);
+    arc(W - r, r + 3, -Math.PI / 2, 0);
+    line(W + 2, r + 3, W - 2, H - r, 14);
+    arc(W - r - 2, H - r, 0, Math.PI / 2);
+    line(W - r, H + 2, r, H - 2, 30);
+    arc(r, H - r - 2, Math.PI / 2, Math.PI);
+    line(0, H - r, 3, r, 14);
+    arc(r + 3, r, Math.PI, 1.5 * Math.PI);
+    line(r + 3, 0, W / 2 - 6, 1, 14);
+    return pts;
+  }
+  it("est reconnu comme un rectangle, pas une ellipse", () => {
+    const c = recognizeSketch(handRect());
+    expect(c[0]?.kind).toBe("rectangle");
+  });
+  it("une boucle ronde reste une ellipse", () => {
+    const pts = Array.from({ length: 80 }, (_, k) => ({ x: 150 + 110 * Math.cos((k / 79) * 2 * Math.PI) + Math.sin(k) * 1.5, y: 100 + 45 * Math.sin((k / 79) * 2 * Math.PI) }));
+    expect(recognizeSketch(pts)[0]?.kind).toBe("ellipse");
+  });
+});

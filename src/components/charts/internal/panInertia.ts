@@ -39,6 +39,12 @@ export const PAN_INERTIA = {
  *  la main », assez longue pour lisser les à-coups des évènements de la souris. */
 export const PAN_SMOOTHING_MS = 45;
 
+/** Zoom à la molette : constante de temps avec laquelle la vue rejoint l'échelle visée (~ 0,25 s pour s'y poser). */
+export const WHEEL_ZOOM_SMOOTHING_MS = 70;
+
+/** Pincement : l'élan du zoom au relâchement (vitesse de log(échelle), par ms) décroît avec cette constante. */
+export const PINCH_INERTIA_MS = 160;
+
 export interface PanVelocity {
   /** px/ms, positif vers la droite. */
   vx: number;

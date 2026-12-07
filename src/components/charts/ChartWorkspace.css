@@ -2848,3 +2848,33 @@
   cursor: pointer;
 }
 .lq-chart-workspace__unlock:hover { background: color-mix(in srgb, var(--lq-color-text) 10%, var(--lq-color-panel)); }
+
+/* Plein écran : pas de filet sur les bords extérieurs (il doublait le contour de la fenêtre). */
+.lq-chart-workspace--fullscreen .lq-chart-workspace__grid { border-left: 0; }
+.lq-chart-workspace--fullscreen .lq-chart-workspace__side-rail { border-right: 0; }
+
+/* Infobulle d'un onglet d'espace de travail : symboles, unités de temps, nombre de graphiques. */
+.lq-ws-top__tab { position: relative; }
+.lq-ws-top__tab-card {
+  position: fixed;
+  z-index: 600;
+  margin-top: 40px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  color: var(--lq-color-text);
+  background: var(--lq-color-panel);
+  border: 1px solid var(--lq-color-border);
+  border-radius: var(--lq-radius-md);
+  box-shadow: var(--lq-shadow-modal);
+  pointer-events: none;
+}
+.lq-ws-top__tab:hover > .lq-ws-top__tab-card { display: flex; animation: lq-ws-card-in 120ms ease-out 250ms both; }
+@keyframes lq-ws-card-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+.lq-ws-top__tab-card-title { font-weight: 700; }
+.lq-ws-top__tab-card-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.lq-ws-top__tab-card-item { display: inline-flex; align-items: center; gap: 6px; }
+.lq-ws-top__tab-card-muted { display: inline-flex; align-items: center; gap: 4px; color: var(--lq-color-text-muted); }

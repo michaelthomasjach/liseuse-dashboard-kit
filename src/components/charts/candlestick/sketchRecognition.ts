@@ -273,8 +273,20 @@ export function recognizeSketch(raw: readonly SketchPoint[], options: SketchReco
     // Qualité de la meilleure des deux : un triangle ou une boucle tordue ne colle bien à aucune.
     const quality = clamp01(1 - (Math.min(rectErr, ellErr) - 0.03) / 0.12);
     const closure = 0.75 + 0.25 * clamp01(1 - chord / (0.3 * D));
-    const rectConf = (0.4 + 0.6 * (ellErr / total)) * quality * closure * (1 - 0.6 * scribble);
-    const ellConf = (0.4 + 0.6 * (rectErr / total)) * quality * closure * (1 - 0.6 * scribble);
+    let rectConf = (0.4 + 0.6 * (ellErr / total)) * quality * closure * (1 - 0.6 * scribble);
+    let ellConf = (0.4 + 0.6 * (rectErr / total)) * quality * closure * (1 - 0.6 * scribble);
+    // Coins nets : un rectangle tracé à la main en a quatre (tournants d'au moins ~55°, le point de départ compris
+    // quand le tracé s'y referme), une boucle ronde aucun. Les écarts au cadre et à l'ellipse seuls se trompaient sur
+    // un rectangle aux coins un peu arrondis ou aux côtés penchés : ils le prenaient pour une ellipse.
+    let sharp = turns.filter((t) => t >= 55).length;
+    if (vertices.length >= 3 && turnAngle(vertices[vertices.length - 2], vertices[vertices.length - 1], vertices[1]) >= 55) sharp++;
+    if (sharp >= 4 && sharp <= 6 && rectErr < 0.25) {
+      rectConf = Math.max(rectConf, (0.88 - 0.03 * (sharp - 4)) * closure * (1 - 0.6 * scribble));
+      ellConf *= 0.55;
+    } else if (sharp <= 1) {
+      ellConf = Math.max(ellConf, 0.8 * closure * quality * (1 - 0.6 * scribble));
+      rectConf *= 0.6;
+    }
     push("rectangle", rectConf, [
       { x: box.minX, y: box.minY },
       { x: box.maxX, y: box.maxY },

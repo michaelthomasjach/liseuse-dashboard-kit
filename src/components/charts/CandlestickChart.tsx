@@ -3334,6 +3334,16 @@ function CandlestickChartBody({
             pathRef={sketchPathRef}
             tag={sketchTag}
             onCycle={cycleSketch}
+            onHelp={() => setSketchHelpOpen(true)}
+            {...(() => {
+              const dr = sketchTag ? drawings.find((d) => d.id === sketchTag.drawingId) : undefined;
+              if (!dr) return {};
+              return {
+                style: { color: dr.color ?? "#4c8dff", strokeWidth: dr.strokeWidth ?? 1.5, lineStyle: dr.lineStyle ?? (dr.dashed ? "dashed" : "solid") },
+                onStyleChange: (patch: { color?: string; strokeWidth?: number; lineStyle?: "solid" | "dashed" | "dotted" | "dashdot" }) =>
+                  commitDrawings(drawings.map((d) => (d.id === dr.id ? { ...d, ...patch } : d))),
+              };
+            })()}
           />
         )}
         {notice !== undefined && notice !== null && notice !== false && (

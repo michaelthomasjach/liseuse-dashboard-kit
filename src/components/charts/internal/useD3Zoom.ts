@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as d3 from "d3";
-import { PAN_SMOOTHING_MS, PanVelocityTracker, prefersReducedMotion, startPanInertia, type PanInertiaHandle } from "./panInertia";
+import { PAN_SMOOTHING_MS, PINCH_INERTIA_MS, WHEEL_ZOOM_SMOOTHING_MS, PanVelocityTracker, prefersReducedMotion, startPanInertia, type PanInertiaHandle } from "./panInertia";
 
 export interface UseD3ZoomOptions {
   width: number;
@@ -163,6 +163,10 @@ export function useD3Zoom<T extends Element>({
         // Les images de l'inertie passent elles-mêmes par d3-zoom (`translateBy`) : ce n'est pas un nouveau geste.
         if (inertiaStepping) return;
         stopInertia();
+        if (wheelZoom && (event.sourceEvent as Event | null)?.type !== "wheel") {
+          window.cancelAnimationFrame(wheelZoom.frame);
+          wheelZoom = null;
+        }
         const source = event.sourceEvent as (Event & { touches?: TouchList }) | null;
         // Seul un glisser à un doigt ou à la souris peut finir en inertie — ni la molette, ni un pincement, ni une
         // transformation appliquée par programme (sans `sourceEvent`).
@@ -195,6 +199,16 @@ export function useD3Zoom<T extends Element>({
           }
         }
         stopFollow();
+        // Pincement à deux doigts : on garde l'échelle des ~100 dernières ms, pour l'élan au relâchement.
+        if (gesture && source?.type === "touchmove" && (source.touches?.length ?? 0) >= 2) {
+          const touches = source.touches!;
+          const rect = el.getBoundingClientRect();
+          const p: [number, number] = [(touches[0]!.clientX + touches[1]!.clientX) / 2 - rect.left, (touches[0]!.clientY + touches[1]!.clientY) / 2 - rect.top];
+          const t = performance.now();
+          const samples = (gesture.pinch ??= []);
+          samples.push({ t, lk: Math.log(event.transform.k), p });
+          while (samples.length > 2 && samples[0]!.t < t - 120) samples.shift();
+        }
         emitZoom(event.transform);
       })
       .on("end", () => {
@@ -206,6 +220,41 @@ export function useD3Zoom<T extends Element>({
         const { panInertia: inertiaOn, inertiaAxes: axes } = inertiaOptionsRef.current;
         if (ended?.suspended) {
           (el as unknown as { __zoom: d3.ZoomTransform }).__zoom = lastTransformRef.current;
+          return;
+        }
+        // Élan du pincement : le zoom continue un peu dans le même sens et ralentit, au lieu de s'arrêter net.
+        if (ended?.pinch && ended.pinch.length >= 2 && inertiaOn && !prefersReducedMotion()) {
+          const first = ended.pinch[0]!;
+          const last = ended.pinch[ended.pinch.length - 1]!;
+          const now = performance.now();
+          if (now - last.t < 90 && last.t > first.t) {
+            let v = (last.lk - first.lk) / (last.t - first.t);
+            if (Math.abs(v) > 0.0004) {
+              v = Math.max(-0.006, Math.min(0.006, v));
+              let prev = now;
+              const run = { done: false, frame: 0, cancel() { run.done = true; window.cancelAnimationFrame(run.frame); } };
+              const tick = () => {
+                if (run.done || behaviorRef.current !== behavior) return;
+                const t = performance.now();
+                const dt = t - prev;
+                prev = t;
+                v *= Math.exp(-dt / PINCH_INERTIA_MS);
+                const k = d3.zoomTransform(el).k;
+                const next = Math.max(scaleMin, Math.min(scaleMax, k * Math.exp(v * dt)));
+                inertiaStepping = true;
+                try {
+                  behavior.scaleTo(selection, next, last.p);
+                } finally {
+                  inertiaStepping = false;
+                }
+                onUserZoomRef.current?.();
+                if (Math.abs(v) < 0.00005 || next === k) return;
+                run.frame = window.requestAnimationFrame(tick);
+              };
+              run.frame = window.requestAnimationFrame(tick);
+              inertiaRef.current = run as unknown as PanInertiaHandle;
+            }
+          }
           return;
         }
         if (!ended?.drag || !inertiaOn) return;
@@ -244,9 +293,11 @@ export function useD3Zoom<T extends Element>({
     behaviorRef.current = behavior;
     const selection = d3.select(el);
     // Le geste d3-zoom en cours (voir les écouteurs "start"/"zoom"/"end" plus haut) et la vitesse mesurée pendant.
-    let gesture: { drag: boolean; k: number; suspended: boolean } | null = null;
+    let gesture: { drag: boolean; k: number; suspended: boolean; pinch?: { t: number; lk: number; p: [number, number] }[] } | null = null;
     const tracker = new PanVelocityTracker();
     let inertiaStepping = false;
+    // Zoom à la molette en cours (voir plus bas) : l'échelle visée et le point sous le pointeur.
+    let wheelZoom: { target: number; point: [number, number]; last: number; frame: number } | null = null;
     // Une image du glisser amorti : la vue montrée parcourt la part 1 − e^(−dt/τ) de l'écart qui la sépare du pointeur.
     const followTo = (target: d3.ZoomTransform) => {
       const f = followRef.current;
@@ -291,8 +342,56 @@ export function useD3Zoom<T extends Element>({
     const zoomWheel = selection.on("wheel.zoom") as ((this: T, event: WheelEvent, d: unknown) => void) | undefined;
     selection.on("wheel.zoom", function (this: T, event: WheelEvent, d: unknown) {
       const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
-      if (!horizontal || event.ctrlKey || (filterRef.current && !filterRef.current(event))) {
+      if (filterRef.current && !filterRef.current(event)) {
         zoomWheel?.call(this, event, d);
+        return;
+      }
+      if (!horizontal || event.ctrlKey) {
+        // Zoom amorti : la molette fixe une échelle visée, la vue la rejoint en douceur (pas de saut à chaque cran,
+        // pas d'arrêt net). Même pas que d3-zoom (2^(−deltaY × 0,002), ×10 pour le pincement d'un pavé tactile).
+        if (prefersReducedMotion() || typeof window.requestAnimationFrame !== "function") {
+          zoomWheel?.call(this, event, d);
+          return;
+        }
+        event.preventDefault();
+        stopInertia();
+        const unit = event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.002;
+        const factor = Math.pow(2, -event.deltaY * unit * (event.ctrlKey ? 10 : 1));
+        const point = d3.pointer(event, this as unknown as Element) as [number, number];
+        const current = d3.zoomTransform(this as unknown as Element).k;
+        const w = wheelZoom;
+        const base = w ? w.target : current;
+        const target = Math.max(scaleMin, Math.min(scaleMax, base * factor));
+        onUserZoomRef.current?.();
+        if (w) {
+          w.target = target;
+          w.point = point;
+          return;
+        }
+        const state = { target, point, last: performance.now(), frame: 0 };
+        wheelZoom = state;
+        const tick = () => {
+          if (wheelZoom !== state || behaviorRef.current !== behavior) return;
+          const t = performance.now();
+          const a = 1 - Math.exp(-(t - state.last) / WHEEL_ZOOM_SMOOTHING_MS);
+          state.last = t;
+          const k = d3.zoomTransform(el).k;
+          const close = Math.abs(Math.log(state.target / k)) < 0.002;
+          const next = close ? state.target : k * Math.pow(state.target / k, a);
+          inertiaStepping = true;
+          try {
+            behavior.scaleTo(selection, next, state.point);
+          } finally {
+            inertiaStepping = false;
+          }
+          onUserZoomRef.current?.();
+          if (close || d3.zoomTransform(el).k === k) {
+            wheelZoom = null;
+            return;
+          }
+          state.frame = window.requestAnimationFrame(tick);
+        };
+        state.frame = window.requestAnimationFrame(tick);
         return;
       }
       event.preventDefault();
@@ -312,6 +411,8 @@ export function useD3Zoom<T extends Element>({
 
     return () => {
       stopInertia();
+      if (wheelZoom) window.cancelAnimationFrame(wheelZoom.frame);
+      wheelZoom = null;
       el.removeEventListener("touchstart", freshTouch as EventListener, { capture: true });
       selection.on(".zoom", null);
       delete (el as unknown as { __zooming?: unknown }).__zooming;

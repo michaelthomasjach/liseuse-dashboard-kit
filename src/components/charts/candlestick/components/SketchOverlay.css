@@ -130,3 +130,59 @@
 .lq-chart__sketch-help-item span {
   color: var(--lq-color-text-muted);
 }
+
+/* Barre du dessin à main levée : l'étiquette de la forme, l'aide « ? », puis les réglages de style. */
+.lq-chart__sketch-bar {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--lq-color-panel);
+  border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md);
+  box-shadow: var(--lq-shadow-modal);
+}
+.lq-chart__sketch-bar .lq-chart__sketch-tag {
+  position: static;
+  border: none;
+}
+.lq-chart__sketch-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.lq-chart__sketch-help,
+.lq-chart__sketch-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--lq-color-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--lq-radius-sm);
+  cursor: pointer;
+}
+.lq-chart__sketch-help { margin-left: auto; background: color-mix(in srgb, var(--lq-color-text) 8%, transparent); }
+.lq-chart__sketch-help:hover,
+.lq-chart__sketch-opt:hover { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 10%, transparent); }
+.lq-chart__sketch-opt--on { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-accent) 22%, transparent); }
+.lq-chart__sketch-swatch {
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  padding: 0;
+  background: var(--sw);
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.lq-chart__sketch-swatch--on { outline: 2px solid var(--lq-color-text); outline-offset: 2px; }
+.lq-chart__sketch-sep { width: 1px; height: 16px; margin: 0 4px; background: var(--lq-color-border-subtle); }

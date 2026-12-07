@@ -70,6 +70,8 @@ interface SketchTagState {
 
 /** L'étiquette affichée près du dessin reconnu (nom de la forme, Tab, Échap), en pixels du tracé. */
 export interface SketchTag {
+  /** Le dessin posé par ce tracé (réglages de style depuis l'étiquette). */
+  drawingId: string;
   label: string;
   index: number;
   count: number;
@@ -372,7 +374,10 @@ export function useSketchDrawing(args: UseSketchDrawingArgs) {
     const a = argsRef.current;
     const n = cur.options.length;
     const index = (cur.index + step + n) % n;
-    const drawing = { ...cur.options[index].drawing, id: `drawing-${a.drawingIdRef.current++}` };
+    // L'autre interprétation garde la couleur, l'épaisseur et le style choisis dans l'étiquette.
+    const prev = a.drawings.find((d) => d.id === cur.drawingId);
+    const style = prev ? { ...(prev.color ? { color: prev.color } : {}), ...(prev.strokeWidth ? { strokeWidth: prev.strokeWidth } : {}), ...(prev.lineStyle ? { lineStyle: prev.lineStyle } : {}) } : {};
+    const drawing = { ...cur.options[index].drawing, ...style, id: `drawing-${a.drawingIdRef.current++}` };
     a.commitDrawings([...a.drawings.filter((d) => d.id !== cur.drawingId), drawing]);
     setTagState({ ...cur, drawingId: drawing.id, index });
   }
@@ -408,6 +413,7 @@ export function useSketchDrawing(args: UseSketchDrawingArgs) {
   if (tagState) {
     const p = toPx(tagState.anchor);
     tag = {
+      drawingId: tagState.drawingId,
       label: sketchShapeLabel(tagState.options[tagState.index].kind),
       index: tagState.index,
       count: tagState.options.length,

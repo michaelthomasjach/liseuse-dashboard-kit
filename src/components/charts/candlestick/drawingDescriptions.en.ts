@@ -622,6 +622,33 @@ Both levels can still be moved in price as well as in date.
 
 The same caveat as for a long position — a stop can be jumped by a gap — **with one more asymmetry**: the gain on a short sale is capped by zero, while the loss is capped by nothing.`,
 
+  futureCandles: `**Move the pointer to the right of the last candle: one candle per column of distance is drawn there, the last one closing at the price under the pointer. A click adds them.**
+
+It is not a drawing but a scenario: the added candles follow on from the real ones, and **every indicator and pane is recalculated with them**, right from the preview. A moving average turning over, an RSI leaving its zone, a MACD crossover: you see what the price would have to do to cause them.
+
+## The gesture
+
+- **One column to the right** of the last candle: a single candle. Above the last price it is green; below, red.
+- **Further right**: more candles, always heading for the price under the pointer. A ten percent fall over five candles gives a steady descent of about two percent per candle.
+- **A click** adds the preview; you can then start a new segment from the last added candle.
+- **Esc**, or clicking the tool again, to leave. With a finger: drag to aim, lift to add.
+
+## Settings
+
+The settings button in the tool's bar (or a right-click on the chart) opens:
+
+- **Randomness** — from 0 % (a steady slope) to 100 %. The candles rise and fall around the slope — at 100 %, by at most one and a half times the average range of the last real candles, to stay in line with the market — but the path **always lands exactly on the target price**. *"New draw"* changes the randomness.
+- **Minimum and maximum change per candle** — no candle goes beyond these bounds. If the target is too far for the number of candles, the preview says so and stops as far as it can.
+- **Wick size** and **volume variation**, around the last real candles.
+
+## Timeframes
+
+The candles are kept in the timeframe they were drawn in. **On a larger timeframe they are grouped** (five 5-minute candles into one 15-minute candle, for instance), and the part falling inside the current candle is merged into it; **on a smaller timeframe each one is split** into consistent candles. They follow the market sessions: no candle at night or on weekends for a stock.
+
+## What it does not say
+
+An indicator recalculated on made-up candles forecasts nothing: it only answers *"what would happen if the price did this?"*. Future candles stay visibly apart — transparent bodies with dashed outlines, after the *Projection* line — and never trigger an alert. Ctrl + Z removes the last addition; *"Clear future candles"* removes them all.`,
+
   text: `**One click opens a text field right on the chart**: type, and the text is placed. No intermediate window.
 
 It's the barest annotation there is — **no frame, no arrow, no connector**, just characters placed on the chart.

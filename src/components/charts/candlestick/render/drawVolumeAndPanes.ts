@@ -88,17 +88,21 @@ export function drawVolumeAndPanes(ctx: CanvasRenderingContext2D, params: Render
             alpha: isEink ? (up ? 0.15 : 0.35) : style.volumeOpacity,
           }));
         } else {
-          // One filled path per direction instead of one fill (and one colour change) per bar.
+          // One filled path per direction instead of one fill (and one colour change) per bar. Bougies futures (outil
+          // « Bougies futures ») : leurs barres à part, plus pâles.
+          const projectedFrom = params.projection?.from ?? null;
           for (const up of [true, false]) {
-            ctx.beginPath();
-            for (const { d, i } of visible) {
-              if (d.close >= d.open !== up) continue;
-              const barHeight = Math.max(0, volumeHeight - zoomedVolumeScale(d.volume ?? 0));
-              ctx.rect(zoomedXScale(i + 0.5) - candleWidth / 2, volumeHeight - barHeight, candleWidth, barHeight);
+            for (const projected of projectedFrom === null ? [false] : [false, true]) {
+              ctx.beginPath();
+              for (const { d, i } of visible) {
+                if (d.close >= d.open !== up || (projectedFrom !== null && i >= projectedFrom !== projected)) continue;
+                const barHeight = Math.max(0, volumeHeight - zoomedVolumeScale(d.volume ?? 0));
+                ctx.rect(zoomedXScale(i + 0.5) - candleWidth / 2, volumeHeight - barHeight, candleWidth, barHeight);
+              }
+              ctx.globalAlpha = (isEink ? (up ? 0.15 : 0.35) : style.volumeOpacity) * (projected ? 0.45 : 1);
+              ctx.fillStyle = isEink ? colorText : up ? volColorUp : volColorDown;
+              ctx.fill();
             }
-            ctx.globalAlpha = isEink ? (up ? 0.15 : 0.35) : style.volumeOpacity;
-            ctx.fillStyle = isEink ? colorText : up ? volColorUp : volColorDown;
-            ctx.fill();
           }
         }
         ctx.globalAlpha = 1;

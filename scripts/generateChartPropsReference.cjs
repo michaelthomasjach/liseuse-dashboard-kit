@@ -31,7 +31,7 @@ const GROUPS = [
       "timeframes", "timeframe", "onTimeframeChange", "seasonality", "replay",
     ],
   ],
-  ["Dessins", ["drawingTools", "defaultDrawings", "onDrawingsChange"]],
+  ["Dessins", ["drawingTools", "defaultDrawings", "onDrawingsChange", "projectedCandles", "defaultProjectedCandles", "onProjectedCandlesChange", "futureCandlesSettings", "defaultFutureCandlesSettings", "onFutureCandlesSettingsChange"]],
   ["Indicateurs", ["showIndicators", "defaultIndicators", "onIndicatorsChange", "customIndicators"]],
   ["Modèles", ["showTemplates", "defaultTemplates", "onTemplatesChange"]],
   ["Alertes", ["alerts", "onCreateAlert", "onUpdateAlert", "onDeleteAlert", "alertSoundOptions", "onPlaySound"]],

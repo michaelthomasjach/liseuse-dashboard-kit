@@ -70,6 +70,12 @@ export function computeDateTickValues(zoomedXScale: d3.ScaleLinear<number, numbe
 export interface UseZoomAndScalesArgs {
   /** Facteur de taille des dates de l'axe du temps (1 : taille d'origine) : espace les graduations d'autant. */
   dateLabelScale?: number;
+  /** Bougies futures (outil « Bougies futures ») : `data` se termine par des bougies projetées. `realLength` — les
+   *  bougies réelles, sur lesquelles l'axe du temps est construit : une projection ne resserre pas les bougies, elle
+   *  occupe l'espace à droite (le défilement va jusqu'à sa dernière bougie). `fitLength` — les bougies que les échelles
+   *  des prix et du volume suivent (réelles + projetées enregistrées, sans l'aperçu : un aperçu qui élargirait l'axe
+   *  déplacerait le prix sous le pointeur, qui l'élargirait encore). Absents : tout `data`. */
+  projectedCandles?: { realLength: number; fitLength: number };
   data: Candle[];
   dims: ChartDimensions;
   plotBoundedHeight: number;
@@ -196,7 +202,13 @@ export function useZoomAndScales({
   resetSubPaneYAxes,
   pricePadding,
   dateLabelScale = 1,
+  projectedCandles,
 }: UseZoomAndScalesArgs) {
+  // Bougies réelles (axe du temps) et bougies suivies par les échelles des prix et du volume — voir `projectedCandles`.
+  const domainLength = projectedCandles ? Math.min(data.length, projectedCandles.realLength) : data.length;
+  const fitLength = projectedCandles ? Math.min(data.length, Math.max(domainLength, projectedCandles.fitLength)) : data.length;
+  // Bougies au-delà de l'axe du temps : le défilement vers la droite va jusqu'à elles.
+  const extraBars = data.length - domainLength;
   const [transform, setTransform] = useState<d3.ZoomTransform>(d3.zoomIdentity);
   // Mirrors `transform` for the replay auto-follow effect below, which deliberately does NOT list
   // `transform` itself as a dependency (see that effect's own doc) — read via this ref instead so
@@ -237,8 +249,8 @@ export function useZoomAndScales({
   // about where a bar is. What it costs is a slightly narrower candle; what it buys is that the
   // projection is *there*, without a drag nobody would know to perform.
   const xScale = useMemo(
-    () => d3.scaleLinear().domain([0, Math.max(1, data.length + Math.max(0, futureBars))]).range([0, dims.boundedWidth]),
-    [data.length, futureBars, dims.boundedWidth]
+    () => d3.scaleLinear().domain([0, Math.max(1, domainLength + Math.max(0, futureBars))]).range([0, dims.boundedWidth]),
+    [domainLength, futureBars, dims.boundedWidth]
   );
 
   // Memoized: a fresh scale per render (every mouse move) cascaded into every memo keyed on it —
@@ -440,8 +452,9 @@ export function useZoomAndScales({
   // possible avec un plus bas nul ou négatif (une série qui n'est pas un cours) : linéaire alors.
   const logPrice = priceScaleMode === "log" && data.length > 0 && (d3.min(data, (d) => d.low) ?? 0) > 0;
   const priceScale = useMemo(() => {
-    const highs = data.map((d) => d.high);
-    const lows = data.map((d) => d.low);
+    const fitted = fitLength < data.length ? data.slice(0, fitLength) : data;
+    const highs = fitted.map((d) => d.high);
+    const lows = fitted.map((d) => d.low);
     const min = d3.min(lows) ?? 0;
     const max = d3.max(highs) ?? 1;
     if (logPrice) {
@@ -450,7 +463,7 @@ export function useZoomAndScales({
     }
     const pad = (max - min) * 0.08 || 1;
     return d3.scaleLinear().domain([min - pad, max + pad]).range([priceHeight, 0]);
-  }, [data, priceHeight, logPrice]);
+  }, [data, fitLength, priceHeight, logPrice]);
 
   // Échelle en % : la référence est la clôture de la première bougie visible (comme sur les plateformes
   // de marché), et les graduations tombent sur des % ronds (0 %, +2 %, +4 %…) au lieu de prix ronds
@@ -503,7 +516,8 @@ export function useZoomAndScales({
     // Replay reveals candles [0, cutoffIndex] — everything past that is still in `data` (see
     // useReplayState.ts's own doc on why it never slices `data`) but painted over by
     // drawReplayMask.ts, so it shouldn't count toward what the visible price window fits to.
-    const fitEnd = replayActive && replayCutoffIndex !== null ? Math.min(visibleRange.end, replayCutoffIndex + 1) : visibleRange.end;
+    // L'aperçu des bougies futures non plus (voir `projectedCandles`).
+    const fitEnd = Math.min(fitLength, replayActive && replayCutoffIndex !== null ? Math.min(visibleRange.end, replayCutoffIndex + 1) : visibleRange.end);
     const slice = data.slice(Math.max(0, visibleRange.start), Math.min(data.length, fitEnd));
     const source = slice.length > 0 ? slice : data;
     const highs = source.map((d) => d.high);
@@ -574,6 +588,7 @@ export function useZoomAndScales({
     logPrice,
     pricePadding?.top,
     pricePadding?.bottom,
+    fitLength,
   ]);
 
   // Changer d'échelle (linéaire ↔ log) rend sans objet le réglage manuel de l'axe, fait sur l'autre
@@ -601,7 +616,7 @@ export function useZoomAndScales({
   // fractionnement) écrasait toutes les barres du reste du graphique sous un axe jusqu'à « 1B ».
   // Figé dès que l'utilisateur règle cet axe à la main (voir useFrozenDomains), rendu à
   // l'automatique par le double-clic sur l'axe (resetPaneYAxis("volume")).
-  const volumeFitEnd = replayActive && replayCutoffIndex !== null ? Math.min(visibleRange.end, replayCutoffIndex + 1) : visibleRange.end;
+  const volumeFitEnd = Math.min(fitLength, replayActive && replayCutoffIndex !== null ? Math.min(visibleRange.end, replayCutoffIndex + 1) : visibleRange.end);
   const volumeAutoDomain = useMemo(() => {
     let max = 0;
     const end = Math.min(data.length, volumeFitEnd);
@@ -637,7 +652,9 @@ export function useZoomAndScales({
     const w = extent[1][0] - extent[0][0];
     if (w <= 0) return t;
     const maxTx = w * MAX_EMPTY_FRACTION;
-    const minTx = -(t.k - 1 + MAX_EMPTY_FRACTION) * w;
+    // Bougies futures au-delà de l'axe : la place de les montrer toutes, en plus de la marge habituelle.
+    const extraWidth = extraBars > 0 ? (extraBars / Math.max(1, domainLength + Math.max(0, futureBars))) * w : 0;
+    const minTx = -(t.k - 1 + MAX_EMPTY_FRACTION) * w - t.k * extraWidth;
     const tx = Math.min(maxTx, Math.max(minTx, t.x));
     return new d3.ZoomTransform(t.k, tx, t.y);
   }

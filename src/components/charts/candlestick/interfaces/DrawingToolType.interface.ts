@@ -38,6 +38,8 @@ export type DrawingToolType =
   | "rangeForecast"
   | "longPosition"
   | "shortPosition"
+  /** « Bougies futures » : ajoute des bougies après la dernière (voir futureCandles.ts) ; ne crée pas de dessin. */
+  | "futureCandles"
   | "pitchfork"
   | "schiffPitchfork"
   | "modifiedSchiffPitchfork"

@@ -126,6 +126,7 @@ export {
   TripleBottomIcon,
   ForecastIcon,
   RangeForecastIcon,
+  FutureCandlesIcon,
   LongPositionIcon,
   ShortPositionIcon,
   PitchforkIcon,

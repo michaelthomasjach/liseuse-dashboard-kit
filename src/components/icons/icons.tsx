@@ -1088,6 +1088,20 @@ export const ForecastIcon = (props: AnimatedIconProps) => (
   </IconBase>
 );
 
+/** « Bougies futures » : une bougie réelle pleine, un trait vertical en pointillés (le début de la projection), puis
+ *  deux bougies en tirets qui montent — les bougies ajoutées dans le futur. */
+export const FutureCandlesIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="slide" {...props}>
+    <path d="M5 4v3M5 15v5" />
+    <rect x="3" y="7" width="4" height="8" fill="currentColor" fillOpacity="0.3" />
+    <path d="M10 3v18" strokeDasharray="1.5 2.5" />
+    <path d="M14.5 10v2M14.5 18v2" />
+    <rect x="13" y="12" width="3" height="6" strokeDasharray="2 1.5" />
+    <path d="M19.5 3v2M19.5 11v3" />
+    <rect x="18" y="5" width="3" height="6" strokeDasharray="2 1.5" />
+  </IconBase>
+);
+
 /** Three lines fanning from one point — a "max" (top), dashed "avg" (middle), "min" (bottom) —
  *  same three-level fan a "Range forecast" drawing itself projects, the space between the outer
  *  two tinted to match that drawing's own filled triangle. */

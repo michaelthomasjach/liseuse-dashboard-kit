@@ -95,6 +95,7 @@ const CHART_SHORTCUTS_FR: ChartShortcut[] = [
   { id: "draw-select", group: "Dessins", keys: [["click"]], description: "Sélectionner le dessin et afficher sa barre d'outils.", context: "sur un dessin" },
   { id: "draw-multi-select", group: "Dessins", keys: [["Mod", "drag"]], description: "Sélectionner plusieurs dessins : le rectangle prend en direct chaque dessin qu'il touche ou englobe (ni verrouillé ni masqué). Suppr les supprime ensuite d'un coup." },
   { id: "draw-multi-toggle", group: "Dessins", keys: [["Mod", "click"]], description: "Ajouter le dessin à la sélection, ou l'en retirer.", context: "sur un dessin" },
+  { id: "future-candles-add", group: "Dessins", keys: [["click"]], description: "Ajouter les bougies de l'aperçu (autant que de colonnes entre la dernière bougie et le pointeur, jusqu'au prix sous le pointeur). Ctrl+Z retire le dernier ajout, Échap quitte l'outil.", context: "outil « Bougies futures »" },
 
   // — Indicateurs et panneaux (CandlestickChart, usePaneLayout, ChartLegend, PaneHeaders, ChartStrategyPanel) —
   { id: "indicator-picker", group: "Indicateurs et panneaux", keys: [["Mod", "Space"]], description: "Ouvrir la liste des indicateurs." },
@@ -172,6 +173,7 @@ const SHORTCUTS_EN: Record<string, [description: string, context?: string]> = {
   "draw-select": ["Select the drawing and show its toolbar.", "on a drawing"],
   "draw-multi-select": ["Select several drawings: the rectangle picks up live every drawing it touches or encloses (neither locked nor hidden). Del then deletes them at once."],
   "draw-multi-toggle": ["Add the drawing to the selection, or remove it.", "on a drawing"],
+  "future-candles-add": ["Add the preview candles (one per column between the last candle and the pointer, up to the price under the pointer). Ctrl+Z removes the last addition, Esc leaves the tool.", "\"Future candles\" tool"],
   "indicator-picker": ["Open the indicator list."],
   "indicator-copy": ["Copy the indicator hovered in the legend, then paste it as a duplicate."],
   "indicator-settings": ["Open the indicator settings.", "on its line, its legend or its pane header"],

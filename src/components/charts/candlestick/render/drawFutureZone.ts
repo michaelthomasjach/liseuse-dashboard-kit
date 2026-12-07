@@ -38,7 +38,8 @@ export function drawFutureZone(ctx: CanvasRenderingContext2D, params: RenderCand
   const { futureZoneVisible, replayActive, data, zoomedXScale, dims, priceHeight, indexForDate } = params;
   if (!futureZoneVisible || replayActive || data.length === 0) return;
 
-  const lastCandle = data[data.length - 1];
+  // Bougies futures : la zone commence après la dernière bougie réelle et passe sous la projection.
+  const lastCandle = data[Math.min(data.length, params.projection?.realLength ?? data.length) - 1];
   const zoneLeft = zoomedXScale(indexForDate(lastCandle.date) + 1);
   if (zoneLeft >= dims.boundedWidth) return;
 

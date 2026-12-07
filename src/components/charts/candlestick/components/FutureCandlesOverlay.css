@@ -1,0 +1,140 @@
+/* Outil « Bougies futures » (voir FutureCandlesOverlay.tsx) : la barre de l'outil en haut du tracé et l'étiquette de
+   l'aperçu près du pointeur. Le cadre laisse passer le pointeur ; seuls la barre et ses boutons le prennent. */
+.lq-chart__future-candles {
+  position: absolute;
+  height: 0;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+/* Centrée en haut du tracé, sous l'en-tête. Reprend l'apparence de la barre flottante des dessins. */
+.lq-chart__floating-toolbar.lq-chart__future-candles-bar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  pointer-events: auto;
+  font-size: 0.75rem;
+  color: var(--lq-color-text);
+}
+
+.lq-chart__future-candles-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-weight: var(--lq-font-weight-semibold, 600);
+  white-space: nowrap;
+}
+
+.lq-chart__future-candles-hint {
+  overflow: hidden;
+  padding: 0 4px;
+  color: var(--lq-color-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lq-chart__future-candles-bar .lq-chart__icon-button {
+  flex: none;
+}
+
+.lq-chart__future-candles-bar .lq-chart__icon-button:hover:not(:disabled) {
+  color: var(--lq-color-text);
+  background-color: color-mix(in srgb, var(--lq-color-accent) 12%, var(--lq-color-panel));
+}
+
+.lq-chart__future-candles-bar .lq-chart__icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Étiquette de l'aperçu : centrée verticalement sur le pointeur, à sa droite (à sa gauche près du bord droit). */
+.lq-chart__future-candles-tag {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 220px;
+  padding: 6px 8px;
+  transform: translateY(-50%);
+  border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md);
+  background-color: color-mix(in srgb, var(--lq-color-panel) 92%, transparent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  color: var(--lq-color-text);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.lq-chart__future-candles-tag--left {
+  transform: translate(-100%, -50%);
+}
+
+.lq-chart__future-candles-tag-muted {
+  color: var(--lq-color-text-muted);
+}
+
+/* Avertissement : teinte du fond et du texte, pas de barre de couleur sur un bord. */
+.lq-chart__future-candles-tag-warning {
+  margin-top: 3px;
+  padding: 3px 6px;
+  border-radius: var(--lq-radius-sm);
+  background-color: color-mix(in srgb, var(--lq-color-warning, #d97706) 16%, transparent);
+  color: color-mix(in srgb, var(--lq-color-warning, #d97706) 75%, var(--lq-color-text));
+  white-space: normal;
+}
+
+.lq-modal.lq-chart__future-candles-modal {
+  max-width: min(480px, calc(100vw - 32px));
+}
+
+.lq-chart__future-candles-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-space-3, 12px);
+  min-width: 0;
+}
+
+.lq-chart__future-candles-settings .lq-chart__edit-drawing-row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lq-chart__future-candles-settings-intro {
+  margin: 0;
+  color: var(--lq-color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.lq-chart__future-candles-settings-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lq-chart__future-candles-settings-note {
+  color: var(--lq-color-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.lq-chart__future-candles-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lq-chart__future-candles-settings-actions .lq-chart__icon-button {
+  padding: 4px 10px;
+  height: 30px;
+}
+
+.lq-chart__future-candles-settings-actions .lq-chart__icon-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

@@ -650,6 +650,33 @@ Les deux niveaux restent déplaçables en prix comme en date.
 
 La même réserve que pour une position longue — un stop peut être franchi par un gap — **avec une asymétrie de plus** : le gain d'une vente à découvert est plafonné par le zéro, alors que la perte, elle, ne l'est par rien.`,
 
+  futureCandles: `**Placez le pointeur à droite de la dernière bougie : autant de bougies que de colonnes d'écart s'y dessinent, la dernière clôturant au prix sous le pointeur. Un clic les ajoute.**
+
+Ce n'est pas un dessin mais un scénario : les bougies ajoutées s'enchaînent aux vraies, et **tous les indicateurs et panneaux se recalculent avec elles**, dès l'aperçu. Une moyenne mobile qui se retourne, un RSI qui sort de sa zone, un croisement de MACD : on voit ce qu'il faudrait au cours pour les provoquer.
+
+## Le geste
+
+- **Une colonne à droite** de la dernière bougie : une seule bougie. Au-dessus du dernier prix, elle est verte ; en dessous, rouge.
+- **Plus loin à droite** : plus de bougies, toujours vers le prix sous le pointeur. Dix pour cent de baisse sur cinq bougies donnent une descente régulière d'environ deux pour cent par bougie.
+- **Un clic** ajoute l'aperçu ; on peut ensuite repartir de la dernière bougie ajoutée pour un nouveau segment.
+- **Échap**, ou un nouveau clic sur l'outil, pour sortir. Au doigt : glisser pour viser, relâcher pour ajouter.
+
+## Les réglages
+
+Le bouton des réglages, dans la barre de l'outil (ou le clic droit sur le graphique), ouvre :
+
+- **L'aléa** — de 0 % (pente régulière) à 100 %. Les bougies montent et descendent autour de la pente — à 100 %, d'au plus une fois et demie l'amplitude moyenne des dernières bougies réelles, pour rester du même ordre que le marché —, mais le chemin arrive **toujours exactement au prix visé**. *« Nouveau tirage »* change le hasard.
+- **Les variations minimale et maximale par bougie** — aucune bougie ne dépasse ces bornes. Si la cible est trop loin pour le nombre de bougies, l'aperçu le signale et s'arrête au plus loin possible.
+- **La taille des mèches** et **la variation du volume**, autour des dernières bougies réelles.
+
+## Unités de temps
+
+Les bougies sont gardées dans l'unité où elles ont été dessinées. **En unité plus grande, elles sont regroupées** (cinq bougies de 5 minutes en une de 15 minutes, par exemple), et la part qui tombe dans la bougie en cours s'y ajoute ; **en unité plus petite, chacune est découpée** en bougies cohérentes. Elles suivent les séances du marché : pas de bougie la nuit ni le week-end pour une action.
+
+## Ce que ça ne dit pas
+
+Un indicateur recalculé sur des bougies inventées ne prévoit rien : il répond seulement à *« que se passerait-il si le cours faisait ceci ? »*. Les bougies futures restent visiblement à part — corps transparents bordés de tirets, après le trait *Projection* — et ne déclenchent aucune alerte. Ctrl + Z retire le dernier ajout ; *« Effacer les bougies futures »* les retire toutes.`,
+
   text: `**Un clic ouvre une zone de saisie directement sur le graphique** : on tape, et le texte est posé. Sans fenêtre intermédiaire.
 
 C'est l'annotation la plus dépouillée qui soit — **pas de cadre, pas de flèche, pas de connecteur**, juste des caractères posés sur le graphique.

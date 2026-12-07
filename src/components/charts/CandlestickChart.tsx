@@ -59,6 +59,8 @@ import { useDrawingToolMenuAnchors } from "./candlestick/hooks/useDrawingToolMen
 import { useFloatingToolbarState } from "./candlestick/hooks/useFloatingToolbarState";
 import { useAlertFlow } from "./candlestick/hooks/useAlertFlow";
 import { useReplayState } from "./candlestick/hooks/useReplayState";
+import { useFutureCandles } from "./candlestick/hooks/useFutureCandles";
+import { FutureCandlesOverlay, FutureCandlesSettingsModal } from "./candlestick/components/FutureCandlesOverlay";
 import { useClosePulse } from "./candlestick/hooks/useClosePulse";
 import { useCorrelationSetup } from "./candlestick/hooks/useCorrelationSetup";
 import { useRenderCandlestickChart } from "./candlestick/hooks/useRenderCandlestickChart";
@@ -203,7 +205,7 @@ export function CandlestickChart(props: CandlestickChartProps) {
 const NO_STYLE_DEFAULTS = {};
 
 function CandlestickChartBody({
-  data,
+  data: realData,
   width,
   height = 380,
   zoomable = true,
@@ -231,6 +233,12 @@ function CandlestickChartBody({
   onOpenShortcuts,
   defaultDrawings,
   onDrawingsChange,
+  projectedCandles: projectedCandlesProp,
+  defaultProjectedCandles,
+  onProjectedCandlesChange,
+  futureCandlesSettings: futureCandlesSettingsProp,
+  defaultFutureCandlesSettings,
+  onFutureCandlesSettingsChange,
   drawingsHidden: drawingsHiddenProp,
   onDrawingsHiddenChange,
   defaultTimeframeScoped = false,
@@ -349,6 +357,39 @@ function CandlestickChartBody({
   className,
 }: CandlestickChartProps) {
   const clipId = useId();
+  // Historique de Ctrl+Z / Ctrl+Y : l'ordre des étapes entre les dessins (pile tenue par useDrawingState), la disposition
+  // des indicateurs (piles ci-dessous, remplies plus bas, une fois la disposition connue) et les bougies futures (pile
+  // tenue par useFutureCandles).
+  const undoOrder = useRef<("drawings" | "layout" | "future")[]>([]);
+  const redoOrder = useRef<("drawings" | "layout" | "future")[]>([]);
+  const mainRef = useRef<HTMLDivElement | null>(null);
+  // Appelé avant les bougies futures (masquées pendant un replay) et avant useZoomAndScales, pour que `replayState.armed`
+  // existe à temps pour suspendre son déplacement et son zoom pendant le choix d'une coupure — voir useReplayState.ts sur
+  // la raison pour laquelle `zoomedXScale` ne peut pas en être un argument (la dépendance inverse). Sur les bougies
+  // réelles : un replay ne montre jamais de bougies futures.
+  const replayState = useReplayState({ dataLength: realData.length, containerRef: mainRef });
+  // Outil « Bougies futures » : `data`, partout plus bas, ce sont les bougies réelles suivies des bougies projetées
+  // (et de l'aperçu sous le pointeur), dans l'unité affichée — les indicateurs, scripts et panneaux se recalculent dessus.
+  const futureCandles = useFutureCandles({
+    realData,
+    symbolKey: symbol ?? "",
+    timeframe,
+    disabled: replayState.active || replayState.armed,
+    projectedCandles: projectedCandlesProp,
+    defaultProjectedCandles,
+    onProjectedCandlesChange,
+    settings: futureCandlesSettingsProp,
+    defaultSettings: defaultFutureCandlesSettings,
+    onSettingsChange: onFutureCandlesSettingsChange,
+    onUndoStep: () => {
+      undoOrder.current.push("future");
+      if (undoOrder.current.length > 200) undoOrder.current.shift();
+      redoOrder.current = [];
+    },
+  });
+  const data = futureCandles.projection.data;
+  const projection = futureCandles.projection;
+  const [futureCandlesSettingsOpen, setFutureCandlesSettingsOpen] = useState(false);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   // hoverIndex suit le pointeur sans borne (le réticule va dans l'espace vide à droite) : la bougie, elle, existe.
   const hovered = hoverIndex !== null && data.length > 0 ? data[Math.min(data.length - 1, Math.max(0, hoverIndex))] : null;
@@ -362,10 +403,6 @@ function CandlestickChartBody({
     setTimeframeScoped(next);
     onTimeframeScopedChange?.(next);
   };
-  // Historique de Ctrl+Z / Ctrl+Y : l'ordre des étapes entre les dessins (pile tenue par useDrawingState) et la disposition
-  // des indicateurs (piles ci-dessous, remplies plus bas, une fois la disposition connue).
-  const undoOrder = useRef<("drawings" | "layout")[]>([]);
-  const redoOrder = useRef<("drawings" | "layout")[]>([]);
   const layoutUndo = useRef<ChartTemplateSnapshot[]>([]);
   const layoutRedo = useRef<ChartTemplateSnapshot[]>([]);
   const layoutPrev = useRef<ChartTemplateSnapshot | null>(null);
@@ -793,7 +830,6 @@ function CandlestickChartBody({
     const t = setTimeout(() => setCaptureToast(null), 2600);
     return () => clearTimeout(t);
   }, [captureToast]);
-  const mainRef = useRef<HTMLDivElement | null>(null);
 
   function handlePlotContextMenu(e: React.MouseEvent<HTMLDivElement>) {
     const main = mainRef.current;
@@ -1267,6 +1303,7 @@ function CandlestickChartBody({
     historySymbol.current = symbol;
     layoutUndo.current = [];
     layoutRedo.current = [];
+    // Les étapes des bougies futures aussi (useFutureCandles vide sa pile au changement de symbole).
     undoOrder.current = undoOrder.current.filter((k) => k === "drawings");
     redoOrder.current = redoOrder.current.filter((k) => k === "drawings");
   }, [symbol]);
@@ -1286,6 +1323,11 @@ function CandlestickChartBody({
         redoOrder.current.push("layout");
         return true;
       }
+      if (kind === "future") {
+        if (!futureCandles.undo()) return false;
+        redoOrder.current.push("future");
+        return true;
+      }
       if (!undoDrawings()) return false;
       redoOrder.current.push("drawings");
       return true;
@@ -1295,6 +1337,11 @@ function CandlestickChartBody({
       if (kind === "layout") {
         if (!restoreLayout(layoutRedo.current, layoutUndo.current)) return false;
         undoOrder.current.push("layout");
+        return true;
+      }
+      if (kind === "future") {
+        if (!futureCandles.redo()) return false;
+        undoOrder.current.push("future");
         return true;
       }
       if (!redoDrawings()) return false;
@@ -1337,10 +1384,6 @@ function CandlestickChartBody({
     applyActiveScripts: scriptingState.applyActiveScripts,
   });
 
-  // Called before useZoomAndScales specifically so `replayState.armed` exists in time to suspend
-  // its own pan/zoom while a cutoff is being chosen — see useReplayState.ts's own doc on why
-  // `zoomedXScale` itself can't be a hook argument here (the reverse dependency).
-  const replayState = useReplayState({ dataLength: data.length, containerRef: mainRef });
   // The last bar the user can actually see. Under replay that is the cutoff, not the end of the
   // data — every feature that reports "the current value" of anything reads this one definition,
   // so none of them can quietly leak a number computed from candles the replay is hiding.
@@ -1433,13 +1476,16 @@ function CandlestickChartBody({
   // bars past its cutoff precisely so they cannot be read, and printing their price on the axis
   // would hand back exactly what it withholds. Direction against the previous close, which is the
   // same comparison the candles themselves are coloured by.
+  // Bougies futures : le dernier cours réel, pas la fin de la projection (une projection n'est pas un cours).
   const lastCloseBadge = useMemo(() => {
-    const index = lastRevealedIndex;
+    const projected = projection.from !== null && lastRevealedIndex >= projection.from;
+    const source = projected ? realData : data;
+    const index = projected ? realData.length - 1 : lastRevealedIndex;
     if (index < 0) return null;
-    const price = data[index].close;
-    const previous = index > 0 ? data[index - 1].close : data[index].open;
+    const price = source[index].close;
+    const previous = index > 0 ? source[index - 1].close : source[index].open;
     return { price, direction: price >= previous ? ("up" as const) : ("down" as const) };
-  }, [data, lastRevealedIndex]);
+  }, [data, realData, projection.from, lastRevealedIndex]);
 
   // Whether the touch placement flow (see useMobilePointPlacement below) currently owns the plot's
   // gestures. Computed up here, ahead of the two hooks that need to know: while a point is being
@@ -1544,6 +1590,8 @@ function CandlestickChartBody({
     onXZoom: () => rangeXZoomRef.current?.(),
     resetSubPaneYAxes: resetAllPaneYAxes,
     pricePadding,
+    // Bougies futures : l'axe du temps reste celui des bougies réelles, l'échelle des prix ignore l'aperçu.
+    projectedCandles: projection.from !== null ? { realLength: projection.realLength, fitLength: futureCandles.committed.data.length } : undefined,
   });
 
   // Mode de chaque axe Y, même règle pour tous les panneaux : automatique (il suit les données
@@ -1895,6 +1943,33 @@ function CandlestickChartBody({
       }
     : handleOverlayClick;
 
+  // Bougies futures pour le rendu (mémorisé : un nouvel objet à chaque rendu relancerait le repeint complet).
+  const projectionRender = useMemo(
+    () =>
+      projection.from === null || realData.length === 0
+        ? null
+        : { from: projection.from, realLength: projection.realLength, realLastClose: realData[realData.length - 1].close, label: uiText("Projection", "Projection", "Proyección") },
+    [projection.from, projection.realLength, realData],
+  );
+  // Outil « Bougies futures » armé (hors replay) : il prend les gestes du tracé, au doigt comme à la souris.
+  const futureCandlesActive = activeTool === "futureCandles" && !replayState.armed && !replayState.active;
+  const futureCandlesHandlers = futureCandlesActive ? futureCandles.handlers(zoomedXScale, zoomedPriceScale, priceHeight) : null;
+  // L'aperçu suit l'outil : il disparaît dès que l'outil est quitté (Échap, autre outil).
+  const clearFutureCandlesPreview = futureCandles.clearPreview;
+  useEffect(() => {
+    if (!futureCandlesActive) clearFutureCandlesPreview();
+  }, [futureCandlesActive, clearFutureCandlesPreview]);
+  // Le pointeur quitte le tracé : plus d'aperçu (le tracé n'a pas d'autre écoute de sortie).
+  useEffect(() => {
+    const plot = zoomRef.current;
+    if (!futureCandlesActive || !plot) return;
+    const leave = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") clearFutureCandlesPreview();
+    };
+    plot.addEventListener("pointerleave", leave);
+    return () => plot.removeEventListener("pointerleave", leave);
+  }, [futureCandlesActive, clearFutureCandlesPreview, zoomRef]);
+
   // Mémorisé : un nouveau tableau à chaque rendu relancerait le repeint complet du canvas.
   const renderSelectedDrawingIds = useMemo(
     () => (selectedDrawingIds.length > 0 ? selectedDrawingIds : selectedDrawingId ? [selectedDrawingId] : []),
@@ -1985,6 +2060,7 @@ function CandlestickChartBody({
     replayActive: replayState.active,
     replayPreviewIndex: replayState.previewIndex,
     replayCutoffIndex: replayState.cutoffIndex,
+    projection: projectionRender,
   });
 
   // NOT the same element in both return paths, and that matters: this early one measures
@@ -2577,7 +2653,15 @@ function CandlestickChartBody({
     symbolInfoHidden,
     toggleSymbolInfo: () => setSymbolInfoHidden(!symbolInfoHidden),
     customToolbarItems: customToolbars.menuItems,
-    appActions: contextMenuActions,
+    // Bougies futures enregistrées : leurs réglages et leur effacement, au clic droit sur la zone des prix.
+    appActions:
+      futureCandles.committedCount > 0
+        ? [
+            ...(contextMenuActions ?? []),
+            { id: "lq-future-candles-settings", label: uiText("Paramètres des bougies futures…", "Future candles settings…", "Ajustes de las velas futuras…"), onSelect: () => setFutureCandlesSettingsOpen(true) },
+            { id: "lq-future-candles-clear", label: uiText("Effacer les bougies futures", "Clear future candles", "Borrar las velas futuras"), onSelect: futureCandles.clear },
+          ]
+        : contextMenuActions,
     toggleIndicatorLegend,
     openVolumeSettings: () => setVolumeSettingsOpen(true),
     ...(volumeVisible ? { volumeLegendHidden, toggleVolumeLegend } : {}),
@@ -3349,18 +3433,25 @@ function CandlestickChartBody({
              `handleOverlayClick` itself, so a committed point takes exactly the path a mouse click
              would. */
           placementMarker={mobilePlacement.marker}
+          /* « Bougies futures » armé : ses propres gestionnaires, avant le placement au doigt (le glisser vise, le relâcher
+             ajoute). Le survol garde le réticule et les valeurs (handlePointerMove), l'aperçu suit le pointeur. */
           handleOverlayPointerDown={
-            replayState.armed ? noopPointerHandler : placementActive ? mobilePlacement.onPointerDown : handleOverlayPointerDown
+            replayState.armed ? noopPointerHandler : futureCandlesHandlers ? futureCandlesHandlers.onPointerDown : placementActive ? mobilePlacement.onPointerDown : handleOverlayPointerDown
           }
           handlePointerMove={
             replayState.armed
               ? replayState.handlePointerMove(zoomedXScale)
-              : placementActive
-                ? noopPointerHandler
-                : handlePointerMove
+              : futureCandlesHandlers
+                ? (e: React.PointerEvent<SVGRectElement>) => {
+                    handlePointerMove(e);
+                    futureCandlesHandlers.onPointerMove(e);
+                  }
+                : placementActive
+                  ? noopPointerHandler
+                  : handlePointerMove
           }
-          handleOverlayPointerUp={replayState.armed || placementActive ? noopPointerHandler : handleOverlayPointerUp}
-          handleOverlayClick={replayState.armed ? replayState.handleClick(zoomedXScale) : placementActive ? noopPointerHandler : handleArmedOverlayClick}
+          handleOverlayPointerUp={replayState.armed ? noopPointerHandler : futureCandlesHandlers ? futureCandlesHandlers.onPointerUp : placementActive ? noopPointerHandler : handleOverlayPointerUp}
+          handleOverlayClick={replayState.armed ? replayState.handleClick(zoomedXScale) : futureCandlesHandlers ? futureCandlesHandlers.onClick : placementActive ? noopPointerHandler : handleArmedOverlayClick}
           /* Routed away like the other three while placing. The tap-to-stage / tap-to-confirm
               rhythm lands inside the browser's own double-tap window, so dblclick fires on every
               placement. For every tool but one that is harmless (the handler returns early while a
@@ -3436,6 +3527,32 @@ function CandlestickChartBody({
             onLengthChange={changeAskLength}
           />
         )}
+        <FutureCandlesOverlay
+          active={activeTool === "futureCandles"}
+          left={dims.margin.left}
+          top={dims.margin.top}
+          width={dims.boundedWidth}
+          priceHeight={priceHeight}
+          preview={futureCandlesActive ? futureCandles.preview : null}
+          count={futureCandles.committedCount}
+          disabled={replayState.armed || replayState.active}
+          formatPrice={pFmt}
+          randomized={futureCandles.settings.randomness > 0 || futureCandles.settings.wickPct > 0 || futureCandles.settings.volumeVariationPct > 0}
+          onOpenSettings={() => setFutureCandlesSettingsOpen(true)}
+          onReroll={futureCandles.reroll}
+          onRemoveLast={futureCandles.removeLast}
+          onClear={futureCandles.clear}
+          onClose={() => handleToolClick("futureCandles")}
+        />
+        <FutureCandlesSettingsModal
+          open={futureCandlesSettingsOpen}
+          onClose={() => setFutureCandlesSettingsOpen(false)}
+          settings={futureCandles.settings}
+          onChange={futureCandles.setSettings}
+          onReroll={futureCandles.reroll}
+          count={futureCandles.committedCount}
+          onClear={futureCandles.clear}
+        />
         <CustomToolbarsLayer {...customToolbars.layerProps} plotWidth={dims.boundedWidth} plotLeft={dims.margin.left} plotBottom={dims.margin.bottom} />
         {showFloatingToolbar && (
           <FloatingDrawingToolbar
@@ -3631,7 +3748,9 @@ function CandlestickChartBody({
           scriptingState.reportRunOutput(id, output);
           onScriptRunOutput?.(id, output);
         }}
-        onAlert={onScriptAlert}
+        // Une alerte levée sur une bougie future (ou la bougie réelle fusionnée avec la projection) ne part pas : ce n'est
+        // qu'un scénario.
+        onAlert={onScriptAlert && projection.from !== null ? (event) => (event.barIndex < projection.from! ? onScriptAlert(event) : undefined) : onScriptAlert}
       />
 
       {objectTreeOpen && (

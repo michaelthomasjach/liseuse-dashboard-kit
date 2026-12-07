@@ -91,6 +91,7 @@ import { askScriptDocsWithSend, type AskScriptDocs } from "./candlestick/scripti
 import { ColorPreferencesProvider, type ColorPreferences } from "../forms/ColorPreferences";
 import { getIndicatorLanguage, indicatorLanguageOf, setIndicatorLanguage, type IndicatorLanguage } from "./candlestick/indicatorLanguage";
 import { uiText } from "./candlestick/uiText";
+import { normalizeFutureCandlesSettings, type FutureCandlesSettings, type ProjectedCandlesBySymbol } from "./candlestick/futureCandles";
 
 /** A stable empty list, so a workspace given no brokers does not hand `useBrokerState` a fresh
  *  array on every render and re-run everything that depends on it. */
@@ -400,6 +401,18 @@ export interface ChartWorkspaceProps {
    *  anglais, espagnol. Absente : celle du graphique modèle (`children` : son `indicatorLanguage` ou sa `locale`).
    *  Posée avant le rendu des rails, qui précèdent les graphiques dans l'arbre. */
   indicatorLanguage?: IndicatorLanguage;
+  /** Bougies futures de tous les symboles, partagées par les fenêtres (voir `CandlestickChart.projectedCandles`) :
+   *  chaque fenêtre montre celles de son symbole, dans son unité de temps, et deux fenêtres du même symbole montrent
+   *  les mêmes. Contrôlé quand cette prop est donnée ; sinon l'espace de travail les garde (voir
+   *  `defaultProjectedCandles`). Celles du graphique modèle (`children`) servent si l'espace de travail n'en reçoit pas. */
+  projectedCandles?: ProjectedCandlesBySymbol;
+  defaultProjectedCandles?: ProjectedCandlesBySymbol;
+  /** Appelé à chaque ajout, retrait ou effacement dans une fenêtre, avec l'objet complet et le symbole concerné. */
+  onProjectedCandlesChange?: (next: ProjectedCandlesBySymbol, symbol: string) => void;
+  /** Réglages de l'outil « Bougies futures », communs aux fenêtres (voir `CandlestickChart.futureCandlesSettings`). */
+  futureCandlesSettings?: Partial<FutureCandlesSettings>;
+  defaultFutureCandlesSettings?: Partial<FutureCandlesSettings>;
+  onFutureCandlesSettingsChange?: (settings: FutureCandlesSettings) => void;
 }
 
 /** A split-screen grid of `CandlestickChart`s (1 to 8 panels, side by side, stacked or a mix of
@@ -492,7 +505,25 @@ function ChartWorkspaceBody({
   onScriptsChange,
   onScriptAlert,
   className,
+  projectedCandles,
+  defaultProjectedCandles,
+  onProjectedCandlesChange,
+  futureCandlesSettings,
+  defaultFutureCandlesSettings,
+  onFutureCandlesSettingsChange,
 }: ChartWorkspaceProps) {
+  // Bougies futures et réglages de leur outil : un seul état pour toutes les fenêtres (chacune lit son symbole), tenu
+  // ici quand l'hôte ne le contrôle pas — sinon chaque fenêtre aurait le sien, et deux fenêtres du même symbole
+  // montreraient des projections différentes.
+  const futureTemplate = (Array.isArray(children) ? children[0] : children) as ReactElement<CandlestickChartProps> | undefined;
+  const [ownProjectedCandles, setOwnProjectedCandles] = useState<ProjectedCandlesBySymbol>(
+    () => defaultProjectedCandles ?? futureTemplate?.props.defaultProjectedCandles ?? {},
+  );
+  const sharedProjectedCandles = projectedCandles ?? futureTemplate?.props.projectedCandles ?? ownProjectedCandles;
+  const [ownFutureSettings, setOwnFutureSettings] = useState<FutureCandlesSettings>(() =>
+    normalizeFutureCandlesSettings(defaultFutureCandlesSettings ?? futureTemplate?.props.defaultFutureCandlesSettings),
+  );
+  const sharedFutureSettings = futureCandlesSettings ?? futureTemplate?.props.futureCandlesSettings ?? ownFutureSettings;
   // The layout is the one piece of state here; the panel count is read off it rather than kept
   // beside it, so the two can never disagree. Uncontrolled by default (seeded once from
   // `defaultGridLayout`, else `defaultPanels`' own default layout), controlled while `gridLayout`
@@ -1441,6 +1472,19 @@ function ChartWorkspaceBody({
                       }
                     : {}),
                 }),
+            // Bougies futures partagées (voir `projectedCandles`) : chaque fenêtre lit et écrit l'état commun.
+            projectedCandles: sharedProjectedCandles,
+            onProjectedCandlesChange: (next: ProjectedCandlesBySymbol, symbol: string) => {
+              setOwnProjectedCandles(next);
+              onProjectedCandlesChange?.(next, symbol);
+              child.props.onProjectedCandlesChange?.(next, symbol);
+            },
+            futureCandlesSettings: sharedFutureSettings,
+            onFutureCandlesSettingsChange: (next: FutureCandlesSettings) => {
+              setOwnFutureSettings(next);
+              onFutureCandlesSettingsChange?.(next);
+              child.props.onFutureCandlesSettingsChange?.(next);
+            },
             timeframe: i in timeframeByPanel ? timeframeByPanel[i] : child.props.timeframe,
             onTimeframeChange: (value: string) => {
               lastReportedTimeframeRef.current = value;

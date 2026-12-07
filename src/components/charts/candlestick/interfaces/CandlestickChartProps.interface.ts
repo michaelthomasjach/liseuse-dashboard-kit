@@ -26,6 +26,7 @@ import type { ChartAlertDraft, ChartAlert } from "./ChartAlertDraft.interface";
 import type { ScriptDef } from "./ScriptDef.interface";
 import type { ScriptAlertEvent } from "./ScriptAlertEvent.interface";
 import type { ChartVisibleRange } from "./ChartVisibleRange.interface";
+import type { FutureCandlesSettings, ProjectedCandlesBySymbol } from "../futureCandles";
 import type { AiSend, AiServerTool } from "../ai/interfaces/AiMessage.interface";
 import type { ChartRangeAskLength, ChartRangeAskRequest } from "./ChartRangeAsk.interface";
 import type { ScriptRunOutput } from "../scripting/interfaces/ScriptRunOutput.interface";
@@ -234,6 +235,30 @@ export interface CandlestickChartProps {
   defaultDrawings?: TrendLineDrawing[];
   /** Fires whenever a drawing is added, moved, or edited. */
   onDrawingsChange?: (drawings: TrendLineDrawing[]) => void;
+  /** Outil « Bougies futures » de la barre de gauche (catégorie Projections) : bougies ajoutées après la dernière,
+   *  par symbole, pour voir réagir les indicateurs. État contrôlé : l'objet complet, une liste de segments par symbole
+   *  (clé : `symbol`, `""` sans symbole) ; chaque segment (`FutureCandlesSegment`) est un ajout, dans l'unité où il a
+   *  été dessiné : `{ unit, tf?, c: [[date ms, ouverture, haut, bas, clôture, volume | null], …] }`. Sérialisable en JSON
+   *  tel quel ; `sanitizeProjectedCandles` relit prudemment un état venu d'une base. Affichées dans toute unité de temps
+   *  (regroupées en unité plus grande — la part tombant dans la bougie en cours y est fusionnée —, découpées en unité plus
+   *  petite), selon les séances apprises sur `data`. Absent : état interne (voir `defaultProjectedCandles`). */
+  projectedCandles?: ProjectedCandlesBySymbol;
+  /** État de départ des bougies futures en mode non contrôlé, gardé ensuite en mémoire (changements d'unité de temps et
+   *  de symbole compris). */
+  defaultProjectedCandles?: ProjectedCandlesBySymbol;
+  /** Appelé à chaque ajout, retrait ou effacement de bougies futures (Ctrl+Z / Ctrl+Y compris) avec l'objet complet de
+   *  tous les symboles et le symbole concerné : de quoi l'enregistrer (par compte) et le rendre via `projectedCandles`. */
+  onProjectedCandlesChange?: (next: ProjectedCandlesBySymbol, symbol: string) => void;
+  /** Réglages de l'outil « Bougies futures », contrôlés : aléa (`randomness`, 0–100 %), plus forte baisse et hausse par
+   *  bougie (`minChangePct` −50…−0,01, `maxChangePct` 0,01…50), mèches (`wickPct`, 0–300 % de l'amplitude moyenne des
+   *  20 dernières bougies réelles), variation du volume (`volumeVariationPct`, 0–100 %) et graine de l'aléa (`seed`).
+   *  Toute valeur est bornée. Absent : réglages internes (voir `defaultFutureCandlesSettings`). */
+  futureCandlesSettings?: Partial<FutureCandlesSettings>;
+  /** Réglages de départ de l'outil « Bougies futures » en mode non contrôlé. */
+  defaultFutureCandlesSettings?: Partial<FutureCandlesSettings>;
+  /** Appelé à chaque changement des réglages de l'outil (fenêtre des réglages, « Nouveau tirage ») avec les réglages
+   *  complets et bornés, à enregistrer et à rendre via `futureCandlesSettings` ou `defaultFutureCandlesSettings`. */
+  onFutureCandlesSettingsChange?: (settings: FutureCandlesSettings) => void;
   /** Hides every user drawing (same as the eye button of the tools rail) without deleting any — controlled from
    *  outside when set: a product can tie it to its own "show my drawings" switch. The eye button still works and
    *  reports through `onDrawingsHiddenChange`. Overlay drawings (`overlayDrawings`) are not affected. */

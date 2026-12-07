@@ -152,4 +152,9 @@ export interface RenderCandlestickChartParams {
   alertMarkers?: { drawingIds: string[]; priceLevels: number[] };
   /** Positions des dates de l'axe du temps, pour la grille verticale. */
   dateTickValues?: number[];
+  /** Bougies futures (outil « Bougies futures ») : `data` se termine par des bougies projetées à partir de l'indice
+   *  `from` (la dernière bougie réelle quand la projection y est fusionnée), dessinées à part (drawProjectedCandles.ts)
+   *  après le trait « Projection » (`label`). `realLength` : les bougies réelles ; `realLastClose` : la clôture réelle de
+   *  la dernière, pour la ligne du dernier prix. Absent ou `from` null : pas de projection. */
+  projection?: { from: number | null; realLength: number; realLastClose: number; label: string } | null;
 }

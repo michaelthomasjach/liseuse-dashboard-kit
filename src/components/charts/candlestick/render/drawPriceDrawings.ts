@@ -961,10 +961,12 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
     // hors direct (jamais pendant un replay, où elle trahirait le futur) ; faux, jamais. Tirets et couleur réglables.
     const lastLine = style.lastPriceLine;
     if ((lastLine?.visible ?? livePrice) && !params.replayActive && data.length > 0) {
-      const lastCandle = data[data.length - 1];
-      const prevCandle = data.length > 1 ? data[data.length - 2] : null;
-      const up = prevCandle ? lastCandle.close >= prevCandle.close : true;
-      const y = snapPixel(zoomedPriceScale(lastCandle.close));
+      // Bougies futures : la ligne reste sur le dernier cours réel, pas sur la fin de la projection.
+      const realLength = params.projection ? Math.min(data.length, params.projection.realLength) : data.length;
+      const lastClose = params.projection ? params.projection.realLastClose : data[data.length - 1].close;
+      const prevCandle = realLength > 1 ? data[realLength - 2] : null;
+      const up = prevCandle ? lastClose >= prevCandle.close : true;
+      const y = snapPixel(zoomedPriceScale(lastClose));
       ctx.save();
       // Hausse / baisse réglées à part ; à défaut l'ancienne couleur unique, sinon celle de la bougie.
       ctx.strokeStyle = (up ? lastLine?.upColor : lastLine?.downColor) ?? lastLine?.color ?? (up ? colorUp : colorDown);

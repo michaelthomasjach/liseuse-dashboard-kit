@@ -27,6 +27,7 @@ import {
   TripleBottomIcon,
   ForecastIcon,
   RangeForecastIcon,
+  FutureCandlesIcon,
   LongPositionIcon,
   ShortPositionIcon,
   PitchforkIcon,
@@ -277,6 +278,8 @@ get label() { return uiText("Projections", "Forecasting", "Proyecciones"); },
       { type: "rangeForecast", get label() { return uiText("Projection de plage", "Range forecast", "Proyección de rango"); }, icon: RangeForecastIcon },
       { type: "longPosition", get label() { return uiText("Position longue", "Long position", "Posición larga"); }, icon: LongPositionIcon },
       { type: "shortPosition", get label() { return uiText("Position courte", "Short position", "Posición corta"); }, icon: ShortPositionIcon },
+      // Pas un dessin : des bougies ajoutées après la dernière, pour voir réagir les indicateurs (voir futureCandles.ts).
+      { type: "futureCandles", get label() { return uiText("Bougies futures", "Future candles", "Velas futuras"); }, icon: FutureCandlesIcon },
     ],
   },
   {

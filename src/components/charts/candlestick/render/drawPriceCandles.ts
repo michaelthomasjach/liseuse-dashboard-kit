@@ -33,6 +33,7 @@ import type { IndicatorBounceZone } from "../interfaces/IndicatorBounceZone.inte
 import type { IndicatorRangeDetectionPoint } from "../interfaces/IndicatorRangeDetectionPoint.interface";
 import type { IndicatorExpectedVolatilityPoint } from "../interfaces/IndicatorExpectedVolatilityPoint.interface";
 import { textPx } from "./canvasTextScale";
+import { drawProjectedCandles, drawProjectionStart, projectedCandlesDrawnApart } from "./drawProjectedCandles";
 
 // "gaps"/"parabolicSar"/"pivotPoints" are point-based (a rectangle, a dot, or a single flat
 // segment all render fine on their own) rather than line-shaped like every other indicator here,
@@ -81,8 +82,12 @@ function tpoGradientColor(t: number): string {
  *  active), price-overlay indicator lines (SMA/EMA/WMA/VWAP/Bollinger), and the hover crosshair's
  *  horizontal line. */
 export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCandlestickChartParams, style: ChartCanvasStyle) {
-  const { dims, priceHeight, zoomedPriceScale, zoomedXScale, chartDisplayMode, visible, heikinAshiCandles, candleWidth, tpoOverlays, visibleIndicators, hovered, hoverY, data, visibleRange, renkoBricks, lineBreakBricks, overlayProjections } =
+  const { dims, priceHeight, zoomedPriceScale, zoomedXScale, chartDisplayMode, visible: allVisible, heikinAshiCandles, candleWidth, tpoOverlays, visibleIndicators, hovered, hoverY, data, visibleRange, renkoBricks, lineBreakBricks, overlayProjections } =
     params;
+  // Bougies futures : peintes à part, avec leur propre style (drawProjectedCandles), pas dans les passes ci-dessous.
+  const projectedFrom = projectedCandlesDrawnApart(params);
+  const visible = projectedFrom === null ? allVisible : allVisible.filter((v) => v.i < projectedFrom);
+  const realParams = projectedFrom === null ? params : { ...params, visible };
   const { colorUp, colorDown, colorBg, colorText, colorMuted, colorAccent, colorGrid, fontFamily, isEink } = style;
   const { colorCandleUp, colorCandleDown, wickWidth } = style;
   // Bougies recolorées par une règle ou un script : sorties des passes groupées par sens, peintes ensuite une couleur à
@@ -297,7 +302,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
         ctx.strokeStyle = isEink ? colorText : side ? (bars?.up ?? colorCandleUp) : (bars?.down ?? colorCandleDown);
         ctx.stroke();
       }
-      if (candleColors) drawRecoloredCandles(ctx, params, candleColors, "bar", null, bars?.width ?? wickWidth);
+      if (candleColors) drawRecoloredCandles(ctx, realParams, candleColors, "bar", null, bars?.width ?? wickWidth);
     } else {
       // "candle"/"heikinAshi" (same candle body/wick drawing, just fed transformed OHLC values
       // that stay 1:1 with `data`'s own indices).
@@ -341,8 +346,10 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
         ctx.fill();
         ctx.stroke();
       }
-      if (candleColors) drawRecoloredCandles(ctx, params, candleColors, "candle", useHA ? heikinAshiCandles : null, wickWidth);
+      if (candleColors) drawRecoloredCandles(ctx, realParams, candleColors, "candle", useHA ? heikinAshiCandles : null, wickWidth);
     }
+    if (!params.priceSeriesHidden && !heatmapReplacesPrice(params)) drawProjectedCandles(ctx, params, style);
+    drawProjectionStart(ctx, params, style);
 
     // "tpo" is an overlay indicator (like S/R or Pivot Points), not a chartDisplayMode — drawn
     // here, before the generic visibleIndicators loop below (which explicitly skips it, see its

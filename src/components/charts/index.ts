@@ -36,6 +36,39 @@ export type {
   SymbolSearchList,
 } from "./CandlestickChart";
 
+// Outil « Bougies futures » : format de l'état (props `projectedCandles` / `onProjectedCandlesChange`), réglages et
+// fonctions pures (génération du chemin, horloge des séances, passage d'une unité de temps à l'autre, relecture).
+export {
+  DEFAULT_FUTURE_CANDLES_SETTINGS,
+  FUTURE_CANDLES_LIMITS,
+  MAX_FUTURE_CANDLES_PER_SEGMENT,
+  MAX_FUTURE_CANDLES_PER_SYMBOL,
+  normalizeFutureCandlesSettings,
+  generateFutureCandlePath,
+  futureLogSteps,
+  candleClock,
+  nextCandleTimes,
+  medianCandleSpacing,
+  splitCandle,
+  aggregateCandles,
+  buildProjection,
+  sanitizeProjectedCandles,
+  sanitizeFutureSegments,
+  toFutureCandleTuple,
+  futureCandleCount,
+} from "./candlestick/futureCandles";
+export type {
+  FutureCandleTuple,
+  FutureCandlesSegment,
+  ProjectedCandlesBySymbol,
+  FutureCandlesSettings,
+  FutureCandlePathInput,
+  FutureCandlePath,
+  FutureCandleOhlcv,
+  CandleClock,
+  Projection as FutureCandlesProjection,
+} from "./candlestick/futureCandles";
+
 export { ChartEventTooltip } from "./EventTooltip";
 export type { ChartEventTooltipProps } from "./EventTooltip";
 

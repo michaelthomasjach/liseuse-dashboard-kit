@@ -4,6 +4,7 @@ import { FutureCandlesOverlay, futureCandlesCountLabel, type FutureCandlesOverla
 import { setIndicatorLanguage } from "../indicatorLanguage";
 import { DRAWING_TOOL_CATEGORIES, toolMetaForType } from "../drawingCatalog";
 import { drawingToolSummary } from "../drawingDescriptions";
+import { buildCustomToolbarCatalog } from "../customToolbarCatalog";
 
 afterEach(() => setIndicatorLanguage("fr"));
 
@@ -72,5 +73,11 @@ describe("outil « Bougies futures » : barre et aperçu", () => {
     expect(futureCandlesCountLabel(1)).toBe("1 candle");
     setIndicatorLanguage("es");
     expect(toolMetaForType("futureCandles").label).toBe("Velas futuras");
+  });
+
+  it("barres personnalisées : proposé par défaut, absent avec futureCandlesTool à false", () => {
+    const ctx = { canChangeTimeframe: false, favoriteIndicatorKinds: [], zoomable: true, replay: false, fullscreenToggle: false };
+    expect(buildCustomToolbarCatalog(ctx).some((t) => t.id === "draw:futureCandles")).toBe(true);
+    expect(buildCustomToolbarCatalog({ ...ctx, futureCandlesTool: false }).some((t) => t.id === "draw:futureCandles")).toBe(false);
   });
 });

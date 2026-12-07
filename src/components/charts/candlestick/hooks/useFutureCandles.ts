@@ -262,11 +262,11 @@ export function useFutureCandles({
   // ---- Pointeur ---------------------------------------------------------------------------------------------------
   /** Le nombre de bougies et le prix visé sous le pointeur : une bougie par colonne à droite de la dernière bougie
    *  affichée (réelle ou projetée), et le prix à la hauteur du pointeur dans le panneau des prix. */
-  const pointerFromEvent = useCallback(
-    (e: { currentTarget: Element; clientX: number; clientY: number }, xScale: ScaleLinear<number, number>, priceScale: ScaleLinear<number, number>, priceHeight: number): FutureCandlesPointer | null => {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = Math.min(Math.max(0, e.clientY - rect.top), Math.max(0, priceHeight - 1));
+  /** Dernière position du pointeur dans le tracé (px), pour recalculer l'aperçu quand la vue bouge sous lui. */
+  const lastPixel = useRef<{ x: number; y: number } | null>(null);
+  const pointerAt = useCallback(
+    (x: number, rawY: number, xScale: ScaleLinear<number, number>, priceScale: ScaleLinear<number, number>, priceHeight: number): FutureCandlesPointer | null => {
+      const y = Math.min(Math.max(0, rawY), Math.max(0, priceHeight - 1));
       const lastIndex = committed.data.length - 1;
       if (lastIndex < 0) return null;
       const count = Math.floor(xScale.invert(x)) - lastIndex;
@@ -278,6 +278,26 @@ export function useFutureCandles({
       return { count, target, x: Math.round(x), y: Math.round(y) };
     },
     [committed],
+  );
+  const pointerFromEvent = useCallback(
+    (e: { currentTarget: Element; clientX: number; clientY: number }, xScale: ScaleLinear<number, number>, priceScale: ScaleLinear<number, number>, priceHeight: number): FutureCandlesPointer | null => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      lastPixel.current = { x, y };
+      return pointerAt(x, y, xScale, priceScale, priceHeight);
+    },
+    [pointerAt],
+  );
+  /** La vue a bougé sous un pointeur immobile (défilement automatique, molette) : l'aperçu suit les nouvelles échelles.
+   *  Rien sans aperçu en cours (juste après un ajout, il attend que le pointeur bouge). */
+  const repoint = useCallback(
+    (xScale: ScaleLinear<number, number>, priceScale: ScaleLinear<number, number>, priceHeight: number) => {
+      const px = lastPixel.current;
+      if (!px || (pointerRef.current === null && pendingPointer.current === null)) return;
+      schedule(pointerAt(px.x, px.y, xScale, priceScale, priceHeight));
+    },
+    [pointerAt, schedule],
   );
 
   const touchDragging = useRef(false);
@@ -329,7 +349,10 @@ export function useFutureCandles({
         }
       },
       onPointerLeave: () => {
-        if (!touchDragging.current) schedule(null);
+        if (!touchDragging.current) {
+          lastPixel.current = null;
+          schedule(null);
+        }
       },
     }),
     [disabled, schedule, pointerFromEvent, previewBuild, pointer, commit, clearPreview],
@@ -357,6 +380,7 @@ export function useFutureCandles({
     preview,
     clearPreview,
     handlers,
+    repoint,
   };
 }
 

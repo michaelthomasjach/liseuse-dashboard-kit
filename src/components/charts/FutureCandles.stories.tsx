@@ -100,7 +100,17 @@ const INDICATORS = [
  */
 export const FutureCandlesTool: Story = {
   name: "Outil « Bougies futures »",
-  render: () => {
+  render: () => <FutureCandlesDemo futureBars={40} />,
+};
+
+/** Dernière bougie collée à l'axe des prix (aucune marge droite) : à l'armement de l'outil, la vue avance seule pour
+ *  laisser de la place où viser ; pointeur contre le bord droit pendant l'aperçu, elle continue d'avancer. */
+export const FutureCandlesNoRightMargin: Story = {
+  name: "Bougies futures, sans marge à droite",
+  render: () => <FutureCandlesDemo futureBars={0} />,
+};
+
+function FutureCandlesDemo({ futureBars }: { futureBars: number }) {
     const data = useDataset();
     const [timeframe, setTimeframe] = useState("5m");
     const [book, setBook] = useState<ProjectedCandlesBySymbol>({});
@@ -122,7 +132,7 @@ export const FutureCandlesTool: Story = {
           onTimeframeChange={setTimeframe}
           viewResetKey={`DEMO|${timeframe}`}
           initialVisibleCandles={120}
-          futureBars={40}
+          futureBars={futureBars}
           defaultIndicators={INDICATORS}
           projectedCandles={book}
           onProjectedCandlesChange={setBook}
@@ -134,8 +144,7 @@ export const FutureCandlesTool: Story = {
         </pre>
       </div>
     );
-  },
-};
+}
 
 /** Deux fenêtres du même symbole, en 5 minutes et en 1 heure : les bougies futures sont partagées par l'espace de
  *  travail (état non contrôlé), chacune les montre dans son unité de temps. */

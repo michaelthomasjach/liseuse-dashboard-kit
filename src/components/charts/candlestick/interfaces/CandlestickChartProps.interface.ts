@@ -473,6 +473,11 @@ export interface CandlestickChartProps {
   /** Bouton « Émojis » de la barre de dessin (sous « Texte et notes »). Défaut : `true` ; `false` le retire (offre qui
    *  ne l'inclut pas, par exemple). Les émojis déjà posés restent dessinés. */
   emojiTool?: boolean;
+  /** Outil « Bougies futures » de la barre de dessin (catégorie Projections). Défaut : `true` ; `false` le retire
+   *  (offre qui ne l'inclut pas, par exemple) : ni dans la barre de gauche, ni dans les barres personnalisées, ni au
+   *  clic droit, et les bougies futures déjà enregistrées (`projectedCandles`) ne sont ni affichées ni prises dans les
+   *  indicateurs — elles restent dans l'état, et reviennent si l'outil est rendu. */
+  futureCandlesTool?: boolean;
   /** Appelé à chaque émoji choisi, avec la liste à jour : de quoi la garder (par compte, par exemple) et la rendre
    *  via `recentEmojis`. */
   onRecentEmojisChange?: (emojis: string[]) => void;

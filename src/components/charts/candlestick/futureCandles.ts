@@ -560,6 +560,32 @@ export function buildProjection(real: Candle[], segments: readonly FutureCandles
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Place à droite pour viser
+
+/**
+ * Décalage de la vue (en px, positif : le contenu glisse vers la gauche) pour laisser de la place où viser à droite de
+ * la dernière bougie : quand l'espace libre après son bord droit (`lastRightX`, en px dans le tracé) fait moins de
+ * `minRoom` de la largeur du tracé, la dernière bougie est ramenée à `target` de la largeur. 0 quand la place suffit
+ * (une dernière bougie hors de l'écran à gauche aussi : l'utilisateur regarde ailleurs). Le zoom ne change pas.
+ */
+export function futureCandlesRoomShift(lastRightX: number, width: number, minRoom = 0.35, target = 0.62): number {
+  if (!(width > 0) || !Number.isFinite(lastRightX)) return 0;
+  if (width - lastRightX >= width * minRoom) return 0;
+  return lastRightX - width * target;
+}
+
+/**
+ * Défilement automatique pendant l'aperçu : pointeur à moins de `edge` px du bord droit du tracé, la vue avance de
+ * quelques px par image (de 1 au bord de la zone à `maxStep` contre le bord), comme pendant un glisser. 0 ailleurs.
+ */
+export function futureCandlesEdgeScroll(pointerX: number, width: number, edge = 40, maxStep = 12): number {
+  if (!(width > 0) || !Number.isFinite(pointerX)) return 0;
+  const distance = width - pointerX;
+  if (distance >= edge) return 0;
+  return Math.max(1, maxStep * (1 - Math.max(0, distance) / edge));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Sérialisation
 
 /** Arrondi à 10 chiffres significatifs : l'état reste compact en JSON sans changer un prix lisible. */

@@ -89,6 +89,8 @@ export interface ToolsRailProps {
   recentEmojis?: readonly string[];
   activeEmoji?: string | null;
   onPickEmoji?: (emoji: string) => void;
+  /** Outil « Bougies futures » (catégorie Projections). Défaut true ; false le retire du rail et de sa feuille. */
+  futureCandlesTool?: boolean;
 }
 
 /** The drawing-tools rail (`drawingTools` prop), left-docked and vertical by default or
@@ -157,7 +159,12 @@ export function ToolsRail({
   recentEmojis = [],
   activeEmoji = null,
   onPickEmoji,
+  futureCandlesTool = true,
 }: ToolsRailProps) {
+  // Catégories du rail, sans « Bougies futures » quand l'application ne le propose pas.
+  const railCategories = futureCandlesTool
+    ? DRAWING_TOOL_CATEGORIES
+    : DRAWING_TOOL_CATEGORIES.map((c) => (c.tools.some((t) => t.type === "futureCandles") ? { id: c.id, label: c.label, tools: c.tools.filter((t) => t.type !== "futureCandles") } : c));
   // Which trailing button carries the auto margin that pins the trailing group apart from the
   // tools: only the first one may, or two auto margins would split the free space between them.
   // Le premier bouton du groupe du bas porte la marge qui pousse tout le groupe en bas du rail ; le réglage
@@ -222,7 +229,7 @@ export function ToolsRail({
   // sheet from mounting on top of a Popover showing the very same list.
   const itemsRef = useRef<HTMLDivElement>(null);
   // « Émojis » n'a pas de feuille : son bouton ouvre le sélecteur (Popover) dans les deux dispositions.
-  const sheetCategory = horizontal ? (DRAWING_TOOL_CATEGORIES.find((c) => c.id === openToolMenu && c.id !== "emoji") ?? null) : null;
+  const sheetCategory = horizontal ? (railCategories.find((c) => c.id === openToolMenu && c.id !== "emoji") ?? null) : null;
   return (
     <div
       className={["lq-chart__tools-rail", horizontal && "lq-chart__tools-rail--horizontal"].filter(Boolean).join(" ")}
@@ -240,7 +247,7 @@ export function ToolsRail({
             (see its own button further down), grouped with the persistent modifier toggles
             rather than the drawing-tool categories, since it doesn't add a drawing to the chart
             the way every other category does. */}
-        {DRAWING_TOOL_CATEGORIES.filter((category) => category.id !== "measure").map((category) => {
+        {railCategories.filter((category) => category.id !== "measure").map((category) => {
           const selectedType = selectedToolByCategory[category.id] ?? category.tools[0].type;
           const selectedInCategory = category.tools.find((t) => t.type === selectedType) ?? category.tools[0];
           const CategoryIcon = selectedInCategory.icon;

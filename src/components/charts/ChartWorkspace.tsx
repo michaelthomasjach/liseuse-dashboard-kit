@@ -413,6 +413,9 @@ export interface ChartWorkspaceProps {
   futureCandlesSettings?: Partial<FutureCandlesSettings>;
   defaultFutureCandlesSettings?: Partial<FutureCandlesSettings>;
   onFutureCandlesSettingsChange?: (settings: FutureCandlesSettings) => void;
+  /** Outil « Bougies futures » dans chaque fenêtre (voir `CandlestickChart.futureCandlesTool`). Absent : celui de chaque
+   *  graphique (défaut vrai) ; `false` le retire partout, bougies enregistrées comprises (masquées, pas effacées). */
+  futureCandlesTool?: boolean;
 }
 
 /** A split-screen grid of `CandlestickChart`s (1 to 8 panels, side by side, stacked or a mix of
@@ -511,6 +514,7 @@ function ChartWorkspaceBody({
   futureCandlesSettings,
   defaultFutureCandlesSettings,
   onFutureCandlesSettingsChange,
+  futureCandlesTool,
 }: ChartWorkspaceProps) {
   // Bougies futures et réglages de leur outil : un seul état pour toutes les fenêtres (chacune lit son symbole), tenu
   // ici quand l'hôte ne le contrôle pas — sinon chaque fenêtre aurait le sien, et deux fenêtres du même symbole
@@ -1480,6 +1484,7 @@ function ChartWorkspaceBody({
               child.props.onProjectedCandlesChange?.(next, symbol);
             },
             futureCandlesSettings: sharedFutureSettings,
+            futureCandlesTool: futureCandlesTool ?? child.props.futureCandlesTool,
             onFutureCandlesSettingsChange: (next: FutureCandlesSettings) => {
               setOwnFutureSettings(next);
               onFutureCandlesSettingsChange?.(next);

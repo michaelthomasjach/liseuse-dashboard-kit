@@ -5,6 +5,8 @@ import {
   aggregateCandles,
   buildProjection,
   candleClock,
+  futureCandlesEdgeScroll,
+  futureCandlesRoomShift,
   futureLogSteps,
   generateFutureCandlePath,
   nextCandleTimes,
@@ -304,6 +306,33 @@ describe("buildProjection", () => {
     const other = m5.map((c) => ({ ...c, open: c.open * 3, high: c.high * 3, low: c.low * 3, close: c.close * 3 }));
     const fresh = drawSegment(m5, 5, 101);
     expect(buildProjection(other, [fresh], candleClock(other)).from).toBeNull();
+  });
+});
+
+describe("place à droite pour viser", () => {
+  it("ramène la dernière bougie vers 62 % de la largeur quand il reste moins de 35 % libres", () => {
+    // Collée à l'axe (bord droit à 1000 px sur 1000) : décalage de 380 px.
+    expect(futureCandlesRoomShift(1000, 1000)).toBeCloseTo(380, 10);
+    // Au-delà du bord droit : décalage plus grand, même cible.
+    expect(futureCandlesRoomShift(1200, 1000)).toBeCloseTo(580, 10);
+    // 30 % libres (< 35 %) : on décale encore.
+    expect(futureCandlesRoomShift(700, 1000)).toBeCloseTo(80, 10);
+    // 40 % libres, ou dernière bougie hors de l'écran à gauche : rien.
+    expect(futureCandlesRoomShift(600, 1000)).toBe(0);
+    expect(futureCandlesRoomShift(-50, 1000)).toBe(0);
+    expect(futureCandlesRoomShift(900, 0)).toBe(0);
+  });
+
+  it("défilement au bord droit : nul loin du bord, croissant jusqu'au bord", () => {
+    expect(futureCandlesEdgeScroll(900, 1000)).toBe(0);
+    expect(futureCandlesEdgeScroll(960, 1000)).toBe(0);
+    expect(futureCandlesEdgeScroll(961, 1000)).toBe(1);
+    const near = futureCandlesEdgeScroll(980, 1000);
+    const edge = futureCandlesEdgeScroll(1000, 1000);
+    expect(near).toBeGreaterThan(1);
+    expect(edge).toBe(12);
+    expect(edge).toBeGreaterThan(near);
+    expect(futureCandlesEdgeScroll(1010, 1000)).toBe(12);
   });
 });
 

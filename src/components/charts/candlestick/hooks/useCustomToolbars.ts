@@ -78,14 +78,14 @@ export function useCustomToolbars({ enabled, defaultCustomToolbars, onCustomTool
     commit(toolbarsRef.current.map((t) => (t.id === id ? { ...t, ...patch } : t)));
   }
 
-  const { timeframes, canChangeTimeframe, favoriteIndicatorKinds, zoomable, replay, fullscreenToggle } = catalogContext;
+  const { timeframes, canChangeTimeframe, favoriteIndicatorKinds, zoomable, replay, fullscreenToggle, futureCandlesTool } = catalogContext;
   const favoritesKey = favoriteIndicatorKinds.join(",");
   const language = getIndicatorLanguage();
   const catalog = useMemo(
     // Recalculé au changement de langue de l'interface (noms des outils et des rubriques).
-    () => buildCustomToolbarCatalog({ timeframes, canChangeTimeframe, favoriteIndicatorKinds, zoomable, replay, fullscreenToggle }),
+    () => buildCustomToolbarCatalog({ timeframes, canChangeTimeframe, favoriteIndicatorKinds, zoomable, replay, fullscreenToggle, futureCandlesTool }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [timeframes, canChangeTimeframe, favoritesKey, zoomable, replay, fullscreenToggle, language],
+    [timeframes, canChangeTimeframe, favoritesKey, zoomable, replay, fullscreenToggle, futureCandlesTool, language],
   );
 
   function create() {

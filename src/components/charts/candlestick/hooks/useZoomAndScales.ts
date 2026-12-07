@@ -1108,6 +1108,19 @@ export function useZoomAndScales({
     setXTransformAnimated(constrainXPan(new d3.ZoomTransform(k, x, current.y), [[0, 0], [w, plotBoundedHeight]]));
   }
 
+  /** Fait avancer la vue de `dx` px (positif : vers les plus récentes) sans changer le zoom, dans les limites du
+   *  défilement. Faux quand la vue n'a pas bougé (déjà en butée) : un défilement automatique s'arrête alors. */
+  function panXByPixels(dx: number, animated = false): boolean {
+    const current = lastZoomRef.current;
+    const w = dims.boundedWidth;
+    if (w <= 0 || !Number.isFinite(dx) || dx === 0) return false;
+    const next = constrainXPan(new d3.ZoomTransform(current.k, current.x - dx, current.y), [[0, 0], [w, plotBoundedHeight]]);
+    if (Math.abs(next.x - current.x) < 0.01) return false;
+    if (animated) setXTransformAnimated(next);
+    else setXTransformViaZoom(next);
+    return true;
+  }
+
   /** Boutons de navigation : fait défiler la vue de `bars` bougies (positif : vers les plus récentes). */
   function scrollXBy(bars: number) {
     const current = transformRef.current;
@@ -1204,6 +1217,7 @@ export function useZoomAndScales({
     setVisibleCandleCount,
     zoomXBy,
     scrollXBy,
+    panXByPixels,
     resetYAxis,
     zoomedSlotCount,
     candleWidth,

@@ -61,6 +61,7 @@ import { useAlertFlow } from "./candlestick/hooks/useAlertFlow";
 import { useReplayState } from "./candlestick/hooks/useReplayState";
 import { useFutureCandles } from "./candlestick/hooks/useFutureCandles";
 import { FutureCandlesOverlay, FutureCandlesSettingsModal } from "./candlestick/components/FutureCandlesOverlay";
+import { futureCandlesEdgeScroll, futureCandlesRoomShift } from "./candlestick/futureCandles";
 import { useClosePulse } from "./candlestick/hooks/useClosePulse";
 import { useCorrelationSetup } from "./candlestick/hooks/useCorrelationSetup";
 import { useRenderCandlestickChart } from "./candlestick/hooks/useRenderCandlestickChart";
@@ -270,6 +271,7 @@ function CandlestickChartBody({
   recentEmojis: recentEmojisProp,
   onRecentEmojisChange,
   emojiTool = true,
+  futureCandlesTool = true,
   defaultDrawingStylePresets,
   onDrawingStylePresetsChange,
   defaultIndicatorSettings,
@@ -374,7 +376,9 @@ function CandlestickChartBody({
     realData,
     symbolKey: symbol ?? "",
     timeframe,
-    disabled: replayState.active || replayState.armed,
+    // Outil retiré par l'application (`futureCandlesTool={false}`) : les bougies enregistrées ne sont ni montrées ni
+    // prises dans les indicateurs.
+    disabled: !futureCandlesTool || replayState.active || replayState.armed,
     projectedCandles: projectedCandlesProp,
     defaultProjectedCandles,
     onProjectedCandlesChange,
@@ -1548,7 +1552,7 @@ function CandlestickChartBody({
     xAxisWheelRef,
     yAxisWheelRef,
     isZoomed,
-    resetZoom, setVisibleCandleCount, zoomXBy, scrollXBy,
+    resetZoom, setVisibleCandleCount, zoomXBy, scrollXBy, panXByPixels,
     resetYAxis,
     candleWidth,
     dateTickValues,
@@ -1952,7 +1956,38 @@ function CandlestickChartBody({
     [projection.from, projection.realLength, realData],
   );
   // Outil « Bougies futures » armé (hors replay) : il prend les gestes du tracé, au doigt comme à la souris.
-  const futureCandlesActive = activeTool === "futureCandles" && !replayState.armed && !replayState.active;
+  const futureCandlesActive = futureCandlesTool && activeTool === "futureCandles" && !replayState.armed && !replayState.active;
+  // Outil retiré par l'application alors qu'il était armé (barre personnalisée, pont des outils…) : désarmé.
+  useEffect(() => {
+    if (!futureCandlesTool && activeTool === "futureCandles") setActiveTool(null);
+  }, [futureCandlesTool, activeTool, setActiveTool]);
+  // De la place pour viser : à l'armement de l'outil et après chaque ajout, si moins de 35 % du tracé reste libre à
+  // droite de la dernière bougie (réelle ou ajoutée), la vue avance (animée, même zoom) pour la ramener vers 62 % de
+  // la largeur. Pas sur un graphique au zoom désactivé (`zoomable={false}` : la vue y est figée).
+  const futureLastIndex = futureCandles.committed.data.length - 1;
+  useEffect(() => {
+    if (!futureCandlesActive || !zoomable || futureLastIndex < 0) return;
+    const dx = futureCandlesRoomShift(zoomedXScale(futureLastIndex + 1), dims.boundedWidth);
+    if (dx > 0.5) panXByPixels(dx, true);
+    // Seulement à l'armement et après un ajout, pas à chaque déplacement de la vue.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [futureCandlesActive, futureCandles.committedCount]);
+  // La vue bouge sous un pointeur immobile (défilement automatique ci-dessous, molette) : l'aperçu suit.
+  const repointFutureCandles = futureCandles.repoint;
+  useEffect(() => {
+    if (futureCandlesActive) repointFutureCandles(zoomedXScale, zoomedPriceScale, priceHeight);
+  }, [futureCandlesActive, zoomedXScale, zoomedPriceScale, priceHeight, repointFutureCandles]);
+  // Pointeur contre le bord droit pendant l'aperçu : la vue avance d'image en image, pour viser plus loin que l'écran.
+  // S'arrête dès que le pointeur s'éloigne du bord ou que la vue est en butée.
+  const futurePreviewX = futureCandles.preview?.x ?? null;
+  useEffect(() => {
+    if (!futureCandlesActive || !zoomable || futurePreviewX === null) return;
+    const step = futureCandlesEdgeScroll(futurePreviewX, dims.boundedWidth);
+    if (step <= 0) return;
+    const id = requestAnimationFrame(() => panXByPixels(step));
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [futureCandlesActive, zoomable, futurePreviewX, zoomedXScale, dims.boundedWidth]);
   const futureCandlesHandlers = futureCandlesActive ? futureCandles.handlers(zoomedXScale, zoomedPriceScale, priceHeight) : null;
   // L'aperçu suit l'outil : il disparaît dès que l'outil est quitté (Échap, autre outil).
   const clearFutureCandlesPreview = futureCandles.clearPreview;
@@ -2428,7 +2463,7 @@ function CandlestickChartBody({
     onCustomToolbarsChange,
     plotLeft: dims.margin.left,
     plotWidth: dims.boundedWidth,
-    catalogContext: { timeframes, canChangeTimeframe: !!onTimeframeChange, favoriteIndicatorKinds: favoriteIndicatorIds, zoomable, replay, fullscreenToggle },
+    catalogContext: { timeframes, canChangeTimeframe: !!onTimeframeChange, favoriteIndicatorKinds: favoriteIndicatorIds, zoomable, replay, fullscreenToggle, futureCandlesTool },
     actions: {
       activeTool,
       toggleDrawingTool: (tool) => {
@@ -2655,7 +2690,7 @@ function CandlestickChartBody({
     customToolbarItems: customToolbars.menuItems,
     // Bougies futures enregistrées : leurs réglages et leur effacement, au clic droit sur la zone des prix.
     appActions:
-      futureCandles.committedCount > 0
+      futureCandlesTool && futureCandles.committedCount > 0
         ? [
             ...(contextMenuActions ?? []),
             { id: "lq-future-candles-settings", label: uiText("Paramètres des bougies futures…", "Future candles settings…", "Ajustes de las velas futuras…"), onSelect: () => setFutureCandlesSettingsOpen(true) },
@@ -2919,6 +2954,7 @@ function CandlestickChartBody({
       workspaceFullscreen={workspaceFullscreen}
       onToggleWorkspaceFullscreen={isMobileRail ? onToggleWorkspaceFullscreen : undefined}
       recentEmojis={recentEmojis}
+      futureCandlesTool={futureCandlesTool}
       activeEmoji={activeEmoji}
       onPickEmoji={
         emojiTool
@@ -3528,7 +3564,7 @@ function CandlestickChartBody({
           />
         )}
         <FutureCandlesOverlay
-          active={activeTool === "futureCandles"}
+          active={futureCandlesTool && activeTool === "futureCandles"}
           left={dims.margin.left}
           top={dims.margin.top}
           width={dims.boundedWidth}

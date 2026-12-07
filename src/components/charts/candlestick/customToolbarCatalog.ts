@@ -44,6 +44,8 @@ export interface CustomToolbarCatalogContext {
   zoomable: boolean;
   replay: boolean;
   fullscreenToggle: boolean;
+  /** Outil « Bougies futures » proposé (défaut true). */
+  futureCandlesTool?: boolean;
 }
 
 /** Unité de temps abrégée pour un bouton carré : « 1 jour » → « 1J », « 4 heures » → « 4H », « 15 minutes » → « 15m ». */
@@ -61,7 +63,7 @@ export function buildCustomToolbarCatalog(ctx: CustomToolbarCatalogContext): Cus
   const chartActions = uiText("Actions du graphique", "Chart actions", "Acciones del gráfico");
   // « Émojis » se choisit dans son sélecteur (barre d'outils de gauche) : pas de bouton sans émoji à poser.
   const drawing: CustomToolbarToolDef[] = DRAWING_TOOL_CATEGORIES.filter((c) => c.id !== "emoji").flatMap((c) =>
-    c.tools.map((t) => ({ id: `draw:${t.type}`, label: t.label, group: c.id === "measure" ? chartActions : `${uiText("Dessin", "Drawing", "Dibujo")} — ${c.label}`, icon: t.icon })),
+    c.tools.filter((t) => ctx.futureCandlesTool !== false || t.type !== "futureCandles").map((t) => ({ id: `draw:${t.type}`, label: t.label, group: c.id === "measure" ? chartActions : `${uiText("Dessin", "Drawing", "Dibujo")} — ${c.label}`, icon: t.icon })),
   );
   const actions: CustomToolbarToolDef[] = [
     { id: "action:magnet", label: uiText("Aimant", "Magnet", "Imán"), group: chartActions, icon: MagnetIcon },

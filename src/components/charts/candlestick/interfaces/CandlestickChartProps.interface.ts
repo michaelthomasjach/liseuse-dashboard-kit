@@ -601,6 +601,12 @@ export interface CandlestickChartProps {
   /** Fired when another timeframe is picked. The library recomputes nothing: supplying the matching candles
    *  is the app's own job, same stance `timeframes` itself takes. */
   onTimeframeChange?: (value: string) => void;
+  /** Unités de temps favorites (contrôlé) : un bouton chacune dans l'en-tête, plus une flèche qui ouvre la liste
+   *  complète, où une étoile ajoute ou retire une favorite. L'unité affichée a toujours son bouton. */
+  favoriteTimeframes?: string[];
+  /** Favorites de départ (non contrôlé). Défaut : aucune, seule l'unité affichée a son bouton. */
+  defaultFavoriteTimeframes?: string[];
+  onFavoriteTimeframesChange?: (values: string[]) => void;
   /** How the price series itself is drawn — bougies japonaises (défaut), ligne de clôture,
    *  Heikin Ashi, Renko, Line Break, ou Time Price Opportunities (bougies + histogramme de
    *  distribution des prix avec VAH/POC/VAL). Shown as a header button (icône du mode courant)

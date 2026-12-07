@@ -61,7 +61,7 @@ const HELP_ITEMS_FR: { title: string; description: string }[] = [
   {
     title: "Verrouillage",
     description:
-      "Un appui maintenu trois secondes sur la grille la verrouille : elle s'estompe et devient protégée contre toute interaction, un curseur en forme de cadenas apparaît au survol. Le même appui la déverrouille. Après une seconde, une jauge et un cadenas apparaissent au centre pour montrer la progression — relâcher ou faire glisser le doigt avant la fin annule. Le geste est sans effet tant qu'un outil de dessin est actif, pour ne pas se confondre avec la pose d'un point.",
+      "Clic droit sur le graphique, « Verrouiller le graphique » : la grille s'estompe et devient protégée contre toute interaction, un curseur en forme de cadenas apparaît au survol. Le bouton « Déverrouiller » en haut de la grille, ou la même entrée du clic droit, la déverrouille.",
   },
 ];
 

@@ -2828,3 +2828,23 @@
   border-radius: var(--lq-radius-sm);
   outline: none;
 }
+
+.lq-chart-workspace__unlock {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lq-color-text);
+  background: var(--lq-color-panel);
+  border: 1px solid var(--lq-color-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.lq-chart-workspace__unlock:hover { background: color-mix(in srgb, var(--lq-color-text) 10%, var(--lq-color-panel)); }

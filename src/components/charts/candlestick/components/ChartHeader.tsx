@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type RefObject, type Dispatch, type 
 import { Popover } from "../../../forms/Popover";
 import {
   ChevronDownIcon,
+  StarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ActivityIcon,
@@ -23,6 +24,11 @@ import type { TimeframeEntry } from "../interfaces/TimeframeEntry.interface";
 import type { ChartTemplate, ChartTemplateMenuSection } from "../interfaces/ChartTemplate.interface";
 import { CHART_DISPLAY_MODES, type ChartDisplayModeDef } from "../chartModes";
 import { isTimeframeGroup } from "../timeframes";
+import type { TimeframeOption } from "../interfaces/TimeframeOption.interface";
+
+function flattenTimeframeOptions(entries: TimeframeEntry[] | undefined): TimeframeOption[] {
+  return (entries ?? []).flatMap((e) => (isTimeframeGroup(e) ? e.options : [e]));
+}
 import { barRangeLabels as defaultBarRangeLabels, type BarRangeLabels, type BarRangeOption, type BarRangeValue } from "../hooks/useBarRangeSelection";
 import { TemplateControls } from "./TemplateControls";
 import { uiText } from "../uiText";
@@ -41,6 +47,10 @@ export interface ChartHeaderProps {
   timeframes: TimeframeEntry[] | undefined;
   timeframe: string | undefined;
   onTimeframeChange: ((value: string) => void) | undefined;
+  /** Unités de temps favorites : un bouton chacune dans l'en-tête, à côté de la flèche qui ouvre la liste complète
+   *  (une étoile par unité dans la liste les ajoute ou les retire). Absent : l'ancien bouton unique. */
+  favoriteTimeframes?: string[];
+  onToggleFavoriteTimeframe?: (value: string) => void;
   tfOpen: boolean;
   setTfOpen: Dispatch<SetStateAction<boolean>>;
   tfAnchorRef: RefObject<HTMLButtonElement>;
@@ -146,6 +156,8 @@ export function ChartHeader({
   timeframes,
   timeframe,
   onTimeframeChange,
+  favoriteTimeframes,
+  onToggleFavoriteTimeframe,
   tfOpen,
   setTfOpen,
   tfAnchorRef,
@@ -249,25 +261,54 @@ export function ChartHeader({
       )}
       {timeframes && timeframes.length > 0 && (
         <>
-          <button ref={tfAnchorRef} type="button" className="lq-chart__timeframe-trigger" onClick={() => setTfOpen((o) => !o)}>
-            <span className="lq-chart__timeframe-trigger-label" title={compact ? (currentTimeframeLabel ?? undefined) : undefined}>
-              {compact && currentTimeframeLabel ? (currentTimeframeShortLabel ?? shortTimeframeLabel(currentTimeframeLabel)) : (currentTimeframeLabel ?? uiText("Intervalle", "Interval", "Intervalo"))}
-            </span>
-            <ChevronDownIcon size={12} />
-          </button>
+          {favoriteTimeframes && !compact ? (
+            <div className="lq-chart__tf-group" role="group" aria-label={uiText("Unités de temps", "Timeframes", "Temporalidades")}>
+              {flattenTimeframeOptions(timeframes)
+                .filter((o) => favoriteTimeframes.includes(o.value) || o.value === timeframe)
+                .map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    className={["lq-chart__tf-quick", o.value === timeframe && "lq-chart__tf-quick--active"].filter(Boolean).join(" ")}
+                    aria-pressed={o.value === timeframe}
+                    title={o.label}
+                    onClick={() => onTimeframeChange?.(o.value)}
+                  >
+                    {o.shortLabel ?? shortTimeframeLabel(o.label)}
+                  </button>
+                ))}
+              <button
+                ref={tfAnchorRef}
+                type="button"
+                className={["lq-chart__tf-more", tfOpen && "lq-chart__tf-more--open"].filter(Boolean).join(" ")}
+                onClick={() => setTfOpen((o) => !o)}
+                aria-label={uiText("Toutes les unités de temps", "All timeframes", "Todas las temporalidades")}
+                aria-expanded={tfOpen}
+                title={uiText("Toutes les unités de temps", "All timeframes", "Todas las temporalidades")}
+              >
+                <ChevronDownIcon size={12} />
+              </button>
+            </div>
+          ) : (
+            <button ref={tfAnchorRef} type="button" className="lq-chart__timeframe-trigger" onClick={() => setTfOpen((o) => !o)}>
+              <span className="lq-chart__timeframe-trigger-label" title={compact ? (currentTimeframeLabel ?? undefined) : undefined}>
+                {compact && currentTimeframeLabel ? (currentTimeframeShortLabel ?? shortTimeframeLabel(currentTimeframeLabel)) : (currentTimeframeLabel ?? uiText("Intervalle", "Interval", "Intervalo"))}
+              </span>
+              <ChevronDownIcon size={12} />
+            </button>
+          )}
           <Popover open={tfOpen} onClose={() => setTfOpen(() => false)} anchorRef={tfAnchorRef} placement="bottom">
-            <div className="lq-chart__timeframe-menu">
-              {timeframes.map((entry) =>
-                isTimeframeGroup(entry) ? (
-                  <div key={entry.group} className="lq-chart__timeframe-group">
-                    <div className="lq-chart__timeframe-group-label">{entry.group}</div>
-                    {entry.options.map((opt) => (
+            <div className={["lq-chart__timeframe-menu", favoriteTimeframes && "lq-chart__tf-menu"].filter(Boolean).join(" ")}>
+              {timeframes.map((entry) => {
+                const options = isTimeframeGroup(entry) ? entry.options : [entry];
+                const cells = options.map((opt) => {
+                  const fav = favoriteTimeframes?.includes(opt.value) ?? false;
+                  if (!favoriteTimeframes) {
+                    return (
                       <button
                         key={opt.value}
                         type="button"
-                        className={["lq-chart__timeframe-option", opt.value === timeframe && "lq-chart__timeframe-option--selected"]
-                          .filter(Boolean)
-                          .join(" ")}
+                        className={["lq-chart__timeframe-option", opt.value === timeframe && "lq-chart__timeframe-option--selected"].filter(Boolean).join(" ")}
                         onClick={() => {
                           onTimeframeChange?.(opt.value);
                           setTfOpen(() => false);
@@ -275,24 +316,43 @@ export function ChartHeader({
                       >
                         {opt.label}
                       </button>
-                    ))}
+                    );
+                  }
+                  return (
+                    <div key={opt.value} className={["lq-chart__tf-cell", opt.value === timeframe && "lq-chart__tf-cell--selected"].filter(Boolean).join(" ")}>
+                      <button
+                        type="button"
+                        className="lq-chart__tf-cell-button"
+                        title={opt.label}
+                        onClick={() => {
+                          onTimeframeChange?.(opt.value);
+                          setTfOpen(() => false);
+                        }}
+                      >
+                        {opt.shortLabel ?? shortTimeframeLabel(opt.label)}
+                      </button>
+                      {onToggleFavoriteTimeframe && (
+                        <button
+                          type="button"
+                          className={["lq-chart__tf-star", fav && "lq-chart__tf-star--on"].filter(Boolean).join(" ")}
+                          aria-pressed={fav}
+                          aria-label={fav ? uiText(`Retirer ${opt.label} des favoris`, `Remove ${opt.label} from favorites`, `Quitar ${opt.label} de favoritos`) : uiText(`Ajouter ${opt.label} aux favoris`, `Add ${opt.label} to favorites`, `Añadir ${opt.label} a favoritos`)}
+                          onClick={() => onToggleFavoriteTimeframe(opt.value)}
+                        >
+                          <StarIcon size={10} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                });
+                if (!isTimeframeGroup(entry)) return favoriteTimeframes ? <div key={entry.value} className="lq-chart__tf-grid">{cells}</div> : cells;
+                return (
+                  <div key={entry.group} className="lq-chart__timeframe-group">
+                    <div className="lq-chart__timeframe-group-label">{entry.group}</div>
+                    {favoriteTimeframes ? <div className="lq-chart__tf-grid">{cells}</div> : cells}
                   </div>
-                ) : (
-                  <button
-                    key={entry.value}
-                    type="button"
-                    className={["lq-chart__timeframe-option", entry.value === timeframe && "lq-chart__timeframe-option--selected"]
-                      .filter(Boolean)
-                      .join(" ")}
-                    onClick={() => {
-                      onTimeframeChange?.(entry.value);
-                      setTfOpen(() => false);
-                    }}
-                  >
-                    {entry.label}
-                  </button>
-                )
-              )}
+                );
+              })}
             </div>
           </Popover>
           <button

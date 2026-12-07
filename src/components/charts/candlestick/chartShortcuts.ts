@@ -121,7 +121,7 @@ const CHART_SHORTCUTS_FR: ChartShortcut[] = [
   { id: "symbol-search", group: "Fenêtres et espace de travail", keys: [["dblclick"]], description: "Rechercher un symbole.", context: "sur le nom du symbole" },
   { id: "chart-settings", group: "Fenêtres et espace de travail", keys: [["dblclick"]], description: "Ouvrir les paramètres du graphique.", context: "sur le type de graphique (« Bougies »)" },
   { id: "day-separators", group: "Fenêtres et espace de travail", keys: [["rightclick"]], description: "Régler les séparateurs de jours.", context: "sur leur bouton du rail" },
-  { id: "workspace-lock", group: "Fenêtres et espace de travail", keys: [["longpress"]], description: "Verrouiller ou déverrouiller la grille (appui maintenu 3 secondes)." },
+  { id: "workspace-lock", group: "Fenêtres et espace de travail", keys: [["rightclick"]], description: "Verrouiller ou déverrouiller le graphique : clic droit, « Verrouiller le graphique »." },
   { id: "ai-send", group: "Fenêtres et espace de travail", keys: [["Enter"]], description: "Envoyer le message à l'assistant ; Maj + Entrée passe à la ligne.", context: "assistant" },
   { id: "ai-commands", group: "Fenêtres et espace de travail", keys: [["/"], ["ArrowUp"], ["ArrowDown"], ["Tab"]], description: "Commandes de l'assistant : « / » les liste, les flèches s'y déplacent, Tab ou Entrée en choisit une.", context: "assistant" },
 

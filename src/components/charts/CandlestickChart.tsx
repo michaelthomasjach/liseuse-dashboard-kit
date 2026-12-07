@@ -70,7 +70,7 @@ import { useRenderCandlestickChart } from "./candlestick/hooks/useRenderCandlest
 import { useSidePanel } from "./candlestick/hooks/useSidePanel";
 import { useChartScripting } from "./candlestick/hooks/useChartScripting";
 import { ScriptRunnerHost } from "./candlestick/scripting/components/ScriptRunnerHost";
-import { ChartHeader } from "./candlestick/components/ChartHeader";
+import { ChartHeader, shortTimeframeLabel } from "./candlestick/components/ChartHeader";
 import { ChartMarketState } from "./candlestick/components/ChartMarketState";
 import { ChartSidePanel } from "./candlestick/components/ChartSidePanel";
 import { ChartStrategyHost } from "./candlestick/strategy/ChartStrategyHost";
@@ -300,6 +300,9 @@ function CandlestickChartBody({
   hostColorScheme,
   onOpenIndicatorHelp,
   timeframes,
+  favoriteTimeframes: favoriteTimeframesProp,
+  defaultFavoriteTimeframes,
+  onFavoriteTimeframesChange,
   timeframe,
   onTimeframeChange,
   defaultChartDisplayMode,
@@ -1179,6 +1182,18 @@ function CandlestickChartBody({
   // Ctrl + flèche haut / bas (⌘ sur Mac) : unité de temps suivante, plus longue, ou précédente, plus courte, dans
   // l'ordre de la liste de l'en-tête. Même cible que Ctrl+Espace (graphique survolé ou qui a le focus) ; jamais pendant
   // une saisie, où la combinaison appartient au champ.
+  const [ownFavoriteTimeframes, setOwnFavoriteTimeframes] = useState<string[]>(() => defaultFavoriteTimeframes ?? []);
+  const favoriteTimeframes = favoriteTimeframesProp ?? ownFavoriteTimeframes;
+  const favoriteTimeframesRef = useRef(favoriteTimeframes);
+  favoriteTimeframesRef.current = favoriteTimeframes;
+  const onFavoriteTimeframesChangeRef = useRef(onFavoriteTimeframesChange);
+  onFavoriteTimeframesChangeRef.current = onFavoriteTimeframesChange;
+  const toggleFavoriteTimeframe = useCallback((value: string) => {
+    const cur = favoriteTimeframesRef.current;
+    const next = cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value];
+    setOwnFavoriteTimeframes(next);
+    onFavoriteTimeframesChangeRef.current?.(next);
+  }, []);
   const timeframeStepRef = useRef({ timeframes, timeframe, onTimeframeChange });
   timeframeStepRef.current = { timeframes, timeframe, onTimeframeChange };
   useEffect(() => {
@@ -3168,6 +3183,8 @@ function CandlestickChartBody({
           timeframes={timeframes}
           timeframe={timeframe}
           onTimeframeChange={onTimeframeChange}
+          favoriteTimeframes={favoriteTimeframes}
+          onToggleFavoriteTimeframe={toggleFavoriteTimeframe}
           tfOpen={tfOpen}
           setTfOpen={setTfOpen}
           tfAnchorRef={tfAnchorRef}
@@ -3396,6 +3413,19 @@ function CandlestickChartBody({
         )}
         {priceHeight > 0 && (
           <ChartLegend
+            timeframeLabel={currentTimeframeLabel ? (currentTimeframeShortLabel ?? shortTimeframeLabel(currentTimeframeLabel)) : null}
+            {...(symbol ? { symbolFavorite: { on: favoriteSymbolIds.includes(symbol), toggle: () => toggleFavoriteSymbol(symbol) } } : {})}
+            {...(indicators.length > 0
+              ? {
+                  indicatorsVisibility: {
+                    allHidden: indicators.every((ind) => ind.hidden),
+                    toggle: () => {
+                      const hide = !indicators.every((ind) => ind.hidden);
+                      for (const ind of indicators) if (Boolean(ind.hidden) !== hide) toggleIndicatorHidden(ind.id);
+                    },
+                  },
+                }
+              : {})}
             statusLine={appliedStyle}
             vFmt={vFmt}
             indicatorLegendValue={indicatorLegendValue}

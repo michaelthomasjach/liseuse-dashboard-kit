@@ -1348,7 +1348,8 @@ function ChartWorkspaceBody({
           endSymbolTargetFromGrid(e);
           const pressed = panelIndexOfEvent(e);
           if (pressed !== null && pressed !== activePanel) setActivePanel(pressed);
-          lockHold.start(e);
+          // Le verrouillage par appui long est remplacé par « Verrouiller le graphique » du clic droit : l'appui long
+          // dessine à main levée.
         }}
         onPointerMove={lockHold.track}
         onPointerUp={lockHold.end}
@@ -1386,6 +1387,14 @@ function ChartWorkspaceBody({
         )}
         {panelElements.map((child, i) =>
           cloneElement(child, {
+            contextMenuActions: [
+              ...((child.props as { contextMenuActions?: import("./candlestick/interfaces/CandlestickChartProps.interface").ChartAppMenuAction[] }).contextMenuActions ?? []),
+              {
+                id: "workspace-lock",
+                label: lockHold.locked ? uiText("Déverrouiller le graphique", "Unlock the chart", "Desbloquear el gráfico") : uiText("Verrouiller le graphique", "Lock the chart", "Bloquear el gráfico"),
+                onSelect: () => lockHold.setLocked((l) => !l),
+              },
+            ],
             // Always the panel index, never `child.key` — panels don't reorder, so it's already a
             // stable, unique identity on its own, and in the single-child "repeat as a template"
             // case above every entry in `panelElements` is literally the *same* element (same key,
@@ -1585,7 +1594,14 @@ function ChartWorkspaceBody({
             own target doesn't stop the click from bubbling up through this element to its
             ancestor's listener. Last child so it paints above every panel, including a focused
             one (see .lq-chart-workspace__panel--focused's own z-index). */}
-        {lockHold.locked && <div className="lq-chart-workspace__lock-overlay" aria-hidden="true" />}
+        {lockHold.locked && (
+          <div className="lq-chart-workspace__lock-overlay">
+            <button type="button" className="lq-chart-workspace__unlock" onClick={() => lockHold.setLocked(false)}>
+              <LockIcon size={14} />
+              {uiText("Graphique verrouillé · Déverrouiller", "Chart locked · Unlock", "Gráfico bloqueado · Desbloquear")}
+            </button>
+          </div>
+        )}
         {/* Shown only once the hold has been sustained past LOCK_HOLD_REVEAL_MS, so a click or a
             tap never flashes it. The gauge reads the *whole* hold rather than just the visible
             part, so it appears already a third full — which is the truth: a third of the hold is

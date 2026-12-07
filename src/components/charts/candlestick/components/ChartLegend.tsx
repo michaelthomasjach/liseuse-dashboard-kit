@@ -9,7 +9,7 @@ import type { Dispatch, MouseEvent as ReactMouseEvent, PointerEvent as ReactPoin
 import { useLegendIndicatorDrag } from "../hooks/useLegendIndicatorDrag";
 import { useMemo, useRef, useState } from "react";
 import { Popover } from "../../../forms/Popover";
-import { ActivityIcon, CodeIcon, CopyIcon, EyeIcon, EyeOffIcon, TrashIcon, SettingsIcon, AlarmClockIcon, ChevronUpIcon, ChevronDownIcon, CursorArrowIcon, MoreHorizontalIcon, InfoIcon, LayersIcon, MaximizeIcon, MinimizeIcon } from "../../../icons";
+import { StarIcon, ActivityIcon, CodeIcon, CopyIcon, EyeIcon, EyeOffIcon, TrashIcon, SettingsIcon, AlarmClockIcon, ChevronUpIcon, ChevronDownIcon, CursorArrowIcon, MoreHorizontalIcon, InfoIcon, LayersIcon, MaximizeIcon, MinimizeIcon } from "../../../icons";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import type { ChartStyleSettings } from "../chartStyle";
@@ -104,6 +104,12 @@ export interface ChartLegendProps {
    *  for one fact, so pointing at a curve and pointing at its name light up the same row. */
   /** Ligne symbole · type · OHLC masquée (clic droit « Masquer ces informations »). */
   symbolInfoHidden?: boolean;
+  /** Unité de temps affichée, en court (« 1h »), à côté du nom du symbole. */
+  timeframeLabel?: string | null;
+  /** Étoile au survol de la ligne du symbole : l'ajoute à (ou le retire de) la liste des favoris. */
+  symbolFavorite?: { on: boolean; toggle: () => void };
+  /** Œil au survol de la ligne du symbole : masque ou affiche tous les indicateurs du graphique. */
+  indicatorsVisibility?: { allHidden: boolean; toggle: () => void };
   hoveredIndicatorId: string | null;
   indicatorLabel: (indicator: Indicator) => string;
   toggleIndicatorHidden: (id: string) => void;
@@ -164,8 +170,8 @@ export function ChartLegend({
   onSymbolClick,
   symbolClickActive,
   setSymbolSearchOpen,
-  setSettingsOpen,
-  currentModeEntry,
+  setSettingsOpen: _setSettingsOpen,
+  currentModeEntry: _currentModeEntry,
   ohlcCandle,
   ohlcDelta,
   ohlcDeltaPct,
@@ -182,6 +188,9 @@ export function ChartLegend({
   openIndicatorSettings,
   setHoveredIndicatorId,
   symbolInfoHidden = false,
+  timeframeLabel,
+  symbolFavorite,
+  indicatorsVisibility,
   statusLine,
   vFmt,
   indicatorLegendValue,
@@ -243,7 +252,7 @@ export function ChartLegend({
   const legendEntryCount = legendNames.length;
   // Ligne d'état : chaque partie masquable (réglages « Ligne d'état »), par défaut comme avant.
   const showSymbol = statusLine?.legendSymbol !== false;
-  const showDescription = statusLine?.legendDescription !== false;
+
   const showOhlc = statusLine?.legendOhlc !== false;
   const showChange = statusLine?.legendChange !== false;
   const showVolume = statusLine?.legendVolume === true && typeof ohlcCandle?.volume === "number";
@@ -303,16 +312,36 @@ export function ChartLegend({
           ) : (
             <span className="lq-chart__symbol-info-name">{symbol}</span>
           ))}
-        {symbol && showSymbol && showDescription && <span className="lq-chart__symbol-info-sep">·</span>}
-        {showDescription && (
-        <button
-          type="button"
-          className="lq-chart__symbol-info-name lq-chart__symbol-info-name--clickable"
-          onDoubleClick={() => setSettingsOpen(true)}
-          title={uiText("Double-clic : paramètres du graphique", "Double-click: chart settings", "Doble clic: configuración del gráfico")}
-        >
-          {currentModeEntry.label}
-        </button>
+        {timeframeLabel && showSymbol && <span className="lq-chart__symbol-info-tf">{timeframeLabel}</span>}
+        {/* Au survol de la ligne : favori, affichage des indicateurs, puis le menu du panneau des prix. */}
+        {(symbolFavorite || indicatorsVisibility || priceMenu) && (
+          <span className="lq-chart__symbol-info-actions">
+            {symbolFavorite && symbol && (
+              <button
+                type="button"
+                className={["lq-chart__symbol-info-action", symbolFavorite.on && "lq-chart__symbol-info-action--on"].filter(Boolean).join(" ")}
+                onClick={symbolFavorite.toggle}
+                aria-pressed={symbolFavorite.on}
+                aria-label={symbolFavorite.on ? uiText(`Retirer ${symbol} des favoris`, `Remove ${symbol} from favorites`, `Quitar ${symbol} de favoritos`) : uiText(`Ajouter ${symbol} aux favoris`, `Add ${symbol} to favorites`, `Añadir ${symbol} a favoritos`)}
+                title={symbolFavorite.on ? uiText("Retirer des favoris", "Remove from favorites", "Quitar de favoritos") : uiText("Ajouter aux favoris", "Add to favorites", "Añadir a favoritos")}
+              >
+                <StarIcon size={13} />
+              </button>
+            )}
+            {indicatorsVisibility && (
+              <button
+                type="button"
+                className="lq-chart__symbol-info-action"
+                onClick={indicatorsVisibility.toggle}
+                aria-pressed={indicatorsVisibility.allHidden}
+                aria-label={indicatorsVisibility.allHidden ? uiText("Afficher les indicateurs", "Show indicators", "Mostrar indicadores") : uiText("Masquer les indicateurs", "Hide indicators", "Ocultar indicadores")}
+                title={indicatorsVisibility.allHidden ? uiText("Afficher les indicateurs", "Show indicators", "Mostrar indicadores") : uiText("Masquer les indicateurs", "Hide indicators", "Ocultar indicadores")}
+              >
+                {indicatorsVisibility.allHidden ? <EyeOffIcon size={13} /> : <EyeIcon size={13} />}
+              </button>
+            )}
+            {priceMenu && <PricePaneActions {...priceMenu} label={symbol ?? uiText("Prix", "Price", "Precio")} />}
+          </span>
         )}
         {/* Same element, same up/down colour and same tabular figures either way — only how much
             of the candle it spells out changes. The `--stacked` modifier on the row above is what
@@ -334,7 +363,12 @@ export function ChartLegend({
             </>
           ) : (
             <>
-              {showOhlc && <>O {pFmt(ohlcCandle.open)} H {pFmt(ohlcCandle.high)} L {pFmt(ohlcCandle.low)} C {pFmt(ohlcCandle.close)} </>}
+              {showOhlc && (
+                <>
+                  <span className="lq-chart__ohlc-k">O</span> {pFmt(ohlcCandle.open)} <span className="lq-chart__ohlc-k">H</span> {pFmt(ohlcCandle.high)}{" "}
+                  <span className="lq-chart__ohlc-k">L</span> {pFmt(ohlcCandle.low)} <span className="lq-chart__ohlc-k">C</span> {pFmt(ohlcCandle.close)}{" "}
+                </>
+              )}
               {showChange && (
                 <>
                   {ohlcSign}
@@ -347,7 +381,6 @@ export function ChartLegend({
           {showVolume && <> V {(vFmt ?? String)(ohlcCandle.volume!)}</>}
         </span>
         )}
-        {priceMenu && <PricePaneActions {...priceMenu} label={symbol ?? uiText("Prix", "Price", "Precio")} />}
       </div>
       {/* Price-overlay indicators (SMA/EMA/WMA/VWAP/Bollinger) only — "own"-pane ones
           (RSI/CHOP/MACD) already get their own pane header with the same

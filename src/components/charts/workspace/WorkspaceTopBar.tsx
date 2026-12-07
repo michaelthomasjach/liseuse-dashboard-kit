@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from "react";
-import { AlarmClockIcon, CloseIcon, PlusIcon, SearchIcon } from "../../icons";
+import { useEffect, useState, type ReactNode } from "react";
+import { AlarmClockIcon, CloseIcon, GridIcon, PlusIcon, SearchIcon } from "../../icons";
 import { uiText } from "../candlestick/uiText";
 import type { ChartCaptureActionKind } from "../candlestick/captureChart";
 import type { ChartWorkspaceGridLayout } from "./gridLayouts";
@@ -16,11 +16,15 @@ export interface WorkspaceTab {
 
 /** Barre du haut de l'espace de travail : onglets, recherche (Ctrl+K), puis alertes, capture et disposition. */
 export interface ChartWorkspaceTopBar {
+  /** Logo de l'application, tout à gauche (lien vers l'accueil, par exemple). */
+  brand?: ReactNode;
   tabs?: WorkspaceTab[];
   activeTabId?: string;
   onSelectTab?: (id: string) => void;
   /** Croix sur chaque onglet (pas sur le dernier restant). */
   onCloseTab?: (id: string) => void;
+  /** Double-clic sur le nom d'un onglet : champ de saisie pour le renommer (Entrée valide, Échap annule). */
+  onRenameTab?: (id: string, name: string) => void;
   /** Bouton « + » après les onglets. */
   onNewTab?: () => void;
   /** Champ de recherche, Ctrl+K (⌘K) aussi : ouvre la recherche de symbole de la fenêtre active. `onSearch` la
@@ -39,7 +43,7 @@ export interface WorkspaceTopBarProps extends ChartWorkspaceTopBar {
   onGridLayoutChange: (layout: ChartWorkspaceGridLayout) => void;
 }
 
-export function WorkspaceTopBar({ tabs, activeTabId, onSelectTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
+export function WorkspaceTopBar({ brand, tabs, activeTabId, onSelectTab, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
   useEffect(() => {
     if (!onSearch) return;
     const onKey = (e: KeyboardEvent) => {
@@ -52,19 +56,54 @@ export function WorkspaceTopBar({ tabs, activeTabId, onSelectTab, onCloseTab, on
     return () => window.removeEventListener("keydown", onKey);
   }, [onSearch]);
   const alertsLabel = uiText("Alertes", "Alerts", "Alertas");
+  const [editing, setEditing] = useState<{ id: string; value: string } | null>(null);
+  const commit = () => {
+    if (editing && editing.value.trim()) onRenameTab?.(editing.id, editing.value.trim());
+    setEditing(null);
+  };
   const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   return (
     <div className="lq-ws-top">
+      {brand && <div className="lq-ws-top__brand">{brand}</div>}
       {tabs && tabs.length > 0 && (
         <div className="lq-ws-top__tabs" role="tablist" aria-label={uiText("Graphiques ouverts", "Open charts", "Gráficos abiertos")}>
           {tabs.map((t) => {
             const active = t.id === activeTabId;
             return (
               <div key={t.id} className={["lq-ws-top__tab", active && "lq-ws-top__tab--active"].filter(Boolean).join(" ")}>
-                <button type="button" role="tab" aria-selected={active} className="lq-ws-top__tab-button" onClick={() => onSelectTab?.(t.id)} title={t.hint ? `${t.label} · ${t.hint}` : t.label}>
-                  <span className="lq-ws-top__tab-label">{t.label}</span>
-                  {t.hint && <span className="lq-ws-top__tab-hint">{t.hint}</span>}
-                </button>
+                {editing?.id === t.id ? (
+                  <span className="lq-ws-top__tab-button">
+                    <GridIcon size={13} />
+                    <input
+                      className="lq-ws-top__tab-input"
+                      autoFocus
+                      value={editing.value}
+                      aria-label={uiText("Nom de l'espace de travail", "Workspace name", "Nombre del espacio de trabajo")}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => setEditing({ id: t.id, value: e.target.value })}
+                      onBlur={commit}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") commit();
+                        else if (e.key === "Escape") setEditing(null);
+                      }}
+                      maxLength={60}
+                    />
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className="lq-ws-top__tab-button"
+                    onClick={() => onSelectTab?.(t.id)}
+                    onDoubleClick={onRenameTab ? () => setEditing({ id: t.id, value: t.label }) : undefined}
+                    title={[t.label, t.hint, onRenameTab && uiText("double-clic pour renommer", "double-click to rename", "doble clic para renombrar")].filter(Boolean).join(" · ")}
+                  >
+                    <GridIcon size={13} />
+                    <span className="lq-ws-top__tab-label">{t.label}</span>
+                    {t.hint && <span className="lq-ws-top__tab-hint">{t.hint}</span>}
+                  </button>
+                )}
                 {onCloseTab && tabs.length > 1 && (
                   <button type="button" className="lq-ws-top__tab-close" onClick={() => onCloseTab(t.id)} aria-label={uiText(`Fermer ${t.label}`, `Close ${t.label}`, `Cerrar ${t.label}`)}>
                     <CloseIcon size={12} />

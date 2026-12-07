@@ -2504,17 +2504,28 @@
   display: flex;
   align-items: center;
   gap: var(--lq-space-2);
-  padding: 4px var(--lq-space-2);
-  min-height: 36px;
-  background: var(--lq-color-panel);
-  border-bottom: 1px solid var(--lq-color-border-subtle);
+  padding: 0 var(--lq-space-2);
+  min-height: 38px;
+  background: var(--lq-color-bg);
+  /* Pas de filet : le cadre des fenêtres en dessous en trace déjà un (deux s'additionnaient en un trait épais). */
 }
 
-.lq-ws-top__tabs {
+.lq-ws-top__brand {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
+  padding-right: var(--lq-space-2);
+}
+
+/* Onglets façon navigateur : posés sur le bas de la barre, l'onglet actif prend le fond du graphique et se fond dans
+   la zone en dessous ; c'est l'espace de travail ouvert. */
+.lq-ws-top__tabs {
+  display: flex;
+  align-items: flex-end;
+  align-self: stretch;
   gap: 2px;
   min-width: 0;
+  padding-top: 6px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -2523,24 +2534,34 @@
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  border-radius: var(--lq-radius-md);
+  height: 100%;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--lq-radius-md) var(--lq-radius-md) 0 0;
   color: var(--lq-color-text-muted);
 }
 
 .lq-ws-top__tab:hover {
-  background: color-mix(in srgb, var(--lq-color-text) 6%, transparent);
+  background: color-mix(in srgb, var(--lq-color-text) 5%, transparent);
 }
 
-.lq-ws-top__tab--active {
+.lq-ws-top__tab--active,
+.lq-ws-top__tab--active:hover {
   color: var(--lq-color-text);
-  background: color-mix(in srgb, var(--lq-color-accent) 14%, transparent);
+  background: var(--lq-color-panel);
+  border-color: var(--lq-color-border-subtle);
+}
+
+.lq-ws-top__tabs > .lq-ws-top__icon {
+  align-self: center;
 }
 
 .lq-ws-top__tab-button {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 4px 10px;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 12px;
+  min-width: 140px;
   font: inherit;
   font-size: 0.8rem;
   color: inherit;
@@ -2643,7 +2664,7 @@
   font-size: 0.75rem;
   color: var(--lq-color-text-muted);
   background: var(--lq-color-panel);
-  border-top: 1px solid var(--lq-color-border-subtle);
+  /* Pas de filet : le cadre des fenêtres au-dessus en trace déjà un. */
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -2793,4 +2814,17 @@
 .lq-ws-status__pill--available {
   color: var(--lq-color-accent);
   background: color-mix(in srgb, var(--lq-color-accent) 14%, transparent);
+}
+
+.lq-ws-top__tab-input {
+  width: 180px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lq-color-text);
+  background: var(--lq-color-bg);
+  border: 1px solid var(--lq-color-border);
+  border-radius: var(--lq-radius-sm);
+  outline: none;
 }

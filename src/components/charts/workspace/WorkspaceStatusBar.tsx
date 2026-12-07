@@ -14,6 +14,8 @@ export interface WorkspaceConnection {
   status: "connected" | "available" | "soon";
   /** Une ligne d'explication sous le nom. */
   detail?: string;
+  /** Texte de la pastille à la place de l'état (« Rejoindre »). */
+  actionLabel?: string;
   onClick?: () => void;
 }
 
@@ -159,7 +161,7 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
                       <span>{c.label}</span>
                       {c.detail && <span className="lq-ws-status__muted">{c.detail}</span>}
                     </span>
-                    <span className={`lq-ws-status__pill lq-ws-status__pill--${c.status}`}>{statusLabel(c)}</span>
+                    <span className={`lq-ws-status__pill lq-ws-status__pill--${c.status}`}>{c.actionLabel ?? statusLabel(c)}</span>
                   </button>
                 ))}
               </div>

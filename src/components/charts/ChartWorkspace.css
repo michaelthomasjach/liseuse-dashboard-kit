@@ -2921,3 +2921,44 @@
 .lq-ws-top__tab--dragging { opacity: 0.45; }
 .lq-ws-top__tab--drop { margin-left: 24px; transition: margin-left 120ms ease-out; }
 .lq-ws-top__tab-hint { white-space: nowrap; }
+
+/* Places boursières : une frise de 24 h (UTC) par place, la séance en barre, l'heure actuelle en trait. */
+.lq-ws-status__sessions { min-width: 440px; gap: 4px; }
+.lq-ws-status__timeline-head,
+.lq-ws-status__timeline-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 96px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: var(--lq-radius-md);
+}
+.lq-ws-status__timeline-row:hover { background: color-mix(in srgb, var(--lq-color-text) 6%, transparent); }
+.lq-ws-status__timeline-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--lq-color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lq-ws-status__timeline-scale { position: relative; height: 14px; font-size: 0.66rem; color: var(--lq-color-text-muted); }
+.lq-ws-status__timeline-scale > span { position: absolute; transform: translateX(-50%); }
+.lq-ws-status__timeline-scale > span:first-child { transform: none; }
+.lq-ws-status__timeline-track {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--lq-color-text) 10%, transparent);
+}
+.lq-ws-status__timeline-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--lq-color-text) 35%, transparent);
+}
+.lq-ws-status__timeline-seg--open { background: var(--lq-color-up); }
+.lq-ws-status__timeline-now {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: var(--lq-color-text);
+}
+.lq-ws-status__timeline-head .lq-ws-status__muted { text-align: right; font-size: 0.66rem; }
+.lq-ws-status__sessions .lq-ws-status__hours { text-align: right; }

@@ -68,3 +68,33 @@ export function formatCountdown(ms: number): string {
   if (h > 0) return `${h} h ${String(m).padStart(2, "0")}`;
   return `${m} min`;
 }
+
+/** Décalage du fuseau par rapport à UTC à cet instant, en minutes (Paris l'hiver : +60). */
+export function utcOffsetMinutes(now: Date, timeZone: string): number {
+  const local = zonedClock(now, timeZone).minute;
+  const utc = now.getUTCHours() * 60 + now.getUTCMinutes();
+  let d = local - utc;
+  if (d > 720) d -= 1440;
+  if (d < -720) d += 1440;
+  return d;
+}
+
+/** Séance du jour sur une frise de 24 h en UTC : un ou deux segments [début, fin) en minutes (deux si elle passe minuit). */
+export function sessionSegmentsUtc(session: MarketSession, now: Date = new Date()): [number, number][] {
+  if (session.alwaysOpen) return [[0, 1440]];
+  const off = utcOffsetMinutes(now, session.timeZone);
+  const norm = (m: number) => ((m % 1440) + 1440) % 1440;
+  const a = norm(minutesOf(session.open) - off);
+  const b = norm(minutesOf(session.close) - off);
+  if (a < b) return [[a, b]];
+  return [
+    [a, 1440],
+    [0, b],
+  ].filter(([x, y]) => y > x) as [number, number][];
+}
+
+/** « 14:30 » en UTC. */
+export function utcHHMM(m: number): string {
+  const n = ((Math.round(m) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+}

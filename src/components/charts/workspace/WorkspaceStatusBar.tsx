@@ -3,7 +3,7 @@ import { MicIcon, PlugIcon, RedoIcon, RobotIcon, UndoIcon } from "../../icons";
 import { Popover } from "../../forms/Popover";
 import { speechRecognition } from "../../forms/Dictation";
 import { uiText } from "../candlestick/uiText";
-import { formatCountdown, marketSessionStatus, type MarketSession } from "./marketSessions";
+import { formatCountdown, marketSessionStatus, sessionSegmentsUtc, utcHHMM, type MarketSession } from "./marketSessions";
 
 /** Une connexion listée dans la fenêtre « Connexions » de la barre d'état. */
 export interface WorkspaceConnection {
@@ -187,18 +187,40 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
               <SessionLine session={main} now={now} />
             </button>
             <Popover open={sessionsOpen} onClose={() => setSessionsOpen(false)} anchorRef={sessionsRef} placement="top">
-              <div className="lq-ws-status__menu">
-                <div className="lq-ws-status__menu-title">{uiText("Places boursières", "Exchanges", "Mercados")}</div>
-                {sessions!.map((s) => (
-                  <div key={s.id} className="lq-ws-status__menu-row">
-                    <SessionLine session={s} now={now} />
-                    {!s.alwaysOpen && (
-                      <span className="lq-ws-status__muted lq-ws-status__hours">
-                        {s.open}–{s.close}
+              <div className="lq-ws-status__menu lq-ws-status__sessions">
+                <div className="lq-ws-status__timeline-head">
+                  <span />
+                  <span className="lq-ws-status__timeline-scale">
+                    {[0, 6, 12, 18].map((h) => (
+                      <span key={h} style={{ left: `${(h / 24) * 100}%` }}>
+                        {String(h).padStart(2, "0")}:00
                       </span>
-                    )}
-                  </div>
-                ))}
+                    ))}
+                  </span>
+                  <span className="lq-ws-status__muted">UTC</span>
+                </div>
+                {sessions!.map((s) => {
+                  const st = marketSessionStatus(s, now);
+                  const segs = sessionSegmentsUtc(s, now);
+                  const nowMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+                  return (
+                    <div key={s.id} className="lq-ws-status__timeline-row" title={st.msUntilChange !== null ? (st.open ? uiText(`Ferme dans ${formatCountdown(st.msUntilChange)}`, `Closes in ${formatCountdown(st.msUntilChange)}`, `Cierra en ${formatCountdown(st.msUntilChange)}`) : uiText(`Ouvre dans ${formatCountdown(st.msUntilChange)}`, `Opens in ${formatCountdown(st.msUntilChange)}`, `Abre en ${formatCountdown(st.msUntilChange)}`)) : undefined}>
+                      <span className="lq-ws-status__timeline-name">
+                        <span className={["lq-ws-status__dot", st.open && "lq-ws-status__dot--open"].filter(Boolean).join(" ")} aria-hidden="true" />
+                        {s.name}
+                      </span>
+                      <span className="lq-ws-status__timeline-track" aria-hidden="true">
+                        {segs.map(([a, b], i) => (
+                          <span key={i} className={["lq-ws-status__timeline-seg", st.open && "lq-ws-status__timeline-seg--open"].filter(Boolean).join(" ")} style={{ left: `${(a / 1440) * 100}%`, width: `${((b - a) / 1440) * 100}%` }} />
+                        ))}
+                        <span className="lq-ws-status__timeline-now" style={{ left: `${(nowMin / 1440) * 100}%` }} />
+                      </span>
+                      <span className="lq-ws-status__muted lq-ws-status__hours">
+                        {s.alwaysOpen ? "24 h / 24" : segs.length === 2 ? `${utcHHMM(segs[0]![0])} – ${utcHHMM(segs[1]![1])}` : `${utcHHMM(segs[0]![0])} – ${utcHHMM(segs[0]![1])}`}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </Popover>
           </>

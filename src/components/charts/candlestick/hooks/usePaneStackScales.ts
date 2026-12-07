@@ -5,7 +5,6 @@ import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
 import type { IndicatorMACD } from "../interfaces/IndicatorMACD.interface";
 import type { IndicatorBand } from "../interfaces/IndicatorBand.interface";
 import type { IndicatorPaneExtras } from "../interfaces/IndicatorPaneExtras.interface";
-import { shownMacdZoneValues } from "../macdZones";
 
 export interface UsePaneStackScalesArgs {
   ownPaneIndicators: Indicator[];
@@ -93,7 +92,29 @@ export function usePaneStackScales({
       // peak land at the height of the price it describes. Nothing to build here for it.
       if (ind.customData?.draw === "profile") return;
       if (ind.kind === "rsi" || ind.kind === "rsiZones" || ind.kind === "chop" || ind.kind === "adx") {
-        domains[ind.id] = [0, 100];
+        // Ajusté aux valeurs visibles (lignes du RSI, de sa moyenne…), dans les bornes 0–100 : un RSI calme restait
+        // aplati au milieu d'un axe 0–100. Les lignes de niveau (surachat, survente, max, moyennes) ne comptent pas :
+        // elles peuvent sortir du panneau.
+        const points = (visibleIndicators.find((v) => v.indicator.id === ind.id)?.points ?? []) as { i: number; value: unknown }[];
+        let lo = Infinity;
+        let hi = -Infinity;
+        const take = (v: unknown) => {
+          if (typeof v === "number" && isFinite(v)) {
+            lo = Math.min(lo, v);
+            hi = Math.max(hi, v);
+          } else if (v && typeof v === "object") {
+            for (const x of Object.values(v as Record<string, unknown>)) if (typeof x === "number" && isFinite(x)) take(x);
+          }
+        };
+        for (const p of points) take(p.value);
+        if (!isFinite(lo) || !isFinite(hi)) {
+          domains[ind.id] = [0, 100];
+        } else {
+          const mid = (lo + hi) / 2;
+          const half = Math.max((hi - lo) / 2, 5);
+          const pad = half * 0.25;
+          domains[ind.id] = [Math.max(0, mid - half - pad), Math.min(100, mid + half + pad)];
+        }
       } else if (ind.kind === "correlation") {
         domains[ind.id] = [-1, 1];
       } else if (ind.kind === "macd") {
@@ -101,11 +122,7 @@ export function usePaneStackScales({
         const points = (entry?.points ?? []) as { i: number; value: IndicatorMACD }[];
         let lo = 0;
         let hi = 0;
-        // Les lignes des pics et des creux affichées restent dans le panneau : elles n'ont de sens que visibles.
-        for (const level of shownMacdZoneValues(ind, entry?.macdZoneLevels)) {
-          lo = Math.min(lo, level);
-          hi = Math.max(hi, level);
-        }
+        // Les lignes des pics et des creux ne comptent pas : le MACD reste lisible même si elles sortent du panneau.
         for (const p of points) {
           lo = Math.min(lo, p.value.macd, p.value.signal ?? p.value.macd, p.value.histogram ?? 0);
           hi = Math.max(hi, p.value.macd, p.value.signal ?? p.value.macd, p.value.histogram ?? 0);

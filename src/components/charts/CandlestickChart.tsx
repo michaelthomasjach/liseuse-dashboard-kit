@@ -3429,13 +3429,16 @@ function CandlestickChartBody({
           <ChartLegend
             timeframeLabel={currentTimeframeLabel ? (currentTimeframeShortLabel ?? shortTimeframeLabel(currentTimeframeLabel)) : null}
             {...(symbol ? { symbolFavorite: { on: favoriteSymbolIds.includes(symbol), toggle: () => toggleFavoriteSymbol(symbol) } } : {})}
-            {...(indicators.length > 0
+            {...(overlayIndicators.length > 0
               ? {
+                  // L'œil de la ligne du symbole : les indicateurs tracés sur les prix seulement (pas le RSI ni le MACD,
+                  // qui ont leur panneau), masqués ou affichés d'un coup — une seule étape d'annulation.
                   indicatorsVisibility: {
-                    allHidden: indicators.every((ind) => ind.hidden),
+                    allHidden: overlayIndicators.every((ind) => ind.hidden),
                     toggle: () => {
-                      const hide = !indicators.every((ind) => ind.hidden);
-                      for (const ind of indicators) if (Boolean(ind.hidden) !== hide) toggleIndicatorHidden(ind.id);
+                      const hide = !overlayIndicators.every((ind) => ind.hidden);
+                      const ids = new Set(overlayIndicators.map((ind) => ind.id));
+                      commitIndicators(indicators.map((ind) => (ids.has(ind.id) ? { ...ind, hidden: hide } : ind)));
                     },
                   },
                 }

@@ -2920,3 +2920,4 @@
 /* Glisser-déposer des onglets : l'onglet tiré s'estompe, l'emplacement visé s'ouvre d'un petit écart. */
 .lq-ws-top__tab--dragging { opacity: 0.45; }
 .lq-ws-top__tab--drop { margin-left: 24px; transition: margin-left 120ms ease-out; }
+.lq-ws-top__tab-hint { white-space: nowrap; }

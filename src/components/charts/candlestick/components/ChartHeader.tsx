@@ -422,13 +422,14 @@ export function ChartHeader({
       {showIndicators && (
         <button
           type="button"
-          className="lq-chart__icon-button"
+          className={["lq-chart__icon-button", !compact && "lq-chart__indicators-button"].filter(Boolean).join(" ")}
           onClick={() => {
             setIndicatorSearchQuery("");
             setIndicatorPickerOpen(true);
           }}
           aria-label={addIndicatorButtonLabel()}
         >
+          {!compact && <span>{uiText("Indicateurs", "Indicators", "Indicadores")}</span>}
           <ActivityIcon size={14} />
         </button>
       )}

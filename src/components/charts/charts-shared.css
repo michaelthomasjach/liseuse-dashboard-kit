@@ -5952,3 +5952,21 @@ button.lq-chart__legend-item {
 .lq-chart__tool-chevron.lq-chart__tool-chevron--side.lq-chart__tool-chevron--visible {
   background-color: color-mix(in srgb, var(--lq-color-text) 14%, var(--lq-color-panel));
 }
+
+/* Bouton « Indicateurs » de l'en-tête : le mot à gauche de l'icône, en pilule. */
+.lq-chart__icon-button.lq-chart__indicators-button {
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+
+/* Menus des outils de dessin : angles moins ronds (le menu et ses entrées). */
+.lq-popover:has(> .lq-chart__tool-menu),
+.lq-popover:has(.lq-chart__tool-menu) {
+  border-radius: 8px;
+}
+.lq-chart__tool-menu .lq-chart__timeframe-option,
+.lq-chart__tool-menu button {
+  border-radius: 5px;
+}

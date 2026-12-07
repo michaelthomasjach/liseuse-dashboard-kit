@@ -222,7 +222,10 @@ export function generateFutureCandlePath(input: FutureCandlePathInput): FutureCa
   const noiseScale = input.typicalRange !== undefined && input.typicalRange > 0 ? Math.log(1 + 1.5 * input.typicalRange) : undefined;
   const { steps, reached } = futureLogSteps(total, count, settings, offset, noiseScale);
   const typical = input.typicalRange !== undefined && input.typicalRange > 0 ? input.typicalRange : Math.max(0.002, Math.abs(total / count));
-  const wickScale = (settings.wickPct / 100) * typical * 0.5;
+  // Mèches à l'échelle de la bougie : un pourcentage de son corps, avec un plancher d'un tiers de l'amplitude moyenne
+  // des bougies réelles (une bougie presque plate garde une petite mèche, pas une aiguille démesurée).
+  const wickFactor = settings.wickPct / 100;
+  const wickFloor = typical / 3;
   const volumeSpread = settings.volumeVariationPct / 100;
   const candles: FutureCandleOhlcv[] = [];
   let open = lastClose;
@@ -233,6 +236,7 @@ export function generateFutureCandlePath(input: FutureCandlePathInput): FutureCa
     const close = reached && k === count - 1 ? target : lastClose * Math.exp(logSum);
     const top = Math.max(open, close);
     const bottom = Math.min(open, close);
+    const wickScale = wickFactor * Math.max(Math.abs(Math.log(close / open)), wickFloor);
     const upper = wickScale > 0 ? wickScale * (0.15 + 0.85 * futureNoise01(settings.seed, offset + k, 2)) : 0;
     const lower = wickScale > 0 ? wickScale * (0.15 + 0.85 * futureNoise01(settings.seed, offset + k, 3)) : 0;
     const candle: FutureCandleOhlcv = { open, high: top * (1 + upper), low: Math.max(bottom * (1 - lower), bottom * 0.05), close };

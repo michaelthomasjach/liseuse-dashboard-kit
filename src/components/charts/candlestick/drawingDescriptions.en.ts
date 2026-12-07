@@ -639,7 +639,7 @@ The settings button in the tool's bar (or a right-click on the chart) opens:
 
 - **Randomness** — from 0 % (a steady slope) to 100 %. The candles rise and fall around the slope — at 100 %, by at most one and a half times the average range of the last real candles, to stay in line with the market — but the path **always lands exactly on the target price**. *"New draw"* changes the randomness.
 - **Minimum and maximum change per candle** — no candle goes beyond these bounds. If the target is too far for the number of candles, the preview says so and stops as far as it can.
-- **Wick size** and **volume variation**, around the last real candles.
+- **Wick size**, proportional to each candle's body, and **volume variation** around the last real candles.
 
 ## Timeframes
 

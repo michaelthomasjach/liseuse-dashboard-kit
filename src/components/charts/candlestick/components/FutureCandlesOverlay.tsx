@@ -225,8 +225,8 @@ export function FutureCandlesSettingsModal({ open, onClose, settings, onChange, 
         </div>
         <span className="lq-chart__future-candles-settings-note">
           {uiText(
-            "Mèches : en % de l'amplitude moyenne des 20 dernières bougies réelles. Volume : écart maximal autour de leur volume moyen.",
-            "Wicks: as a % of the average range of the last 20 real candles. Volume: maximum spread around their average volume.",
+            "Mèches : en % du corps de chaque bougie (au moins un tiers de l'amplitude moyenne des 20 dernières bougies réelles). Volume : écart maximal autour de leur volume moyen.",
+            "Wicks: as a % of each candle's body (at least a third of the average range of the last 20 real candles). Volume: maximum spread around their average volume.",
             "Mechas: en % de la amplitud media de las 20 últimas velas reales. Volumen: desviación máxima alrededor de su volumen medio.",
           )}
         </span>

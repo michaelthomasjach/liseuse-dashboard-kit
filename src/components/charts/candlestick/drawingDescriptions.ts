@@ -667,7 +667,7 @@ Le bouton des réglages, dans la barre de l'outil (ou le clic droit sur le graph
 
 - **L'aléa** — de 0 % (pente régulière) à 100 %. Les bougies montent et descendent autour de la pente — à 100 %, d'au plus une fois et demie l'amplitude moyenne des dernières bougies réelles, pour rester du même ordre que le marché —, mais le chemin arrive **toujours exactement au prix visé**. *« Nouveau tirage »* change le hasard.
 - **Les variations minimale et maximale par bougie** — aucune bougie ne dépasse ces bornes. Si la cible est trop loin pour le nombre de bougies, l'aperçu le signale et s'arrête au plus loin possible.
-- **La taille des mèches** et **la variation du volume**, autour des dernières bougies réelles.
+- **La taille des mèches**, proportionnelle au corps de chaque bougie, et **la variation du volume** autour des dernières bougies réelles.
 
 ## Unités de temps
 

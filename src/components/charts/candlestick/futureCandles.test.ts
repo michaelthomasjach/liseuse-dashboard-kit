@@ -150,11 +150,18 @@ describe("generateFutureCandlePath", () => {
     for (const c of path.candles) {
       expect(c.high).toBeGreaterThanOrEqual(Math.max(c.open, c.close));
       expect(c.low).toBeLessThanOrEqual(Math.min(c.open, c.close));
-      expect(c.high / Math.max(c.open, c.close) - 1).toBeLessThanOrEqual(0.01 + 1e-12);
-      expect(1 - c.low / Math.min(c.open, c.close)).toBeLessThanOrEqual(0.01 + 1e-12);
+      // Mèches : au plus wickPct % du corps de la bougie, avec un plancher d'un tiers de l'amplitude moyenne.
+      const bound = Math.max(Math.abs(Math.log(c.close / c.open)), 0.02 / 3);
+      expect(c.high / Math.max(c.open, c.close) - 1).toBeLessThanOrEqual(bound + 1e-12);
+      expect(1 - c.low / Math.min(c.open, c.close)).toBeLessThanOrEqual(bound + 1e-12);
       expect(c.volume!).toBeGreaterThanOrEqual(700 - 1e-9);
       expect(c.volume!).toBeLessThanOrEqual(1300 + 1e-9);
     }
+  });
+
+  it("bougie presque plate : la mèche reste petite (pas d'aiguille)", () => {
+    const path = generateFutureCandlePath({ lastClose: 100, target: 100.1, count: 50, typicalRange: 0.03, settings: settings({ wickPct: 50, seed: 2 }) });
+    for (const c of path.candles) expect(c.high / Math.max(c.open, c.close) - 1).toBeLessThanOrEqual(0.5 * (0.03 / 3) + 1e-12);
   });
 });
 

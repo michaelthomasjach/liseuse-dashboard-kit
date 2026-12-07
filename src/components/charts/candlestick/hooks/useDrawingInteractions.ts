@@ -1499,6 +1499,7 @@ export function useDrawingInteractions({
     /** Le trait brut du dessin à main levée et l'étiquette de la forme reconnue (voir SketchOverlay). */
     sketchPathRef: sketch.pathRef,
     sketchTag: sketch.tag,
+    sketchHold: sketch.hold,
     cycleSketch: sketch.cycleSketch,
   };
 }

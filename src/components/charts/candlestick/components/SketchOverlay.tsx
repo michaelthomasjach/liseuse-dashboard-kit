@@ -13,6 +13,8 @@ export interface SketchOverlayProps {
   /** Le trait brut, mis à jour directement par useSketchDrawing pendant le tracé (aucun rendu React par mouvement). */
   pathRef: RefObject<SVGPathElement>;
   tag: SketchTag | null;
+  /** Appui maintenu, pas encore armé : anneau de progression à cet endroit (px du tracé). */
+  hold?: { x: number; y: number } | null;
   /** Clic ou toucher sur l'étiquette : l'interprétation suivante, comme Tab. */
   onCycle: () => void;
   /** « ? » : rouvre l'aide du dessin à main levée. */
@@ -28,10 +30,16 @@ const SKETCH_STYLES = ["solid", "dashed", "dotted"] as const;
 
 /** « Dessiner à main levée » : le trait en cours, puis l'étiquette de la forme reconnue (son nom, Tab pour une autre
  *  interprétation, Échap pour la supprimer). Le trait laisse passer le pointeur ; seule l'étiquette le prend. */
-export function SketchOverlay({ left, top, width, height, pathRef, tag, onCycle, onHelp, style, onStyleChange }: SketchOverlayProps) {
+export function SketchOverlay({ left, top, width, height, pathRef, tag, hold, onCycle, onHelp, style, onStyleChange }: SketchOverlayProps) {
   const alignRight = tag !== null && tag.x > width - 230;
   return (
     <>
+      {hold && (
+        <svg className="lq-chart__sketch-hold" style={{ left: left + hold.x - 14, top: top + hold.y - 14 }} width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <circle className="lq-chart__sketch-hold-track" cx="14" cy="14" r="11" />
+          <circle className="lq-chart__sketch-hold-fill" cx="14" cy="14" r="11" pathLength={1} />
+        </svg>
+      )}
       <svg className="lq-chart__sketch-stroke" style={{ left, top, width, height }} aria-hidden="true">
         <path ref={pathRef} />
       </svg>

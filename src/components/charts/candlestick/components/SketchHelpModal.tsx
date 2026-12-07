@@ -96,9 +96,9 @@ export function SketchHelpModal({ open, onClose }: SketchHelpModalProps) {
       <div className="lq-chart__sketch-help">
         <p>
           {uiText(
-            "Sans outil choisi, maintenez l'appui 2 secondes sans bouger sur la zone des prix (souris ou doigt), puis tracez. Au relâchement, le tracé est reconnu et remplacé par le dessin qu'il évoque, sélectionné avec sa barre d'outils. Un appui bref garde le défilement habituel du graphique.",
-            "With no tool selected, press and hold 2 seconds without moving on the price pane (mouse or finger), then draw. On release, the stroke is recognised and replaced by the drawing it resembles, selected with its toolbar. A quick press keeps the chart's usual panning.",
-            "Sin herramienta elegida, mantén pulsado 2 segundos sin moverte sobre la zona de precios (ratón o dedo) y luego traza. Al soltar, el trazo se reconoce y se sustituye por el dibujo que evoca, seleccionado con su barra de herramientas. Una pulsación breve conserva el desplazamiento habitual del gráfico.",
+            "Sans outil choisi, maintenez l'appui 1 seconde sans bouger sur la zone des prix (souris ou doigt), puis tracez. Au relâchement, le tracé est reconnu et remplacé par le dessin qu'il évoque, sélectionné avec sa barre d'outils. Un appui bref garde le défilement habituel du graphique.",
+            "With no tool selected, press and hold 1 second without moving on the price pane (mouse or finger), then draw. On release, the stroke is recognised and replaced by the drawing it resembles, selected with its toolbar. A quick press keeps the chart's usual panning.",
+            "Sin herramienta elegida, mantén pulsado 1 segundo sin moverte sobre la zona de precios (ratón o dedo) y luego traza. Al soltar, el trazo se reconoce y se sustituye por el dibujo que evoca, seleccionado con su barra de herramientas. Una pulsación breve conserva el desplazamiento habitual del gráfico.",
           )}
         </p>
         <h3 className="lq-chart__sketch-help-title">{uiText("Formes reconnues", "Recognised shapes", "Formas reconocidas")}</h3>

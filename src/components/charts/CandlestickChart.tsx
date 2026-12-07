@@ -1878,6 +1878,7 @@ function CandlestickChartBody({
     selectionBox,
     sketchPathRef,
     sketchTag,
+    sketchHold,
     cycleSketch,
   } = useDrawingInteractions({
     // Zone bornée aux bougies existantes et closes (ni futur, ni bougie en formation, ni avant la première bougie).
@@ -3337,6 +3338,7 @@ function CandlestickChartBody({
             height={priceHeight}
             pathRef={sketchPathRef}
             tag={sketchTag}
+            hold={sketchHold}
             onCycle={cycleSketch}
             onHelp={() => setSketchHelpOpen(true)}
             {...(() => {

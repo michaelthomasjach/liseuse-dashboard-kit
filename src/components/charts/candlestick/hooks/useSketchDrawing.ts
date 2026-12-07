@@ -115,6 +115,8 @@ export function useSketchDrawing(args: UseSketchDrawingArgs) {
   /** Le trait brut, dessiné directement dans le DOM (voir SketchOverlay). */
   const pathRef = useRef<SVGPathElement | null>(null);
   const [tagState, setTagState] = useState<SketchTagState | null>(null);
+  // Appui en cours, pas encore armé : l'anneau de progression sous le pointeur (la seconde avant le dessin).
+  const [hold, setHold] = useState<{ x: number; y: number } | null>(null);
   const tagRef = useRef(tagState);
   tagRef.current = tagState;
 
@@ -133,6 +135,7 @@ export function useSketchDrawing(args: UseSketchDrawingArgs) {
   function end() {
     const press = pressRef.current;
     pressRef.current = null;
+    setHold(null);
     if (press) {
       window.clearTimeout(press.timer);
       if (press.armed && press.el.hasPointerCapture?.(press.pointerId)) press.el.releasePointerCapture(press.pointerId);
@@ -245,6 +248,7 @@ export function useSketchDrawing(args: UseSketchDrawingArgs) {
 
   function arm() {
     const press = pressRef.current;
+    setHold(null);
     if (!press) return;
     const a = argsRef.current;
     if (!a.enabled || a.activeTool) {
@@ -295,6 +299,7 @@ export function useSketchDrawing(args: UseSketchDrawingArgs) {
       points: [],
     };
     pressRef.current = press;
+    setHold({ x, y });
     // Relâché hors du graphique, ou geste repris par le navigateur : l'appui s'arrête là.
     const onUp = (ev: PointerEvent) => {
       if (ev.pointerId === press.pointerId) finish(ev);
@@ -432,6 +437,8 @@ export function useSketchDrawing(args: UseSketchDrawingArgs) {
     isSketching: () => pressRef.current?.armed === true,
     pathRef,
     tag,
+    /** Appui en cours avant l'armement : position de l'anneau de progression (px du tracé), sinon null. */
+    hold,
     /** L'interprétation suivante (clic ou toucher sur l'étiquette, comme Tab). */
     cycleSketch: () => cycle(1),
   };

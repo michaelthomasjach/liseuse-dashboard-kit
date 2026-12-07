@@ -2962,3 +2962,19 @@
 }
 .lq-ws-status__timeline-head .lq-ws-status__muted { text-align: right; font-size: 0.66rem; }
 .lq-ws-status__sessions .lq-ws-status__hours { text-align: right; }
+
+/* Arrondis de l'onglet actif : la bordure suit la courbe (anneau de 1 px), du côté de l'onglet jusqu'au filet. */
+.lq-ws-top__tab--active::before,
+.lq-ws-top__tab--active::after {
+  width: 9px;
+  height: 9px;
+  bottom: -1px;
+}
+.lq-ws-top__tab--active::before {
+  left: -10px;
+  background: radial-gradient(circle at 0 0, transparent 8px, var(--lq-color-border-subtle) 8px, var(--lq-color-border-subtle) 9px, var(--lq-ws-tab-bg) 9px);
+}
+.lq-ws-top__tab--active::after {
+  right: -10px;
+  background: radial-gradient(circle at 100% 0, transparent 8px, var(--lq-color-border-subtle) 8px, var(--lq-color-border-subtle) 9px, var(--lq-ws-tab-bg) 9px);
+}

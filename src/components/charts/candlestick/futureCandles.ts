@@ -527,6 +527,9 @@ export function buildProjection(real: Candle[], segments: readonly FutureCandles
   for (const p of pieces) {
     const end = p.t + p.unit;
     if (end <= starts[0]) continue;
+    // Bougie projetée de la même unité (ou plus grande) dont la vraie bougie existe déjà : la réalité prime. Fusionnée,
+    // elle ajoutait à la vraie bougie ses mèches et sa clôture, qui disparaissaient à la bougie suivante.
+    if (p.unit >= clock.unit * 0.99 && p.t < starts[0] + clock.unit) continue;
     ensure(end);
     if (starts.length > maxCandles) break;
     const k0 = lowerBound(p.t);

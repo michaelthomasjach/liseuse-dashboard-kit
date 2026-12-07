@@ -5,6 +5,8 @@ import {
   normalizeFutureCandlesSettings,
   regenerateFutureSegment,
   removeFutureSegment,
+  buildProjection,
+  candleClock,
   sanitizeFutureSegments,
   segmentDisplayRange,
   segmentIndexAt,
@@ -97,5 +99,18 @@ describe("réglages propres à un segment", () => {
   });
   it("un segment sans réglages reste sans réglages à la relecture", () => {
     expect(sanitizeFutureSegments([seg(T0, 2, 100, 101)])[0].s).toBeUndefined();
+  });
+});
+
+describe("une bougie future ne modifie jamais une vraie bougie de la même unité", () => {
+  it("la vraie bougie arrivée sur la période d'une bougie projetée reste telle quelle", () => {
+    const real: Candle[] = Array.from({ length: 30 }, (_, i) => ({ date: new Date(T0 + i * H), open: 100, high: 101, low: 99, close: 100 }));
+    const lastT = T0 + 29 * H;
+    // Bougie projetée posée sur la période de la dernière vraie bougie (dessinée avant qu'elle n'existe).
+    const segs: FutureCandlesSegment[] = [{ unit: H, c: [[lastT, 100, 103, 95, 102, null], [lastT + H, 102, 104, 101, 103, null]] }];
+    const p = buildProjection(real, segs, candleClock(real));
+    expect(p.data[29]).toEqual(real[29]);
+    expect(p.merged).toBe(false);
+    expect(p.data).toHaveLength(31);
   });
 });

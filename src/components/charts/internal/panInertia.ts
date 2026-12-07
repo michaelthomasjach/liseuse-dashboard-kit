@@ -35,6 +35,10 @@ export const PAN_INERTIA = {
   stopSpeed: 0.02,
 } as const;
 
+/** Glisser amorti (bouton tenu) : constante de temps du suivi du pointeur. Assez courte pour que la vue reste « sous
+ *  la main », assez longue pour lisser les à-coups des évènements de la souris. */
+export const PAN_SMOOTHING_MS = 45;
+
 export interface PanVelocity {
   /** px/ms, positif vers la droite. */
   vx: number;

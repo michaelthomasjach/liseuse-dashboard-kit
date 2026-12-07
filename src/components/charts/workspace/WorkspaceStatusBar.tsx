@@ -1,0 +1,213 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MicIcon, PlugIcon, RedoIcon, RobotIcon, UndoIcon } from "../../icons";
+import { Popover } from "../../forms/Popover";
+import { speechRecognition } from "../../forms/Dictation";
+import { uiText } from "../candlestick/uiText";
+import { formatCountdown, marketSessionStatus, type MarketSession } from "./marketSessions";
+
+/** Une connexion listée dans la fenêtre « Connexions » de la barre d'état. */
+export interface WorkspaceConnection {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  /** connected : en service ; available : à brancher (avec `onClick`) ; soon : pas encore disponible. */
+  status: "connected" | "available" | "soon";
+  /** Une ligne d'explication sous le nom. */
+  detail?: string;
+  onClick?: () => void;
+}
+
+/** Barre d'état en bas de l'espace de travail. Chaque partie n'apparaît que si elle est renseignée. */
+export interface ChartWorkspaceStatusBar {
+  /** Offre du compte (« Pro »), cliquable vers la page des offres. */
+  plan?: { label: string; onClick?: () => void };
+  /** Bouton « Agents » : brancher un agent (MCP) sur le graphique. */
+  onAgents?: () => void;
+  /** Fenêtre « Connexions » : ce qui est branché, ce qui peut l'être, ce qui arrive. */
+  connections?: WorkspaceConnection[];
+  /** Annuler / rétablir sur la fenêtre active. Défaut vrai. */
+  history?: boolean;
+  /** Micro : une phrase dictée part à l'assistant du graphique. Défaut vrai quand l'espace a un assistant. */
+  voice?: boolean;
+  /** Places boursières : la première est celle du symbole affiché, les autres sont listées au clic. */
+  sessions?: MarketSession[];
+  /** Latence mesurée par l'application (ms), null si inconnue. */
+  latencyMs?: number | null;
+  /** Horloge UTC. Défaut vrai. */
+  clock?: boolean;
+}
+
+export interface WorkspaceStatusBarProps extends ChartWorkspaceStatusBar {
+  onUndo?: () => void;
+  onRedo?: () => void;
+  /** Envoie une phrase dictée à l'assistant ; absent : pas de micro. */
+  onVoicePrompt?: (text: string) => void;
+}
+
+function useNow(periodMs: number): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), periodMs);
+    return () => clearInterval(t);
+  }, [periodMs]);
+  return now;
+}
+
+function SessionLine({ session, now }: { session: MarketSession; now: Date }) {
+  const s = marketSessionStatus(session, now);
+  const text = session.alwaysOpen
+    ? uiText("Ouvert en continu", "Always open", "Abierto siempre")
+    : s.msUntilChange === null
+      ? uiText("Fermé", "Closed", "Cerrado")
+      : s.open
+        ? uiText(`Ferme dans ${formatCountdown(s.msUntilChange)}`, `Closes in ${formatCountdown(s.msUntilChange)}`, `Cierra en ${formatCountdown(s.msUntilChange)}`)
+        : uiText(`Ouvre dans ${formatCountdown(s.msUntilChange)}`, `Opens in ${formatCountdown(s.msUntilChange)}`, `Abre en ${formatCountdown(s.msUntilChange)}`);
+  return (
+    <>
+      <span className={["lq-ws-status__dot", s.open && "lq-ws-status__dot--open"].filter(Boolean).join(" ")} aria-hidden="true" />
+      <span className="lq-ws-status__session-name">{session.name}</span>
+      <span className="lq-ws-status__muted">{text}</span>
+    </>
+  );
+}
+
+function VoiceButton({ onPrompt }: { onPrompt: (text: string) => void }) {
+  const [listening, setListening] = useState(false);
+  const recRef = useRef<{ stop(): void; abort(): void } | null>(null);
+  const Ctor = speechRecognition();
+  useEffect(() => () => recRef.current?.abort(), []);
+  if (!Ctor) return null;
+  const toggle = () => {
+    if (listening) {
+      recRef.current?.stop();
+      return;
+    }
+    const rec = new Ctor();
+    rec.lang = typeof document !== "undefined" && document.documentElement.lang ? document.documentElement.lang : "fr-FR";
+    rec.continuous = false;
+    rec.interimResults = false;
+    let said = "";
+    rec.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i]!.isFinal) said += e.results[i]![0].transcript;
+    };
+    rec.onend = () => {
+      setListening(false);
+      recRef.current = null;
+      if (said.trim()) onPrompt(said.trim());
+    };
+    rec.onerror = () => setListening(false);
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
+  const label = listening ? uiText("J'écoute… (cliquer pour arrêter)", "Listening… (click to stop)", "Escuchando… (clic para parar)") : uiText("Commande vocale à l'assistant", "Voice command to the assistant", "Orden de voz al asistente");
+  return (
+    <button type="button" className={["lq-ws-status__button", listening && "lq-ws-status__button--live"].filter(Boolean).join(" ")} onClick={toggle} aria-label={label} title={label} aria-pressed={listening}>
+      <MicIcon size={14} />
+      {listening && <span>{uiText("J'écoute…", "Listening…", "Escuchando…")}</span>}
+    </button>
+  );
+}
+
+export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, onUndo, onRedo, onVoicePrompt }: WorkspaceStatusBarProps) {
+  const now = useNow(1000);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
+  const sessionsRef = useRef<HTMLButtonElement>(null);
+  const connectionsRef = useRef<HTMLButtonElement>(null);
+  const main = sessions?.[0];
+  const utc = `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}:${String(now.getUTCSeconds()).padStart(2, "0")} UTC`;
+  const statusLabel = (c: WorkspaceConnection) =>
+    c.status === "connected" ? uiText("Connecté", "Connected", "Conectado") : c.status === "soon" ? uiText("Bientôt", "Soon", "Pronto") : uiText("Connecter", "Connect", "Conectar");
+
+  return (
+    <div className="lq-ws-status" role="toolbar" aria-label={uiText("Barre d'état", "Status bar", "Barra de estado")}>
+      <div className="lq-ws-status__group">
+        {plan && (
+          <button type="button" className="lq-ws-status__plan" onClick={plan.onClick} disabled={!plan.onClick}>
+            {plan.label}
+          </button>
+        )}
+        {onAgents && (
+          <button type="button" className="lq-ws-status__button" onClick={onAgents} title={uiText("Connecter un agent", "Connect an agent", "Conectar un agente")}>
+            <RobotIcon size={14} />
+            <span>{uiText("Agents", "Agents", "Agentes")}</span>
+          </button>
+        )}
+        {connections && connections.length > 0 && (
+          <>
+            <button ref={connectionsRef} type="button" className="lq-ws-status__button" onClick={() => setConnectionsOpen((o) => !o)} aria-expanded={connectionsOpen} title={uiText("Connexions", "Connections", "Conexiones")}>
+              <PlugIcon size={14} />
+              <span>{uiText("Connexions", "Connections", "Conexiones")}</span>
+            </button>
+            <Popover open={connectionsOpen} onClose={() => setConnectionsOpen(false)} anchorRef={connectionsRef} placement="top">
+              <div className="lq-ws-status__menu">
+                <div className="lq-ws-status__menu-title">{uiText("Connexions", "Connections", "Conexiones")}</div>
+                {connections.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className="lq-ws-status__menu-item"
+                    disabled={c.status === "soon" || !c.onClick}
+                    onClick={() => {
+                      setConnectionsOpen(false);
+                      c.onClick?.();
+                    }}
+                  >
+                    {c.icon && <span className="lq-ws-status__menu-icon">{c.icon}</span>}
+                    <span className="lq-ws-status__menu-text">
+                      <span>{c.label}</span>
+                      {c.detail && <span className="lq-ws-status__muted">{c.detail}</span>}
+                    </span>
+                    <span className={`lq-ws-status__pill lq-ws-status__pill--${c.status}`}>{statusLabel(c)}</span>
+                  </button>
+                ))}
+              </div>
+            </Popover>
+          </>
+        )}
+        {history && onUndo && (
+          <button type="button" className="lq-ws-status__button" onClick={onUndo} aria-label={uiText("Annuler", "Undo", "Deshacer")} title={uiText("Annuler (Ctrl+Z)", "Undo (Ctrl+Z)", "Deshacer (Ctrl+Z)")}>
+            <UndoIcon size={14} />
+          </button>
+        )}
+        {history && onRedo && (
+          <button type="button" className="lq-ws-status__button" onClick={onRedo} aria-label={uiText("Rétablir", "Redo", "Rehacer")} title={uiText("Rétablir (Ctrl+Y)", "Redo (Ctrl+Y)", "Rehacer (Ctrl+Y)")}>
+            <RedoIcon size={14} />
+          </button>
+        )}
+        {onVoicePrompt && <VoiceButton onPrompt={onVoicePrompt} />}
+      </div>
+      <div className="lq-ws-status__group lq-ws-status__group--end">
+        {main && (
+          <>
+            <button ref={sessionsRef} type="button" className="lq-ws-status__button" onClick={() => setSessionsOpen((o) => !o)} aria-expanded={sessionsOpen} title={uiText("Horaires des places boursières", "Market hours", "Horarios de los mercados")}>
+              <SessionLine session={main} now={now} />
+            </button>
+            <Popover open={sessionsOpen} onClose={() => setSessionsOpen(false)} anchorRef={sessionsRef} placement="top">
+              <div className="lq-ws-status__menu">
+                <div className="lq-ws-status__menu-title">{uiText("Places boursières", "Exchanges", "Mercados")}</div>
+                {sessions!.map((s) => (
+                  <div key={s.id} className="lq-ws-status__menu-row">
+                    <SessionLine session={s} now={now} />
+                    {!s.alwaysOpen && (
+                      <span className="lq-ws-status__muted lq-ws-status__hours">
+                        {s.open}–{s.close}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </Popover>
+          </>
+        )}
+        {latencyMs != null && (
+          <span className="lq-ws-status__muted" title={uiText("Latence", "Latency", "Latencia")}>
+            {Math.round(latencyMs)} ms
+          </span>
+        )}
+        {clock && <span className="lq-ws-status__clock">{utc}</span>}
+      </div>
+    </div>
+  );
+}

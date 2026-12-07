@@ -56,6 +56,49 @@ export interface WorkspaceSideRailProps {
   /** Boutons de l'application tout en bas du rail, sous l'aide (ex. fermer le graphique). */
   bottomActions?: WorkspaceRailAction[];
   onOpenHelp: () => void;
+  /** Alertes, disposition et capture sont dans la barre du haut de l'espace de travail : le rail ne les montre plus. */
+  movedToTopBar?: boolean;
+}
+
+/** Appareil photo et son menu (télécharger, copier, ouvrir) : dans le rail, ou dans la barre du haut. */
+export function CaptureMenuButton({ onCapture, className = "lq-chart__icon-button" }: { onCapture: (action: ChartCaptureActionKind) => void; className?: string }) {
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const captureRef = useRef<HTMLButtonElement>(null);
+  const captureLabel = uiText("Capturer le graphique", "Capture the chart", "Capturar el gráfico");
+  return (
+    <>
+      <button
+        ref={captureRef}
+        type="button"
+        className={[className, captureOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+        onClick={() => setCaptureOpen((o) => !o)}
+        aria-label={captureLabel}
+        aria-haspopup="menu"
+        aria-expanded={captureOpen}
+        title={captureLabel}
+      >
+        <CameraIcon size={16} />
+      </button>
+      <Popover open={captureOpen} onClose={() => setCaptureOpen(false)} anchorRef={captureRef} placement="bottom">
+        <div className="lq-chart__timeframe-menu" role="menu">
+          {CHART_CAPTURE_ACTIONS.map(({ action, label }) => (
+            <button
+              key={action}
+              type="button"
+              role="menuitem"
+              className="lq-chart__timeframe-option"
+              onClick={() => {
+                setCaptureOpen(false);
+                onCapture(action);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </Popover>
+    </>
+  );
 }
 
 /** The vertical strip of icons down the workspace's right edge.
@@ -84,8 +127,8 @@ export function WorkspaceSideRail({
   appPanels,
   bottomActions,
   onOpenHelp,
+  movedToTopBar = false,
 }: WorkspaceSideRailProps) {
-  const [captureOpen, setCaptureOpen] = useState(false);
   const labels = railLabels();
   const brokerLabel = broker
     ? broker.connected > 0
@@ -95,8 +138,6 @@ export function WorkspaceSideRail({
   const fullscreenLabel = workspaceFullscreen
     ? uiText("Quitter le plein écran de l'espace de travail", "Exit workspace full screen", "Salir de la pantalla completa del espacio de trabajo")
     : uiText("Plein écran de l'espace de travail", "Workspace full screen", "Pantalla completa del espacio de trabajo");
-  const captureLabel = uiText("Capturer le graphique", "Capture the chart", "Capturar el gráfico");
-  const captureRef = useRef<HTMLButtonElement>(null);
   return (
     <div className="lq-chart-workspace__side-rail">
       {hasWatchlists && (
@@ -110,7 +151,7 @@ export function WorkspaceSideRail({
           <WatchlistIcon size={16} />
         </button>
       )}
-      {hasAlerts && (
+      {hasAlerts && !movedToTopBar && (
         <button
           type="button"
           className={["lq-chart__icon-button", panelOpen && activeTab === "alerts" && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
@@ -169,7 +210,7 @@ export function WorkspaceSideRail({
           control for it belongs on the workspace's own rail rather than duplicated/hidden inside
           each panel's header. It used to pick a panel count only (1/2/4/6/8); it now picks a whole
           layout — how many panels, and where each one goes — see WorkspaceLayoutMenu. */}
-      <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} />
+      {!movedToTopBar && <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} />}
       {/* The whole workspace, not just one panel — always visible, same as the layout menu right
           above it, with no panel-count precondition. */}
       {showFullscreenButton && (
@@ -205,40 +246,7 @@ export function WorkspaceSideRail({
       })}
       {/* Capture du graphique au premier plan — un seul bouton pour l'espace de travail, comme le plein écran,
           plutôt qu'un dans l'en-tête de chaque graphique. */}
-      {onCapture && (
-        <>
-          <button
-            ref={captureRef}
-            type="button"
-            className={["lq-chart__icon-button", captureOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
-            onClick={() => setCaptureOpen((o) => !o)}
-            aria-label={captureLabel}
-            aria-haspopup="menu"
-            aria-expanded={captureOpen}
-            title={captureLabel}
-          >
-            <CameraIcon size={16} />
-          </button>
-          <Popover open={captureOpen} onClose={() => setCaptureOpen(false)} anchorRef={captureRef} placement="bottom">
-            <div className="lq-chart__timeframe-menu" role="menu">
-              {CHART_CAPTURE_ACTIONS.map(({ action, label }) => (
-                <button
-                  key={action}
-                  type="button"
-                  role="menuitem"
-                  className="lq-chart__timeframe-option"
-                  onClick={() => {
-                    setCaptureOpen(false);
-                    onCapture(action);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </Popover>
-        </>
-      )}
+      {onCapture && !movedToTopBar && <CaptureMenuButton onCapture={onCapture} />}
       {captureActions?.map((a) => (
         <button
           key={a.id}

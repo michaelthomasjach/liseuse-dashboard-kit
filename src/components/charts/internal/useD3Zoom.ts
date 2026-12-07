@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as d3 from "d3";
-import { PanVelocityTracker, startPanInertia, type PanInertiaHandle } from "./panInertia";
+import { PAN_SMOOTHING_MS, PanVelocityTracker, prefersReducedMotion, startPanInertia, type PanInertiaHandle } from "./panInertia";
 
 export interface UseD3ZoomOptions {
   width: number;
@@ -33,6 +33,9 @@ export interface UseD3ZoomOptions {
    *  par un appui maintenu) : le glisser que d3-zoom avait commencé ne déplace plus la vue, et finit sans inertie. Lu à
    *  chaque évènement. */
   suspendedRef?: { current: boolean };
+  /** Glisser amorti : pendant qu'on tient le bouton, la vue rejoint le pointeur en douceur (quelques dizaines de
+   *  millisecondes) au lieu de sauter à chaque évènement. Défaut vrai ; jamais sous `prefers-reduced-motion`. */
+  panSmoothing?: boolean;
 }
 
 export interface UseD3ZoomResult<T extends Element> {
@@ -64,6 +67,7 @@ export function useD3Zoom<T extends Element>({
   panInertia = true,
   inertiaAxes = "xy",
   suspendedRef,
+  panSmoothing = true,
 }: UseD3ZoomOptions): UseD3ZoomResult<T> {
   const behaviorRef = useRef<d3.ZoomBehavior<T, unknown> | null>(null);
   const onZoomRef = useRef(onZoom);
@@ -85,11 +89,22 @@ export function useD3Zoom<T extends Element>({
   onUserZoomRef.current = onUserZoom;
   const suspendedRefRef = useRef(suspendedRef);
   suspendedRefRef.current = suspendedRef;
-  const inertiaOptionsRef = useRef({ panInertia, inertiaAxes });
-  inertiaOptionsRef.current = { panInertia, inertiaAxes };
+  const inertiaOptionsRef = useRef({ panInertia, inertiaAxes, panSmoothing });
+  inertiaOptionsRef.current = { panInertia, inertiaAxes, panSmoothing };
+  // Le glisser amorti en cours (voir `panSmoothing`) : la vue montrée court après celle du pointeur.
+  const followRef = useRef<{ shown: d3.ZoomTransform; target: d3.ZoomTransform; frame: number; last: number; el: Element } | null>(null);
+  /** Arrête le suivi. La vue montrée devient celle de d3-zoom, pour que le geste suivant reparte de là. */
+  function stopFollow() {
+    const f = followRef.current;
+    if (!f) return;
+    followRef.current = null;
+    window.cancelAnimationFrame(f.frame);
+    (f.el as unknown as { __zoom: d3.ZoomTransform }).__zoom = f.shown;
+  }
   // L'inertie en cours, arrêtée par tout nouveau geste et toute transformation appliquée par programme.
   const inertiaRef = useRef<PanInertiaHandle | null>(null);
   function stopInertia() {
+    stopFollow();
     inertiaRef.current?.cancel();
     inertiaRef.current = null;
   }
@@ -171,12 +186,21 @@ export function useD3Zoom<T extends Element>({
         if (gesture?.drag && source && (source.type === "mousemove" || source.type === "touchmove")) {
           // Un deuxième doigt ou un changement d'échelle : c'est un pincement, pas un glisser.
           if (event.transform.k !== gesture.k || (source.touches?.length ?? 1) > 1) gesture.drag = false;
-          else tracker.push(event.transform.x, event.transform.y);
+          else {
+            tracker.push(event.transform.x, event.transform.y);
+            if (inertiaOptionsRef.current.panSmoothing && !prefersReducedMotion() && typeof window.requestAnimationFrame === "function") {
+              followTo(event.transform);
+              return;
+            }
+          }
         }
+        stopFollow();
         emitZoom(event.transform);
       })
       .on("end", () => {
         if (inertiaStepping) return;
+        // Un suivi encore en route : sans inertie il finit son chemin jusqu'au pointeur ; avec, l'inertie part de la vue
+        // montrée (sa propre course couvre l'écart restant).
         const ended = gesture;
         gesture = null;
         const { panInertia: inertiaOn, inertiaAxes: axes } = inertiaOptionsRef.current;
@@ -187,6 +211,7 @@ export function useD3Zoom<T extends Element>({
         if (!ended?.drag || !inertiaOn) return;
         const velocity = tracker.release();
         if (!velocity) return;
+        stopFollow();
         if (axes === "x") velocity.vy = 0;
         if (axes === "y") velocity.vx = 0;
         inertiaRef.current = startPanInertia(velocity, (dx, dy) => {
@@ -222,6 +247,34 @@ export function useD3Zoom<T extends Element>({
     let gesture: { drag: boolean; k: number; suspended: boolean } | null = null;
     const tracker = new PanVelocityTracker();
     let inertiaStepping = false;
+    // Une image du glisser amorti : la vue montrée parcourt la part 1 − e^(−dt/τ) de l'écart qui la sépare du pointeur.
+    const followTo = (target: d3.ZoomTransform) => {
+      const f = followRef.current;
+      if (f) {
+        f.target = target;
+        return;
+      }
+      const state = { shown: lastTransformRef.current, target, frame: 0, last: performance.now(), el };
+      followRef.current = state;
+      const tick = () => {
+        if (followRef.current !== state) return;
+        const t = performance.now();
+        const a = 1 - Math.exp(-(t - state.last) / PAN_SMOOTHING_MS);
+        state.last = t;
+        const { shown, target: to } = state;
+        const x = shown.x + (to.x - shown.x) * a;
+        const y = shown.y + (to.y - shown.y) * a;
+        const close = Math.abs(to.x - x) < 0.5 && Math.abs(to.y - y) < 0.5;
+        state.shown = close ? to : new d3.ZoomTransform(to.k, x, y);
+        emitZoom(state.shown);
+        if (close) {
+          followRef.current = null;
+          return;
+        }
+        state.frame = window.requestAnimationFrame(tick);
+      };
+      state.frame = window.requestAnimationFrame(tick);
+    };
     // d3-zoom garde le geste en cours sur l'élément (`__zooming`, avec les doigts posés). Un comportement rattaché en
     // plein toucher (la hauteur du graphique change quand la barre d'adresse d'un mobile apparaît ou disparaît) ou un
     // toucher dont la fin s'est perdue laissait ce geste orphelin : chaque nouveau doigt devenait le « deuxième » d'un

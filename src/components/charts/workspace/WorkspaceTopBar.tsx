@@ -1,0 +1,107 @@
+import { useEffect, type ReactNode } from "react";
+import { AlarmClockIcon, CloseIcon, PlusIcon, SearchIcon } from "../../icons";
+import { uiText } from "../candlestick/uiText";
+import type { ChartCaptureActionKind } from "../candlestick/captureChart";
+import type { ChartWorkspaceGridLayout } from "./gridLayouts";
+import { WorkspaceLayoutMenu } from "./WorkspaceLayoutMenu";
+import { CaptureMenuButton } from "./WorkspaceSideRail";
+
+/** Un onglet de la barre du haut : un graphique ou un espace de travail ouvert. */
+export interface WorkspaceTab {
+  id: string;
+  label: string;
+  /** Petite ligne sous le nom ou à côté (unité de temps, nombre de fenêtres). */
+  hint?: string;
+}
+
+/** Barre du haut de l'espace de travail : onglets, recherche (Ctrl+K), puis alertes, capture et disposition. */
+export interface ChartWorkspaceTopBar {
+  tabs?: WorkspaceTab[];
+  activeTabId?: string;
+  onSelectTab?: (id: string) => void;
+  /** Croix sur chaque onglet (pas sur le dernier restant). */
+  onCloseTab?: (id: string) => void;
+  /** Bouton « + » après les onglets. */
+  onNewTab?: () => void;
+  /** Champ de recherche : ouvre la recherche de l'application. Ctrl+K (⌘K) aussi. */
+  onSearch?: () => void;
+  searchPlaceholder?: string;
+  /** Boutons de l'application à droite, avant les alertes. */
+  extra?: ReactNode;
+}
+
+export interface WorkspaceTopBarProps extends ChartWorkspaceTopBar {
+  alerts?: { open: boolean; onToggle: () => void };
+  onCapture?: (action: ChartCaptureActionKind) => void;
+  gridLayout: ChartWorkspaceGridLayout;
+  onGridLayoutChange: (layout: ChartWorkspaceGridLayout) => void;
+}
+
+export function WorkspaceTopBar({ tabs, activeTabId, onSelectTab, onCloseTab, onNewTab, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
+  useEffect(() => {
+    if (!onSearch) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        onSearch();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onSearch]);
+  const alertsLabel = uiText("Alertes", "Alerts", "Alertas");
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+  return (
+    <div className="lq-ws-top">
+      {tabs && tabs.length > 0 && (
+        <div className="lq-ws-top__tabs" role="tablist" aria-label={uiText("Graphiques ouverts", "Open charts", "Gráficos abiertos")}>
+          {tabs.map((t) => {
+            const active = t.id === activeTabId;
+            return (
+              <div key={t.id} className={["lq-ws-top__tab", active && "lq-ws-top__tab--active"].filter(Boolean).join(" ")}>
+                <button type="button" role="tab" aria-selected={active} className="lq-ws-top__tab-button" onClick={() => onSelectTab?.(t.id)} title={t.hint ? `${t.label} · ${t.hint}` : t.label}>
+                  <span className="lq-ws-top__tab-label">{t.label}</span>
+                  {t.hint && <span className="lq-ws-top__tab-hint">{t.hint}</span>}
+                </button>
+                {onCloseTab && tabs.length > 1 && (
+                  <button type="button" className="lq-ws-top__tab-close" onClick={() => onCloseTab(t.id)} aria-label={uiText(`Fermer ${t.label}`, `Close ${t.label}`, `Cerrar ${t.label}`)}>
+                    <CloseIcon size={12} />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {onNewTab && (
+            <button type="button" className="lq-ws-top__icon" onClick={onNewTab} aria-label={uiText("Nouvel onglet", "New tab", "Nueva pestaña")} title={uiText("Nouvel onglet", "New tab", "Nueva pestaña")}>
+              <PlusIcon size={14} />
+            </button>
+          )}
+        </div>
+      )}
+      {onSearch && (
+        <button type="button" className="lq-ws-top__search" onClick={onSearch}>
+          <SearchIcon size={14} />
+          <span className="lq-ws-top__search-text">{searchPlaceholder ?? uiText("Rechercher un symbole…", "Search a symbol…", "Buscar un símbolo…")}</span>
+          <kbd className="lq-ws-top__kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
+      )}
+      <div className="lq-ws-top__actions">
+        {extra}
+        {alerts && (
+          <button
+            type="button"
+            className={["lq-chart__icon-button", alerts.open && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+            onClick={alerts.onToggle}
+            aria-label={alertsLabel}
+            aria-pressed={alerts.open}
+            title={alertsLabel}
+          >
+            <AlarmClockIcon size={16} />
+          </button>
+        )}
+        {onCapture && <CaptureMenuButton onCapture={onCapture} />}
+        <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} />
+      </div>
+    </div>
+  );
+}

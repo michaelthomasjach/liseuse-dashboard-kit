@@ -3,6 +3,8 @@ import { Children, cloneElement, type ReactElement, type ReactNode, useCallback,
 import { captureChartCanvas, runChartCapture, type ChartCaptureActionKind } from "./candlestick/captureChart";
 import { Spinner } from "../feedback/Spinner";
 import type { WorkspaceRailAction } from "./workspace/WorkspaceSideRail";
+import { WorkspaceStatusBar, type ChartWorkspaceStatusBar } from "./workspace/WorkspaceStatusBar";
+import { WorkspaceTopBar, type ChartWorkspaceTopBar } from "./workspace/WorkspaceTopBar";
 import type { SymbolSearchList } from "./candlestick/interfaces/SymbolSearchList.interface";
 import { DetachedWindow } from "./candlestick/components/DetachedWindow";
 import type { CandlestickChartProps } from "./candlestick/interfaces/CandlestickChartProps.interface";
@@ -217,6 +219,12 @@ export interface ChartWorkspaceProps {
   onToolBridge?: (bridge: import("./candlestick/ai/chartToolBridge").ChartToolBridge | null) => void;
   /** Boutons de l'application dans le rail de droite, juste au-dessus de l'aide (ex. une connexion MCP). */
   railActions?: WorkspaceRailAction[];
+  /** Barre d'état sous les fenêtres (offre, agents, connexions, annuler/rétablir, micro, places boursières, heure UTC,
+   *  latence) — ordinateur seulement. Absente : pas de barre. */
+  statusBar?: ChartWorkspaceStatusBar;
+  /** Barre du haut au-dessus des fenêtres (onglets, recherche Ctrl+K) — ordinateur seulement. Les alertes, la
+   *  capture et la disposition quittent alors le rail de droite pour elle. Absente : pas de barre. */
+  topBar?: ChartWorkspaceTopBar;
   /** Boutons de l'application dans le rail de droite, juste sous l'appareil photo (ex. graphique collaboratif). */
   railCaptureActions?: WorkspaceRailAction[];
   /** Panneaux de l'application dans le panneau de droite (ex. une discussion en direct) : un bouton chacun dans le rail,
@@ -466,6 +474,8 @@ function ChartWorkspaceBody({
   onToolBridge,
   railActions,
   railCaptureActions,
+  statusBar,
+  topBar,
   appPanels,
   railBottomActions,
   onExit,
@@ -1198,6 +1208,10 @@ function ChartWorkspaceBody({
   // Whole-workspace fullscreen too: the fixed `panelHeight` is meant for the page, not for a box that now covers the
   // viewport — keeping it left the panels at their page height in the top part of an otherwise empty fullscreen box.
   const fillHeight = workspaceFullscreen || panelHeight === undefined || rows > 1;
+  const showTopBar = !isMobileWorkspace;
+  const showStatusBar = !isMobileWorkspace;
+  // Annuler / rétablir de la barre d'état : sur la fenêtre agrandie, sinon l'active.
+  const activePanelContext = () => aiPanelContextsRef.current.get(effectiveFocusedPanelIndex ?? effectiveActivePanel ?? 0)?.();
 
   return (
     // A flex row of up to two children — `.lq-chart-workspace__grid` (the actual panel grid) and,
@@ -1312,6 +1326,16 @@ function ChartWorkspaceBody({
         <div className="lq-chart__capture-toast lq-chart-workspace__capture-toast" role="status">
           {captureToast}
         </div>
+      )}
+      <div className={["lq-chart-workspace__main", fillHeight && "lq-chart-workspace__main--fill"].filter(Boolean).join(" ")}>
+      {showTopBar && topBar && (
+        <WorkspaceTopBar
+          {...topBar}
+          alerts={hasAlerts ? { open: sidePanelState.open && activeTab === "alerts", onToggle: () => toggleTab("alerts") } : undefined}
+          onCapture={(action) => void captureFrontPanel(action)}
+          gridLayout={currentGridLayout}
+          onGridLayoutChange={handleGridLayoutChange}
+        />
       )}
       <div
         ref={gridRef}
@@ -1451,7 +1475,7 @@ function ChartWorkspaceBody({
             // Le pont des outils, comme l'assistant : au seul graphique au premier plan.
             onToolBridge: onToolBridge && i === (effectiveFocusedPanelIndex ?? 0) ? onToolBridge : undefined,
             // Chaque fenêtre donne son contexte d'assistant : les outils agissent sur la fenêtre active.
-            onAiContext: onToolBridge || ai ? (get: (() => import("./candlestick/ai/interfaces/AiChartContext.interface").AiChartContext) | null) => {
+            onAiContext: onToolBridge || ai || statusBar ? (get: (() => import("./candlestick/ai/interfaces/AiChartContext.interface").AiChartContext) | null) => {
               if (get) aiPanelContextsRef.current.set(i, get);
               else aiPanelContextsRef.current.delete(i);
             } : undefined,
@@ -1578,6 +1602,22 @@ function ChartWorkspaceBody({
             </div>
           </div>
         )}
+      </div>
+      {showStatusBar && statusBar && (
+        <WorkspaceStatusBar
+          {...statusBar}
+          onUndo={() => activePanelContext()?.controls?.undo()}
+          onRedo={() => activePanelContext()?.controls?.redo()}
+          onVoicePrompt={
+            ai && statusBar.voice !== false
+              ? (text) => {
+                  setAssistantOpen(true);
+                  setRangePrompt({ id: Date.now(), text });
+                }
+              : undefined
+          }
+        />
+      )}
       </div>
 
       {/* L'assistant, quand il est ancré : une colonne de toute la hauteur, à droite des fenêtres (voir
@@ -1837,6 +1877,7 @@ function ChartWorkspaceBody({
           captureActions={railCaptureActions}
           appPanels={appPanels?.map(({ id, label, icon, badge, live, attention }) => ({ id, label, icon, ...(badge !== undefined ? { badge } : {}), ...(live ? { live } : {}), ...(attention ? { attention } : {}) }))}
           bottomActions={railBottomActions}
+          movedToTopBar={showTopBar && topBar !== undefined}
           onOpenHelp={() => {
             setHelpTab("features");
             setHelpOpen(true);

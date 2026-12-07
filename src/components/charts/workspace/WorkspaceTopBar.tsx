@@ -27,6 +27,8 @@ export interface ChartWorkspaceTopBar {
   onCloseTab?: (id: string) => void;
   /** Double-clic sur le nom d'un onglet : champ de saisie pour le renommer (Entrée valide, Échap annule). */
   onRenameTab?: (id: string, name: string) => void;
+  /** Glisser-déposer d'un onglet : le nouvel ordre des identifiants. */
+  onReorderTabs?: (ids: string[]) => void;
   /** Bouton « + » après les onglets. */
   onNewTab?: () => void;
   /** Champ de recherche, Ctrl+K (⌘K) aussi : ouvre la recherche de symbole de la fenêtre active. `onSearch` la
@@ -45,7 +47,7 @@ export interface WorkspaceTopBarProps extends ChartWorkspaceTopBar {
   onGridLayoutChange: (layout: ChartWorkspaceGridLayout) => void;
 }
 
-export function WorkspaceTopBar({ brand, tabs, activeTabId, onSelectTab, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
+export function WorkspaceTopBar({ brand, tabs, activeTabId, onSelectTab, onReorderTabs, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
   useEffect(() => {
     if (!onSearch) return;
     const onKey = (e: KeyboardEvent) => {
@@ -59,6 +61,15 @@ export function WorkspaceTopBar({ brand, tabs, activeTabId, onSelectTab, onRenam
   }, [onSearch]);
   const alertsLabel = uiText("Alertes", "Alerts", "Alertas");
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropBefore, setDropBefore] = useState<string | null>(null);
+  const dropTab = (targetId: string | null) => {
+    if (!tabs || !dragId || !onReorderTabs) return;
+    const ids = tabs.map((t) => t.id).filter((id) => id !== dragId);
+    const at = targetId === null ? ids.length : ids.indexOf(targetId);
+    ids.splice(at < 0 ? ids.length : at, 0, dragId);
+    onReorderTabs(ids);
+  };
   const commit = () => {
     if (editing && editing.value.trim()) onRenameTab?.(editing.id, editing.value.trim());
     setEditing(null);
@@ -72,7 +83,34 @@ export function WorkspaceTopBar({ brand, tabs, activeTabId, onSelectTab, onRenam
           {tabs.map((t) => {
             const active = t.id === activeTabId;
             return (
-              <div key={t.id} className={["lq-ws-top__tab", active && "lq-ws-top__tab--active"].filter(Boolean).join(" ")}>
+              <div
+                key={t.id}
+                className={["lq-ws-top__tab", active && "lq-ws-top__tab--active", dragId === t.id && "lq-ws-top__tab--dragging", dropBefore === t.id && dragId !== t.id && "lq-ws-top__tab--drop"].filter(Boolean).join(" ")}
+                draggable={Boolean(onReorderTabs) && tabs.length > 1 && editing?.id !== t.id}
+                onDragStart={(e) => {
+                  setDragId(t.id);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", t.label);
+                }}
+                onDragOver={(e) => {
+                  if (!dragId) return;
+                  e.preventDefault();
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const after = e.clientX > r.left + r.width / 2;
+                  const idx = tabs.findIndex((x) => x.id === t.id);
+                  setDropBefore(after ? (tabs[idx + 1]?.id ?? "__end") : t.id);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  dropTab(dropBefore === "__end" ? null : dropBefore);
+                  setDragId(null);
+                  setDropBefore(null);
+                }}
+                onDragEnd={() => {
+                  setDragId(null);
+                  setDropBefore(null);
+                }}
+              >
                 {editing?.id === t.id ? (
                   <span className="lq-ws-top__tab-button">
                     <GridIcon size={13} />

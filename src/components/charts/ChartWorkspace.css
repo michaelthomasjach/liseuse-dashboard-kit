@@ -2878,3 +2878,45 @@
 .lq-ws-top__tab-card-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .lq-ws-top__tab-card-item { display: inline-flex; align-items: center; gap: 6px; }
 .lq-ws-top__tab-card-muted { display: inline-flex; align-items: center; gap: 4px; color: var(--lq-color-text-muted); }
+
+/* Onglet actif : il recouvre le filet du haut des fenêtres et se fond dans la zone du graphique ; les onglets inactifs
+   gardent le filet sous eux. */
+.lq-ws-top { position: relative; z-index: 2; }
+.lq-ws-top__tabs { margin-bottom: -1px; overflow-y: hidden; }
+.lq-ws-top__tab--active,
+.lq-ws-top__tab--active:hover {
+  height: calc(100% + 1px);
+  background: var(--lq-color-panel);
+}
+
+/* Onglet actif façon navigateur : la barre est un ton à part, l'onglet actif prend le fond du graphique (celui de
+   l'en-tête sous lui), recouvre le filet et s'évase en bas par deux arrondis inversés. */
+.lq-ws-top { background: color-mix(in srgb, var(--lq-color-text) 4%, var(--lq-color-bg)); }
+.lq-ws-top__tab--active,
+.lq-ws-top__tab--active:hover {
+  --lq-ws-tab-bg: var(--lq-color-bg);
+  background: var(--lq-ws-tab-bg);
+  border-color: var(--lq-color-border-subtle);
+}
+.lq-ws-top__tab--active::before,
+.lq-ws-top__tab--active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+}
+.lq-ws-top__tab--active::before {
+  left: -9px;
+  background: radial-gradient(circle at 0 0, transparent 7.5px, var(--lq-ws-tab-bg) 8px);
+}
+.lq-ws-top__tab--active::after {
+  right: -9px;
+  background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--lq-ws-tab-bg) 8px);
+}
+.lq-ws-top__tabs { padding-left: 10px; padding-right: 4px; gap: 10px; }
+
+/* Glisser-déposer des onglets : l'onglet tiré s'estompe, l'emplacement visé s'ouvre d'un petit écart. */
+.lq-ws-top__tab--dragging { opacity: 0.45; }
+.lq-ws-top__tab--drop { margin-left: 24px; transition: margin-left 120ms ease-out; }

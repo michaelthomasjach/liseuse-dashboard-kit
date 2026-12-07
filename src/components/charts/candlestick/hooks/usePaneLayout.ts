@@ -919,13 +919,46 @@ export function usePaneLayout({
   function startPaneResize(paneKey: string, e: React.PointerEvent) {
     e.preventDefault();
     e.stopPropagation();
+    if (plotBoundedHeight <= 0) return;
+    const H = plotBoundedHeight;
+    // La poignée est la séparation entre ce panneau et celui juste au-dessus : seuls ces deux-là changent de taille.
+    // Avant, seule la hauteur du panneau tiré changeait, et le facteur commun qui rétrécit les panneaux du bas quand
+    // ils dépassent leur part du graphique faisait grandir ou rétrécir les autres (le MACD sous le RSI) en même temps.
+    const collapsedOf = (key: string) =>
+      key === "volume" ? volumeCollapsed : Boolean([...indicators, ...extraIndicators].find((ind) => ind.id === key)?.paneCollapsed);
+    const order = allPanesOrder;
+    const idx = order.indexOf(paneKey);
+    let above: string | null = null;
+    for (let i = idx - 1; i >= 0; i--) {
+      if (!collapsedOf(order[i]!)) {
+        above = order[i]!;
+        break;
+      }
+    }
+    // Les hauteurs affichées deviennent les hauteurs enregistrées (le facteur commun vaut alors 1) : rien ne saute.
+    const eff: Record<string, number> = {};
+    let fixedPx = 0;
+    for (const key of order) {
+      if (collapsedOf(key)) fixedPx += SUB_PANE_COLLAPSED_HEIGHT;
+      else eff[key] = paneHeightFraction(key) * subPanesSqueeze;
+    }
+    setPaneHeightFractions((prev) => ({ ...prev, ...eff }));
+    const startB = eff[paneKey] ?? paneHeightFraction(paneKey);
+    const startA = above ? (eff[above] ?? paneHeightFraction(above)) : 0;
+    const othersTotal = Object.entries(eff).reduce((sum, [k, v]) => (k === paneKey || k === above ? sum : sum + v), 0);
+    const room = Math.max(MIN_PANE_HEIGHT_FRACTION, MAX_SUB_PANES_TOTAL_FRACTION - fixedPx / H - othersTotal);
     const startClientY = e.clientY;
-    const startFraction = paneHeightFraction(paneKey);
     const onMove = (ev: PointerEvent) => {
-      if (plotBoundedHeight <= 0) return;
-      const deltaFraction = (ev.clientY - startClientY) / plotBoundedHeight;
-      const next = Math.min(MAX_PANE_HEIGHT_FRACTION, Math.max(MIN_PANE_HEIGHT_FRACTION, startFraction - deltaFraction));
-      setPaneHeightFractions((prev) => ({ ...prev, [paneKey]: next }));
+      const delta = (ev.clientY - startClientY) / H;
+      if (above) {
+        const total = startA + startB;
+        const b = Math.min(total - MIN_PANE_HEIGHT_FRACTION, Math.max(MIN_PANE_HEIGHT_FRACTION, startB - delta));
+        setPaneHeightFractions((prev) => ({ ...prev, [paneKey]: b, [above!]: total - b }));
+      } else {
+        // Juste sous les prix : le panneau grandit en prenant sur les prix, sans toucher aux autres.
+        const b = Math.min(room, Math.max(MIN_PANE_HEIGHT_FRACTION, startB - delta));
+        setPaneHeightFractions((prev) => ({ ...prev, [paneKey]: b }));
+      }
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);

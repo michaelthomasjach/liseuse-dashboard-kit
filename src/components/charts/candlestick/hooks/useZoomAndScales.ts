@@ -94,6 +94,9 @@ export interface UseZoomAndScalesArgs {
    *  refused for the same reason `replayArmed` refuses one while a cutoff is being chosen. */
   placementActive: boolean;
   hoveredDrawingIdRef: RefObject<string | null>;
+  /** Vrai pendant un dessin à main levée (voir useSketchDrawing) : le glisser commencé par d3-zoom avant que l'appui
+   *  maintenu n'arme le tracé ne déplace plus la vue. */
+  zoomSuspendedRef?: { current: boolean };
   /** Whether the pointer is currently over the measure tool's own rectangle body — same reason
    *  hoveredDrawingIdRef is checked below: kept live by useDrawingInteractions' own
    *  handlePointerMove so it's already correct by the time a *later* pointerdown needs it to
@@ -181,6 +184,7 @@ export function useZoomAndScales({
   replayArmed,
   placementActive,
   hoveredDrawingIdRef,
+  zoomSuspendedRef,
   measureBodyHoveredRef,
   shiftMeasureEnabled = false,
   dblClickTargetRef,
@@ -752,6 +756,7 @@ export function useZoomAndScales({
     // automatique et `constrainXPan` comme pendant le glisser.
     panInertia,
     inertiaAxes: "x",
+    suspendedRef: zoomSuspendedRef,
   });
 
   // `setXTransformViaZoom` pour les changements de vue qui ne viennent pas d'un geste de

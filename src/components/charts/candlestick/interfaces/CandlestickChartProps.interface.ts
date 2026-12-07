@@ -485,6 +485,15 @@ export interface CandlestickChartProps {
    *  clic droit, et les bougies futures déjà enregistrées (`projectedCandles`) ne sont ni affichées ni prises dans les
    *  indicateurs — elles restent dans l'état, et reviennent si l'outil est rendu. */
   futureCandlesTool?: boolean;
+  /** « Dessiner à main levée » (avec `drawingTools`) : sans outil armé, un appui maintenu ~1/3 s presque immobile sur
+   *  la zone des prix (souris ou doigt) arme un tracé libre ; au relâchement, le tracé est reconnu et remplacé par le
+   *  dessin qu'il évoque — ligne de tendance, horizontale (accrochée à la mèche proche), verticale, demi-droite (trait
+   *  qui finit sur l'axe des prix), rectangle, ellipse, triangle, retracement de Fibonacci (baisse-hausse-baisse),
+   *  flèche coudée (ligne brisée), ligne fléchée (petit crochet au bout). Un gribouillis serré sur un dessin l'efface.
+   *  Tab (ou un toucher sur l'étiquette) passe à l'interprétation suivante, Échap supprime le dessin créé ; tout passe
+   *  par l'annulation habituelle. Un appui bref garde le défilement. Coupé pendant le replay, avec un outil armé
+   *  (« Bougies futures » compris) ou un outil personnalisé armé. Aide : bas du menu « Lignes ». Défaut : `true`. */
+  sketchDrawing?: boolean;
   /** « Reporter sur une autre unité de temps » : la liste des unités du bouton d'unité de la barre d'un dessin, et le
    *  sous-menu du clic droit d'un dessin ou d'un indicateur. Défaut : `true` ; `false` les retire (le bouton d'unité
    *  bascule alors seulement l'étiquette). */

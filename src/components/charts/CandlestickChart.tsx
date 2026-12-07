@@ -78,6 +78,8 @@ import { DEFAULT_STRATEGY_SETTINGS } from "./candlestick/interfaces/StrategySett
 import type { StrategySettings } from "./candlestick/interfaces/StrategySettings.interface";
 import { ChartSidePaneColumn } from "./candlestick/components/ChartSidePaneColumn";
 import { ToolsRail } from "./candlestick/components/ToolsRail";
+import { SketchOverlay } from "./candlestick/components/SketchOverlay";
+import { SketchHelpModal } from "./candlestick/components/SketchHelpModal";
 import { CustomToolbarsLayer } from "./candlestick/components/CustomToolbarsLayer";
 import { useCustomToolbars } from "./candlestick/hooks/useCustomToolbars";
 import { ChartLegend } from "./candlestick/components/ChartLegend";
@@ -276,6 +278,7 @@ function CandlestickChartBody({
   onRecentEmojisChange,
   emojiTool = true,
   futureCandlesTool = true,
+  sketchDrawing = true,
   timeframeMove = true,
   defaultDrawingStylePresets,
   onDrawingStylePresetsChange,
@@ -1541,6 +1544,10 @@ function CandlestickChartBody({
     [indicators]
   );
 
+  // Vrai pendant un dessin à main levée (useSketchDrawing) : le glisser commencé par d3-zoom ne déplace plus la vue.
+  const zoomSuspendedRef = useRef(false);
+  const [sketchHelpOpen, setSketchHelpOpen] = useState(false);
+
   const {
     yTransform,
     setYTransform,
@@ -1588,7 +1595,7 @@ function CandlestickChartBody({
     activeTool,
     replayArmed: replayState.armed,
     placementActive,
-    hoveredDrawingIdRef, measureBodyHoveredRef,
+    hoveredDrawingIdRef, measureBodyHoveredRef, zoomSuspendedRef,
     shiftMeasureEnabled: measureShortcut,
     dblClickTargetRef,
     yAutoScalingState,
@@ -1850,6 +1857,9 @@ function CandlestickChartBody({
     handleOverlayPointerDown,
     handleOverlayPointerUp,
     selectionBox,
+    sketchPathRef,
+    sketchTag,
+    cycleSketch,
   } = useDrawingInteractions({
     // Zone bornée aux bougies existantes et closes (ni futur, ni bougie en formation, ni avant la première bougie).
     onRangePicked: (a: Date, b: Date) => setAskRange(clampRangeToCandles(orderedRange(a, b), data, lastCandleOpen)),
@@ -1941,6 +1951,10 @@ function CandlestickChartBody({
     xScale,
     maxXZoom,
     setXTransformAnimated, setTextEntry, setEditingCell,
+    // « Dessiner à main levée » : seulement avec les outils de dessin, hors replay et sans outil personnalisé armé (un
+    // outil de dessin armé, « Bougies futures » compris, le coupe aussi, voir useSketchDrawing).
+    sketchEnabled: sketchDrawing && drawingTools && !replayState.active && !replayState.armed && !activeCustomTool,
+    zoomSuspendedRef,
     activeEmoji,
   });
   // An armed custom tool takes the next plot click (instead of the drawing tools), reports it, then disarms. A
@@ -3115,6 +3129,7 @@ function CandlestickChartBody({
       onToggleWorkspaceFullscreen={isMobileRail ? onToggleWorkspaceFullscreen : undefined}
       recentEmojis={recentEmojis}
       futureCandlesTool={futureCandlesTool}
+      onOpenSketchHelp={sketchDrawing ? () => setSketchHelpOpen(true) : undefined}
       activeEmoji={activeEmoji}
       onPickEmoji={
         emojiTool
@@ -3287,6 +3302,18 @@ function CandlestickChartBody({
           </div>
         )}
         {/* Message de l'application (`notice`) : en haut au centre du tracé des prix, seul lui capte le pointeur. */}
+        {/* « Dessiner à main levée » : le trait en cours et l'étiquette de la forme reconnue. */}
+        {sketchDrawing && drawingTools && priceHeight > 0 && (
+          <SketchOverlay
+            left={dims.margin.left}
+            top={dims.margin.top}
+            width={dims.boundedWidth + dims.margin.right}
+            height={priceHeight}
+            pathRef={sketchPathRef}
+            tag={sketchTag}
+            onCycle={cycleSketch}
+          />
+        )}
         {notice !== undefined && notice !== null && notice !== false && (
           <div className="lq-chart__notice" style={{ left: dims.margin.left, top: dims.margin.top + 8, width: dims.boundedWidth }}>
             {notice}
@@ -4020,6 +4047,7 @@ function CandlestickChartBody({
         />
       )}
 
+      <SketchHelpModal open={sketchHelpOpen} onClose={() => setSketchHelpOpen(false)} />
       <StableChartModals
         {...correlationSetup}
         draft={draft}

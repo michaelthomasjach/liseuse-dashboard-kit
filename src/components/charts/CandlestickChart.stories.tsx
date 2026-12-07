@@ -1335,6 +1335,17 @@ export const LockedZoneToRightEdge: Story = {
   ),
 };
 
+/** « Dessiner à main levée » (`sketchDrawing`, actif par défaut) : sans outil armé, maintenir l'appui ~1/3 s sans bouger,
+ *  puis tracer — trait, boucle, zigzag, crochet… Tab change d'interprétation, Échap supprime, un gribouillis efface. */
+export const SketchDrawing: Story = {
+  name: "Dessiner à main levée (sketchDrawing)",
+  render: () => (
+    <div style={{ height: 520 }}>
+      <CandlestickChart data={LOCKED_ZONE_DATASET} symbol="DEMO" height={520} drawingTools />
+    </div>
+  ),
+};
+
 /** Outils de l'application dans la barre de gauche (`customTools`) : un clic arme l'outil, le clic suivant sur le graphique renvoie le prix et la date. */
 export const CustomTools: Story = {
   name: "Outils personnalisés (customTools)",

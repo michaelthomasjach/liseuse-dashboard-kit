@@ -18,6 +18,8 @@ export interface ToolCategorySheetProps {
   onSelect: (type: DrawingToolType) => void;
   onClose: () => void;
   onOpenToolInfo: (type: DrawingToolType) => void;
+  /** Aide « Dessiner à main levée », en bas de la feuille « Lignes ». Absent : pas d'entrée. */
+  onOpenSketchHelp?: () => void;
 }
 
 /** The mobile rail's stand-in for a tool category's flyout menu (see ToolsRail's own `horizontal`
@@ -31,7 +33,7 @@ export interface ToolCategorySheetProps {
  *  panel isolates its own stacking context, so anything rendered inside one can't out-stack a
  *  sibling panel no matter its z-index.
  */
-export function ToolCategorySheet({ category, selectedType, onSelect, onClose, onOpenToolInfo }: ToolCategorySheetProps) {
+export function ToolCategorySheet({ category, selectedType, onSelect, onClose, onOpenToolInfo, onOpenSketchHelp }: ToolCategorySheetProps) {
   const theme = useLqTheme();
   // The category still being *rendered*, which lags `category` by one exit animation: picking a
   // tool nulls the prop immediately, and unmounting right then would cut the slide-down off
@@ -127,6 +129,17 @@ export function ToolCategorySheet({ category, selectedType, onSelect, onClose, o
                 </Fragment>
               );
             })}
+            {shown.id === "lines" && onOpenSketchHelp && (
+              <>
+                <div className="lq-chart__tool-sheet-divider" aria-hidden="true" />
+                <div className="lq-chart__tool-sheet-row">
+                  <button type="button" className="lq-chart__tool-sheet-option" onClick={onOpenSketchHelp}>
+                    <InfoIcon size={18} />
+                    {uiText("Dessiner à main levée…", "Freehand drawing…", "Dibujar a mano alzada…")}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

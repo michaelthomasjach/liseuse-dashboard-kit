@@ -18,6 +18,7 @@ import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
 import { useAxisHandleDrag, type ChannelHandle } from "./useAxisHandleDrag";
 import { PanVelocityTracker, startPanInertia, type PanInertiaHandle } from "../../internal/panInertia";
 import { placeDrawingOnClick, type DrawingPlacementContext } from "./placeDrawingOnClick";
+import { useSketchDrawing } from "./useSketchDrawing";
 import { isDragMove, startsDrawPress } from "./drawPlacementGesture";
 import { AXIS_SHAPE_MIRROR_HANDLE_INDEX, AXIS_SHAPE_TYPES, HIGHLIGHTER_WIDTH, thicknessOf, type Pt } from "../shapeGeometry";
 import { DRAWING_HIT_DISTANCE, CLICK_DRAG_THRESHOLD, TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS, TABLE_BORDER_HIT_MARGIN } from "../constants";
@@ -158,6 +159,11 @@ export interface UseDrawingInteractionsArgs {
   /** Outil « Émojis » : l'émoji que le prochain clic pose (voir placeDrawingOnClick). */
   activeEmoji?: string | null;
   setEditingCell: (v: EditingCellState | null) => void;
+  /** « Dessiner à main levée » (voir useSketchDrawing) : prop `sketchDrawing`, déjà coupée pendant le replay, l'outil
+   *  « Bougies futures » ou un outil personnalisé armé. */
+  sketchEnabled?: boolean;
+  /** Partagé avec useZoomAndScales : vrai pendant un tracé à main levée, d3-zoom ne déplace plus la vue. */
+  zoomSuspendedRef?: MutableRef<boolean>;
 }
 
 /** Every pointer-driven interaction with drawings: placing a new one (click-to-place tools,
@@ -259,7 +265,34 @@ export function useDrawingInteractions({
   setTextEntry,
   setEditingCell,
   activeEmoji,
+  sketchEnabled = false,
+  zoomSuspendedRef: zoomSuspendedRefArg,
 }: UseDrawingInteractionsArgs) {
+  const ownZoomSuspendedRef = useRef(false);
+  const zoomSuspendedRef = zoomSuspendedRefArg ?? ownZoomSuspendedRef;
+  const sketch = useSketchDrawing({
+    enabled: sketchEnabled,
+    activeTool,
+    data,
+    dims,
+    priceHeight,
+    plotBoundedHeight,
+    zoomedXScale,
+    zoomedPriceScale,
+    indexForDate,
+    dateForIndex,
+    drawings,
+    visibleDrawings,
+    commitDrawings,
+    drawingIdRef,
+    defaultDrawingStyle,
+    selectedDrawingId,
+    setSelectedDrawingId,
+    drawingsLocked,
+    pixelYForDrawing,
+    overlayProjections,
+    zoomSuspendedRef,
+  });
   // See the hover pass in updateHoverState for why this is a ref and not state.
   const hoveredIndicatorIdRef = useRef<string | null>(null);
   // Pointeur sur une barre de volume (pour le double-clic, qui ouvre les paramètres du volume).
@@ -837,6 +870,8 @@ export function useDrawingInteractions({
     // Pincement : pas de survol ni de réticule qui sautent d'un doigt à l'autre pendant le zoom.
     if (pinchingRef.current && e.pointerType === "touch") return;
     shiftHeldRef.current = e.shiftKey;
+    // Dessin à main levée armé : le mouvement prolonge le trait, rien d'autre (ni survol ni réticule).
+    if (sketch.trackMove(e)) return;
     if (data.length === 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
@@ -1030,6 +1065,7 @@ export function useDrawingInteractions({
    *  (un dessin ou une poignée déplacés reviennent à leur place) et ses captures relâchées, pour que d3-zoom zoome. */
   function startPinch(el: Element) {
     pinchingRef.current = true;
+    sketch.cancel();
     tapSelectRef.current = null;
     // Poignée d'un dessin à un seul point ou poignée de la mesure tenues par le premier doigt : lâchées.
     dragAxisRef.current = null;
@@ -1223,6 +1259,9 @@ export function useDrawingInteractions({
       dragMeasureBodyRef.current = { startClientX: e.clientX, startClientY: e.clientY, orig: measurePoints };
       return;
     }
+    // Appui dans le vide de la zone des prix : maintenu ~1/3 s presque immobile, il arme le dessin à main levée (voir
+    // useSketchDrawing). Rien n'est pris au geste avant : le défilement ci-dessous et celui de d3-zoom suivent leur cours.
+    if (!tapSelectRef.current) sketch.beginPress(e);
     if (!zoomable) return;
     const startClientY = e.clientY;
     // One rect covers the whole plot column — price, volume and every indicator pane — so a
@@ -1251,6 +1290,8 @@ export function useDrawingInteractions({
     yInertiaRef.current?.cancel();
     yInertiaRef.current = null;
     const tracker = new PanVelocityTracker();
+    // Le geste est devenu un dessin à main levée : plus de défilement vertical, ni d'inertie au relâchement.
+    let sketched = false;
     // Le déplacement vertical cumulé depuis que le geste a pris l'axe, inertie comprise.
     let dy = 0;
     const applyDy = () => {
@@ -1266,6 +1307,10 @@ export function useDrawingInteractions({
     const onMove = (ev: PointerEvent) => {
       // Pincement en cours : le zoom seul, l'axe des prix ne suit pas le premier doigt.
       if (pinchingRef.current) return;
+      if (zoomSuspendedRef.current) {
+        sketched = true;
+        return;
+      }
       if (yEngagedAt === null) {
         const rawDy = ev.clientY - startClientY;
         if (Math.abs(rawDy) < Y_PAN_DEADZONE_PX || Math.abs(rawDy) < 2 * Math.abs(ev.clientX - startClientX)) return;
@@ -1282,7 +1327,7 @@ export function useDrawingInteractions({
       window.removeEventListener("pointercancel", onUp);
       // Inertie verticale : seulement si le geste avait pris l'axe (un glisser horizontal sur un axe automatique n'a
       // rien déplacé en Y), et pas pour un toucher repris par le navigateur.
-      if (!panInertia || yEngagedAt === null || ev.type !== "pointerup") return;
+      if (sketched || !panInertia || yEngagedAt === null || ev.type !== "pointerup") return;
       const velocity = tracker.release();
       if (!velocity) return;
       yInertiaRef.current = startPanInertia({ vx: 0, vy: velocity.vy }, (_dx, stepDy) => {
@@ -1299,6 +1344,11 @@ export function useDrawingInteractions({
   }
 
   function handleOverlayPointerUp(e: React.PointerEvent<SVGRectElement>) {
+    // Dessin à main levée : le trait est reconnu et remplacé par son dessin ; le `click` qui suit ne fait rien.
+    if (sketch.finish(e)) {
+      suppressClickRef.current = true;
+      return;
+    }
     // Tap sur un dessin non sélectionné (tactile) : relâché sans avoir bougé ni pincé, il le sélectionne.
     const tap = tapSelectRef.current;
     if (tap) {
@@ -1446,5 +1496,9 @@ export function useDrawingInteractions({
     handleOverlayPointerDown,
     handleOverlayPointerUp,
     selectionBox,
+    /** Le trait brut du dessin à main levée et l'étiquette de la forme reconnue (voir SketchOverlay). */
+    sketchPathRef: sketch.pathRef,
+    sketchTag: sketch.tag,
+    cycleSketch: sketch.cycleSketch,
   };
 }

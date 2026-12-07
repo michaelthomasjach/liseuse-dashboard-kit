@@ -1,0 +1,132 @@
+/* « Dessiner à main levée » (voir SketchOverlay.tsx, useSketchDrawing.ts). Mêmes variables --lq-* pour tous les thèmes. */
+
+/* Le trait brut pendant le tracé : au-dessus du canevas, sans jamais prendre le pointeur. */
+.lq-chart__sketch-stroke {
+  position: absolute;
+  z-index: 5;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lq-chart__sketch-stroke path {
+  fill: none;
+  stroke: var(--lq-color-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+
+/* L'étiquette de la forme reconnue : une petite pastille au bout du tracé, fond teinté de l'accent. */
+.lq-chart__sketch-tag {
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 320px;
+  padding: 3px 8px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--lq-color-text);
+  background-color: color-mix(in srgb, var(--lq-color-accent) 12%, var(--lq-color-bg));
+  border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-md, 6px);
+  cursor: pointer;
+}
+
+.lq-chart__sketch-tag--left {
+  transform: translateX(-100%);
+}
+
+.lq-chart__sketch-tag:disabled {
+  cursor: default;
+}
+
+.lq-chart__sketch-tag:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--lq-color-accent) 20%, var(--lq-color-bg));
+}
+
+.lq-chart__sketch-tag-name {
+  font-weight: var(--lq-font-weight-semibold, 600);
+}
+
+.lq-chart__sketch-tag-hint {
+  color: var(--lq-color-text-muted);
+}
+
+.lq-chart__sketch-tag kbd,
+.lq-chart__sketch-help kbd {
+  padding: 0 4px;
+  font-family: var(--lq-font-mono, ui-monospace, monospace);
+  font-size: 0.95em;
+  border: 1px solid var(--lq-color-border);
+  border-radius: 3px;
+  background-color: var(--lq-color-bg);
+}
+
+/* Fenêtre d'aide (SketchHelpModal) : une liste de formes, chacune avec sa petite illustration du geste. */
+.lq-chart__sketch-help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-space-3, 12px);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.lq-chart__sketch-help p {
+  margin: 0;
+}
+
+.lq-chart__sketch-help-title {
+  margin: 0;
+  font-size: var(--lq-label-size, 0.68rem);
+  font-weight: var(--lq-label-weight, 700);
+  letter-spacing: var(--lq-label-tracking, 0.04em);
+  text-transform: uppercase;
+  color: var(--lq-color-text-muted);
+}
+
+.lq-chart__sketch-help-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lq-chart__sketch-help-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--lq-radius-md, 6px);
+  background-color: color-mix(in srgb, var(--lq-color-text) 4%, transparent);
+}
+
+.lq-chart__sketch-help-figure {
+  flex: none;
+  width: 56px;
+  height: 36px;
+  color: var(--lq-color-accent);
+}
+
+.lq-chart__sketch-help-figure path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lq-chart__sketch-help-item strong {
+  display: block;
+  font-weight: var(--lq-font-weight-semibold, 600);
+}
+
+.lq-chart__sketch-help-item span {
+  color: var(--lq-color-text-muted);
+}

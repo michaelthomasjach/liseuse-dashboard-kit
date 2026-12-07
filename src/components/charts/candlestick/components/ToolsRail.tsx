@@ -95,6 +95,9 @@ export interface ToolsRailProps {
   onPickEmoji?: (emoji: string) => void;
   /** Outil « Bougies futures » (catégorie Projections). Défaut true ; false le retire du rail et de sa feuille. */
   futureCandlesTool?: boolean;
+  /** « Dessiner à main levée » (prop `sketchDrawing` du graphique) : ouvre sa fenêtre d'aide, depuis le bas du menu
+   *  « Lignes ». Absent : pas d'entrée. */
+  onOpenSketchHelp?: () => void;
 }
 
 /** The drawing-tools rail (`drawingTools` prop), left-docked and vertical by default or
@@ -166,6 +169,7 @@ export function ToolsRail({
   activeEmoji = null,
   onPickEmoji,
   futureCandlesTool = true,
+  onOpenSketchHelp,
 }: ToolsRailProps) {
   // Catégories du rail, sans « Bougies futures » quand l'application ne le propose pas.
   const railCategories = futureCandlesTool
@@ -389,6 +393,22 @@ export function ToolsRail({
                           </Fragment>
                         );
                       })}
+                      {category.id === "lines" && onOpenSketchHelp && (
+                        <>
+                          <div className="lq-chart__tool-menu-divider" aria-hidden="true" />
+                          <button
+                            type="button"
+                            className="lq-chart__tool-menu-option"
+                            onClick={() => {
+                              setOpenToolMenu(null);
+                              onOpenSketchHelp();
+                            }}
+                          >
+                            <InfoIcon size={14} />
+                            {uiText("Dessiner à main levée…", "Freehand drawing…", "Dibujar a mano alzada…")}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </Popover>
                 </>
@@ -755,6 +775,14 @@ export function ToolsRail({
           setOpenToolMenu(null);
           onOpenToolInfo(type);
         }}
+        onOpenSketchHelp={
+          onOpenSketchHelp
+            ? () => {
+                setOpenToolMenu(null);
+                onOpenSketchHelp();
+              }
+            : undefined
+        }
       />
       {/* What that tool is, in the first sentence its own explanation opens with. Fixed-positioned
           against the viewport rather than absolute inside the rail: the rail is inside the chart's

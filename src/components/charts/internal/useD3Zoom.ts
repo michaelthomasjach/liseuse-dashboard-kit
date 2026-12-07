@@ -29,6 +29,10 @@ export interface UseD3ZoomOptions {
   /** Axes que l'inertie prolonge — ceux que le graphique lit vraiment dans la transformation (un graphique qui ne se
    *  déplace qu'en X ignore `y`). Défaut `"xy"`. */
   inertiaAxes?: "x" | "y" | "xy";
+  /** Vrai pendant qu'un autre geste a pris le pointeur en cours de route (le dessin à main levée du graphique, armé
+   *  par un appui maintenu) : le glisser que d3-zoom avait commencé ne déplace plus la vue, et finit sans inertie. Lu à
+   *  chaque évènement. */
+  suspendedRef?: { current: boolean };
 }
 
 export interface UseD3ZoomResult<T extends Element> {
@@ -59,6 +63,7 @@ export function useD3Zoom<T extends Element>({
   onUserZoom,
   panInertia = true,
   inertiaAxes = "xy",
+  suspendedRef,
 }: UseD3ZoomOptions): UseD3ZoomResult<T> {
   const behaviorRef = useRef<d3.ZoomBehavior<T, unknown> | null>(null);
   const onZoomRef = useRef(onZoom);
@@ -78,6 +83,8 @@ export function useD3Zoom<T extends Element>({
   constrainRef.current = constrain;
   const onUserZoomRef = useRef(onUserZoom);
   onUserZoomRef.current = onUserZoom;
+  const suspendedRefRef = useRef(suspendedRef);
+  suspendedRefRef.current = suspendedRef;
   const inertiaOptionsRef = useRef({ panInertia, inertiaAxes });
   inertiaOptionsRef.current = { panInertia, inertiaAxes };
   // L'inertie en cours, arrêtée par tout nouveau geste et toute transformation appliquée par programme.
@@ -145,11 +152,18 @@ export function useD3Zoom<T extends Element>({
         // Seul un glisser à un doigt ou à la souris peut finir en inertie — ni la molette, ni un pincement, ni une
         // transformation appliquée par programme (sans `sourceEvent`).
         const drag = !!source && (source.type === "mousedown" || (source.type === "touchstart" && (source.touches?.length ?? 0) === 1));
-        gesture = { drag, k: event.transform.k };
+        gesture = { drag, k: event.transform.k, suspended: false };
         tracker.reset();
         if (drag) tracker.push(event.transform.x, event.transform.y);
       })
       .on("zoom", (event: d3.D3ZoomEvent<T, unknown>) => {
+        // Geste repris en cours de route (voir `suspendedRef`) : la vue reste où elle est. d3-zoom a déjà rangé sa
+        // nouvelle transformation sur l'élément ; on y remet la dernière émise, pour que le geste suivant reparte de là.
+        if (event.sourceEvent && suspendedRefRef.current?.current) {
+          if (gesture) gesture.suspended = true;
+          (el as unknown as { __zoom: d3.ZoomTransform }).__zoom = lastTransformRef.current;
+          return;
+        }
         // d3-zoom only attaches a `sourceEvent` to zooms driven by real input; a `zoom.transform`
         // call (setTransform & co.) arrives with none.
         if (event.sourceEvent) onUserZoomRef.current?.();
@@ -166,6 +180,10 @@ export function useD3Zoom<T extends Element>({
         const ended = gesture;
         gesture = null;
         const { panInertia: inertiaOn, inertiaAxes: axes } = inertiaOptionsRef.current;
+        if (ended?.suspended) {
+          (el as unknown as { __zoom: d3.ZoomTransform }).__zoom = lastTransformRef.current;
+          return;
+        }
         if (!ended?.drag || !inertiaOn) return;
         const velocity = tracker.release();
         if (!velocity) return;
@@ -201,7 +219,7 @@ export function useD3Zoom<T extends Element>({
     behaviorRef.current = behavior;
     const selection = d3.select(el);
     // Le geste d3-zoom en cours (voir les écouteurs "start"/"zoom"/"end" plus haut) et la vitesse mesurée pendant.
-    let gesture: { drag: boolean; k: number } | null = null;
+    let gesture: { drag: boolean; k: number; suspended: boolean } | null = null;
     const tracker = new PanVelocityTracker();
     let inertiaStepping = false;
     // d3-zoom garde le geste en cours sur l'élément (`__zooming`, avec les doigts posés). Un comportement rattaché en

@@ -62,6 +62,7 @@ import { useReplayState } from "./candlestick/hooks/useReplayState";
 import { useFutureCandles } from "./candlestick/hooks/useFutureCandles";
 import { FutureCandlesOverlay, FutureCandlesSegmentModal, FutureCandlesSelectionBar, FutureCandlesSettingsModal } from "./candlestick/components/FutureCandlesOverlay";
 import { autoChannelOffset } from "./candlestick/drawingGeometry";
+import { hideDrawingLabels, hideIndicatorLabels } from "./candlestick/chartLabels";
 import { MAX_FUTURE_CANDLES_PER_SEGMENT, MAX_FUTURE_CANDLES_PER_SYMBOL, futureCandlesEdgeScroll, futureCandlesRoomShift } from "./candlestick/futureCandles";
 import { useClosePulse } from "./candlestick/hooks/useClosePulse";
 import { useCorrelationSetup } from "./candlestick/hooks/useCorrelationSetup";
@@ -247,6 +248,8 @@ function CandlestickChartBody({
   defaultVolumePaneState,
   onVolumePaneStateChange,
   onTimeframeScopedChange,
+  defaultLabelsHidden = false,
+  onLabelsHiddenChange,
   alerts, onCreateAlert, onUpdateAlert, onDeleteAlert, alertSoundOptions, onPlaySound, alertPhoneNotification,
   showIndicators = false,
   defaultIndicators,
@@ -404,6 +407,14 @@ function CandlestickChartBody({
   // Styles de dessin enregistrés (« types de lignes »), gardés par l'hôte, sinon dans ce navigateur : voir drawingStylePresets.
   const drawingStyles = useDrawingStylePresets({ defaultDrawingStylePresets, onDrawingStylePresetsChange });
   // Option « dessins et indicateurs propres à l'unité de temps » (barre d'outils de gauche).
+  const [labelsHidden, setLabelsHidden] = useState(defaultLabelsHidden);
+  // Valeur du compte arrivée après le montage : reprise.
+  useEffect(() => setLabelsHidden(defaultLabelsHidden), [defaultLabelsHidden]);
+  const toggleLabelsHidden = () => {
+    const next = !labelsHidden;
+    setLabelsHidden(next);
+    onLabelsHiddenChange?.(next);
+  };
   const [timeframeScoped, setTimeframeScoped] = useState(defaultTimeframeScoped);
   const toggleTimeframeScoped = () => {
     const next = !timeframeScoped;
@@ -2085,6 +2096,13 @@ function CandlestickChartBody({
     [selectedDrawingIds, selectedDrawingId],
   );
 
+  // « Masquer les libellés » : le rendu reçoit les dessins et indicateurs sans leurs étiquettes (l'état, lui, ne change pas).
+  const renderDrawings = useMemo(() => (labelsHidden ? combinedVisibleDrawings.map(hideDrawingLabels) : combinedVisibleDrawings), [labelsHidden, combinedVisibleDrawings]);
+  const renderIndicators = useMemo(() => (labelsHidden ? combinedIndicators.map(hideIndicatorLabels) : combinedIndicators), [labelsHidden, combinedIndicators]);
+  const renderVisibleIndicators = useMemo(
+    () => (labelsHidden ? visibleIndicators.map((v) => ({ ...v, indicator: hideIndicatorLabels(v.indicator) })) : visibleIndicators),
+    [labelsHidden, visibleIndicators],
+  );
   useRenderCandlestickChart({
     canvasRef,
     crosshairCanvasRef,
@@ -2132,7 +2150,7 @@ function CandlestickChartBody({
     pricePaneCollapsed: priceCollapsed,
     priceOverlayIndicators,
     priceOverlayScales,
-    indicators: combinedIndicators,
+    indicators: renderIndicators,
     overlayProjections,
     symbolOverlays,
     hovered: touchLifted ? null : effectiveHovered,
@@ -2142,7 +2160,7 @@ function CandlestickChartBody({
     hoverIndicatorPaneY,
     hoverIndex: effectiveHoverIndex,
     crosshairIndex,
-    visibleDrawings: combinedVisibleDrawings,
+    visibleDrawings: renderDrawings,
     hoveredDrawingId,
     drawingTimeframeLabel,
     chartTimeframe: timeframe,
@@ -2155,7 +2173,7 @@ function CandlestickChartBody({
     brushPreview,
     measurePoints,
     livePrice,
-    visibleIndicators,
+    visibleIndicators: renderVisibleIndicators,
     indicatorProjections,
     scriptHeatmaps: scriptingState.scriptHeatmaps,
     candleColors,
@@ -3069,6 +3087,8 @@ function CandlestickChartBody({
       setMagnetActive={setMagnetActive}
       drawingsHidden={drawingsHidden}
       setDrawingsHidden={setDrawingsHidden}
+      labelsHidden={labelsHidden}
+      onToggleLabelsHidden={onLabelsHiddenChange ? toggleLabelsHidden : undefined}
       {...(timeframe ? { timeframeScoped, onToggleTimeframeScoped: toggleTimeframeScoped } : {})}
       daySeparatorsEnabled={daySeparators.enabled}
       onToggleDaySeparators={() => setDaySeparators({ ...daySeparators, enabled: !daySeparators.enabled })}

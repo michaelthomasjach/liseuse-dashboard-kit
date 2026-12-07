@@ -285,8 +285,12 @@ export function usePaneLayout({
   // Option « propres à l'unité de temps » : tout ce qui suit (tracé, panneaux, légende, fenêtres)
   // ne voit que les indicateurs de l'unité affichée ; les autres attendent leur unité (voir
   // `commitIndicators`, qui les remet dans la liste à chaque enregistrement).
+  // Les panneaux (indicateurs dans leur propre panneau, en bas ou sur le côté, et les moyennes posées dessus) restent
+  // toujours affichés : seuls les indicateurs posés sur les prix suivent l'unité de temps.
   const outOfScope = (list: Indicator[], tf: string | undefined, scoped: boolean) =>
-    scoped && tf ? list.filter((ind) => ind.timeframe !== undefined && ind.timeframe !== tf) : [];
+    scoped && tf
+      ? list.filter((ind) => ind.timeframe !== undefined && ind.timeframe !== tf && !ind.sourceId && indicatorCatalogEntry(ind).pane === "price")
+      : [];
   // Préférences des légendes retenues par l'hôte sur le compte (voir `ChartLegendPrefs`) : actives dès qu'il écoute
   // leurs changements. Elles passent devant l'état replié de la disposition et le `legendHidden` des indicateurs.
   const legendPrefsMode = onLegendPrefsChange !== undefined;

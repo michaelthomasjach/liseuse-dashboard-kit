@@ -4,7 +4,7 @@ import type { ChartCustomTool } from "../interfaces/ChartCustomTool.interface";
 import type { RefObject, Dispatch, SetStateAction } from "react";
 import { Popover } from "../../../forms/Popover";
 import { Checkbox } from "../../../forms/Checkbox";
-import { ChevronRightIcon, MagnetIcon, EyeIcon, EyeOffIcon, TimeframeLayersIcon, DaySeparatorsIcon, LockIcon, BellIcon, LayersIcon, ZoomInIcon, ZoomOutIcon, InfoIcon, GaugeIcon, MaximizeIcon, MinimizeIcon, RangeAskIcon } from "../../../icons";
+import { ChevronRightIcon, MagnetIcon, EyeIcon, EyeOffIcon, TimeframeLayersIcon, DaySeparatorsIcon, LockIcon, BellIcon, LayersIcon, ZoomInIcon, ZoomOutIcon, InfoIcon, GaugeIcon, MaximizeIcon, MinimizeIcon, RangeAskIcon, TagIcon, TagOffIcon } from "../../../icons";
 import { ToolCategorySheet } from "./ToolCategorySheet";
 import { RailScrollThumb } from "./RailScrollThumb";
 import { EmojiPicker } from "./EmojiPicker";
@@ -47,6 +47,10 @@ export interface ToolsRailProps {
   /** Option « propres à l'unité de temps » (bouton absent sans `onToggleTimeframeScoped`). */
   timeframeScoped?: boolean;
   onToggleTimeframeScoped?: () => void;
+  /** « Masquer les libellés » des indicateurs et des dessins (bouton absent sans `onToggleLabelsHidden`), juste
+   *  au-dessus de l'affichage par unité de temps. */
+  labelsHidden?: boolean;
+  onToggleLabelsHidden?: () => void;
   /** Séparateurs de jours : allumés, la bascule (clic) et leurs réglages (clic droit). Absents : pas de bouton. */
   daySeparatorsEnabled?: boolean;
   onToggleDaySeparators?: () => void;
@@ -133,6 +137,8 @@ export function ToolsRail({
   setDrawingsHidden,
   timeframeScoped = false,
   onToggleTimeframeScoped,
+  labelsHidden = false,
+  onToggleLabelsHidden,
   daySeparatorsEnabled = false,
   onToggleDaySeparators,
   onOpenDaySeparatorsSettings,
@@ -169,7 +175,7 @@ export function ToolsRail({
   // tools: only the first one may, or two auto margins would split the free space between them.
   // Le premier bouton du groupe du bas porte la marge qui pousse tout le groupe en bas du rail ; le réglage
   // « par unité de temps », quand il existe, ouvre ce groupe (son trait de séparation porte alors la marge).
-  const trailingLead = onToggleTimeframeScoped ? "scope" : onToggleWorkspaceFullscreen ? "fullscreen" : railBottomToggles?.length ? "app" : eventKinds.length > 0 ? "events" : "layers";
+  const trailingLead = onToggleLabelsHidden ? "labels" : onToggleTimeframeScoped ? "scope" : onToggleWorkspaceFullscreen ? "fullscreen" : railBottomToggles?.length ? "app" : eventKinds.length > 0 ? "events" : "layers";
   const [eventsMenuOpen, setEventsMenuOpen] = useState(false);
 
   /** The tool the pointer has been resting on, and where its button is.
@@ -580,17 +586,34 @@ export function ToolsRail({
         {/* Dessins et indicateurs propres à l'unité de temps : chacun n'apparaît que sur l'unité où il
             a été ajouté (rien n'est supprimé, revenir sur l'unité le remontre). En tête du groupe du bas,
             au-dessus d'un trait qui le sépare des autres : c'est un réglage d'affichage, pas un outil de dessin. */}
+        {/* Libellés des indicateurs et des dessins : un graphique plus lisible d'un clic (courbes et dessins restent). */}
+        {onToggleLabelsHidden && (
+          <button
+            type="button"
+            className={["lq-chart__icon-button", trailingLead === "labels" && "lq-chart__tools-rail-bottom-button", labelsHidden && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+            onClick={onToggleLabelsHidden}
+            aria-label={uiText("Masquer les libellés des indicateurs et des dessins", "Hide indicator and drawing labels", "Ocultar las etiquetas de indicadores y dibujos")}
+            aria-pressed={labelsHidden}
+            title={
+              labelsHidden
+                ? uiText("Libellés masqués : cliquer pour réafficher les étiquettes des indicateurs et des dessins", "Labels hidden: click to show indicator and drawing labels again", "Etiquetas ocultas: clic para volver a mostrarlas")
+                : uiText("Masquer les libellés des indicateurs et des dessins (graphique plus lisible)", "Hide indicator and drawing labels (cleaner chart)", "Ocultar las etiquetas de indicadores y dibujos (gráfico más legible)")
+            }
+          >
+            {labelsHidden ? <TagOffIcon size={14} /> : <TagIcon size={14} />}
+          </button>
+        )}
         {onToggleTimeframeScoped && (
           <>
             <button
               type="button"
-              className={["lq-chart__icon-button lq-chart__tools-rail-bottom-button", timeframeScoped && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+              className={["lq-chart__icon-button", trailingLead === "scope" && "lq-chart__tools-rail-bottom-button", timeframeScoped && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
               onClick={onToggleTimeframeScoped}
               aria-label={uiText("Masquer les dessins et indicateurs des autres unités de temps", "Hide drawings and indicators from other timeframes", "Ocultar los dibujos e indicadores de otras temporalidades")}
               aria-pressed={timeframeScoped}
               title={
                 timeframeScoped
-                  ? uiText("Affichage par unité de temps : activé (chaque dessin et indicateur n'apparaît que sur l'unité où il a été ajouté)", "Per-timeframe display: on (each drawing and indicator only appears on the timeframe it was added on)", "Visualización por temporalidad: activada (cada dibujo e indicador solo aparece en la temporalidad donde se añadió)")
+                  ? uiText("Affichage par unité de temps : activé (chaque dessin et indicateur sur les prix n'apparaît que sur l'unité où il a été ajouté ; les panneaux restent affichés)", "Per-timeframe display: on (each drawing and price indicator only appears on the timeframe it was added on; panes stay visible)", "Visualización por temporalidad: activada (cada dibujo e indicador sobre el precio solo aparece en la temporalidad donde se añadió; los paneles siguen visibles)")
                   : uiText("Affichage par unité de temps : désactivé (dessins et indicateurs visibles sur chaque unité)", "Per-timeframe display: off (drawings and indicators visible on every timeframe)", "Visualización por temporalidad: desactivada (dibujos e indicadores visibles en cada temporalidad)")
               }
             >

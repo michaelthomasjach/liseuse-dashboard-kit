@@ -272,6 +272,13 @@ export interface CandlestickChartProps {
    *  `onTimeframeScopedChange` annonce chaque bascule, pour que l'hôte la retienne. */
   defaultTimeframeScoped?: boolean;
   onTimeframeScopedChange?: (scoped: boolean) => void;
+  /** « Masquer les libellés » (bouton de la barre de gauche, au-dessus de l'affichage par unité de temps) : les
+   *  étiquettes des indicateurs (sommets, stops, niveaux, zones, divergences…) et les libellés des dessins (unité de
+   *  temps, étiquettes de figures, texte posé sur une ligne) ne sont plus dessinés ; courbes et dessins restent. Les
+   *  dessins faits de texte (texte, note, bulle…) gardent le leur. Valeur de départ (défaut false) ;
+   *  `onLabelsHiddenChange` annonce chaque bascule, pour que l'hôte la retienne ; le bouton n'apparaît que s'il est passé. */
+  defaultLabelsHidden?: boolean;
+  onLabelsHiddenChange?: (hidden: boolean) => void;
   /** Every alert attached to a drawing (via `drawingId`) or an indicator directly (`drawingId`
    *  null, `conditionIndicatorId` set — see `ChartAlertDraft`'s own doc) — entirely caller-owned,
    *  same stance as `drawings`/`indicators`, this library never stores, evaluates, or fires one

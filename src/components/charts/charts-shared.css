@@ -5091,6 +5091,11 @@ button.lq-chart__legend-item {
   border-radius: var(--lq-radius-sm);
   cursor: pointer;
 }
+/* Un repère posé : « Valider » prend l'accent, « Annuler » passe en second. */
+.lq-chart__placement-confirm ~ .lq-chart__placement-cancel {
+  color: var(--lq-color-text);
+  background: color-mix(in srgb, var(--lq-color-text) 10%, transparent);
+}
 
 /* Un bouton que l'assistant montre (outil montrer_un_bouton) : surligné et pulsant jusqu'à ce qu'on le survole ou
    le touche. Tracé à l'intérieur du bouton (ombre en retrait) pour ne pas être rogné par une barre qui défile. */

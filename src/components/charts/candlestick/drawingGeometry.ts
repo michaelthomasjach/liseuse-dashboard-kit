@@ -130,6 +130,36 @@ export function channelOffsetFromClick(p1: DataPoint, p2: DataPoint, click: Data
   return click.y - onLineY;
 }
 
+/**
+ * Largeur automatique d'un canal (décalage en prix de la seconde ligne, comme `channelOffsetFromClick`) : la ligne 1
+ * passe par `p1` et `p2`, la seconde par l'extrême le plus éloigné des bougies comprises entre les deux points, du côté
+ * où elles s'écartent le plus (au-dessus : leurs plus hauts ; en dessous : leurs plus bas). Un canal tracé sur des
+ * creux englobe donc les sommets, et inversement. Sans bougie, ou toutes sur la ligne : 2 % du prix, au-dessus.
+ */
+export function autoChannelOffset(
+  data: readonly { high: number; low: number }[],
+  p1: DataPoint,
+  p2: DataPoint,
+  indexForDate: (d: Date) => number,
+): number {
+  const x1i = indexForDate(p1.x);
+  const x2i = indexForDate(p2.x);
+  const lineAt = (i: number) => (x2i === x1i ? p1.y : p1.y + (p2.y - p1.y) * ((i - x1i) / (x2i - x1i)));
+  const from = Math.max(0, Math.min(x1i, x2i));
+  const to = Math.min(data.length - 1, Math.max(x1i, x2i));
+  let up = 0;
+  let down = 0;
+  for (let i = from; i <= to; i++) {
+    const c = data[i];
+    if (!c) continue;
+    const y = lineAt(i);
+    if (c.high - y > up) up = c.high - y;
+    if (c.low - y < down) down = c.low - y;
+  }
+  if (up === 0 && down === 0) return Math.abs(p2.y || p1.y) * 0.02;
+  return up >= -down ? up : down;
+}
+
 // "forecast"'s own quadratic-bezier control point — a fixed 28%-of-length offset perpendicular to
 // the straight A→B segment, the one formula both the committed render and its live preview (see
 // drawPriceDrawings.ts) build their curve from. Pulled out here (rather than left inlined in each

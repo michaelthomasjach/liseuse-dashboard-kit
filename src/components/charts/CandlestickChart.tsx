@@ -61,6 +61,7 @@ import { useAlertFlow } from "./candlestick/hooks/useAlertFlow";
 import { useReplayState } from "./candlestick/hooks/useReplayState";
 import { useFutureCandles } from "./candlestick/hooks/useFutureCandles";
 import { FutureCandlesOverlay, FutureCandlesSegmentModal, FutureCandlesSelectionBar, FutureCandlesSettingsModal } from "./candlestick/components/FutureCandlesOverlay";
+import { autoChannelOffset } from "./candlestick/drawingGeometry";
 import { MAX_FUTURE_CANDLES_PER_SEGMENT, MAX_FUTURE_CANDLES_PER_SYMBOL, futureCandlesEdgeScroll, futureCandlesRoomShift } from "./candlestick/futureCandles";
 import { useClosePulse } from "./candlestick/hooks/useClosePulse";
 import { useCorrelationSetup } from "./candlestick/hooks/useCorrelationSetup";
@@ -2508,6 +2509,30 @@ function CandlestickChartBody({
     onPreview: (point) => handlePointerMove(point as unknown as React.PointerEvent<SVGRectElement>),
   });
 
+  // Au doigt, un point posé d'un dessin qui en attend d'autres : le repère du point suivant est proposé tout de suite
+  // (plus besoin de toucher pour le faire apparaître), juste à droite du précédent — un glisser n'importe où l'amène, un
+  // toucher le valide. Pour la largeur d'un canal, le repère est posé à la largeur qui englobe les bougies entre ses
+  // deux points : un seul toucher suffit le plus souvent.
+  const stagePlacement = mobilePlacement.stage;
+  const stagedMarker = mobilePlacement.marker;
+  const lastPendingPoint = pendingExtraPoints[pendingExtraPoints.length - 1] ?? pendingSecondPoint ?? pendingPoint;
+  useEffect(() => {
+    if (!placementActive || !lastPendingPoint || stagedMarker) return;
+    const xOf = (d: Date) => zoomedXScale(indexForDate(d) + 0.5);
+    let local: { x: number; y: number };
+    if ((activeTool === "channel" || activeTool === "disjointChannel") && pendingPoint && pendingSecondPoint && pendingExtraPoints.length === 0) {
+      const offset = autoChannelOffset(data, pendingPoint, pendingSecondPoint, indexForDate);
+      local = { x: xOf(pendingSecondPoint.x), y: zoomedPriceScale(pendingSecondPoint.y + offset) };
+    } else {
+      local = { x: xOf(lastPendingPoint.x) + 48, y: zoomedPriceScale(lastPendingPoint.y) };
+    }
+    if (!Number.isFinite(local.x) || !Number.isFinite(local.y)) return;
+    local = { x: Math.min(Math.max(8, local.x), dims.boundedWidth - 8), y: Math.min(Math.max(8, local.y), priceHeight - 8) };
+    stagePlacement(local);
+    // Seulement quand un point vient d'être posé : le reste (vue, données) ne doit pas replacer un repère déplacé.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placementActive, pendingPoint, pendingSecondPoint, pendingExtraPoints.length]);
+
   // A staged marker belongs to the tool that was active when it was dropped — switching tools, or
   // finishing/cancelling a drawing (both of which clear `activeTool`), must take it with them
   // rather than leave a dot floating over the next thing.
@@ -3819,8 +3844,19 @@ function CandlestickChartBody({
         <div className="lq-chart__placement-banner" role="status">
           <span>
             <strong>{toolMetaForType(activeTool).label}</strong>
-            {uiText(" : touchez le graphique pour placer le point", ": tap the chart to place the point", ": toque el gráfico para colocar el punto")}
+            {mobilePlacement.marker
+              ? uiText(
+                  " : glissez pour ajuster, touchez le repère pour valider",
+                  ": drag to adjust, tap the marker to confirm",
+                  ": deslice para ajustar, toque la marca para validar",
+                )
+              : uiText(" : touchez le graphique pour placer le point", ": tap the chart to place the point", ": toque el gráfico para colocar el punto")}
           </span>
+          {mobilePlacement.marker && (
+            <button type="button" className="lq-chart__placement-cancel lq-chart__placement-confirm" onClick={() => mobilePlacement.confirm()}>
+              {uiText("Valider", "Confirm", "Validar")}
+            </button>
+          )}
           <button type="button" className="lq-chart__placement-cancel" onClick={() => cancelDrawingTool()}>
             {uiText("Annuler", "Cancel", "Cancelar")}
           </button>

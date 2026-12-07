@@ -6,6 +6,10 @@ import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
  *  still rolls a few pixels. */
 const TAP_SLOP = 8;
 
+/** Un toucher à moins de cette distance (px) du repère le valide ; plus loin, le repère y saute (on montre où on veut
+ *  le point, au lieu de valider sans le vouloir un repère proposé ailleurs). Un doigt fait ~40 px de large. */
+const CONFIRM_RADIUS = 44;
+
 /** What `toClient` below builds: enough of a pointer event for the plot's own handlers, and
  *  nothing more. Structural on purpose — nothing here is a real DOM event. */
 export interface SyntheticPlotEvent {
@@ -201,6 +205,12 @@ export function useMobilePointPlacement({ enabled, plotRef, onCommit, onPreview 
       // the first half of the gesture and leaves it staged; a drag of either kind likewise leaves
       // it staged, so the position can be adjusted, and re-adjusted, before being committed.
       if (moved || createdNow) return;
+      const tap = { x: startClientX - rect.left, y: startClientY - rect.top };
+      if (Math.hypot(tap.x - origin.x, tap.y - origin.y) > CONFIRM_RADIUS) {
+        setMarker(tap);
+        onPreview(toClient(tap));
+        return;
+      }
       setMarker(null);
       onCommit(toClient(origin));
     };
@@ -216,5 +226,22 @@ export function useMobilePointPlacement({ enabled, plotRef, onCommit, onPreview 
     setMarker(null);
   }, []);
 
-  return { marker: enabled ? marker : null, onPointerDown, clear };
+  /** Pose le repère sans geste (en px du tracé) : le point suivant d'un dessin en cours, proposé à côté du précédent
+   *  (ou la largeur d'un canal ajustée aux bougies). Un glisser n'importe où l'ajuste, un toucher le valide. */
+  const stage = useCallback(
+    (local: { x: number; y: number }) => {
+      setMarker(local);
+      onPreview(toClient(local));
+    },
+    [onPreview, toClient],
+  );
+
+  /** Valide le repère posé (bouton « Valider » de la bannière). */
+  const confirm = useCallback(() => {
+    if (!marker) return;
+    setMarker(null);
+    onCommit(toClient(marker));
+  }, [marker, onCommit, toClient]);
+
+  return { marker: enabled ? marker : null, onPointerDown, clear, stage, confirm };
 }

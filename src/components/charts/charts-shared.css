@@ -6007,3 +6007,7 @@ button.lq-chart__legend-item {
   stroke-width: var(--lq-chart-time-axis-separator-width, 1px);
 }
 .lq-chart__time-axis-separator { pointer-events: none; }
+
+/* OHLC de l'en-tête : un vrai écart avant chaque lettre et entre la lettre et son prix. */
+.lq-chart__ohlc-k { margin-left: 10px; margin-right: 3px; }
+.lq-chart__ohlc-k:first-child { margin-left: 0; }

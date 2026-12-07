@@ -143,7 +143,7 @@ import { playAlertSound } from "./candlestick/alertSounds";
 import type { ChartCaptureAction } from "./candlestick/components/ChartHeader";
 import { attachedDefaults, VOLUME_PANE_ID } from "./candlestick/attachedIndicators";
 import { CHART_DISPLAY_MODES } from "./candlestick/chartModes";
-import { findTimeframeLabel, findTimeframeShortLabel, flattenTimeframeValues } from "./candlestick/timeframes";
+import { findTimeframeLabel, findTimeframeShortLabel, flattenTimeframeValues, isTimeframeGroup } from "./candlestick/timeframes";
 import { sameStyle, styleOf, toolKeyOf, useDrawingStylePresets, withStyle } from "./candlestick/drawingStylePresets";
 import { useIndicatorTemplates } from "./candlestick/hooks/useIndicatorPresets";
 import { dayMonthYearFormat } from "./internal/dateFormat";
@@ -2727,6 +2727,31 @@ function CandlestickChartBody({
   // sinon le ticker.
   const symbolDisplayName = symbolName?.trim() || symbolSearchResults?.find((r) => r.ticker === symbol)?.name || symbol;
   const contextMenuItems = buildChartContextMenu({
+    timeframeMove: (() => {
+      const options = (timeframes ?? []).flatMap((entry) => (isTimeframeGroup(entry) ? entry.options : [entry]));
+      if (options.length < 2) return undefined;
+      // Comme depuis la barre du dessin : si l'objet quitte l'unité affichée alors qu'il n'y serait plus visible, le
+      // graphique le suit sur sa nouvelle unité.
+      const follow = (tf: string, only: boolean) => {
+        if ((only || timeframeScoped) && tf !== timeframe && onTimeframeChange) onTimeframeChange(tf);
+      };
+      return {
+        options,
+        moveDrawing: (id: string, tf: string) => {
+          const dr = drawings.find((d) => d.id === id);
+          commitDrawings(drawings.map((d) => (d.id === id ? { ...d, timeframe: tf } : d)));
+          follow(tf, dr?.timeframeOnly ?? false);
+        },
+        indicatorTimeframe: (id: string) => {
+          const ind = indicators.find((i) => i.id === id);
+          return ind ? ind.timeframe : null;
+        },
+        moveIndicator: (id: string, tf: string) => {
+          commitIndicators(indicators.map((ind) => (ind.id === id ? { ...ind, timeframe: tf } : ind)));
+          follow(tf, false);
+        },
+      };
+    })(),
     anchor: contextMenu,
     data,
     drawings,
@@ -3788,6 +3813,23 @@ function CandlestickChartBody({
             onToggleTimeframeLabel={() =>
               commitDrawings(drawings.map((d) => (d.id === selectedDrawingId ? { ...d, timeframeLabelHidden: !d.timeframeLabelHidden } : d)))
             }
+            timeframeChoice={(() => {
+              const sel = drawings.find((d) => d.id === selectedDrawingId);
+              const options = (timeframes ?? []).flatMap((entry) => (isTimeframeGroup(entry) ? entry.options : [entry]));
+              if (!sel?.timeframe || options.length < 2) return undefined;
+              return {
+                options,
+                value: sel.timeframe,
+                // Le dessin (ses points en date et prix ne bougent pas) appartient désormais à l'autre unité : son
+                // étiquette et l'option « propre à l'unité » suivent. S'il disparaît de l'unité affichée (propre à son
+                // unité, ou dessins des autres unités masqués), le graphique passe sur la nouvelle unité pour le garder
+                // sous les yeux.
+                onChange: (value: string) => {
+                  commitDrawings(drawings.map((d) => (d.id === selectedDrawingId ? { ...d, timeframe: value } : d)));
+                  if ((sel.timeframeOnly || timeframeScoped) && value !== timeframe && onTimeframeChange) onTimeframeChange(value);
+                },
+              };
+            })()}
             timeframeOnly={drawings.find((d) => d.id === selectedDrawingId)?.timeframeOnly ?? false}
             onToggleTimeframeOnly={() =>
               commitDrawings(drawings.map((d) => (d.id === selectedDrawingId ? { ...d, timeframeOnly: !d.timeframeOnly } : d)))

@@ -138,6 +138,9 @@ export interface FloatingDrawingToolbarProps {
   timeframeOnly?: boolean;
   onToggleTimeframeOnly?: () => void;
   onToggleTimeframeLabel?: () => void;
+  /** Unités de temps où le dessin peut être reporté (celles du graphique) et la bascule : le bouton de l'étiquette ouvre
+   *  alors une liste (l'unité du dessin cochée, puis « Afficher l'étiquette »). Absent : le bouton bascule l'étiquette. */
+  timeframeChoice?: { options: { value: string; label: string }[]; value: string; onChange: (value: string) => void };
   /** Styles enregistrés de l'outil (« types de lignes ») : menu « Style » de la barre. */
   styles?: DrawingStylesMenuProps;
   /** Interrupteur « Tags » : affiche ou masque d'un coup les tags indicatifs de la figure sélectionnée (étiquettes des
@@ -183,6 +186,7 @@ export function FloatingDrawingToolbar({
   timeframeOnly,
   onToggleTimeframeOnly,
   onToggleTimeframeLabel,
+  timeframeChoice,
   styles,
   patternTags,
   collapsed: collapsedProp,
@@ -198,6 +202,8 @@ export function FloatingDrawingToolbar({
   // Accrochée à gauche ou à droite : boutons carrés, libellés abrégés (le texte complet reste dans l'infobulle).
   const compact = orientation === "vertical";
   const strokeButtonRef = useRef<HTMLButtonElement>(null);
+  const [timeframeMenuOpen, setTimeframeMenuOpen] = useState(false);
+  const timeframeButtonRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   useCollapseAnimation(bodyRef, innerRef, collapsed, compact);
@@ -305,7 +311,7 @@ export function FloatingDrawingToolbar({
           45°
         </button>
       )}
-      {timeframeLabel && onToggleTimeframeLabel && (
+      {timeframeLabel && onToggleTimeframeLabel && !timeframeChoice && (
         <button
           type="button"
           className={["lq-chart__icon-button", "lq-chart__floating-toolbar-text", timeframeLabel.shown && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
@@ -316,6 +322,58 @@ export function FloatingDrawingToolbar({
         >
           {compact ? shortTimeframe(timeframeLabel.text) : timeframeLabel.text}
         </button>
+      )}
+      {timeframeLabel && onToggleTimeframeLabel && timeframeChoice && (
+        <>
+          <button
+            ref={timeframeButtonRef}
+            type="button"
+            className={["lq-chart__icon-button", "lq-chart__floating-toolbar-text", timeframeLabel.shown && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+            onClick={() => setTimeframeMenuOpen((o) => !o)}
+            aria-haspopup="menu"
+            aria-expanded={timeframeMenuOpen}
+            aria-label={uiText(`Unité de temps du dessin : ${timeframeLabel.text}`, `Drawing timeframe: ${timeframeLabel.text}`, `Temporalidad del dibujo: ${timeframeLabel.text}`)}
+            title={uiText(`Tracé en ${timeframeLabel.text} — le reporter sur une autre unité de temps`, `Drawn on ${timeframeLabel.text} — move it to another timeframe`, `Trazado en ${timeframeLabel.text} — pasarlo a otra temporalidad`)}
+          >
+            {compact ? shortTimeframe(timeframeLabel.text) : timeframeLabel.text}
+            {!compact && <ChevronDownIcon size={12} />}
+          </button>
+          <Popover open={timeframeMenuOpen} onClose={() => setTimeframeMenuOpen(false)} anchorRef={timeframeButtonRef} placement="bottom">
+            <div className="lq-chart__tool-menu lq-chart__timeframe-move-menu" role="menu">
+              <div className="lq-chart__tool-menu-header">{uiText("Reporter le dessin sur", "Move the drawing to", "Pasar el dibujo a")}</div>
+              {timeframeChoice.options.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={o.value === timeframeChoice.value}
+                  className={["lq-chart__tool-menu-option", o.value === timeframeChoice.value && "lq-chart__tool-menu-option--selected"].filter(Boolean).join(" ")}
+                  onClick={() => {
+                    if (o.value !== timeframeChoice.value) timeframeChoice.onChange(o.value);
+                    setTimeframeMenuOpen(false);
+                  }}
+                >
+                  {o.label}
+                </button>
+              ))}
+              <div className="lq-chart__timeframe-move-gap" aria-hidden="true" />
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={timeframeLabel.shown}
+                className="lq-chart__tool-menu-option"
+                onClick={() => {
+                  onToggleTimeframeLabel();
+                  setTimeframeMenuOpen(false);
+                }}
+              >
+                {timeframeLabel.shown
+                  ? uiText(`Masquer l'étiquette « ${timeframeLabel.text} »`, `Hide the “${timeframeLabel.text}” label`, `Ocultar la etiqueta «${timeframeLabel.text}»`)
+                  : uiText(`Afficher l'étiquette « ${timeframeLabel.text} »`, `Show the “${timeframeLabel.text}” label`, `Mostrar la etiqueta «${timeframeLabel.text}»`)}
+              </button>
+            </div>
+          </Popover>
+        </>
       )}
       {/* Juste après l'étiquette de son unité : ce dessin n'apparaît que sur elle. */}
       {/* Tags indicatifs de la figure (étiquettes des points, probabilités, objectif théorique) : un seul interrupteur. */}

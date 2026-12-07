@@ -50,6 +50,15 @@ export interface ChartContextMenuAnchor {
 }
 
 export interface BuildChartContextMenuArgs {
+  /** Reporter un dessin ou un indicateur sur une autre unité de temps (sous-menu) : les unités du graphique, et ce qui
+   *  le fait. Absent (moins de deux unités) : pas d'entrée. */
+  timeframeMove?: {
+    options: { value: string; label: string }[];
+    moveDrawing: (id: string, timeframe: string) => void;
+    /** Unité de l'indicateur (undefined : ajouté sans unité, visible partout) ; null : pas un indicateur déplaçable. */
+    indicatorTimeframe: (id: string) => string | undefined | null;
+    moveIndicator: (id: string, timeframe: string) => void;
+  };
   /** Null while no menu is open — the builder then returns an empty list. */
   anchor: ChartContextMenuAnchor | null;
   data: Candle[];
@@ -133,6 +142,7 @@ export function buildChartContextMenu({
   drawings,
   targetDrawing,
   commitDrawings,
+  timeframeMove,
   setEditingDrawingId,
   nextDrawingId,
   priceScale,
@@ -176,6 +186,15 @@ export function buildChartContextMenu({
   const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
   const candle = data[Math.max(0, Math.min(data.length - 1, anchor.index))] ?? null;
 
+  // Sous-menu « Reporter sur l'unité de temps » : l'unité actuelle marquée, les autres déplacent l'objet.
+  const timeframeSubmenu = (current: string | undefined, onPick: (tf: string) => void): ChartContextMenuItem[] =>
+    (timeframeMove?.options ?? []).map((o) => ({
+      label: o.label,
+      ...(o.value === current ? { hint: uiText("actuelle", "current", "actual"), disabled: true } : {}),
+      onSelect: () => onPick(o.value),
+    }));
+  const canMoveTimeframe = (timeframeMove?.options.length ?? 0) >= 2;
+
   // Clic droit sur le panneau d'un indicateur ou sur le volume (pas sur les prix).
   const inSubPane = Boolean(anchor.paneId || anchor.volumePane);
   // Ce que vise chaque entrée, entouré sur le graphique tant qu'elle est survolée (voir ChartContextMenu) : le panneau
@@ -212,6 +231,15 @@ export function buildChartContextMenu({
                       : uiText(`Masquer ${noun.the} sur les autres unités de temps`, `Hide the ${noun.bare} on other timeframes`, `Ocultar ${noun.the} en las demás temporalidades`),
                     onSelect: () => patch({ timeframeOnly: !targetDrawing.timeframeOnly }),
                   },
+                  ...(canMoveTimeframe
+                    ? [
+                        {
+                          label: uiText(`Reporter ${noun.the} sur l'unité de temps`, `Move the ${noun.bare} to timeframe`, `Pasar ${noun.the} a la temporalidad`),
+                          onSelect: () => {},
+                          submenu: timeframeSubmenu(targetDrawing.timeframe, (tf) => timeframeMove!.moveDrawing(targetDrawing.id, tf)),
+                        },
+                      ]
+                    : []),
                 ]
               : []),
             { label: uiText(`Supprimer ${noun.the}`, `Delete the ${noun.bare}`, `Eliminar ${noun.the}`), onSelect: () => commitDrawings(drawings.filter((d) => d.id !== targetDrawing.id)) },
@@ -400,6 +428,24 @@ export function buildChartContextMenu({
           },
         ] as ChartContextMenuItem[])
       : []),
+    // L'indicateur visé (sa ligne, sinon celui du panneau) reporté sur une autre unité de temps.
+    ...((() => {
+      const id = anchor.indicatorId ?? anchor.paneId;
+      if (!id || !canMoveTimeframe || !timeframeMove) return [];
+      const current = timeframeMove.indicatorTimeframe(id);
+      if (current === null) return [];
+      const name = anchor.indicatorId ? anchor.indicatorLabel : anchor.paneLabel;
+      return [
+        {
+          label: name
+            ? uiText(`Reporter le ${name} sur l'unité de temps`, `Move ${name} to timeframe`, `Pasar ${name} a la temporalidad`)
+            : uiText("Reporter l'indicateur sur l'unité de temps", "Move the indicator to timeframe", "Pasar el indicador a la temporalidad"),
+          onSelect: () => {},
+          submenu: timeframeSubmenu(current, (tf) => timeframeMove.moveIndicator(id, tf)),
+          target: anchor.indicatorId ? onLine : onZone,
+        },
+      ] as ChartContextMenuItem[];
+    })()),
     // Supprimer ce que vise le clic : la ligne sous le pointeur, sinon le panneau. Par son id, jamais par son nom.
     ...(removeIndicator && (anchor.indicatorId || anchor.paneId)
       ? ([

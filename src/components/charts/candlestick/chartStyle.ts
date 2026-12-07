@@ -105,6 +105,10 @@ export interface ChartStyleSettings {
   priceAxisSeparatorVisible?: boolean;
   priceAxisSeparatorColor?: string;
   priceAxisSeparatorWidth?: number;
+  /** Séparateur de l'axe du temps : trait horizontal entre le graphique et l'échelle des dates (affiché par défaut). */
+  timeAxisSeparatorVisible?: boolean;
+  timeAxisSeparatorColor?: string;
+  timeAxisSeparatorWidth?: number;
   /** Réticule. Défaut : couleur de texte atténuée, tirets, 1 px. */
   crosshairColor?: string;
   crosshairStyle?: ChartLineStyle;
@@ -228,6 +232,7 @@ export const MODE_COLOR_KEYS = [
   "horzGridColor",
   "paneSeparatorColor",
   "priceAxisSeparatorColor",
+  "timeAxisSeparatorColor",
   "crosshairColor",
   "scaleTextColor",
   "scaleLineColor",
@@ -298,6 +303,7 @@ function modePreset(tokens: ChartSurfaceTokens, grid: string): ModePreset {
       vertGridColor: grid,
       paneSeparatorColor: tokens.border,
       priceAxisSeparatorColor: tokens.border,
+      timeAxisSeparatorColor: tokens.border,
       crosshairColor: tokens.muted,
       scaleTextColor: tokens.muted,
       scaleLineColor: tokens.border,
@@ -500,6 +506,9 @@ export const CANVAS_STYLE_KEYS: (keyof ChartStyleSettings)[] = [
   "priceAxisSeparatorVisible",
   "priceAxisSeparatorColor",
   "priceAxisSeparatorWidth",
+  "timeAxisSeparatorVisible",
+  "timeAxisSeparatorColor",
+  "timeAxisSeparatorWidth",
   "crosshairColor",
   "crosshairStyle",
   "crosshairWidth",
@@ -608,6 +617,8 @@ export function chartStyleCssVars(raw: ChartStyleSettings): CSSProperties {
   if (style.paneSeparatorWidth) vars["--lq-chart-pane-separator-width"] = `${style.paneSeparatorWidth}px`;
   if (style.priceAxisSeparatorColor) vars["--lq-chart-price-axis-separator-color"] = style.priceAxisSeparatorColor;
   if (style.priceAxisSeparatorWidth) vars["--lq-chart-price-axis-separator-width"] = `${style.priceAxisSeparatorWidth}px`;
+  if (style.timeAxisSeparatorColor) vars["--lq-chart-time-axis-separator-color"] = style.timeAxisSeparatorColor;
+  if (style.timeAxisSeparatorWidth) vars["--lq-chart-time-axis-separator-width"] = `${style.timeAxisSeparatorWidth}px`;
   if (style.watermarkColor) vars["--lq-chart-watermark-color"] = style.watermarkColor;
   for (const [name, color] of axisLabelColors(style)) if (color) vars[`--lq-chart-${name}`] = color;
   // Mode imposé différent de celui du site : la zone du graphique prend les jetons de surface de ce mode, pour que la
@@ -705,6 +716,8 @@ export interface ChartYAxisGutter {
   timeVisible: boolean;
   /** Trait vertical entre le tracé et cette colonne (réglage `priceAxisSeparatorVisible`). */
   separator?: boolean;
+  /** Trait horizontal entre le tracé et l'axe du temps (réglage `timeAxisSeparatorVisible`). */
+  timeSeparator?: boolean;
   /** Facteur de taille des pastilles posées sur la colonne (réglage « Textes dans le graphique »). Absent : 1. */
   textScale?: number;
   /** Signature des tailles du texte des axes : ChartAxis relit la police de ses étiquettes quand elle change. */

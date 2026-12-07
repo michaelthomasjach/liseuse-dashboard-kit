@@ -812,13 +812,30 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                   thickness={chartStyle.priceAxisSeparatorWidth ?? 1}
                   thicknessOptions={[1, 2, 3, 4]}
                   onThicknessChange={(w) => set({ priceAxisSeparatorWidth: w === 1 ? undefined : w })}
-                  disabled={chartStyle.priceAxisSeparatorVisible !== true}
+                  disabled={chartStyle.priceAxisSeparatorVisible === false}
                   aria-label={uiText("Couleur et épaisseur du séparateur de l'axe des prix", "Price axis separator color and thickness", "Color y grosor del separador del eje de precios")}
                 />
                 <Checkbox
-                  checked={chartStyle.priceAxisSeparatorVisible === true}
-                  onChange={(v) => set({ priceAxisSeparatorVisible: v ? true : undefined })}
+                  checked={chartStyle.priceAxisSeparatorVisible !== false}
+                  onChange={(v) => set({ priceAxisSeparatorVisible: v ? undefined : false })}
                   ariaLabel={uiText("Séparateur de l'axe des prix", "Price axis separator", "Separador del eje de precios")}
+                />
+              </Row>
+              <Row illus="priceAxisSeparator" label={uiText("Séparateur de l'axe du temps", "Time axis separator", "Separador del eje de tiempo")} hint={uiText("Trait horizontal entre le graphique et l'échelle des dates", "Horizontal line between the chart and the date scale", "Línea horizontal entre el gráfico y la escala de fechas")}>
+                <ColorPicker
+                  value={chartStyle.timeAxisSeparatorColor ?? chartStyle.paneSeparatorColor ?? tc.grid}
+                  onChange={(c) => set({ timeAxisSeparatorColor: c })}
+                  onReset={() => set({ timeAxisSeparatorColor: styleDefaults.timeAxisSeparatorColor })}
+                  thickness={chartStyle.timeAxisSeparatorWidth ?? 1}
+                  thicknessOptions={[1, 2, 3, 4]}
+                  onThicknessChange={(w) => set({ timeAxisSeparatorWidth: w === 1 ? undefined : w })}
+                  disabled={chartStyle.timeAxisSeparatorVisible === false}
+                  aria-label={uiText("Couleur et épaisseur du séparateur de l'axe du temps", "Time axis separator color and thickness", "Color y grosor del separador del eje de tiempo")}
+                />
+                <Checkbox
+                  checked={chartStyle.timeAxisSeparatorVisible !== false}
+                  onChange={(v) => set({ timeAxisSeparatorVisible: v ? undefined : false })}
+                  ariaLabel={uiText("Séparateur de l'axe du temps", "Time axis separator", "Separador del eje de tiempo")}
                 />
               </Row>
               <Row illus="crosshair" label={uiText("Réticule", "Crosshair", "Retícula")} hint={uiText("Style, couleur et épaisseur", "Style, color and thickness", "Estilo, color y grosor")}>

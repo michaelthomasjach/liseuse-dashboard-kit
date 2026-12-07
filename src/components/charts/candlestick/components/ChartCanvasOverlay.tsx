@@ -494,6 +494,17 @@ export function ChartCanvasOverlay({
               y2={plotBoundedHeight + (gutter.timeVisible ? dims.margin.bottom : 0)}
             />
           )}
+          {/* Séparateur de l'axe du temps (réglage de la Toile, affiché par défaut) : un trait horizontal au bas du tracé,
+              sur toute la largeur, colonne des prix comprise. */}
+          {gutter.timeSeparator && gutter.timeVisible && (
+            <line
+              className="lq-chart__time-axis-separator"
+              x1={gutter.side === "left" ? -gutter.width : 0}
+              x2={gutter.side === "left" ? dims.boundedWidth : dims.boundedWidth + gutter.width}
+              y1={snapPixel(plotBoundedHeight)}
+              y2={snapPixel(plotBoundedHeight)}
+            />
+          )}
           {gutter.timeVisible && <ChartAxis
             fontKey={gutter.fontKey}
             scale={zoomedXScale}

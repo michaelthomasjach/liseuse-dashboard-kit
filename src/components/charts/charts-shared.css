@@ -6000,3 +6000,10 @@ button.lq-chart__legend-item {
 /* Liste des unités de temps : chaque bouton à la largeur de son libellé (« 1H » plus étroit que « 10mn »). */
 .lq-chart__tf-grid { display: flex; flex-wrap: wrap; gap: 2px; }
 .lq-chart__tf-cell-button { width: auto; padding: 7px 14px 7px 10px; }
+
+/* Séparateur de l'axe du temps (réglage de la Toile, affiché par défaut). */
+.lq-chart__time-axis-separator {
+  stroke: var(--lq-chart-time-axis-separator-color, var(--lq-chart-pane-separator-color, var(--lq-color-border-subtle)));
+  stroke-width: var(--lq-chart-time-axis-separator-width, 1px);
+}
+.lq-chart__time-axis-separator { pointer-events: none; }

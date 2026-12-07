@@ -748,11 +748,12 @@ function CandlestickChartBody({
       priceVisible: priceAxisShown,
       panesVisible: paneAxesShown,
       timeVisible: timeAxisShown,
-      separator: appliedStyle.priceAxisSeparatorVisible === true,
+      separator: appliedStyle.priceAxisSeparatorVisible !== false,
+      timeSeparator: appliedStyle.timeAxisSeparatorVisible !== false,
       textScale: fontScales.chartText,
       fontKey: `${fontScales.axisY}/${fontScales.axisX}/${appliedStyle.scaleTextSize ?? ""}`,
     }),
-    [yAxisOnLeft, yAxisWidth, dims.boundedWidth, priceAxisShown, paneAxesShown, timeAxisShown, appliedStyle.priceAxisSeparatorVisible, fontScales.chartText, fontScales.axisY, fontScales.axisX, appliedStyle.scaleTextSize],
+    [yAxisOnLeft, yAxisWidth, dims.boundedWidth, priceAxisShown, paneAxesShown, timeAxisShown, appliedStyle.priceAxisSeparatorVisible, appliedStyle.timeAxisSeparatorVisible, fontScales.chartText, fontScales.axisY, fontScales.axisX, appliedStyle.scaleTextSize],
   );
   // Le rail d'outils garde sa largeur quand l'échelle des prix passe à gauche (elle se loge entre lui et le tracé).
   const railDims: ChartDimensions = useMemo(

@@ -27,6 +27,16 @@ export function drawProjectedCandles(ctx: CanvasRenderingContext2D, params: Rend
   const valueAt = (i: number, d: Candle): Candle => (ha ? (ha[i] ?? d) : d);
   const width = Math.max(1, candleWidth);
   ctx.save();
+  // Segment sélectionné : fond teinté de la couleur d'accent sur ses colonnes, sur la hauteur des prix (pas de contour).
+  const sel = params.projection?.selected;
+  if (sel) {
+    const x0 = zoomedXScale(sel.start);
+    const x1 = zoomedXScale(sel.end + 1);
+    ctx.globalAlpha = isEink ? 0.12 : 0.1;
+    ctx.fillStyle = isEink ? colorText : style.colorAccent;
+    ctx.fillRect(Math.min(x0, x1), 0, Math.abs(x1 - x0), params.priceHeight);
+    ctx.globalAlpha = 1;
+  }
   for (const { d: raw, i } of visible) {
     if (i < from) continue;
     const d = valueAt(i, raw);

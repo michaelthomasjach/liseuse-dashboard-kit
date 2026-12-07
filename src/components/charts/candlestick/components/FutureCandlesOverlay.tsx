@@ -1,4 +1,5 @@
-import { CloseIcon, FutureCandlesIcon, RefreshIcon, SettingsIcon, TrashIcon, UndoIcon } from "../../../icons";
+import { useEffect, useState } from "react";
+import { CloseIcon, FutureCandlesIcon, PencilIcon, RefreshIcon, SettingsIcon, TrashIcon, UndoIcon } from "../../../icons";
 import { Modal } from "../../../primitives/Modal";
 import { InputNumber } from "../../../forms/InputNumber";
 import { Slider } from "../../../forms/Slider";
@@ -245,3 +246,146 @@ export function FutureCandlesSettingsModal({ open, onClose, settings, onChange, 
     </Modal>
   );
 }
+
+export interface FutureCandlesSelectionBarProps {
+  /** Position du bas de la barre dans le conteneur du graphique (au-dessus des bougies sélectionnées), centre en x. */
+  x: number;
+  y: number;
+  /** Largeur de la zone de tracé et son bord gauche : la barre y reste. */
+  plotLeft: number;
+  plotWidth: number;
+  count: number;
+  totalPct: number;
+  close: number;
+  formatPrice: (v: number) => string;
+  onEdit: () => void;
+  onReroll: () => void;
+  onDelete: () => void;
+  onClose: () => void;
+}
+
+/**
+ * La barre des bougies futures sélectionnées (clic sur l'une d'elles, outil désarmé), au-dessus d'elles comme celle d'un
+ * dessin sélectionné : le segment (nombre de bougies, variation, prix d'arrivée), « Modifier », « Nouveau tirage »,
+ * « Supprimer » et fermer.
+ */
+export function FutureCandlesSelectionBar({ x, y, plotLeft, plotWidth, count, totalPct, close, formatPrice, onEdit, onReroll, onDelete, onClose }: FutureCandlesSelectionBarProps) {
+  // Centrée sur les bougies, sans sortir du tracé (la barre fait au plus ~380 px).
+  const half = Math.min(190, plotWidth / 2);
+  const left = Math.min(Math.max(x, plotLeft + half), plotLeft + plotWidth - half);
+  return (
+    <div
+      className="lq-chart__floating-toolbar lq-chart__future-candles-bar lq-chart__future-candles-selection"
+      role="toolbar"
+      aria-label={uiText("Bougies futures sélectionnées", "Selected future candles", "Velas futuras seleccionadas")}
+      style={{ left, top: y }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <span className="lq-chart__future-candles-title">
+        <FutureCandlesIcon size={14} />
+        <span>{futureCandlesCountLabel(count)}</span>
+      </span>
+      <span className="lq-chart__future-candles-hint">
+        {formatPrice(close)} · {pct(totalPct)}
+      </span>
+      <div className="lq-chart__floating-toolbar-divider" aria-hidden="true" />
+      <button type="button" className="lq-chart__icon-button" onClick={onEdit} aria-label={uiText("Modifier ces bougies", "Edit these candles", "Editar estas velas")} title={uiText("Modifier : nombre de bougies, prix d'arrivée (double-clic)", "Edit: number of candles, target price (double-click)", "Editar: número de velas, precio objetivo (doble clic)")}>
+        <PencilIcon size={14} />
+      </button>
+      <button type="button" className="lq-chart__icon-button" onClick={onReroll} aria-label={uiText("Nouveau tirage", "New draw", "Nuevo sorteo")} title={uiText("Nouveau tirage : même arrivée, autre chemin", "New draw: same target, different path", "Nuevo sorteo: mismo objetivo, otro camino")}>
+        <RefreshIcon size={14} />
+      </button>
+      <button type="button" className="lq-chart__icon-button" onClick={onDelete} aria-label={uiText("Supprimer ces bougies", "Delete these candles", "Eliminar estas velas")} title={uiText("Supprimer ces bougies (Suppr)", "Delete these candles (Del)", "Eliminar estas velas (Supr)")}>
+        <TrashIcon size={14} />
+      </button>
+      <button type="button" className="lq-chart__icon-button" onClick={onClose} aria-label={uiText("Désélectionner", "Deselect", "Deseleccionar")} title={uiText("Désélectionner (Échap)", "Deselect (Esc)", "Deseleccionar (Esc)")}>
+        <CloseIcon size={14} />
+      </button>
+    </div>
+  );
+}
+
+export interface FutureCandlesSegmentModalProps {
+  open: boolean;
+  onClose: () => void;
+  /** Valeurs actuelles du segment. */
+  count: number;
+  /** Nombre maximal de bougies pour ce segment (plafond par segment et par symbole). */
+  maxCount: number;
+  open0: number;
+  target: number;
+  formatPrice: (v: number) => string;
+  /** Recalcule le segment ; rend `reached: false` quand les bornes par bougie empêchent d'atteindre le prix. */
+  onApply: (change: { count: number; target: number }) => { reached: boolean } | null;
+  onOpenSettings: () => void;
+}
+
+/** Modifier un segment de bougies futures : son nombre de bougies et son prix d'arrivée, recalculés avec les réglages
+ *  actuels de l'outil (aléa, bornes, mèches, volume). Les bougies d'après repartent de la nouvelle arrivée. */
+export function FutureCandlesSegmentModal({ open, onClose, count, maxCount, open0, target, formatPrice, onApply, onOpenSettings }: FutureCandlesSegmentModalProps) {
+  const [countDraft, setCountDraft] = useState<number | "">(count);
+  const [targetDraft, setTargetDraft] = useState<number | "">(target);
+  const [warning, setWarning] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setCountDraft(count);
+    setTargetDraft(Number(target.toFixed(target >= 100 ? 2 : target >= 1 ? 4 : 6)));
+    setWarning(false);
+  }, [open, count, target]);
+  if (!open) return null;
+  const valid = countDraft !== "" && countDraft >= 1 && targetDraft !== "" && targetDraft > 0;
+  const change = valid ? ((targetDraft as number) / open0 - 1) * 100 : null;
+  const apply = () => {
+    if (!valid) return;
+    const result = onApply({ count: Math.min(maxCount, Math.max(1, Math.round(countDraft as number))), target: targetDraft as number });
+    if (result && !result.reached) setWarning(true);
+    else onClose();
+  };
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={uiText("Modifier les bougies futures", "Edit future candles", "Editar las velas futuras")}
+      className="lq-chart__future-candles-modal"
+      footer={
+        <div className="lq-chart__edit-drawing-footer">
+          <button type="button" className="lq-chart__reset-button" onClick={onOpenSettings}>
+            {uiText("Paramètres de l'outil…", "Tool settings…", "Ajustes de la herramienta…")}
+          </button>
+          <button type="button" className="lq-chart__confirm-button" onClick={apply} disabled={!valid}>
+            {uiText("Appliquer", "Apply", "Aplicar")}
+          </button>
+        </div>
+      }
+    >
+      <div className="lq-chart__future-candles-settings">
+        <p className="lq-chart__future-candles-settings-intro">
+          {uiText(
+            `Départ : ${formatPrice(open0)}. Les bougies sont recalculées avec les paramètres actuels de l'outil ; celles qui suivent repartent de la nouvelle arrivée.`,
+            `Start: ${formatPrice(open0)}. The candles are recalculated with the tool's current settings; the following ones start again from the new target.`,
+            `Inicio: ${formatPrice(open0)}. Las velas se recalculan con los ajustes actuales de la herramienta; las siguientes parten del nuevo objetivo.`,
+          )}
+        </p>
+        <div className="lq-chart__edit-drawing-row">
+          <InputNumber label={uiText("Nombre de bougies", "Number of candles", "Número de velas")} min={1} max={maxCount} step={1} value={countDraft} onChange={setCountDraft} />
+          <InputNumber label={uiText("Prix d'arrivée", "Target price", "Precio objetivo")} min={0} step={Math.max(1e-6, Number((open0 / 1000).toPrecision(1)))} value={targetDraft} onChange={(v) => { setTargetDraft(v); setWarning(false); }} />
+        </div>
+        {change !== null && (
+          <span className="lq-chart__future-candles-settings-note">
+            {uiText("Variation totale :", "Total change:", "Variación total:")} {pct(change)}
+          </span>
+        )}
+        {warning && (
+          <span className="lq-chart__future-candles-tag-warning">
+            {uiText(
+              "Prix hors des bornes par bougie : les bougies s'arrêtent au plus loin. Augmentez le nombre de bougies ou les bornes dans les paramètres.",
+              "Price beyond the per-candle bounds: the candles stop as far as possible. Increase the number of candles or the bounds in the settings.",
+              "Precio fuera de los límites por vela: las velas se detienen lo más lejos posible. Aumente el número de velas o los límites en los ajustes.",
+            )}
+          </span>
+        )}
+      </div>
+    </Modal>
+  );
+}
+

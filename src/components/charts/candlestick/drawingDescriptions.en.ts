@@ -633,6 +633,10 @@ It is not a drawing but a scenario: the added candles follow on from the real on
 - **A click** adds the preview; you can then start a new segment from the last added candle.
 - **Esc**, or clicking the tool again, to leave. With a finger: drag to aim, lift to add.
 
+## Editing added candles
+
+With the tool closed, **a click on future candles** selects the segment added in one gesture: its background is tinted and a bar appears above it. **Edit** (or double-click) changes its number of candles and its target price; **New draw** keeps the target and draws another path; **Delete** (Del key) removes it. The following segments start again from the new target, keeping their shape.
+
 ## Settings
 
 The settings button in the tool's bar (or a right-click on the chart) opens:

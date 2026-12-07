@@ -138,3 +138,11 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* Barre des bougies futures sélectionnées : au-dessus d'elles (le bas de la barre à `top`), centrée sur `left`. */
+.lq-chart__floating-toolbar.lq-chart__future-candles-bar.lq-chart__future-candles-selection {
+  position: absolute;
+  z-index: 2000;
+  transform: translate(-50%, -100%);
+  max-width: min(380px, calc(100% - 16px));
+}

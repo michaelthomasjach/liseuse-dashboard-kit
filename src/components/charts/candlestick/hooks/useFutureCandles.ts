@@ -13,6 +13,10 @@ import {
   nextFutureCandlesSeed,
   normalizeFutureCandlesSettings,
   recentCandleStats,
+  regenerateFutureSegment,
+  removeFutureSegment,
+  segmentDisplayRange,
+  segmentIndexAt,
   toFutureCandleTuple,
   type FutureCandlesSegment,
   type FutureCandlesSettings,
@@ -259,6 +263,81 @@ export function useFutureCandles({
 
   const reroll = useCallback(() => setSettings({ seed: nextFutureCandlesSeed(settingsRef.current.seed) }), [setSettings]);
 
+  // ---- Sélection d'un segment (clic sur des bougies futures, outil désarmé) ------------------------------------------
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  // Un autre symbole, un segment disparu (annulation, effacement) ou l'outil masqué : plus rien de sélectionné.
+  const selected = selectedIndex !== null && !disabled && selectedIndex < segments.length ? selectedIndex : null;
+  useEffect(() => {
+    if (selectedIndex !== null && selected === null) setSelectedIndex(null);
+  }, [selectedIndex, selected]);
+  useEffect(() => setSelectedIndex(null), [symbolKey]);
+
+  /** Le segment sous un point du tracé (px) : sur une bougie projetée affichée, entre son plus haut et son plus bas
+   *  (à quelques px près). null ailleurs. */
+  const hitTest = useCallback(
+    (x: number, y: number, xScale: ScaleLinear<number, number>, priceScale: ScaleLinear<number, number>, tolerance = 6): number | null => {
+      if (disabled || committed.from === null || !clock) return null;
+      const i = Math.floor(xScale.invert(x));
+      if (i < committed.from || i >= committed.data.length) return null;
+      const candle = committed.data[i];
+      const top = Math.min(priceScale(candle.high), priceScale(candle.low)) - tolerance;
+      const bottom = Math.max(priceScale(candle.high), priceScale(candle.low)) + tolerance;
+      if (y < top || y > bottom) return null;
+      // La dernière bougie réelle fusionnée : seule sa partie projetée (après sa date) compte.
+      const start = i === committed.realLength - 1 ? candle.date.getTime() + 1 : candle.date.getTime();
+      const end = i + 1 < committed.data.length ? committed.data[i + 1].date.getTime() : candle.date.getTime() + clock.unit;
+      const k = segmentIndexAt(segments, start, end);
+      return k < 0 ? null : k;
+    },
+    [disabled, committed, clock, segments],
+  );
+
+  /** Les bougies affichées du segment sélectionné (indices de `projection.data`), et ses chiffres. */
+  const selection = useMemo(() => {
+    if (selected === null || committed.from === null || !clock) return null;
+    const seg = segments[selected];
+    const range = segmentDisplayRange(committed.data, committed.from, segments, selected, clock.unit);
+    if (!seg || !range) return null;
+    const open = seg.c[0][1];
+    const close = seg.c[seg.c.length - 1][4];
+    let high = -Infinity;
+    for (let i = range.start; i <= range.end; i++) high = Math.max(high, committed.data[i].high);
+    return { index: selected, ...range, count: seg.c.length, open, close, high, totalPct: (close / open - 1) * 100 };
+  }, [selected, committed, clock, segments]);
+
+  const select = useCallback((index: number | null) => setSelectedIndex(index), []);
+
+  /** Supprime le segment sélectionné ; ceux d'après prennent sa place. */
+  const deleteSelected = useCallback(() => {
+    if (selected === null) return;
+    record(symbolKey, segments, removeFutureSegment(segments, selected, clock));
+    setSelectedIndex(null);
+  }, [selected, record, symbolKey, segments, clock]);
+
+  /** Recalcule le segment sélectionné avec les réglages actuels : autre nombre de bougies, autre prix d'arrivée, ou un
+   *  nouveau tirage (`newDraw`). Rend faux quand rien n'a changé. */
+  const regenerateSelected = useCallback(
+    (change: { count?: number; target?: number; newDraw?: boolean }): { reached: boolean } | null => {
+      if (selected === null) return null;
+      const base = settingsRef.current;
+      const draw = change.newDraw ? { ...base, seed: nextFutureCandlesSeed(base.seed + selected * 7919) } : base;
+      const result = regenerateFutureSegment({
+        segments,
+        index: selected,
+        count: change.count,
+        target: change.target,
+        settings: draw,
+        clock,
+        typicalRange: stats.typicalRange,
+        baseVolume: stats.baseVolume,
+      });
+      if (!result) return null;
+      record(symbolKey, segments, result.segments);
+      return { reached: result.path.reached };
+    },
+    [selected, segments, clock, stats, record, symbolKey],
+  );
+
   // ---- Pointeur ---------------------------------------------------------------------------------------------------
   /** Le nombre de bougies et le prix visé sous le pointeur : une bougie par colonne à droite de la dernière bougie
    *  affichée (réelle ou projetée), et le prix à la hauteur du pointeur dans le panneau des prix. */
@@ -381,6 +460,12 @@ export function useFutureCandles({
     clearPreview,
     handlers,
     repoint,
+    /** Segment sélectionné (indice dans `segments`) et ses bougies affichées ; null sans sélection. */
+    selection,
+    select,
+    hitTest,
+    deleteSelected,
+    regenerateSelected,
   };
 }
 

@@ -60,8 +60,8 @@ import { useFloatingToolbarState } from "./candlestick/hooks/useFloatingToolbarS
 import { useAlertFlow } from "./candlestick/hooks/useAlertFlow";
 import { useReplayState } from "./candlestick/hooks/useReplayState";
 import { useFutureCandles } from "./candlestick/hooks/useFutureCandles";
-import { FutureCandlesOverlay, FutureCandlesSettingsModal } from "./candlestick/components/FutureCandlesOverlay";
-import { futureCandlesEdgeScroll, futureCandlesRoomShift } from "./candlestick/futureCandles";
+import { FutureCandlesOverlay, FutureCandlesSegmentModal, FutureCandlesSelectionBar, FutureCandlesSettingsModal } from "./candlestick/components/FutureCandlesOverlay";
+import { MAX_FUTURE_CANDLES_PER_SEGMENT, MAX_FUTURE_CANDLES_PER_SYMBOL, futureCandlesEdgeScroll, futureCandlesRoomShift } from "./candlestick/futureCandles";
 import { useClosePulse } from "./candlestick/hooks/useClosePulse";
 import { useCorrelationSetup } from "./candlestick/hooks/useCorrelationSetup";
 import { useRenderCandlestickChart } from "./candlestick/hooks/useRenderCandlestickChart";
@@ -394,6 +394,7 @@ function CandlestickChartBody({
   const data = futureCandles.projection.data;
   const projection = futureCandles.projection;
   const [futureCandlesSettingsOpen, setFutureCandlesSettingsOpen] = useState(false);
+  const [futureSegmentEditOpen, setFutureSegmentEditOpen] = useState(false);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   // hoverIndex suit le pointeur sans borne (le réticule va dans l'espace vide à droite) : la bougie, elle, existe.
   const hovered = hoverIndex !== null && data.length > 0 ? data[Math.min(data.length - 1, Math.max(0, hoverIndex))] : null;
@@ -1947,14 +1948,77 @@ function CandlestickChartBody({
       }
     : handleOverlayClick;
 
+  // Bougies futures enregistrées, outil désarmé : un clic sur l'une d'elles sélectionne son segment (barre de
+  // modification au-dessus), un double-clic ouvre sa modification. Un dessin sous le pointeur reste prioritaire.
+  const futureSegmentAt = (e: React.MouseEvent<SVGRectElement>): number | null => {
+    if (activeTool || activeCustomTool || hoveredDrawingId !== null || !futureCandlesTool) return null;
+    const rect = e.currentTarget.getBoundingClientRect();
+    return futureCandles.hitTest(e.clientX - rect.left, e.clientY - rect.top, zoomedXScale, zoomedPriceScale);
+  };
+  const handleFuturePlotClick = (e: React.MouseEvent<SVGRectElement>) => {
+    const k = futureSegmentAt(e);
+    if (k !== null) {
+      futureCandles.select(k);
+      setSelectedDrawingId(null);
+      setSelectedIndicatorId(null);
+      return;
+    }
+    if (futureCandles.selection) futureCandles.select(null);
+    handleArmedOverlayClick(e);
+  };
+  const handleFuturePlotDoubleClick = (e: React.MouseEvent<SVGRectElement>) => {
+    const k = futureSegmentAt(e);
+    if (k !== null) {
+      futureCandles.select(k);
+      setFutureSegmentEditOpen(true);
+      return;
+    }
+    handleOverlayDoubleClick(e);
+  };
+
+  const futureSelStart = futureCandles.selection?.start ?? null;
+  const futureSelEnd = futureCandles.selection?.end ?? null;
+  const futureSelectionRange = useMemo(
+    () => (futureSelStart === null || futureSelEnd === null ? null : { start: futureSelStart, end: futureSelEnd }),
+    [futureSelStart, futureSelEnd],
+  );
   // Bougies futures pour le rendu (mémorisé : un nouvel objet à chaque rendu relancerait le repeint complet).
   const projectionRender = useMemo(
     () =>
       projection.from === null || realData.length === 0
         ? null
-        : { from: projection.from, realLength: projection.realLength, realLastClose: realData[realData.length - 1].close, label: uiText("Projection", "Projection", "Proyección") },
-    [projection.from, projection.realLength, realData],
+        : {
+            from: projection.from,
+            realLength: projection.realLength,
+            realLastClose: realData[realData.length - 1].close,
+            label: uiText("Projection", "Projection", "Proyección"),
+            selected: futureSelectionRange,
+          },
+    [projection.from, projection.realLength, realData, futureSelectionRange],
   );
+  // Un outil armé ou un dessin sélectionné : les bougies futures ne le sont plus.
+  const selectFutureSegment = futureCandles.select;
+  const hasFutureSelection = futureCandles.selection !== null;
+  useEffect(() => {
+    if (hasFutureSelection && (activeTool || selectedDrawingId !== null)) selectFutureSegment(null);
+  }, [hasFutureSelection, activeTool, selectedDrawingId, selectFutureSegment]);
+  // Échap désélectionne, Suppr supprime (hors saisie dans un champ, et pas pendant la modification).
+  const deleteFutureSelection = futureCandles.deleteSelected;
+  useEffect(() => {
+    if (!hasFutureSelection || futureSegmentEditOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (e.key === "Escape") selectFutureSegment(null);
+      else if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        deleteFutureSelection();
+      } else return;
+      e.stopPropagation();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [hasFutureSelection, futureSegmentEditOpen, selectFutureSegment, deleteFutureSelection]);
   // Outil « Bougies futures » armé (hors replay) : il prend les gestes du tracé, au doigt comme à la souris.
   const futureCandlesActive = futureCandlesTool && activeTool === "futureCandles" && !replayState.armed && !replayState.active;
   // Outil retiré par l'application alors qu'il était armé (barre personnalisée, pont des outils…) : désarmé.
@@ -3487,13 +3551,13 @@ function CandlestickChartBody({
                   : handlePointerMove
           }
           handleOverlayPointerUp={replayState.armed ? noopPointerHandler : futureCandlesHandlers ? futureCandlesHandlers.onPointerUp : placementActive ? noopPointerHandler : handleOverlayPointerUp}
-          handleOverlayClick={replayState.armed ? replayState.handleClick(zoomedXScale) : futureCandlesHandlers ? futureCandlesHandlers.onClick : placementActive ? noopPointerHandler : handleArmedOverlayClick}
+          handleOverlayClick={replayState.armed ? replayState.handleClick(zoomedXScale) : futureCandlesHandlers ? futureCandlesHandlers.onClick : placementActive ? noopPointerHandler : handleFuturePlotClick}
           /* Routed away like the other three while placing. The tap-to-stage / tap-to-confirm
               rhythm lands inside the browser's own double-tap window, so dblclick fires on every
               placement. For every tool but one that is harmless (the handler returns early while a
               tool is active) — but elbowArrow finalizes and clears the tool, which nulls activeTool
               and wipes the staged marker mid-placement. */
-          handleOverlayDoubleClick={placementActive ? noopPointerHandler : handleOverlayDoubleClick}
+          handleOverlayDoubleClick={placementActive ? noopPointerHandler : handleFuturePlotDoubleClick}
           yAxisWheelRef={yAxisWheelRef}
           yAxisDrag={yAxisDrag}
           resetYAxis={resetYAxis}
@@ -3579,6 +3643,33 @@ function CandlestickChartBody({
           onRemoveLast={futureCandles.removeLast}
           onClear={futureCandles.clear}
           onClose={() => handleToolClick("futureCandles")}
+        />
+        {futureCandles.selection && !futureSegmentEditOpen && (
+          <FutureCandlesSelectionBar
+            x={dims.margin.left + (zoomedXScale(futureCandles.selection.start) + zoomedXScale(futureCandles.selection.end + 1)) / 2}
+            y={dims.margin.top + Math.max(44, Math.min(priceHeight, zoomedPriceScale(futureCandles.selection.high) - 10))}
+            plotLeft={dims.margin.left}
+            plotWidth={dims.boundedWidth}
+            count={futureCandles.selection.count}
+            totalPct={futureCandles.selection.totalPct}
+            close={futureCandles.selection.close}
+            formatPrice={pFmt}
+            onEdit={() => setFutureSegmentEditOpen(true)}
+            onReroll={() => futureCandles.regenerateSelected({ newDraw: true })}
+            onDelete={futureCandles.deleteSelected}
+            onClose={() => futureCandles.select(null)}
+          />
+        )}
+        <FutureCandlesSegmentModal
+          open={futureSegmentEditOpen && futureCandles.selection !== null}
+          onClose={() => setFutureSegmentEditOpen(false)}
+          count={futureCandles.selection?.count ?? 1}
+          maxCount={Math.min(MAX_FUTURE_CANDLES_PER_SEGMENT, MAX_FUTURE_CANDLES_PER_SYMBOL - futureCandles.committedCount + (futureCandles.selection?.count ?? 0))}
+          open0={futureCandles.selection?.open ?? 1}
+          target={futureCandles.selection?.close ?? 1}
+          formatPrice={pFmt}
+          onApply={(change) => futureCandles.regenerateSelected(change)}
+          onOpenSettings={() => setFutureCandlesSettingsOpen(true)}
         />
         <FutureCandlesSettingsModal
           open={futureCandlesSettingsOpen}

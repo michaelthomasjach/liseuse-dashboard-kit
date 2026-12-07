@@ -661,6 +661,10 @@ Ce n'est pas un dessin mais un scénario : les bougies ajoutées s'enchaînent a
 - **Un clic** ajoute l'aperçu ; on peut ensuite repartir de la dernière bougie ajoutée pour un nouveau segment.
 - **Échap**, ou un nouveau clic sur l'outil, pour sortir. Au doigt : glisser pour viser, relâcher pour ajouter.
 
+## Modifier des bougies ajoutées
+
+Outil fermé, **un clic sur des bougies futures** sélectionne le segment ajouté d'un même geste : son fond est teinté et une barre apparaît au-dessus. **Modifier** (ou double-clic) change son nombre de bougies et son prix d'arrivée ; **Nouveau tirage** garde l'arrivée et tire un autre chemin ; **Supprimer** (touche Suppr) le retire. Les segments suivants repartent de la nouvelle arrivée, leur forme gardée.
+
 ## Les réglages
 
 Le bouton des réglages, dans la barre de l'outil (ou le clic droit sur le graphique), ouvre :

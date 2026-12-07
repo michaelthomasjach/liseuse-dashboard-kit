@@ -590,6 +590,160 @@ export function futureCandlesEdgeScroll(pointerX: number, width: number, edge = 
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Sélection et modification d'un segment
+
+/** L'horloge d'un segment : celle des bougies affichées quand il a été dessiné dans la même unité (heures de cotation
+ *  apprises), sinon un pas régulier de sa durée de bougie. */
+export function segmentClock(clock: CandleClock | null, unit: number): CandleClock {
+  if (clock && Math.abs(clock.unit - unit) <= unit * 0.01) return clock;
+  return { unit, next: (t) => t + unit };
+}
+
+/** Le segment dessiné dans la bougie affichée qui commence à `start` et finit à `end` (exclu) : le plus récent de ceux
+ *  qui y ont des bougies. -1 sans segment. */
+export function segmentIndexAt(segments: readonly FutureCandlesSegment[], start: number, end: number): number {
+  for (let k = segments.length - 1; k >= 0; k--) {
+    const seg = segments[k];
+    if (seg.c.length === 0) continue;
+    const first = seg.c[0][0];
+    const last = seg.c[seg.c.length - 1][0] + (seg.unit > 0 ? seg.unit : 0);
+    if (first < end && last > start) return k;
+  }
+  return -1;
+}
+
+/** Les bougies affichées (indices de `data`, à partir de `from`) qui portent des bougies du segment `index`. */
+export function segmentDisplayRange(
+  data: readonly Candle[],
+  from: number,
+  segments: readonly FutureCandlesSegment[],
+  index: number,
+  unit: number,
+): { start: number; end: number } | null {
+  const seg = segments[index];
+  if (!seg || seg.c.length === 0) return null;
+  const first = seg.c[0][0];
+  const last = seg.c[seg.c.length - 1][0] + (seg.unit > 0 ? seg.unit : 0);
+  let start = -1;
+  let end = -1;
+  for (let i = Math.max(0, from); i < data.length; i++) {
+    const s = data[i].date.getTime();
+    const e = i + 1 < data.length ? data[i + 1].date.getTime() : s + unit;
+    if (first < e && last > s) {
+      if (start < 0) start = i;
+      end = i;
+    } else if (start >= 0) break;
+  }
+  return start < 0 ? null : { start, end };
+}
+
+/** Où reprend le segment qui suit : la date de la dernière bougie, sa clôture, et si cette date a changé (les segments
+ *  suivants sont alors recalés juste après). */
+export interface FutureChainAnchor {
+  lastT: number;
+  close: number;
+  moved: boolean;
+}
+
+/**
+ * Raccorde les segments à partir de `start` à ce qui les précède (`anchor`) : chaque segment repart de la clôture
+ * précédente (ses prix multipliés d'un même rapport, sa forme gardée) et, si la bougie d'avant a bougé dans le temps,
+ * ses dates reprennent juste après elle (`segmentClock`). Un segment déjà raccordé est rendu tel quel.
+ */
+export function rechainFutureSegments(segments: readonly FutureCandlesSegment[], start: number, anchor: FutureChainAnchor, clock: CandleClock | null): FutureCandlesSegment[] {
+  const out = segments.slice(0, start);
+  let prev = anchor;
+  for (let i = start; i < segments.length; i++) {
+    const seg = segments[i];
+    const n = seg.c.length;
+    if (n === 0) continue;
+    const clk = segmentClock(clock, seg.unit);
+    const firstT = prev.moved ? nextCandleTimes(clk, prev.lastT, 1)[0] : seg.c[0][0];
+    const moved = firstT !== seg.c[0][0];
+    const ratio = prev.close > 0 && seg.c[0][1] > 0 ? prev.close / seg.c[0][1] : 1;
+    const scaled = Math.abs(ratio - 1) > 1e-12;
+    if (!moved && !scaled) {
+      out.push(seg);
+      prev = { lastT: seg.c[n - 1][0], close: seg.c[n - 1][4], moved: false };
+      continue;
+    }
+    const times = moved ? [firstT, ...nextCandleTimes(clk, firstT, n - 1)] : seg.c.map((c) => c[0]);
+    const c: FutureCandleTuple[] = seg.c.map(([, o, h, l, cl, v], k) => [times[k], roundSig(o * ratio), roundSig(h * ratio), roundSig(l * ratio), roundSig(cl * ratio), v]);
+    out.push({ ...seg, c });
+    prev = { lastT: times[n - 1], close: c[n - 1][4], moved };
+  }
+  return out;
+}
+
+/** Retire le segment `index` ; ceux qui suivent prennent sa place (même départ en date et en prix). */
+export function removeFutureSegment(segments: readonly FutureCandlesSegment[], index: number, clock: CandleClock | null): FutureCandlesSegment[] {
+  const removed = segments[index];
+  if (!removed) return segments.slice();
+  const rest = [...segments.slice(0, index), ...segments.slice(index + 1)];
+  if (index >= rest.length || removed.c.length === 0) return rest;
+  const firstT = removed.c[0][0];
+  // Le suivant reprend exactement la première date et l'ouverture du segment retiré.
+  const next = rest[index];
+  const ratio = next.c[0][1] > 0 ? removed.c[0][1] / next.c[0][1] : 1;
+  const clk = segmentClock(clock, next.unit);
+  const times = [firstT, ...nextCandleTimes(clk, firstT, next.c.length - 1)];
+  const c: FutureCandleTuple[] = next.c.map(([, o, h, l, cl, v], k) => [times[k], roundSig(o * ratio), roundSig(h * ratio), roundSig(l * ratio), roundSig(cl * ratio), v]);
+  const placed = [...rest.slice(0, index), { ...next, c }, ...rest.slice(index + 1)];
+  return rechainFutureSegments(placed, index + 1, { lastT: times[times.length - 1], close: c[c.length - 1][4], moved: true }, clock);
+}
+
+export interface RegenerateFutureSegmentInput {
+  segments: readonly FutureCandlesSegment[];
+  index: number;
+  /** Nouveau nombre de bougies (par défaut : le même). */
+  count?: number;
+  /** Nouveau prix d'arrivée (par défaut : la clôture actuelle du segment). */
+  target?: number;
+  settings: FutureCandlesSettings;
+  /** Horloge et statistiques des bougies réelles affichées (adaptées à l'unité du segment si elle diffère). */
+  clock: CandleClock | null;
+  typicalRange?: number;
+  baseVolume?: number;
+}
+
+/**
+ * Recalcule le segment `index` avec les réglages donnés : même départ (date et ouverture), nombre de bougies et prix
+ * d'arrivée choisis, puis raccorde les segments suivants (voir `rechainFutureSegments`). Rend aussi le chemin (cible
+ * atteinte ou non).
+ */
+export function regenerateFutureSegment(input: RegenerateFutureSegmentInput): { segments: FutureCandlesSegment[]; path: FutureCandlePath } | null {
+  const { segments, index, settings, clock } = input;
+  const seg = segments[index];
+  if (!seg || seg.c.length === 0) return null;
+  const others = futureCandleCount(segments) - seg.c.length;
+  const count = Math.max(1, Math.min(MAX_FUTURE_CANDLES_PER_SEGMENT, MAX_FUTURE_CANDLES_PER_SYMBOL - others, Math.floor(input.count ?? seg.c.length)));
+  const open = seg.c[0][1];
+  const target = input.target !== undefined && input.target > 0 ? input.target : seg.c[seg.c.length - 1][4];
+  // Statistiques des bougies affichées, ramenées à la durée des bougies du segment (amplitude en racine du temps).
+  const ratio = clock && clock.unit > 0 && seg.unit > 0 ? seg.unit / clock.unit : 1;
+  const path = generateFutureCandlePath({
+    lastClose: open,
+    target,
+    count,
+    settings,
+    noiseOffset: futureCandleCount(segments.slice(0, index)),
+    typicalRange: input.typicalRange !== undefined ? input.typicalRange * Math.sqrt(ratio) : undefined,
+    baseVolume: input.baseVolume !== undefined ? input.baseVolume * ratio : undefined,
+  });
+  const clk = segmentClock(clock, seg.unit);
+  const firstT = seg.c[0][0];
+  const times = count === seg.c.length ? seg.c.map((c) => c[0]) : [firstT, ...nextCandleTimes(clk, firstT, count - 1)];
+  // Le volume reste absent quand le segment n'en avait pas.
+  const hadVolume = seg.c.some((c) => c[5] !== null);
+  const c = path.candles.map((candle, k) => toFutureCandleTuple(times[k], hadVolume ? candle : { ...candle, volume: undefined }));
+  const updated: FutureCandlesSegment = { ...seg, c };
+  const placed = [...segments.slice(0, index), updated, ...segments.slice(index + 1)];
+  const lastT = times[times.length - 1];
+  const moved = lastT !== seg.c[seg.c.length - 1][0];
+  return { segments: rechainFutureSegments(placed, index + 1, { lastT, close: c[c.length - 1][4], moved }, clock), path };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Sérialisation
 
 /** Arrondi à 10 chiffres significatifs : l'état reste compact en JSON sans changer un prix lisible. */

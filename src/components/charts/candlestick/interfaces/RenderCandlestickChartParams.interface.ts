@@ -156,5 +156,12 @@ export interface RenderCandlestickChartParams {
    *  `from` (la dernière bougie réelle quand la projection y est fusionnée), dessinées à part (drawProjectedCandles.ts)
    *  après le trait « Projection » (`label`). `realLength` : les bougies réelles ; `realLastClose` : la clôture réelle de
    *  la dernière, pour la ligne du dernier prix. Absent ou `from` null : pas de projection. */
-  projection?: { from: number | null; realLength: number; realLastClose: number; label: string } | null;
+  projection?: {
+    from: number | null;
+    realLength: number;
+    realLastClose: number;
+    label: string;
+    /** Bougies affichées du segment sélectionné (indices inclus) : leur fond est teinté. */
+    selected?: { start: number; end: number } | null;
+  } | null;
 }

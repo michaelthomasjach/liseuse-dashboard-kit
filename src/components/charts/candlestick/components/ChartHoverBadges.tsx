@@ -416,7 +416,8 @@ export function ChartHoverBadges({
             >
               {/* Date, et l'heure en dessous (sauf minuit : bougies d'un jour et plus), en petit pour tenir dans l'axe. */}
               <span className="lq-chart__axis-value-text lq-chart__axis-value-stack">
-                <span>{dFmt(crosshairDate)}</span>
+                {/* Ligne du haut : la date seule (« 8 déc. 2026 ») ; l'heure est sur la ligne du bas. */}
+                <span>{new Intl.DateTimeFormat(document.documentElement.lang || undefined, { day: "numeric", month: "short", year: "numeric" }).format(crosshairDate)}</span>
                 {(crosshairDate.getHours() !== 0 || crosshairDate.getMinutes() !== 0) && (
                   <span className="lq-chart__axis-value-time">{`${String(crosshairDate.getHours()).padStart(2, "0")}:${String(crosshairDate.getMinutes()).padStart(2, "0")}`}</span>
                 )}

@@ -2348,7 +2348,7 @@ button.lq-chart__legend-item {
    repli sur ce qu'il était. */
 .lq-chart__symbol-info-name {
   font-family: var(--lq-chart-title-font, inherit);
-  font-size: var(--lq-chart-title-size, 0.75rem);
+  font-size: calc(var(--lq-chart-title-size, 0.75rem) * 1.1);
   font-weight: var(--lq-chart-title-weight, var(--lq-font-weight-bold, 700));
   letter-spacing: var(--lq-chart-title-tracking, inherit);
   text-transform: var(--lq-chart-title-transform, inherit);

@@ -3032,3 +3032,5 @@
 .lq-chart-workspace__rail-dock > .lq-chart__tools-rail { position: absolute; inset: 0; height: 100% !important; width: 100% !important; }
 .lq-chart-workspace__header-dock { flex: 0 0 auto; min-width: 0; }
 .lq-chart-workspace__header-dock:empty { min-height: 38px; }
+/* Sous l'en-tête unique, pas de filet en haut de la grille (il doublait celui des fenêtres). */
+.lq-chart-workspace__grid-row--docked > .lq-chart-workspace__grid { border-top: none; }

@@ -6071,3 +6071,5 @@ button.lq-chart__legend-item {
 /* Étiquette de date du réticule : date puis heure l'une sous l'autre, en petit. */
 .lq-chart__axis-value-stack { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; font-size: 0.62rem; }
 .lq-chart__axis-value-time { font-size: 0.58rem; opacity: 0.8; }
+/* Variation après la clôture (C) de la légende : un écart plus net. */
+.lq-chart__ohlc-change { margin-left: 8px; }

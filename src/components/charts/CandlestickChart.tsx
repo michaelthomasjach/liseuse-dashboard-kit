@@ -87,7 +87,7 @@ import { useCustomToolbars } from "./candlestick/hooks/useCustomToolbars";
 import { ChartLegend } from "./candlestick/components/ChartLegend";
 import { PaneHeaders } from "./candlestick/components/PaneHeaders";
 import { ObjectTreeModal, type ObjectTreeItem, type ObjectTreeZone } from "./candlestick/components/ObjectTreeModal";
-import { AlarmClockIcon, BarChartIcon, CodeIcon, LineCloseModeIcon, OverlayBadgeIcon, PaneBadgeIcon } from "../icons";
+import { AlarmClockIcon, BarChartIcon, MaximizeIcon, MinimizeIcon, CodeIcon, LineCloseModeIcon, OverlayBadgeIcon, PaneBadgeIcon } from "../icons";
 import { ChartPlotOverlays } from "./candlestick/components/ChartPlotOverlays";
 import { ScriptTableOverlay } from "./candlestick/components/ScriptTableOverlay";
 import { ScriptLabelOverlay } from "./candlestick/components/ScriptLabelOverlay";
@@ -3378,6 +3378,23 @@ function CandlestickChartBody({
               };
             })()}
           />
+        )}
+        {/* Plusieurs fenêtres (en-tête unique) : agrandir / réduire cette fenêtre, en haut à droite du tracé. */}
+        {railDocked && plotBoundedHeight > 0 && (
+          <button
+            type="button"
+            className="lq-chart__panel-expand"
+            style={{ left: dims.margin.left + dims.boundedWidth - 30, top: dims.margin.top + 6 }}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleFullscreen();
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+            aria-label={isFullscreen ? uiText("Réduire la fenêtre", "Restore window", "Reducir la ventana") : uiText("Agrandir la fenêtre", "Expand window", "Ampliar la ventana")}
+            title={isFullscreen ? uiText("Réduire la fenêtre", "Restore window", "Reducir la ventana") : uiText("Agrandir la fenêtre", "Expand window", "Ampliar la ventana")}
+          >
+            {isFullscreen ? <MinimizeIcon size={14} /> : <MaximizeIcon size={14} />}
+          </button>
         )}
         {/* Coin des axes (sous l'échelle des prix) : échelle auto, logarithmique, compte à rebours de la bougie. */}
         {yAxisWidth > 0 && plotBoundedHeight > 0 && (

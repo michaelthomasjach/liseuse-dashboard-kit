@@ -3035,3 +3035,9 @@
 .lq-chart-workspace__header-dock:empty { min-height: 38px; }
 /* Sous l'en-tête unique, pas de filet en haut de la grille (il doublait celui des fenêtres). */
 .lq-chart-workspace__grid-row--docked > .lq-chart-workspace__grid { border-top: none; }
+/* Fenêtre agrandie dans la grille : fond opaque, les autres fenêtres ne transparaissent plus dessous. */
+.lq-chart-workspace__grid > .lq-chart-workspace__panel--focused.lq-chart--fullscreen { background: var(--lq-color-bg); }
+.lq-chart-workspace__grid:has(> .lq-chart-workspace__panel--focused.lq-chart--fullscreen) > .lq-chart:not(.lq-chart-workspace__panel--focused) { visibility: hidden; }
+/* Onglets à la largeur de leur nom, 20 caractères au plus (au-delà, points de suspension). */
+.lq-ws-top__tab .lq-ws-top__tab-button { min-width: 0; max-width: none; }
+.lq-ws-top__tab .lq-ws-top__tab-label { max-width: 20ch; }

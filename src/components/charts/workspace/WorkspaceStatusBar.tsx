@@ -225,12 +225,14 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
             </Popover>
           </>
         )}
+        {clock && <span className="lq-ws-status__clock">{utc}</span>}
+        {/* Latence tout à droite, séparée de l'heure par un trait. */}
+        {clock && latencyMs != null && <span className="lq-ws-status__sep" aria-hidden="true" />}
         {latencyMs != null && (
           <span className="lq-ws-status__muted" title={uiText("Latence", "Latency", "Latencia")}>
             {Math.round(latencyMs)} ms
           </span>
         )}
-        {clock && <span className="lq-ws-status__clock">{utc}</span>}
       </div>
     </div>
   );

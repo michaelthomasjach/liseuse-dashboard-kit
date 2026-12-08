@@ -3041,3 +3041,4 @@
 /* Onglets à la largeur de leur nom, 20 caractères au plus (au-delà, points de suspension). */
 .lq-ws-top__tab .lq-ws-top__tab-button { min-width: 0; max-width: none; }
 .lq-ws-top__tab .lq-ws-top__tab-label { max-width: 20ch; }
+.lq-ws-status__sep { align-self: center; width: 1px; height: 12px; background: var(--lq-color-border-subtle); }

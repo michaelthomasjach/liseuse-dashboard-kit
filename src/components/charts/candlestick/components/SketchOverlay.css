@@ -153,7 +153,7 @@
   align-items: center;
   gap: 2px;
 }
-.lq-chart__sketch-help,
+.lq-chart__sketch-help-btn,
 .lq-chart__sketch-opt {
   display: inline-flex;
   align-items: center;
@@ -170,8 +170,8 @@
   border-radius: var(--lq-radius-sm);
   cursor: pointer;
 }
-.lq-chart__sketch-help { margin-left: auto; background: color-mix(in srgb, var(--lq-color-text) 8%, transparent); }
-.lq-chart__sketch-help:hover,
+.lq-chart__sketch-help-btn { margin-left: auto; background: color-mix(in srgb, var(--lq-color-text) 8%, transparent); }
+.lq-chart__sketch-help-btn:hover,
 .lq-chart__sketch-opt:hover { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 10%, transparent); }
 .lq-chart__sketch-opt--on { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-accent) 22%, transparent); }
 .lq-chart__sketch-swatch {

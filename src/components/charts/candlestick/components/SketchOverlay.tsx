@@ -80,7 +80,7 @@ export function SketchOverlay({ left, top, width, height, pathRef, tag, hold, on
           )}
         </button>
             {onHelp && (
-              <button type="button" className="lq-chart__sketch-help" onClick={onHelp} aria-label={uiText("Aide du dessin à main levée", "Freehand drawing help", "Ayuda del dibujo a mano alzada")} title={uiText("Aide", "Help", "Ayuda")}>
+              <button type="button" className="lq-chart__sketch-help-btn" onClick={onHelp} aria-label={uiText("Aide du dessin à main levée", "Freehand drawing help", "Ayuda del dibujo a mano alzada")} title={uiText("Aide", "Help", "Ayuda")}>
                 ?
               </button>
             )}

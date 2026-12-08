@@ -3074,3 +3074,6 @@
 /* Fenêtre agrandie (focus) : quelle que soit sa classe plein écran, les autres fenêtres sont masquées, son fond est plein. */
 .lq-chart-workspace__grid:has(> .lq-chart-workspace__panel--focused) > :not(.lq-chart-workspace__panel--focused) { visibility: hidden !important; }
 .lq-chart-workspace__grid > .lq-chart-workspace__panel--focused { background: var(--lq-color-bg); }
+.lq-chart-workspace__grid:has(> .lq-chart-workspace__panel--focused) > :not(.lq-chart-workspace__panel--focused) { opacity: 0 !important; }
+/* L'infobulle d'un onglet passe devant l'en-tête unique et les graphiques. */
+.lq-ws-top { z-index: 40; }

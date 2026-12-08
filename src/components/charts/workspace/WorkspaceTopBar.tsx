@@ -147,7 +147,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                     className="lq-ws-top__tab-button"
                     onClick={() => onSelectTab?.(t.id)}
                     onDoubleClick={onRenameTab ? () => setEditing({ id: t.id, value: t.label }) : undefined}
-                    title={[t.label, t.hint, onRenameTab && uiText("double-clic pour renommer", "double-click to rename", "doble clic para renombrar")].filter(Boolean).join(" · ")}
+                    aria-label={[t.label, onRenameTab && uiText("double-clic pour renommer", "double-click to rename", "doble clic para renombrar")].filter(Boolean).join(" · ")}
                   >
                     <GridIcon size={13} />
                     <span className="lq-ws-top__tab-label">{t.label}</span>

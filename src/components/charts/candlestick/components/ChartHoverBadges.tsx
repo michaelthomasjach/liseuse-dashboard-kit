@@ -397,6 +397,13 @@ export function ChartHoverBadges({
           {gutter.timeVisible ? (
             <div
               className="lq-chart__axis-value lq-chart__axis-value--x lq-chart__axis-value--cursor lq-chart__axis-value--clickable"
+              ref={(el) => {
+                // L'étiquette reste dans la largeur du graphique : près d'un bord, elle se décale au lieu de déborder.
+                if (!el) return;
+                const w = el.offsetWidth;
+                const c = Math.min(Math.max(crosshairLeft, w / 2), Math.max(w / 2, dims.boundedWidth - w / 2));
+                el.style.left = `${dims.margin.left + c}px`;
+              }}
               style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight }}
               role="button"
               tabIndex={-1}

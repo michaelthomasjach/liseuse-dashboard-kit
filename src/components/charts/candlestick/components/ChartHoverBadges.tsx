@@ -414,7 +414,13 @@ export function ChartHoverBadges({
               onPointerDown={(e) => e.stopPropagation()}
               title={uiText("Ajouter une ligne de date verticale", "Add a vertical date line", "Añadir una línea de fecha vertical")}
             >
-              <span className="lq-chart__axis-value-text">{dFmt(crosshairDate)}</span>
+              {/* Date, et l'heure en dessous (sauf minuit : bougies d'un jour et plus), en petit pour tenir dans l'axe. */}
+              <span className="lq-chart__axis-value-text lq-chart__axis-value-stack">
+                <span>{dFmt(crosshairDate)}</span>
+                {(crosshairDate.getHours() !== 0 || crosshairDate.getMinutes() !== 0) && (
+                  <span className="lq-chart__axis-value-time">{`${String(crosshairDate.getHours()).padStart(2, "0")}:${String(crosshairDate.getMinutes()).padStart(2, "0")}`}</span>
+                )}
+              </span>
               <button
                 type="button"
                 className="lq-chart__crosshair-add lq-chart__crosshair-add--beside"

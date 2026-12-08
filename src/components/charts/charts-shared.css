@@ -6068,3 +6068,6 @@ button.lq-chart__legend-item {
 /* Légende : nom, unité de temps et icônes (étoile, œil…) centrés verticalement sur la même ligne. */
 .lq-chart__symbol-info { align-items: center; }
 .lq-chart__symbol-info > * { align-self: center; }
+/* Étiquette de date du réticule : date puis heure l'une sous l'autre, en petit. */
+.lq-chart__axis-value-stack { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; font-size: 0.62rem; }
+.lq-chart__axis-value-time { font-size: 0.58rem; opacity: 0.8; }

@@ -3004,3 +3004,18 @@
 .lq-ws-layouts__btn { padding: 6px 14px; font: inherit; font-weight: 600; color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 8%, transparent); border: none; border-radius: var(--lq-radius-md); cursor: pointer; }
 .lq-ws-layouts__btn--primary { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }
 .lq-ws-layouts__btn:disabled { opacity: 0.45; cursor: default; }
+
+/* Arrondis inversés de l'onglet actif, recalés (mesurés) : l'anneau rejoint exactement la bordure latérale de l'onglet. */
+.lq-ws-top__tab--active::before,
+.lq-ws-top__tab--active::after { width: 10px; height: 10px; bottom: 0; border: none; border-radius: 0; }
+.lq-ws-top__tab--active::before {
+  left: -10px;
+  background: radial-gradient(circle at 0 0, transparent 9px, var(--lq-color-border-subtle) 9px, var(--lq-color-border-subtle) 10px, var(--lq-ws-tab-bg) 10px);
+}
+.lq-ws-top__tab--active::after {
+  right: -10px;
+  background: radial-gradient(circle at 100% 0, transparent 9px, var(--lq-color-border-subtle) 9px, var(--lq-color-border-subtle) 10px, var(--lq-ws-tab-bg) 10px);
+}
+
+/* Barre d'icônes de droite : la première icône part du haut de la fenêtre (demande utilisateur). */
+.lq-chart-workspace__side-rail { padding-top: 2px; }

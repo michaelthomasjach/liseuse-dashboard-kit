@@ -3,7 +3,7 @@ import { Children, cloneElement, type ReactElement, type ReactNode, useCallback,
 import { captureChartCanvas, runChartCapture, type ChartCaptureActionKind } from "./candlestick/captureChart";
 import { Spinner } from "../feedback/Spinner";
 import type { WorkspaceRailAction } from "./workspace/WorkspaceSideRail";
-import { WorkspaceStatusBar, type ChartWorkspaceStatusBar } from "./workspace/WorkspaceStatusBar";
+import { WorkspaceStatusBar, WorkspaceTradingPanel, type ChartWorkspaceStatusBar } from "./workspace/WorkspaceStatusBar";
 import { WorkspaceTopBar, type ChartWorkspaceTopBar } from "./workspace/WorkspaceTopBar";
 import type { SymbolSearchList } from "./candlestick/interfaces/SymbolSearchList.interface";
 import { DetachedWindow } from "./candlestick/components/DetachedWindow";
@@ -550,6 +550,8 @@ function ChartWorkspaceBody({
   const [ownGridLayoutId, setOwnGridLayoutId] = useState<ChartWorkspaceGridLayoutId>(() => resolveGridLayout(defaultGridLayout, defaultPanels).id);
   const currentGridLayout = resolveGridLayout(gridLayout ?? ownGridLayoutId, defaultPanels);
   const panels = currentGridLayout.panels;
+  // Barre de trading (positions du courtier) au-dessus du pied de page, ouverte / fermée par son bouton.
+  const [tradingOpen, setTradingOpen] = useState(() => !!statusBar?.tradingPanel?.defaultOpen);
   const { groups, linkPanels, unlinkGroup } = useLinkGroups({ defaultLinkGroups, onLinkGroupsChange });
   // `groups` clamped to the current panel count, without touching the underlying committed state
   // — same "recompute from source rather than mutate" pattern `effectiveFocusedPanelIndex` below
@@ -1637,9 +1639,14 @@ function ChartWorkspaceBody({
         )}
       </div>
       </div>
+      {showStatusBar && statusBar?.tradingPanel && tradingOpen && (
+        <WorkspaceTradingPanel tabs={statusBar.tradingPanel.tabs} onClose={() => setTradingOpen(false)} />
+      )}
       {showStatusBar && statusBar && (
         <WorkspaceStatusBar
           {...statusBar}
+          tradingOpen={tradingOpen}
+          onToggleTrading={() => setTradingOpen((o) => !o)}
           onUndo={() => activePanelContext()?.controls?.undo()}
           onRedo={() => activePanelContext()?.controls?.redo()}
           onVoicePrompt={

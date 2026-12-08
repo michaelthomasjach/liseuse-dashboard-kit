@@ -3042,3 +3042,14 @@
 .lq-ws-top__tab .lq-ws-top__tab-button { min-width: 0; max-width: none; }
 .lq-ws-top__tab .lq-ws-top__tab-label { max-width: 20ch; }
 .lq-ws-status__sep { align-self: center; width: 1px; height: 12px; background: var(--lq-color-border-subtle); }
+
+/* Barre de trading (positions du courtier) entre les graphiques et le pied de page. */
+.lq-ws-trading { display: flex; flex-direction: column; flex: 0 0 auto; height: 240px; min-height: 0; border-top: 1px solid var(--lq-color-border-subtle); background: var(--lq-color-bg); }
+.lq-ws-trading__bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
+.lq-ws-trading__tabs { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-x: auto; }
+.lq-ws-trading__tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font: inherit; font-size: 0.78rem; color: var(--lq-color-text-muted); background: none; border: none; border-radius: var(--lq-radius-md); cursor: pointer; white-space: nowrap; }
+.lq-ws-trading__tab:hover { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 6%, transparent); }
+.lq-ws-trading__tab--active { color: var(--lq-color-text); font-weight: 600; background: color-mix(in srgb, var(--lq-color-text) 10%, transparent); }
+.lq-ws-trading__count { min-width: 16px; height: 16px; padding: 0 4px; font-size: 0.66rem; line-height: 16px; text-align: center; border-radius: 8px; background: color-mix(in srgb, var(--lq-color-text) 16%, transparent); }
+.lq-ws-trading__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 8px 8px; }
+.lq-ws-status__button--on { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 12%, transparent); }

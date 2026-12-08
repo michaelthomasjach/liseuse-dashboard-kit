@@ -261,7 +261,7 @@ export { indicatorLegendKey } from "./candlestick/legendPrefs";
 export type { ChartLegendPrefs } from "./candlestick/legendPrefs";
 /** Panneau d'un indicateur : sur les prix, le volume, ou le sien (RSI, MACD…). */
 export { stylePaneKind as indicatorPaneKind } from "./candlestick/styleRules";
-export type { ChartWorkspaceStatusBar, WorkspaceConnection } from "./workspace/WorkspaceStatusBar";
+export type { ChartWorkspaceStatusBar, WorkspaceConnection, WorkspaceTradingTab } from "./workspace/WorkspaceStatusBar";
 export type { ChartWorkspaceTopBar, WorkspaceTab } from "./workspace/WorkspaceTopBar";
 export type { MarketSession } from "./workspace/marketSessions";
 export { marketSessionStatus } from "./workspace/marketSessions";

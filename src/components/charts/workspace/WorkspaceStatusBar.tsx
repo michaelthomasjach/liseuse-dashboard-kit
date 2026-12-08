@@ -37,6 +37,52 @@ export interface ChartWorkspaceStatusBar {
   latencyMs?: number | null;
   /** Horloge UTC. Défaut vrai. */
   clock?: boolean;
+  /** Barre de trading au-dessus du pied de page (positions, ordres… du courtier relié), ouverte par un bouton du pied. */
+  tradingPanel?: { tabs: WorkspaceTradingTab[]; defaultOpen?: boolean };
+}
+
+/** Un onglet de la barre de trading. */
+export interface WorkspaceTradingTab {
+  id: string;
+  label: string;
+  /** Pastille de nombre à côté du libellé (ex. nombre de positions). */
+  count?: number;
+  content: ReactNode;
+}
+
+/** Barre de trading : onglets à gauche, fermeture à droite, contenu de l'onglet choisi dessous. */
+export function WorkspaceTradingPanel({ tabs, onClose }: { tabs: WorkspaceTradingTab[]; onClose: () => void }) {
+  const [active, setActive] = useState(tabs[0]?.id ?? "");
+  const current = tabs.find((t) => t.id === active) ?? tabs[0];
+  return (
+    <div className="lq-ws-trading">
+      <div className="lq-ws-trading__bar">
+        <div className="lq-ws-trading__tabs" role="tablist">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={t.id === current?.id} className={["lq-ws-trading__tab", t.id === current?.id && "lq-ws-trading__tab--active"].filter(Boolean).join(" ")} onClick={() => setActive(t.id)}>
+              {t.label}
+              {t.count != null && t.count > 0 && <span className="lq-ws-trading__count">{t.count}</span>}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="lq-ws-status__button" onClick={onClose} aria-label={uiText("Masquer la barre de trading", "Hide the trading bar", "Ocultar la barra de trading")} title={uiText("Masquer", "Hide", "Ocultar")}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <div className="lq-ws-trading__body" role="tabpanel">{current?.content}</div>
+    </div>
+  );
+}
+
+/** Icône du bouton qui affiche / masque la barre de trading : une fenêtre avec son bandeau du bas. */
+function TradingPanelIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="4" width="16" height="16" rx="2.5" />
+      <path d="M4 14.5h16" />
+      <rect x="4" y="14.5" width="16" height="5.5" rx="1" fill="currentColor" stroke="none" opacity="0.55" />
+    </svg>
+  );
 }
 
 export interface WorkspaceStatusBarProps extends ChartWorkspaceStatusBar {
@@ -44,6 +90,8 @@ export interface WorkspaceStatusBarProps extends ChartWorkspaceStatusBar {
   onRedo?: () => void;
   /** Envoie une phrase dictée à l'assistant ; absent : pas de micro. */
   onVoicePrompt?: (text: string) => void;
+  tradingOpen?: boolean;
+  onToggleTrading?: () => void;
 }
 
 function useNow(periodMs: number): Date {
@@ -111,7 +159,7 @@ function VoiceButton({ onPrompt }: { onPrompt: (text: string) => void }) {
   );
 }
 
-export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, onUndo, onRedo, onVoicePrompt }: WorkspaceStatusBarProps) {
+export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading }: WorkspaceStatusBarProps) {
   const now = useNow(1000);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [connectionsOpen, setConnectionsOpen] = useState(false);
@@ -179,6 +227,18 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
           </button>
         )}
         {onVoicePrompt && <VoiceButton onPrompt={onVoicePrompt} />}
+        {tradingPanel && onToggleTrading && (
+          <button
+            type="button"
+            className={["lq-ws-status__button", tradingOpen && "lq-ws-status__button--on"].filter(Boolean).join(" ")}
+            onClick={onToggleTrading}
+            aria-pressed={!!tradingOpen}
+            aria-label={uiText("Barre de trading (positions)", "Trading bar (positions)", "Barra de trading (posiciones)")}
+            title={tradingOpen ? uiText("Masquer les positions", "Hide positions", "Ocultar posiciones") : uiText("Afficher les positions", "Show positions", "Mostrar posiciones")}
+          >
+            <TradingPanelIcon />
+          </button>
+        )}
       </div>
       <div className="lq-ws-status__group lq-ws-status__group--end">
         {main && (

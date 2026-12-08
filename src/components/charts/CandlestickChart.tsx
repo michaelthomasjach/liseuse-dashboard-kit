@@ -3400,7 +3400,7 @@ function CandlestickChartBody({
         {yAxisWidth > 0 && plotBoundedHeight > 0 && (
           <div
             className="lq-chart__axis-corner"
-            style={{ left: yAxisOnLeft ? dims.margin.left - yAxisWidth : dims.margin.left + dims.boundedWidth, top: dims.margin.top + plotBoundedHeight + 4, width: yAxisWidth }}
+            style={{ left: yAxisOnLeft ? dims.margin.left - yAxisWidth : dims.margin.left + dims.boundedWidth, top: dims.margin.top + plotBoundedHeight + Math.max(0, ((dims.margin.bottom ?? 24) - 20) / 2), width: yAxisWidth }}
           >
             <button
               type="button"

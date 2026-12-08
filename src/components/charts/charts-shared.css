@@ -6029,3 +6029,24 @@ button.lq-chart__legend-item {
 .lq-chart-workspace__side-rail .lq-chart__ai-button:is(:hover, :focus-visible, .lq-chart__icon-button--active) > svg {
   transform: scale(1);
 }
+
+/* Bascule linéaire / logarithmique en bas de la colonne des prix. */
+.lq-chart__log-toggle {
+  position: absolute;
+  z-index: 5;
+  width: 30px;
+  height: 18px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--lq-color-text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--lq-radius-sm);
+  cursor: pointer;
+}
+.lq-chart__log-toggle:hover { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 10%, transparent); }
+.lq-chart__log-toggle--on { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }
+.lq-chart__log-toggle--on:hover { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }

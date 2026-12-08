@@ -3352,6 +3352,19 @@ function CandlestickChartBody({
             })()}
           />
         )}
+        {/* Bascule linéaire / logarithmique, en bas de la colonne des prix. */}
+        {yAxisWidth > 0 && plotBoundedHeight > 0 && (
+          <button
+            type="button"
+            className={["lq-chart__log-toggle", priceScaleMode === "log" && "lq-chart__log-toggle--on"].filter(Boolean).join(" ")}
+            style={{ left: yAxisOnLeft ? dims.margin.left - yAxisWidth + 4 : dims.margin.left + dims.boundedWidth + 4, top: dims.margin.top + plotBoundedHeight - 22 }}
+            onClick={() => setPriceScaleMode(priceScaleMode === "log" ? "linear" : "log")}
+            aria-pressed={priceScaleMode === "log"}
+            title={priceScaleMode === "log" ? uiText("Échelle logarithmique : passer en linéaire", "Log scale: switch to linear", "Escala logarítmica: pasar a lineal") : uiText("Passer en échelle logarithmique", "Switch to log scale", "Pasar a escala logarítmica")}
+          >
+            LOG
+          </button>
+        )}
         {notice !== undefined && notice !== null && notice !== false && (
           <div className="lq-chart__notice" style={{ left: dims.margin.left, top: dims.margin.top + 8, width: dims.boundedWidth }}>
             {notice}

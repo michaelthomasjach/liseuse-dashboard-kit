@@ -3018,7 +3018,8 @@
 }
 
 /* Barre d'icônes de droite : la première icône part du haut de la fenêtre (demande utilisateur). */
-.lq-chart-workspace__side-rail { padding-top: 2px; }
+/* Spécificité renforcée : le thème Liquid met 10 px. Première icône alignée sur celles de la barre du haut (6 px). */
+.lq-chart-workspace.lq-chart-workspace:not(.lq-chart-workspace--mobile) .lq-chart-workspace__side-rail.lq-chart-workspace__side-rail { padding-top: 5px; }
 
 /* « Replay » de la fenêtre active, déplacé de l'en-tête vers la barre du haut. */
 .lq-ws-top__replay-slot { display: contents; }

@@ -2858,7 +2858,8 @@
 .lq-ws-top__tab-card {
   position: fixed;
   z-index: 600;
-  margin-top: 40px;
+  align-self: flex-start;
+  margin-top: calc(var(--lq-ws-top-height, 44px) + 6px);
   display: none;
   flex-direction: column;
   gap: 6px;

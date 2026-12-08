@@ -1695,7 +1695,7 @@ function CandlestickChartBody({
   function dateTickFormat(v: number): string {
     const idx = Math.min(data.length - 1, Math.max(0, Math.round(v - 0.5)));
     const lang = getIndicatorLanguage();
-    return calendarTickLabel(data[idx].date, lang === "en" ? "en-US" : lang === "es" ? "es-ES" : "fr-FR");
+    return calendarTickLabel(data[idx].date, lang === "en" ? "en-US" : lang === "es" ? "es-ES" : "fr-FR", data[idx - 1]?.date);
   }
 
   const {

@@ -58,7 +58,22 @@ export function calendarTickValues(data: readonly Candle[], i0: number, i1: numb
   const msPerCandle = span / Math.max(1, to - from);
   if (!(msPerCandle > 0)) return [];
   const msPerPx = msPerCandle / pxPerCandle;
-  const step = STEPS.find((s) => s.ms / msPerPx >= minSpacingPx && s.ms >= msPerCandle * 0.99) ?? STEPS[STEPS.length - 1]!;
+  // Pas choisi sur les données elles-mêmes : on compte les changements de case dans la vue (les nuits et week-ends
+  // sans cotation ne comptent pas), et on garde le pas le plus fin dont l'écart moyen reste lisible.
+  const count = (step: (typeof STEPS)[number]): number => {
+    let n = 0;
+    let p = bucket(data[from]!.date, step);
+    for (let i = from + 1; i <= to; i++) {
+      const b = bucket(data[i]!.date, step);
+      if (b !== p) n++;
+      p = b;
+    }
+    return n;
+  };
+  const step =
+    STEPS.find((s) => s.ms >= msPerCandle * 0.99 && (count(s) === 0 || width / count(s) >= minSpacingPx * 1.2)) ??
+    STEPS[STEPS.length - 1]!;
+  void msPerPx;
   const ticks: number[] = [];
   let prev = bucket(data[Math.max(0, from - 1)]!.date, step);
   let lastPx = -Infinity;
@@ -77,12 +92,16 @@ export function calendarTickValues(data: readonly Candle[], i0: number, i1: numb
 }
 
 /** Libellé d'une graduation, lu sur sa date (voir le commentaire du fichier). */
-export function calendarTickLabel(d: Date, locale?: string): string {
-  if (d.getHours() === 0 && d.getMinutes() === 0) {
-    if (d.getDate() === 1) {
-      if (d.getMonth() === 0) return String(d.getFullYear());
-      return new Intl.DateTimeFormat(locale, { month: "short" }).format(d);
-    }
+export function calendarTickLabel(d: Date, locale?: string, prev?: Date): string {
+  // Première bougie d'un nouveau jour (la séance ne commence pas forcément à minuit) : le jour, le mois ou l'année.
+  const newDay = prev
+    ? prev.getFullYear() !== d.getFullYear() || prev.getMonth() !== d.getMonth() || prev.getDate() !== d.getDate()
+    : d.getHours() === 0 && d.getMinutes() === 0;
+  if (newDay) {
+    const newYear = prev ? prev.getFullYear() !== d.getFullYear() : d.getMonth() === 0 && d.getDate() === 1;
+    const newMonth = prev ? newYear || prev.getMonth() !== d.getMonth() : d.getDate() === 1;
+    if (newYear) return String(d.getFullYear());
+    if (newMonth) return new Intl.DateTimeFormat(locale, { month: "short" }).format(d);
     return String(d.getDate()).padStart(2, "0");
   }
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;

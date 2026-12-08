@@ -491,7 +491,7 @@ export function ChartCanvasOverlay({
               x1={snapPixel(gutter.side === "left" ? 0 : dims.boundedWidth)}
               x2={snapPixel(gutter.side === "left" ? 0 : dims.boundedWidth)}
               y1={0}
-              y2={plotBoundedHeight + (gutter.timeVisible ? dims.margin.bottom : 0)}
+              y2={plotBoundedHeight}
             />
           )}
           {/* Séparateur de l'axe du temps (réglage de la Toile, affiché par défaut) : un trait horizontal au bas du tracé,

@@ -87,7 +87,7 @@ import { useCustomToolbars } from "./candlestick/hooks/useCustomToolbars";
 import { ChartLegend } from "./candlestick/components/ChartLegend";
 import { PaneHeaders } from "./candlestick/components/PaneHeaders";
 import { ObjectTreeModal, type ObjectTreeItem, type ObjectTreeZone } from "./candlestick/components/ObjectTreeModal";
-import { BarChartIcon, CodeIcon, LineCloseModeIcon, OverlayBadgeIcon, PaneBadgeIcon } from "../icons";
+import { AlarmClockIcon, BarChartIcon, CodeIcon, LineCloseModeIcon, OverlayBadgeIcon, PaneBadgeIcon } from "../icons";
 import { ChartPlotOverlays } from "./candlestick/components/ChartPlotOverlays";
 import { ScriptTableOverlay } from "./candlestick/components/ScriptTableOverlay";
 import { ScriptLabelOverlay } from "./candlestick/components/ScriptLabelOverlay";
@@ -624,7 +624,32 @@ function CandlestickChartBody({
   );
   const sidePanelState = useSidePanel({ defaultSidePanelOpen, onSidePanelOpenChange });
   const baseMargin = margin ?? DEFAULT_MARGIN;
-  const verticalRailMargin = drawingTools
+  // Plusieurs fenêtres dans un espace de travail à barre du haut : une seule barre d'outils, à gauche de l'espace
+  // (emplacement `.lq-chart-workspace__rail-dock`), celle de la fenêtre active ; les autres fenêtres n'en ont pas.
+  const [railProbe, setRailProbe] = useState<HTMLSpanElement | null>(null);
+  const [railDock, setRailDock] = useState<{ el: HTMLElement | null; header: HTMLElement | null; active: boolean }>({ el: null, header: null, active: false });
+  useEffect(() => {
+    const probe = railProbe;
+    const ws = probe?.closest(".lq-chart-workspace");
+    if (!probe || !ws) return;
+    const update = () => {
+      const el = ws.querySelector<HTMLElement>(".lq-chart-workspace__rail-dock");
+      const header = ws.querySelector<HTMLElement>(".lq-chart-workspace__header-dock");
+      // Aucune fenêtre active marquée : la barre va à la première fenêtre.
+      const active = ws.querySelector(".lq-chart-workspace__panel--active")
+        ? !!probe.closest(".lq-chart-workspace__panel--active")
+        : ws.querySelector("[data-lq-rail-probe]") === probe;
+      setRailDock((p) => (p.el === el && p.header === header && p.active === active ? p : { el, header, active }));
+    };
+    update();
+    const mo = new MutationObserver(update);
+    mo.observe(ws, { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });
+    return () => mo.disconnect();
+  }, [railProbe]);
+  const railDocked = !!railDock.el;
+  // L'en-tête (symbole, unité de temps, zone visible…) de la fenêtre active va de même dans la barre unique de l'espace.
+  const dockHeader = (node: ReactNode): ReactNode => (railDock.header ? createPortal(node, railDock.header) : node);
+  const verticalRailMargin = drawingTools && !railDocked
     ? { ...baseMargin, left: (baseMargin.left ?? DEFAULT_MARGIN.left ?? 0) + TOOLS_RAIL_WIDTH }
     : baseMargin;
   const [ref, rawDims] = useChartDimensions(verticalRailMargin, {
@@ -3103,7 +3128,7 @@ function CandlestickChartBody({
   const toolsRail = (
     <StableToolsRail
       drawingTools={drawingTools}
-      dims={railDims}
+      dims={railDocked ? { ...railDims, margin: { ...railDims.margin, left: TOOLS_RAIL_WIDTH } } : railDims}
       plotHeight={plotHeight}
       horizontal={isMobileRail}
       selectedToolByCategory={selectedToolByCategory}
@@ -3181,7 +3206,7 @@ function CandlestickChartBody({
       <ChartStyleDefaultsContext.Provider value={chartStyleDefaults ?? NO_STYLE_DEFAULTS}>
       <IndicatorHelpProvider onOpenIndicatorHelp={onOpenIndicatorHelp}>
       <div ref={mainRef} className="lq-chart__main">
-      {showHeader && !seasonalityOpen && (
+      {showHeader && !seasonalityOpen && (railDock.header ? !!railDock.active : true) && dockHeader(
         <StableChartHeader
           headerActions={headerActions}
           {...(onSymbolSelect ? { symbolButtonLabel: symbol ?? uiText("Symbole", "Symbol", "Símbolo"), onSymbolButtonClick: () => openSymbolSearch("select") } : {})}
@@ -3317,7 +3342,9 @@ function CandlestickChartBody({
             horizontal/mobile mode the rail takes TOOLS_RAIL_HEIGHT_MOBILE and a plain CSS
             `width: 100%` of this column instead of any measured figure — see isMobileRail above
             and `.lq-chart__tools-rail--horizontal`'s own rule.) */}
-        {!isMobileRail && toolsRail}
+        <span ref={setRailProbe} data-lq-rail-probe="" hidden />
+        {!isMobileRail &&
+          (railDocked ? (railDock.active && railDock.el ? createPortal(toolsRail, railDock.el) : null) : toolsRail)}
         {/* Aucune bougie (`emptyLabel`) : le message au centre du tracé des prix, les barres restent utilisables. */}
         {emptyWithChrome && (
           <div
@@ -3352,18 +3379,45 @@ function CandlestickChartBody({
             })()}
           />
         )}
-        {/* Bascule linéaire / logarithmique, en bas de la colonne des prix. */}
+        {/* Coin des axes (sous l'échelle des prix) : échelle auto, logarithmique, compte à rebours de la bougie. */}
         {yAxisWidth > 0 && plotBoundedHeight > 0 && (
-          <button
-            type="button"
-            className={["lq-chart__log-toggle", priceScaleMode === "log" && "lq-chart__log-toggle--on"].filter(Boolean).join(" ")}
-            style={{ left: yAxisOnLeft ? dims.margin.left - yAxisWidth + 4 : dims.margin.left + dims.boundedWidth + 4, top: dims.margin.top + plotBoundedHeight + 5 }}
-            onClick={() => setPriceScaleMode(priceScaleMode === "log" ? "linear" : "log")}
-            aria-pressed={priceScaleMode === "log"}
-            title={priceScaleMode === "log" ? uiText("Échelle logarithmique : passer en linéaire", "Log scale: switch to linear", "Escala logarítmica: pasar a lineal") : uiText("Passer en échelle logarithmique", "Switch to log scale", "Pasar a escala logarítmica")}
+          <div
+            className="lq-chart__axis-corner"
+            style={{ left: yAxisOnLeft ? dims.margin.left - yAxisWidth : dims.margin.left + dims.boundedWidth, top: dims.margin.top + plotBoundedHeight + 4, width: yAxisWidth }}
           >
-            LOG
-          </button>
+            <button
+              type="button"
+              className={["lq-chart__log-toggle", yAutoScalingState && "lq-chart__log-toggle--on"].filter(Boolean).join(" ")}
+              onClick={() => {
+                const on = !yAutoScalingState;
+                setYAutoScalingState(on);
+                onYAutoScalingChange?.(on);
+                resetYAxis();
+              }}
+              aria-pressed={yAutoScalingState}
+              title={uiText("Échelle automatique", "Auto scale", "Escala automática")}
+            >
+              A
+            </button>
+            <button
+              type="button"
+              className={["lq-chart__log-toggle", priceScaleMode === "log" && "lq-chart__log-toggle--on"].filter(Boolean).join(" ")}
+              onClick={() => setPriceScaleMode(priceScaleMode === "log" ? "linear" : "log")}
+              aria-pressed={priceScaleMode === "log"}
+              title={priceScaleMode === "log" ? uiText("Échelle logarithmique : passer en linéaire", "Log scale: switch to linear", "Escala logarítmica: pasar a lineal") : uiText("Passer en échelle logarithmique", "Switch to log scale", "Pasar a escala logarítmica")}
+            >
+              L
+            </button>
+            <button
+              type="button"
+              className={["lq-chart__log-toggle", chartStyle?.countdown !== false && "lq-chart__log-toggle--on"].filter(Boolean).join(" ")}
+              onClick={() => setChartStyle({ ...(chartStyle ?? {}), countdown: chartStyle?.countdown === false })}
+              aria-pressed={chartStyle?.countdown !== false}
+              title={uiText("Compte à rebours de la bougie", "Candle countdown", "Cuenta atrás de la vela")}
+            >
+              <AlarmClockIcon size={12} />
+            </button>
+          </div>
         )}
         {notice !== undefined && notice !== null && notice !== false && (
           <div className="lq-chart__notice" style={{ left: dims.margin.left, top: dims.margin.top + 8, width: dims.boundedWidth }}>

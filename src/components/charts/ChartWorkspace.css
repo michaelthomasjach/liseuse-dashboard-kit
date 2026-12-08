@@ -3023,3 +3023,11 @@
 /* « Replay » de la fenêtre active, déplacé de l'en-tête vers la barre du haut. */
 .lq-ws-top__replay-slot { display: contents; }
 .lq-ws-top__replay { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }
+
+/* Plusieurs fenêtres : une seule barre d'outils de dessin, à gauche de l'espace de travail, pour la fenêtre active. */
+.lq-chart-workspace__grid-row { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; }
+.lq-chart-workspace__grid-row > .lq-chart-workspace__grid { flex: 1 1 auto; min-width: 0; }
+.lq-chart-workspace__rail-dock { position: relative; flex: 0 0 auto; width: 40px; }
+.lq-chart-workspace__rail-dock > .lq-chart__tools-rail { position: absolute; inset: 0; height: 100% !important; width: 100% !important; }
+.lq-chart-workspace__header-dock { flex: 0 0 auto; min-width: 0; border-bottom: 1px solid var(--lq-color-border-subtle); }
+.lq-chart-workspace__header-dock:empty { min-height: 38px; }

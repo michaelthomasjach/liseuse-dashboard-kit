@@ -6055,3 +6055,7 @@ button.lq-chart__legend-item {
 .lq-chart__tf-group { border-radius: 8px; }
 .lq-chart__tf-group .lq-chart__tf-quick,
 .lq-chart__tf-group .lq-chart__tf-more { border-radius: 6px; }
+
+/* Coin des axes : boutons A (auto), L (log) et compte à rebours, côte à côte sous l'échelle des prix. */
+.lq-chart__axis-corner { position: absolute; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 2px; height: 18px; }
+.lq-chart__axis-corner .lq-chart__log-toggle { position: static; width: 20px; display: inline-flex; align-items: center; justify-content: center; }

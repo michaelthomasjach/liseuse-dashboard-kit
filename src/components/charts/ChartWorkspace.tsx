@@ -1351,6 +1351,9 @@ function ChartWorkspaceBody({
           onGridLayoutChange={handleGridLayoutChange}
         />
       )}
+      {showTopBar && topBar && panels >= 2 && !isMobileWorkspace && <div className="lq-chart-workspace__header-dock" />}
+      <div className={["lq-chart-workspace__grid-row", showTopBar && topBar && panels >= 2 && !isMobileWorkspace && "lq-chart-workspace__grid-row--docked"].filter(Boolean).join(" ")}>
+      {showTopBar && topBar && panels >= 2 && !isMobileWorkspace && <div className="lq-chart-workspace__rail-dock" />}
       <div
         ref={gridRef}
         className={["lq-chart-workspace__grid", fillHeight && "lq-chart-workspace__grid--fill", lockHold.locked && "lq-chart-workspace__grid--locked", loadingLabel && "lq-chart-workspace__grid--loading"]
@@ -1632,6 +1635,7 @@ function ChartWorkspaceBody({
             </div>
           </div>
         )}
+      </div>
       </div>
       {showStatusBar && statusBar && (
         <WorkspaceStatusBar

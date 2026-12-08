@@ -247,7 +247,7 @@ export function ChartHeader({
     const update = () => {
       const el = ws.querySelector<HTMLElement>(".lq-ws-top__replay-slot");
       const anyActive = ws.querySelector(".lq-chart-workspace__panel--active");
-      const active = !anyActive || !!header.closest(".lq-chart-workspace__panel--active");
+      const active = !anyActive || !!header.closest(".lq-chart-workspace__panel--active, .lq-chart-workspace__header-dock");
       setReplaySlot((p) => (p.el === el && p.active === active ? p : { el, active }));
     };
     update();
@@ -383,9 +383,10 @@ export function ChartHeader({
             className="lq-chart__timeframe-trigger"
             onClick={() => setRangeOpen((o) => !o)}
             aria-label={rangeTriggerLabel}
-            title={compact ? rangeTriggerLabel : undefined}
+            title={compact || !selectedRange ? rangeTriggerLabel : undefined}
           >
-            {compact ? <VisibleRangeIcon size={15} /> : <span className="lq-chart__timeframe-trigger-label">{rangeTriggerLabel}</span>}
+            {/* Zone personnalisée : l'icône seule (le libellé complet en infobulle), plus compact. */}
+            {compact || !selectedRange ? <VisibleRangeIcon size={15} /> : <span className="lq-chart__timeframe-trigger-label">{rangeTriggerLabel}</span>}
             <ChevronDownIcon size={12} />
           </button>
           <Popover open={rangeOpen} onClose={() => setRangeOpen(() => false)} anchorRef={rangeAnchorRef} placement="bottom">

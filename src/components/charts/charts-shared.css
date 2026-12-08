@@ -5957,7 +5957,7 @@ button.lq-chart__legend-item {
 .lq-chart__icon-button.lq-chart__indicators-button {
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 8px;
   font-size: 0.72rem;
 }
 
@@ -6050,3 +6050,8 @@ button.lq-chart__legend-item {
 .lq-chart__log-toggle:hover { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 10%, transparent); }
 .lq-chart__log-toggle--on { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }
 .lq-chart__log-toggle--on:hover { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }
+
+/* Groupe d'unités de temps : angles de 8 px comme les autres boutons de l'en-tête, pas de pilule. */
+.lq-chart__tf-group { border-radius: 8px; }
+.lq-chart__tf-group .lq-chart__tf-quick,
+.lq-chart__tf-group .lq-chart__tf-more { border-radius: 6px; }

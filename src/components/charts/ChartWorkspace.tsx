@@ -1332,6 +1332,19 @@ function ChartWorkspaceBody({
         <WorkspaceTopBar
           {...topBar}
           onSearch={topBar.onSearch ?? (topBar.search ? () => void activePanelContext()?.controls?.openSymbolSearch?.() : undefined)}
+          {...(topBar.layoutsMenu !== false
+            ? {
+                layouts: {
+                  templates: () => activePanelContext()?.controls?.templates() ?? [],
+                  activeTemplateId: () => activePanelContext()?.controls?.activeTemplateId() ?? null,
+                  load: (id: string) => activePanelContext()?.controls?.loadTemplate(id),
+                  saveAs: (name: string) => activePanelContext()?.controls?.saveTemplateAs(name),
+                  overwrite: (id: string) => activePanelContext()?.controls?.overwriteTemplate(id),
+                  ...(topBar.onShareLayout ? { onShare: topBar.onShareLayout } : {}),
+                  ...(topBar.onExploreLayouts ? { onExplore: topBar.onExploreLayouts } : {}),
+                },
+              }
+            : {})}
           alerts={hasAlerts ? { open: sidePanelState.open && activeTab === "alerts", onToggle: () => toggleTab("alerts") } : undefined}
           onCapture={(action) => void captureFrontPanel(action)}
           gridLayout={currentGridLayout}

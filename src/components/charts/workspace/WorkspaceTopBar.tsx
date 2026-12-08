@@ -5,6 +5,7 @@ import type { ChartCaptureActionKind } from "../candlestick/captureChart";
 import type { ChartWorkspaceGridLayout } from "./gridLayouts";
 import { WorkspaceLayoutMenu } from "./WorkspaceLayoutMenu";
 import { CaptureMenuButton } from "./WorkspaceSideRail";
+import { WorkspaceLayoutsMenu, type WorkspaceLayoutsControls } from "./WorkspaceLayoutsMenu";
 
 /** Un onglet de la barre du haut : un graphique ou un espace de travail ouvert. */
 export interface WorkspaceTab {
@@ -20,6 +21,12 @@ export interface WorkspaceTab {
 export interface ChartWorkspaceTopBar {
   /** Logo de l'application, tout à gauche (lien vers l'accueil, par exemple). */
   brand?: ReactNode;
+  /** Menu « Dispositions » à droite du logo (modèles de la fenêtre active). Défaut vrai ; les boutons de modèles de
+   *  l'en-tête de chaque fenêtre disparaissent alors. */
+  layoutsMenu?: boolean;
+  /** Entrées de l'application dans ce menu. */
+  onShareLayout?: () => void;
+  onExploreLayouts?: () => void;
   tabs?: WorkspaceTab[];
   activeTabId?: string;
   onSelectTab?: (id: string) => void;
@@ -41,13 +48,14 @@ export interface ChartWorkspaceTopBar {
 }
 
 export interface WorkspaceTopBarProps extends ChartWorkspaceTopBar {
+  layouts?: WorkspaceLayoutsControls;
   alerts?: { open: boolean; onToggle: () => void };
   onCapture?: (action: ChartCaptureActionKind) => void;
   gridLayout: ChartWorkspaceGridLayout;
   onGridLayoutChange: (layout: ChartWorkspaceGridLayout) => void;
 }
 
-export function WorkspaceTopBar({ brand, tabs, activeTabId, onSelectTab, onReorderTabs, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
+export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab, onReorderTabs, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
   useEffect(() => {
     if (!onSearch) return;
     const onKey = (e: KeyboardEvent) => {
@@ -78,6 +86,7 @@ export function WorkspaceTopBar({ brand, tabs, activeTabId, onSelectTab, onReord
   return (
     <div className="lq-ws-top">
       {brand && <div className="lq-ws-top__brand">{brand}</div>}
+      {layouts && <WorkspaceLayoutsMenu {...layouts} tabs={tabs} activeTabId={activeTabId} onSelectTab={onSelectTab} />}
       {tabs && tabs.length > 0 && (
         <div className="lq-ws-top__tabs" role="tablist" aria-label={uiText("Graphiques ouverts", "Open charts", "Gráficos abiertos")}>
           {tabs.map((t) => {

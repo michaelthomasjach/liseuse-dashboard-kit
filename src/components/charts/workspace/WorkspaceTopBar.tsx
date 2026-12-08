@@ -200,6 +200,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
       )}
       <div className="lq-ws-top__actions">
         {extra}
+        <div className="lq-ws-top__replay-slot" />
         {alerts && (
           <button
             type="button"

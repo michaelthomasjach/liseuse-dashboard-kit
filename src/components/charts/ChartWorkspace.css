@@ -3019,3 +3019,7 @@
 
 /* Barre d'icônes de droite : la première icône part du haut de la fenêtre (demande utilisateur). */
 .lq-chart-workspace__side-rail { padding-top: 2px; }
+
+/* « Replay » de la fenêtre active, déplacé de l'en-tête vers la barre du haut. */
+.lq-ws-top__replay-slot { display: contents; }
+.lq-ws-top__replay { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }

@@ -1,5 +1,6 @@
 import type { ChartHeaderAction } from "../interfaces/ChartHeaderAction.interface";
-import { useLayoutEffect, useRef, useState, type RefObject, type Dispatch, type SetStateAction } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type Dispatch, type SetStateAction } from "react";
 import { Popover } from "../../../forms/Popover";
 import {
   ChevronDownIcon,
@@ -236,6 +237,27 @@ export function ChartHeader({
   const [replayMenuOpen, setReplayMenuOpen] = useState(false);
   const replayMenuAnchorRef = useRef<HTMLButtonElement>(null);
   const { headerRef, compact } = useCompactHeader();
+  // « Replay » de la fenêtre active va dans la barre du haut de l'espace de travail (emplacement
+  // `.lq-ws-top__replay-slot`), à gauche des alertes ; sans barre du haut il reste dans l'en-tête.
+  const [replaySlot, setReplaySlot] = useState<{ el: HTMLElement | null; active: boolean }>({ el: null, active: false });
+  useEffect(() => {
+    const header = headerRef.current;
+    const ws = header?.closest(".lq-chart-workspace");
+    if (!header || !ws) return;
+    const update = () => {
+      const el = ws.querySelector<HTMLElement>(".lq-ws-top__replay-slot");
+      const anyActive = ws.querySelector(".lq-chart-workspace__panel--active");
+      const active = !anyActive || !!header.closest(".lq-chart-workspace__panel--active");
+      setReplaySlot((p) => (p.el === el && p.active === active ? p : { el, active }));
+    };
+    update();
+    const mo = new MutationObserver(update);
+    mo.observe(ws, { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });
+    return () => mo.disconnect();
+  }, []);
+  const toReplaySlot = (node: ReactNode): ReactNode =>
+    replaySlot.el ? (replaySlot.active ? createPortal(<div className="lq-ws-top__replay">{node}</div>, replaySlot.el) : null) : node;
+
   return (
     <div ref={headerRef} className={["lq-chart__header", compact && "lq-chart__header--compact"].filter(Boolean).join(" ")}>
       {onSymbolButtonClick && symbolButtonLabel !== undefined && (
@@ -453,7 +475,7 @@ export function ChartHeader({
           replaces this trigger with Lecture/Pause/Vitesse/Quitter le replay below. Clicking again
           while still choosing (replayArmed) cancels back to idle instead of committing — same
           "click the active one again to back out" convention as everywhere else in this header. */}
-      {replay &&
+      {replay && toReplaySlot(<>{
         (replayActive ? (
           <>
             <button
@@ -604,7 +626,7 @@ export function ChartHeader({
               </div>
             </Popover>
           </>
-        ))}
+        ))}</>)}
       {fullscreenToggle && (
         <button
           type="button"

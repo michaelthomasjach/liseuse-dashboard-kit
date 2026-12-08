@@ -1145,7 +1145,8 @@
 
 /* La fenêtre active (dernière cliquée) : un liseré discret, plus léger que la sélection ci-dessus. */
 .lq-chart-workspace__panel--active:not(.lq-chart-workspace__panel--selected)::after {
-  border: 1px solid color-mix(in srgb, var(--lq-color-accent) 55%, transparent);
+  /* Un ton à peine plus clair que les filets du graphique (demande utilisateur), pas la couleur d accent. */
+  border: 1px solid color-mix(in srgb, var(--lq-color-text) 22%, transparent);
 }
 
 /* Recherche de symbole ouverte depuis une fenêtre de la grille : un cadre net autour de la fenêtre concernée, pour

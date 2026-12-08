@@ -6059,3 +6059,6 @@ button.lq-chart__legend-item {
 /* Coin des axes : boutons A (auto), L (log) et compte à rebours, côte à côte sous l'échelle des prix. */
 .lq-chart__axis-corner { position: absolute; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 2px; height: 18px; }
 .lq-chart__axis-corner .lq-chart__log-toggle { position: static; width: 20px; display: inline-flex; align-items: center; justify-content: center; }
+/* Boutons du coin des axes : carrés, angles peu arrondis, lettres plus grandes. */
+.lq-chart__axis-corner { height: 20px; gap: 3px; }
+.lq-chart__axis-corner .lq-chart__log-toggle { width: 20px; height: 20px; border-radius: 3px; font-size: 0.72rem; }

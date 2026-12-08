@@ -6011,3 +6011,21 @@ button.lq-chart__legend-item {
 /* OHLC de l'en-tête : un vrai écart avant chaque lettre et entre la lettre et son prix. */
 .lq-chart__ohlc-k { margin-left: 10px; margin-right: 3px; }
 .lq-chart__ohlc-k:first-child { margin-left: 0; }
+
+/* Bouton de l'assistant dans le rail : au repos, pas de cercle, l'icône agrandie aux couleurs du halo ; au survol (ou
+   assistant ouvert), le cercle dégradé apparaît et l'icône reprend sa taille. */
+.lq-chart-workspace__side-rail .lq-chart__icon-button.lq-chart__ai-button:not(.lq-chart__icon-button--active):not(:hover):not(:focus-visible) {
+  background: transparent;
+  border-color: transparent;
+  color: #9b72cb;
+}
+.lq-chart-workspace__side-rail .lq-chart__icon-button.lq-chart__ai-button:not(.lq-chart__icon-button--active):not(:hover):not(:focus-visible)::after {
+  background: transparent;
+}
+.lq-chart-workspace__side-rail .lq-chart__ai-button > svg {
+  transform: scale(1.45);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lq-chart-workspace__side-rail .lq-chart__ai-button:is(:hover, :focus-visible, .lq-chart__icon-button--active) > svg {
+  transform: scale(1);
+}

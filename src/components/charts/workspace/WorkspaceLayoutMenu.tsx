@@ -90,6 +90,7 @@ export function WorkspaceLayoutMenu({ layout, onLayoutChange, variant = "rail" }
         initialFocus={(panel) => panel.querySelector<HTMLElement>(`.${OPTION_CLASS}--selected`)}
       >
         <div className={["lq-chart-workspace__layout-menu", bottomnav && "lq-chart-workspace__layout-menu--compact"].filter(Boolean).join(" ")} role="group" aria-label={menuLabel} onKeyDown={moveFocus}>
+          <div className="lq-chart-workspace__layout-menu-title">{uiText("Divisions", "Splits", "Divisiones")}</div>
           {GRID_LAYOUTS_BY_PANELS.map(({ panels, layouts }) => (
             <div key={panels} className="lq-chart-workspace__layout-menu-row" role="group" aria-label={panels === 1 ? uiText("1 fenêtre", "1 window", "1 ventana") : uiText(`${panels} fenêtres`, `${panels} windows`, `${panels} ventanas`)}>
               <span className="lq-chart-workspace__layout-menu-count" aria-hidden="true">
@@ -119,8 +120,48 @@ export function WorkspaceLayoutMenu({ layout, onLayoutChange, variant = "rail" }
               </div>
             </div>
           ))}
+          <div className="lq-chart-workspace__layout-menu-title">{uiText("Personnalisé", "Custom", "Personalizado")}</div>
+          <CustomGridPicker
+            onPick={(cols, rows) => {
+              const match = GRID_LAYOUTS_BY_PANELS.flatMap((g) => g.layouts).find((l) => l.columns === cols && l.rows === rows && l.panels === cols * rows);
+              if (match) {
+                onLayoutChange(match);
+                setOpen(false);
+              }
+            }}
+          />
         </div>
       </Popover>
     </>
+  );
+}
+
+/** Grille 4 × 4 : survoler choisit colonnes × lignes, un clic applique la disposition régulière correspondante
+ *  (les cases sans disposition existante sont estompées). */
+function CustomGridPicker({ onPick }: { onPick: (cols: number, rows: number) => void }) {
+  const [hover, setHover] = useState<{ c: number; r: number } | null>(null);
+  const all = GRID_LAYOUTS_BY_PANELS.flatMap((g) => g.layouts);
+  const exists = (c: number, r: number) => all.some((l) => l.columns === c && l.rows === r && l.panels === c * r);
+  return (
+    <div className="lq-chart-workspace__layout-custom" onMouseLeave={() => setHover(null)}>
+      {Array.from({ length: 16 }, (_, i) => {
+        const c = (i % 4) + 1;
+        const r = Math.floor(i / 4) + 1;
+        const on = hover !== null && c <= hover.c && r <= hover.r;
+        const ok = exists(c, r);
+        return (
+          <button
+            key={i}
+            type="button"
+            className={["lq-chart-workspace__layout-custom-cell", on && "lq-chart-workspace__layout-custom-cell--on", !ok && "lq-chart-workspace__layout-custom-cell--off"].filter(Boolean).join(" ")}
+            onMouseEnter={() => setHover({ c, r })}
+            onFocus={() => setHover({ c, r })}
+            onClick={() => ok && onPick(c, r)}
+            aria-label={`${c} × ${r}`}
+            title={ok ? `${c} × ${r}` : uiText(`${c} × ${r} : non disponible`, `${c} × ${r}: not available`, `${c} × ${r}: no disponible`)}
+          />
+        );
+      })}
+    </div>
   );
 }

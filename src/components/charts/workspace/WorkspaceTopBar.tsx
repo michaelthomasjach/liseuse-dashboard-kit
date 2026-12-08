@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AlarmClockIcon, CloseIcon, GridIcon, PlusIcon, SearchIcon } from "../../icons";
 import { uiText } from "../candlestick/uiText";
 import type { ChartCaptureActionKind } from "../candlestick/captureChart";
@@ -214,8 +215,35 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
           </button>
         )}
         {onCapture && <CaptureMenuButton onCapture={onCapture} />}
-        <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} />
+        <LayoutMenuInHeader>
+          <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} />
+        </LayoutMenuInHeader>
       </div>
     </div>
+  );
+}
+
+/** Le menu de disposition va dans l'en-tête du graphique (`.lq-chart__layout-slot`, celui de l'en-tête unique en
+ *  plusieurs fenêtres), après le type de graphique ; sans en-tête, il reste dans la barre du haut. */
+function LayoutMenuInHeader({ children }: { children: ReactNode }) {
+  const probe = useRef<HTMLSpanElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const ws = probe.current?.closest(".lq-chart-workspace");
+    if (!ws) return;
+    const update = () => {
+      const el = ws.querySelector<HTMLElement>(".lq-chart-workspace__header-dock .lq-chart__layout-slot") ?? ws.querySelector<HTMLElement>(".lq-chart__layout-slot");
+      setSlot((p) => (p === el ? p : el));
+    };
+    update();
+    const mo = new MutationObserver(update);
+    mo.observe(ws, { subtree: true, childList: true });
+    return () => mo.disconnect();
+  }, []);
+  return (
+    <>
+      <span ref={probe} hidden />
+      {slot ? createPortal(children, slot) : children}
+    </>
   );
 }

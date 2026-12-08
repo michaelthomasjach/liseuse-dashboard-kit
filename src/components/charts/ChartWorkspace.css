@@ -3053,3 +3053,21 @@
 .lq-ws-trading__count { min-width: 16px; height: 16px; padding: 0 4px; font-size: 0.66rem; line-height: 16px; text-align: center; border-radius: 8px; background: color-mix(in srgb, var(--lq-color-text) 16%, transparent); }
 .lq-ws-trading__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 8px 8px; }
 .lq-ws-status__button--on { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 12%, transparent); }
+
+/* Menu de disposition : titres de section, lignes séparées par un filet, grille personnalisée 4 × 4. */
+.lq-chart-workspace__layout-menu-title { padding: 6px 4px 4px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lq-color-text-muted); }
+.lq-chart-workspace__layout-menu-row + .lq-chart-workspace__layout-menu-row { border-top: 1px solid var(--lq-color-border-subtle); }
+.lq-chart-workspace__layout-menu-row { padding: 4px 0; }
+.lq-chart-workspace__layout-custom { display: grid; grid-template-columns: repeat(4, 22px); gap: 3px; padding: 4px; }
+.lq-chart-workspace__layout-custom-cell { width: 22px; height: 22px; padding: 0; border: 1px solid var(--lq-color-border-subtle); border-radius: 3px; background: color-mix(in srgb, var(--lq-color-text) 4%, transparent); cursor: pointer; }
+.lq-chart-workspace__layout-custom-cell--on { background: color-mix(in srgb, var(--lq-color-text) 28%, transparent); }
+.lq-chart-workspace__layout-custom-cell--off.lq-chart-workspace__layout-custom-cell--on { background: color-mix(in srgb, var(--lq-color-text) 12%, transparent); cursor: not-allowed; }
+
+/* Onglets : un trait vertical entre deux onglets inactifs, et avant le « + ». */
+.lq-ws-top__tab:not(.lq-ws-top__tab--active) + .lq-ws-top__tab:not(.lq-ws-top__tab--active)::before,
+.lq-ws-top__tab:not(.lq-ws-top__tab--active) + .lq-ws-top__icon::before { content: ""; position: absolute; left: -6px; top: 30%; bottom: 30%; width: 1px; background: var(--lq-color-border-subtle); }
+.lq-ws-top__tabs > .lq-ws-top__icon { position: relative; }
+
+/* Recherche de symbole plus étroite. */
+.lq-ws-top__search { flex: 0 1 220px; }
+.lq-chart__layout-slot { display: contents; }

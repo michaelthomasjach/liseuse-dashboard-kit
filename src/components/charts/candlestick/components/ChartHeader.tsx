@@ -442,6 +442,8 @@ export function ChartHeader({
           ))}
         </div>
       </Popover>
+      {/* Emplacement du menu « Disposition des fenêtres » de l'espace de travail, juste après le type de graphique. */}
+      <span className="lq-chart__layout-slot" />
       {showIndicators && (
         <button
           type="button"

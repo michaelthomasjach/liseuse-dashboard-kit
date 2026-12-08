@@ -25,7 +25,7 @@ export interface ChartHoverBadgesProps {
   /** Dernière bougie montrée (la dernière révélée pendant un replay), pour les valeurs des indicateurs sur l'axe. */
   lastValueIndex?: number;
   hoverY: number | null;
-  dims: { margin: { top: number; left: number; right: number }; boundedWidth: number; width: number };
+  dims: { margin: { top: number; left: number; right: number; bottom?: number }; boundedWidth: number; width: number };
   addPriceLine: () => void;
   zoomedPriceScale: d3.ScaleLinear<number, number>;
   priceAxisFmt: (value: number) => string;
@@ -404,7 +404,7 @@ export function ChartHoverBadges({
                 const c = Math.min(Math.max(crosshairLeft, w / 2), Math.max(w / 2, dims.boundedWidth - w / 2));
                 el.style.left = `${dims.margin.left + c}px`;
               }}
-              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight }}
+              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom ?? 26, display: "flex", alignItems: "center", borderRadius: 0 }}
               role="button"
               tabIndex={-1}
               onClick={(e) => {

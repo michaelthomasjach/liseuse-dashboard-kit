@@ -6065,3 +6065,6 @@ button.lq-chart__legend-item {
 /* Agrandir / réduire une fenêtre de l'espace de travail : bouton carré discret en haut à droite du tracé. */
 .lq-chart__panel-expand { position: absolute; z-index: 6; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--lq-color-text-muted); background: color-mix(in srgb, var(--lq-color-bg) 70%, transparent); border: 1px solid var(--lq-color-border-subtle); border-radius: 4px; cursor: pointer; }
 .lq-chart__panel-expand:hover { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 10%, var(--lq-color-bg)); }
+/* Légende : nom, unité de temps et icônes (étoile, œil…) centrés verticalement sur la même ligne. */
+.lq-chart__symbol-info { align-items: center; }
+.lq-chart__symbol-info > * { align-self: center; }

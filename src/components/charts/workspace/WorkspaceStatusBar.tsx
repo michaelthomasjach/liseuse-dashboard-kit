@@ -39,6 +39,8 @@ export interface ChartWorkspaceStatusBar {
   clock?: boolean;
   /** Barre de trading au-dessus du pied de page (positions, ordres… du courtier relié), ouverte par un bouton du pied. */
   tradingPanel?: { tabs: WorkspaceTradingTab[]; defaultOpen?: boolean };
+  /** Élément libre placé avant les places boursières (prochaines annonces importantes avec compte à rebours…). */
+  events?: ReactNode;
 }
 
 /** Un onglet de la barre de trading. */
@@ -159,7 +161,7 @@ function VoiceButton({ onPrompt }: { onPrompt: (text: string) => void }) {
   );
 }
 
-export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading }: WorkspaceStatusBarProps) {
+export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, events, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading }: WorkspaceStatusBarProps) {
   const now = useNow(1000);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [connectionsOpen, setConnectionsOpen] = useState(false);
@@ -241,6 +243,7 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
         )}
       </div>
       <div className="lq-ws-status__group lq-ws-status__group--end">
+        {events}
         {main && (
           <>
             <button ref={sessionsRef} type="button" className="lq-ws-status__button" onClick={() => setSessionsOpen((o) => !o)} aria-expanded={sessionsOpen} title={uiText("Horaires des places boursières", "Market hours", "Horarios de los mercados")}>

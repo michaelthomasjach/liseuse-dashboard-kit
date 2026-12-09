@@ -401,10 +401,13 @@ export function ChartHoverBadges({
                 // L'étiquette reste dans la largeur du graphique : près d'un bord, elle se décale au lieu de déborder.
                 if (!el) return;
                 const w = el.offsetWidth;
-                const c = Math.min(Math.max(crosshairLeft, w / 2), Math.max(w / 2, dims.boundedWidth - w / 2));
+                // Le « + » rangé à droite de l'étiquette compte aussi : il ne dépasse pas sur l'axe des prix.
+                const add = el.querySelector<HTMLElement>(".lq-chart__crosshair-add--beside");
+                const extra = add ? Math.max(0, add.getBoundingClientRect().right - el.getBoundingClientRect().right) : 0;
+                const c = Math.min(Math.max(crosshairLeft, w / 2), Math.max(w / 2, dims.boundedWidth - w / 2 - extra));
                 el.style.left = `${dims.margin.left + c}px`;
               }}
-              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom ?? 26, display: "flex", alignItems: "center", borderRadius: 0 }}
+              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom ?? 26, display: "flex", alignItems: "center", borderRadius: 4 }}
               role="button"
               tabIndex={-1}
               onClick={(e) => {

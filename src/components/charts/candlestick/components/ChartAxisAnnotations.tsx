@@ -75,10 +75,16 @@ export function ChartAxisAnnotations({
       annotations.valueAxis === "price" ? priceAxisFmt(l.at) : annotations.valueAxis === "volume" ? vFmt(l.at) : formatCompactNumber(l.at);
     return l.label ? `${l.label} ${v}` : v;
   };
-  const dateText = (l: AxisLabel): string => {
-    const d = dFmt(dateForIndex(l.at));
-    return l.label ? `${l.label} ${d}` : d;
+  // Même présentation que l'étiquette du réticule : la date avec l'année, l'heure en dessous (sauf minuit).
+  const dayFmt = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { day: "numeric", month: "short", year: "numeric" });
+  const dateParts = (l: AxisLabel): { day: string; time: string | null } => {
+    const date = dateForIndex(l.at);
+    const day = dayFmt.format(date);
+    const time = date.getHours() !== 0 || date.getMinutes() !== 0 ? `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}` : null;
+    return { day: l.label ? `${l.label} ${day}` : day, time };
   };
+  const dateText = (l: AxisLabel): string => dateParts(l).day;
+  void dFmt;
 
   const yPos = annotations.y.map((l) => {
     const y = scale(l.at);
@@ -160,9 +166,12 @@ export function ChartAxisAnnotations({
           <div
             key={l.key}
             className="lq-chart__axis-value lq-chart__axis-value--x lq-chart__axis-value--annotation"
-            style={{ left: dims.margin.left + xPos[i], top: dims.margin.top + plotBoundedHeight, backgroundColor: annotations.color }}
+            style={{ left: dims.margin.left + xPos[i], top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom, display: "flex", alignItems: "center", backgroundColor: annotations.color }}
           >
-            <span className="lq-chart__axis-value-text">{xTexts[i]}</span>
+            <span className="lq-chart__axis-value-text lq-chart__axis-value-stack">
+              <span>{xTexts[i]}</span>
+              {dateParts(l).time && <span className="lq-chart__axis-value-time">{dateParts(l).time}</span>}
+            </span>
           </div>
         ),
       )}

@@ -165,34 +165,6 @@ export function WorkspaceSideRail({
           <AlarmClockIcon size={16} />
         </button>
       )}
-      {/* Gated on ChartWorkspace's own `scripting` prop (same "the button only shows up if the
-          feature is actually on" rule hasWatchlists/hasAlerts follow above) — opens the one
-          shared editor (rendered outside the rail) rather than any one panel's own. */}
-      {scripting && (
-        <button
-          type="button"
-          className={["lq-chart__icon-button", scripting.editorOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
-          onClick={() => scripting.setEditorOpen(!scripting.editorOpen)}
-          aria-label={labels.scriptEditor}
-          title={labels.scriptEditor}
-        >
-          <CodeIcon size={16} />
-        </button>
-      )}
-      {/* Beside the script editor, above the layout controls: like them it is a whole-view tool,
-          not a per-panel one — one assistant for the workspace, wherever it is pointed. */}
-      {assistant && (
-        <button
-          type="button"
-          className={["lq-chart__icon-button lq-chart__ai-button", assistant.open && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
-          onClick={() => assistant.setOpen(!assistant.open)}
-          aria-label={labels.assistant}
-          aria-pressed={assistant.open}
-          title={uiText("Poser une question sur le graphique, ou lui demander d'agir dessus", "Ask a question about the chart, or ask it to act on it", "Hacer una pregunta sobre el gráfico, o pedirle que actúe sobre él")}
-        >
-          <SparkleIcon size={13} />
-        </button>
-      )}
       {/* Beside the assistant, above the layout controls, for the same reason: connecting an
           account is a workspace-wide errand, not one panel's. It was first put in the chart's own
           header, which is where "the toolbar on the right" was read as pointing — it meant one
@@ -227,26 +199,6 @@ export function WorkspaceSideRail({
           {workspaceFullscreen ? <MinimizeIcon size={16} /> : <MaximizeIcon size={16} />}
         </button>
       )}
-      {/* Panneaux de l'application (discussion…) : ouverts dans le panneau de droite, comme les listes et les alertes. */}
-      {appPanels?.map((p) => {
-        const tab = `app:${p.id}` as const;
-        const on = panelOpen && activeTab === tab;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            className={["lq-chart__icon-button lq-chart-workspace__app-panel-button", on && "lq-chart__icon-button--active", p.attention && !on && "lq-chart-workspace__app-panel-button--attention"].filter(Boolean).join(" ")}
-            onClick={() => onToggleTab(tab)}
-            aria-label={p.badge ? uiText(`${p.label} (${p.badge} nouveau${p.badge > 1 ? "x" : ""})`, `${p.label} (${p.badge} new)`, `${p.label} (${p.badge} nuevo${p.badge > 1 ? "s" : ""})`) : p.label}
-            aria-pressed={on}
-            title={p.label}
-          >
-            {p.icon}
-            {p.badge ? <span className="lq-chart-workspace__rail-badge" aria-hidden="true">{p.badge > 99 ? "99+" : p.badge}</span> : null}
-            {p.live ? <span className="lq-chart-workspace__rail-live" aria-hidden="true" /> : null}
-          </button>
-        );
-      })}
       {/* Capture du graphique au premier plan — un seul bouton pour l'espace de travail, comme le plein écran,
           plutôt qu'un dans l'en-tête de chaque graphique. */}
       {onCapture && !movedToTopBar && <CaptureMenuButton onCapture={onCapture} />}
@@ -290,6 +242,55 @@ export function WorkspaceSideRail({
       </button>}
       {/* Sans aide ni actions, le premier bouton du bas garde la marge qui le pousse en bas du rail. */}
       {helpInStatusBar && !actions?.length && <span className="lq-chart-workspace__help-button" aria-hidden="true" style={{ height: 0 }} />}
+      {/* Outils de travail (scripts, assistant, discussion…) rangés en bas du rail, séparés des réglages de la vue. */}
+      {/* Gated on ChartWorkspace's own `scripting` prop (same "the button only shows up if the
+          feature is actually on" rule hasWatchlists/hasAlerts follow above) — opens the one
+          shared editor (rendered outside the rail) rather than any one panel's own. */}
+      {scripting && (
+        <button
+          type="button"
+          className={["lq-chart__icon-button", scripting.editorOpen && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+          onClick={() => scripting.setEditorOpen(!scripting.editorOpen)}
+          aria-label={labels.scriptEditor}
+          title={labels.scriptEditor}
+        >
+          <CodeIcon size={16} />
+        </button>
+      )}
+      {/* Beside the script editor, above the layout controls: like them it is a whole-view tool,
+          not a per-panel one — one assistant for the workspace, wherever it is pointed. */}
+      {assistant && (
+        <button
+          type="button"
+          className={["lq-chart__icon-button lq-chart__ai-button", assistant.open && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+          onClick={() => assistant.setOpen(!assistant.open)}
+          aria-label={labels.assistant}
+          aria-pressed={assistant.open}
+          title={uiText("Poser une question sur le graphique, ou lui demander d'agir dessus", "Ask a question about the chart, or ask it to act on it", "Hacer una pregunta sobre el gráfico, o pedirle que actúe sobre él")}
+        >
+          <SparkleIcon size={13} />
+        </button>
+      )}
+      {/* Panneaux de l'application (discussion…) : ouverts dans le panneau de droite, comme les listes et les alertes. */}
+      {appPanels?.map((p) => {
+        const tab = `app:${p.id}` as const;
+        const on = panelOpen && activeTab === tab;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            className={["lq-chart__icon-button lq-chart-workspace__app-panel-button", on && "lq-chart__icon-button--active", p.attention && !on && "lq-chart-workspace__app-panel-button--attention"].filter(Boolean).join(" ")}
+            onClick={() => onToggleTab(tab)}
+            aria-label={p.badge ? uiText(`${p.label} (${p.badge} nouveau${p.badge > 1 ? "x" : ""})`, `${p.label} (${p.badge} new)`, `${p.label} (${p.badge} nuevo${p.badge > 1 ? "s" : ""})`) : p.label}
+            aria-pressed={on}
+            title={p.label}
+          >
+            {p.icon}
+            {p.badge ? <span className="lq-chart-workspace__rail-badge" aria-hidden="true">{p.badge > 99 ? "99+" : p.badge}</span> : null}
+            {p.live ? <span className="lq-chart-workspace__rail-live" aria-hidden="true" /> : null}
+          </button>
+        );
+      })}
       {bottomActions?.map((a) => (
         <button
           key={a.id}

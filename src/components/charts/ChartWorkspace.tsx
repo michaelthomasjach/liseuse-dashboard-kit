@@ -1447,7 +1447,7 @@ function ChartWorkspaceBody({
             // case above every entry in `panelElements` is literally the *same* element (same key,
             // whatever `Children.toArray` assigned it), which would otherwise collide and collapse
             // every panel down to one shared React instance instead of `panels` independent ones.
-            key: `${i}-${indicatorsRev}`,
+            key: `${i}-${indicatorsRev}-${child.key ?? ""}`,
             // `height: undefined` alone can't express "fill your container" here — CandlestickChart
             // reads an explicitly-undefined `height` prop identically to an omitted one (both fall
             // through to its own 380 default via a plain JS default parameter), so passing it

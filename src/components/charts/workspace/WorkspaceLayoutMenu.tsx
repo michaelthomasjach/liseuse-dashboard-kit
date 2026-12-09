@@ -11,6 +11,8 @@ export interface WorkspaceLayoutMenuProps {
    *  de la barre du bas du mobile (icône au-dessus de « Disposition »), liste ouverte au-dessus —
    *  sans lui, un téléphone n'avait aucun moyen de passer d'une à plusieurs fenêtres. */
   variant?: "rail" | "bottomnav";
+  /** Section « Synchro » : lier toutes les fenêtres (symbole, unité de temps, réticule) ou les délier. */
+  sync?: { linked: boolean; onToggle: () => void };
 }
 
 const OPTION_CLASS = "lq-chart-workspace__layout-option";
@@ -24,7 +26,7 @@ const OPTION_CLASS = "lq-chart-workspace__layout-option";
  *  la disposition courante à l'ouverture, les flèches se déplacent d'icône en icône (gauche/droite
  *  dans l'ordre, haut/bas d'une ligne à l'autre), Échap ferme et rend le focus au bouton (voir
  *  `Popover`). */
-export function WorkspaceLayoutMenu({ layout, onLayoutChange, variant = "rail" }: WorkspaceLayoutMenuProps) {
+export function WorkspaceLayoutMenu({ layout, onLayoutChange, variant = "rail", sync }: WorkspaceLayoutMenuProps) {
   const bottomnav = variant === "bottomnav";
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -130,6 +132,18 @@ export function WorkspaceLayoutMenu({ layout, onLayoutChange, variant = "rail" }
               }
             }}
           />
+          {sync && (
+            <>
+              <div className="lq-chart-workspace__layout-menu-title">{uiText("Synchro", "Sync", "Sincronía")}</div>
+              <div className="lq-chart-workspace__layout-sync">
+                <span>{uiText("Lier les fenêtres", "Link windows", "Vincular ventanas")}</span>
+                <button type="button" className={["lq-chart-workspace__layout-pill", sync.linked && "lq-chart-workspace__layout-pill--on"].filter(Boolean).join(" ")} aria-pressed={sync.linked} onClick={sync.onToggle}>
+                  {sync.linked ? uiText("Actif", "On", "Activo") : uiText("Inactif", "Off", "Inactivo")}
+                  <span className="lq-chart-workspace__layout-pill-dot" aria-hidden="true" />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </Popover>
     </>

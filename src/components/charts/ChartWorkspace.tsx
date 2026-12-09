@@ -1333,6 +1333,19 @@ function ChartWorkspaceBody({
       {showTopBar && topBar && (
         <WorkspaceTopBar
           {...topBar}
+          // Synchro du menu de division : toutes les fenêtres liées (symbole, unité, réticule) ou aucune.
+          {...(panels >= 2
+            ? {
+                layoutSync: {
+                  linked: groups.some((g) => g.length >= panels),
+                  onToggle: () => {
+                    const at = groups.findIndex((g) => g.length >= panels);
+                    if (at >= 0) unlinkGroup(at);
+                    else linkPanels(Array.from({ length: panels }, (_, i) => i));
+                  },
+                },
+              }
+            : {})}
           onSearch={topBar.onSearch ?? (topBar.search ? () => void activePanelContext()?.controls?.openSymbolSearch?.() : undefined)}
           {...(topBar.layoutsMenu !== false
             ? {

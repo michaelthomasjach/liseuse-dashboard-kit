@@ -54,9 +54,10 @@ export interface WorkspaceTopBarProps extends ChartWorkspaceTopBar {
   onCapture?: (action: ChartCaptureActionKind) => void;
   gridLayout: ChartWorkspaceGridLayout;
   onGridLayoutChange: (layout: ChartWorkspaceGridLayout) => void;
+  layoutSync?: { linked: boolean; onToggle: () => void };
 }
 
-export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab, onReorderTabs, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange }: WorkspaceTopBarProps) {
+export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab, onReorderTabs, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange, layoutSync }: WorkspaceTopBarProps) {
   useEffect(() => {
     if (!onSearch) return;
     const onKey = (e: KeyboardEvent) => {
@@ -216,7 +217,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
         )}
         {onCapture && <CaptureMenuButton onCapture={onCapture} />}
         <LayoutMenuInHeader>
-          <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} />
+          <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} {...(layoutSync ? { sync: layoutSync } : {})} />
         </LayoutMenuInHeader>
       </div>
     </div>

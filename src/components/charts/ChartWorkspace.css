@@ -3077,3 +3077,18 @@
 .lq-chart-workspace__grid:has(> .lq-chart-workspace__panel--focused) > :not(.lq-chart-workspace__panel--focused) { opacity: 0 !important; }
 /* L'infobulle d'un onglet passe devant l'en-tête unique et les graphiques. */
 .lq-ws-top { z-index: 40; }
+
+/* Menu de division, façon maquette : icônes plus petites, sélection en pastille claire, sections séparées. */
+.lq-chart-workspace__layout-menu { min-width: 240px; padding: 8px 10px; }
+.lq-chart-workspace__layout-menu-row { gap: 12px; }
+.lq-chart-workspace__layout-menu-options { gap: 4px; }
+.lq-chart-workspace__layout-option { padding: 3px 4px; border-radius: 6px; }
+.lq-chart-workspace__layout-option .lq-chart-workspace__layout-icon { width: 22px; height: 15px; }
+.lq-chart-workspace__layout-option--selected, .lq-chart-workspace__layout-option--selected:hover { color: var(--lq-color-bg); background: var(--lq-color-text); }
+.lq-chart-workspace__layout-menu-title { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--lq-color-border-subtle); }
+.lq-chart-workspace__layout-menu-title:first-child { margin-top: 0; padding-top: 2px; border-top: none; }
+.lq-chart-workspace__layout-sync { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px; font-size: 0.78rem; }
+.lq-chart-workspace__layout-pill { display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px; font: inherit; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lq-color-text-muted); background: color-mix(in srgb, var(--lq-color-text) 8%, transparent); border: 1px solid var(--lq-color-border-subtle); border-radius: 12px; cursor: pointer; }
+.lq-chart-workspace__layout-pill--on { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 16%, transparent); }
+.lq-chart-workspace__layout-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+.lq-chart-workspace__layout-pill--on .lq-chart-workspace__layout-pill-dot { opacity: 1; }

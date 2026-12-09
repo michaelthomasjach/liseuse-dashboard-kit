@@ -41,6 +41,8 @@ export interface ChartWorkspaceStatusBar {
   tradingPanel?: { tabs: WorkspaceTradingTab[]; defaultOpen?: boolean };
   /** Élément libre placé avant les places boursières (prochaines annonces importantes avec compte à rebours…). */
   events?: ReactNode;
+  /** Élément libre placé à la fin du groupe de gauche, après les boutons (collaboration…). */
+  start?: ReactNode;
 }
 
 /** Un onglet de la barre de trading. */
@@ -163,7 +165,7 @@ function VoiceButton({ onPrompt }: { onPrompt: (text: string) => void }) {
   );
 }
 
-export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, events, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading, onHelp }: WorkspaceStatusBarProps) {
+export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, events, start, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading, onHelp }: WorkspaceStatusBarProps) {
   const now = useNow(1000);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [connectionsOpen, setConnectionsOpen] = useState(false);
@@ -243,6 +245,7 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
             <TradingPanelIcon />
           </button>
         )}
+        {start}
       </div>
       <div className="lq-ws-status__group lq-ws-status__group--end">
         {events}

@@ -6073,3 +6073,10 @@ button.lq-chart__legend-item {
 .lq-chart__axis-value-time { font-size: 0.58rem; opacity: 0.8; }
 /* Variation après la clôture (C) de la légende : un écart plus net. */
 .lq-chart__ohlc-change { margin-left: 8px; }
+
+/* Outil d'un groupe : toujours au premier plan, devant sa flèche de variantes (menu ouvert compris), sans contour de
+   focus blanc ; son fond « actif » reste affiché tant que le menu des variantes est ouvert. */
+.lq-chart__tool-main { position: relative; z-index: 2; }
+.lq-chart__tool-main:focus, .lq-chart__tool-main:focus-visible { outline: none; box-shadow: none; }
+.lq-chart__tool-chevron.lq-chart__tool-chevron--side { z-index: 1; }
+.lq-chart__tool-chevron.lq-chart__tool-chevron--side:focus, .lq-chart__tool-chevron.lq-chart__tool-chevron--side:focus-visible { outline: none; }

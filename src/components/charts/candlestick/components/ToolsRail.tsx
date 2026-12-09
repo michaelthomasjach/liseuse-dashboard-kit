@@ -306,7 +306,7 @@ export function ToolsRail({
                   reach the only answer it has. */}
               <button
                 type="button"
-                className={["lq-chart__icon-button", activeTool === selectedInCategory.type && "lq-chart__icon-button--active"]
+                className={["lq-chart__icon-button", (activeTool === selectedInCategory.type || menuOpen) && "lq-chart__icon-button--active", "lq-chart__tool-main"]
                   .filter(Boolean)
                   .join(" ")}
                 onClick={() => {

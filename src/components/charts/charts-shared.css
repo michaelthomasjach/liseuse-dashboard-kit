@@ -1639,7 +1639,7 @@ button.lq-chart__legend-item {
   width: auto;
   height: auto;
   aspect-ratio: 1;
-  border-radius: 0;
+  border-radius: 0 4px 4px 0;
   background-color: color-mix(in srgb, var(--lq-color-accent) 88%, var(--lq-color-accent-contrast) 12%);
 }
 

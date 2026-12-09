@@ -794,6 +794,10 @@ export interface CandlestickChartProps {
    *  changement de valeur compte (les dates, pas l'objet) ; `null`/absent ne déplace rien — pour un
    *  graphique hors de tout groupe, ou celui avec lequel l'utilisateur interagit. */
   syncedVisibleRange?: ChartVisibleRange | null;
+  /** Échelle des prix imposée par l'espace de travail (synchro « Échelle des prix »). */
+  syncedPriceScaleMode?: import("./PriceScaleMode.interface").PriceScaleMode;
+  /** Appelé quand l'échelle des prix de ce graphique change. */
+  onPriceScaleModeChange?: (mode: import("./PriceScaleMode.interface").PriceScaleMode) => void;
   /** Appelée à chaque changement de la plage de dates visible venu d'un geste de l'utilisateur sur
    *  ce graphique : glisser ou molette dans le tracé, glisser ou molette sur l'axe des dates,
    *  remise à zéro du zoom (bouton, Espace, double-clic, menu contextuel), plage choisie dans

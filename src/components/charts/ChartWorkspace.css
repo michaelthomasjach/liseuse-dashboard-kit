@@ -2920,8 +2920,12 @@
 .lq-ws-top__tabs { padding-left: 10px; padding-right: 4px; gap: 10px; }
 
 /* Glisser-déposer des onglets : l'onglet tiré s'estompe, l'emplacement visé s'ouvre d'un petit écart. */
-.lq-ws-top__tab--dragging { opacity: 0.45; }
-.lq-ws-top__tab--drop { margin-left: 24px; transition: margin-left 120ms ease-out; }
+.lq-ws-top__tab { transition: margin 140ms ease-out; }
+/* L'onglet glissé se replie, un espace de sa largeur s'ouvre là où il sera déposé. */
+.lq-ws-top__tab--dragging { opacity: 0.35; }
+.lq-ws-top__tabs--dragging .lq-ws-top__tab--dragging { margin-right: calc(-1 * var(--lq-drop-gap, 0px)); visibility: hidden; }
+.lq-ws-top__tab--drop { margin-left: var(--lq-drop-gap, 80px); }
+.lq-ws-top__tabs--drop-end > .lq-ws-top__tab:not(.lq-ws-top__tab--dragging):nth-last-child(1 of .lq-ws-top__tab:not(.lq-ws-top__tab--dragging)) { margin-right: var(--lq-drop-gap, 80px); }
 .lq-ws-top__tab-hint { white-space: nowrap; }
 
 /* Places boursières : une frise de 24 h (UTC) par place, la séance en barre, l'heure actuelle en trait. */
@@ -3056,7 +3060,7 @@
 
 /* Menu de disposition : titres de section, lignes séparées par un filet, grille personnalisée 4 × 4. */
 .lq-chart-workspace__layout-menu-title { padding: 6px 4px 4px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lq-color-text-muted); }
-.lq-chart-workspace__layout-menu-row + .lq-chart-workspace__layout-menu-row { border-top: 1px solid var(--lq-color-border-subtle); }
+.lq-chart-workspace__layout-menu-row + .lq-chart-workspace__layout-menu-row { border-top: none; }
 .lq-chart-workspace__layout-menu-row { padding: 4px 0; }
 .lq-chart-workspace__layout-custom { display: grid; grid-template-columns: repeat(4, 22px); gap: 3px; padding: 4px; }
 .lq-chart-workspace__layout-custom-cell { width: 22px; height: 22px; padding: 0; border: 1px solid var(--lq-color-border-subtle); border-radius: 3px; background: color-mix(in srgb, var(--lq-color-text) 4%, transparent); cursor: pointer; }
@@ -3085,10 +3089,22 @@
 .lq-chart-workspace__layout-option { padding: 3px 4px; border-radius: 6px; }
 .lq-chart-workspace__layout-option .lq-chart-workspace__layout-icon { width: 22px; height: 15px; }
 .lq-chart-workspace__layout-option--selected, .lq-chart-workspace__layout-option--selected:hover { color: var(--lq-color-bg); background: var(--lq-color-text); }
-.lq-chart-workspace__layout-menu-title { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--lq-color-border-subtle); }
+.lq-chart-workspace__layout-menu-title { margin-top: 10px; padding-top: 2px; border-top: none; }
 .lq-chart-workspace__layout-menu-title:first-child { margin-top: 0; padding-top: 2px; border-top: none; }
 .lq-chart-workspace__layout-sync { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px; font-size: 0.78rem; }
 .lq-chart-workspace__layout-pill { display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px; font: inherit; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lq-color-text-muted); background: color-mix(in srgb, var(--lq-color-text) 8%, transparent); border: 1px solid var(--lq-color-border-subtle); border-radius: 12px; cursor: pointer; }
 .lq-chart-workspace__layout-pill--on { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 16%, transparent); }
 .lq-chart-workspace__layout-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.6; }
 .lq-chart-workspace__layout-pill--on .lq-chart-workspace__layout-pill-dot { opacity: 1; }
+
+/* Synchro par type (2 colonnes), apparence Standard / Épuré, copie des indicateurs. */
+.lq-chart-workspace__layout-sync-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 4px; }
+.lq-chart-workspace__layout-sync-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 0.74rem; }
+.lq-chart-workspace__layout-looks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px; }
+.lq-chart-workspace__layout-look { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; font: inherit; font-size: 0.74rem; color: var(--lq-color-text-muted); background: transparent; border: 1px solid var(--lq-color-border-subtle); border-radius: 6px; cursor: pointer; }
+.lq-chart-workspace__layout-look svg { width: 100%; height: auto; }
+.lq-chart-workspace__layout-look--on { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 10%, transparent); border-color: color-mix(in srgb, var(--lq-color-text) 45%, transparent); }
+.lq-chart-workspace__layout-copy { display: flex; align-items: center; gap: 8px; width: calc(100% - 8px); margin: 6px 4px 2px; padding: 7px 10px; font: inherit; font-size: 0.76rem; color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 7%, transparent); border: none; border-radius: 6px; cursor: pointer; text-align: left; }
+.lq-chart-workspace__layout-copy:hover { background: color-mix(in srgb, var(--lq-color-text) 13%, transparent); }
+/* Apparence épurée : ni légende OHLC ni barres d'outils internes, seulement les courbes. */
+.lq-chart-workspace--clean .lq-chart__legend, .lq-chart-workspace--clean .lq-chart__indicator-legend { display: none !important; }

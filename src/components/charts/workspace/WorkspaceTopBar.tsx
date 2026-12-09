@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import type { WorkspaceLayoutMenuProps } from "./WorkspaceLayoutMenu";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlarmClockIcon, CloseIcon, GridIcon, PlusIcon, SearchIcon } from "../../icons";
@@ -54,7 +56,7 @@ export interface WorkspaceTopBarProps extends ChartWorkspaceTopBar {
   onCapture?: (action: ChartCaptureActionKind) => void;
   gridLayout: ChartWorkspaceGridLayout;
   onGridLayoutChange: (layout: ChartWorkspaceGridLayout) => void;
-  layoutSync?: { linked: boolean; onToggle: () => void };
+  layoutSync?: Pick<WorkspaceLayoutMenuProps, "sync" | "appearance" | "onCopyIndicators">;
 }
 
 export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab, onReorderTabs, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, extra, alerts, onCapture, gridLayout, onGridLayoutChange, layoutSync }: WorkspaceTopBarProps) {
@@ -73,6 +75,13 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropBefore, setDropBefore] = useState<string | null>(null);
+  // Milieux des onglets figés au début du glisser : l'espace ouvert ne décale pas la cible (pas de clignotement).
+  const dragMids = useRef<{ id: string; mid: number }[]>([]);
+  const [dragWidth, setDragWidth] = useState(0);
+  const pickDrop = (x: number) => {
+    const hit = dragMids.current.find((m) => x < m.mid);
+    setDropBefore(hit ? hit.id : "__end");
+  };
   const dropTab = (targetId: string | null) => {
     if (!tabs || !dragId || !onReorderTabs) return;
     const ids = tabs.map((t) => t.id).filter((id) => id !== dragId);
@@ -90,32 +99,46 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
       {brand && <div className="lq-ws-top__brand">{brand}</div>}
       {layouts && <WorkspaceLayoutsMenu {...layouts} tabs={tabs} activeTabId={activeTabId} onSelectTab={onSelectTab} />}
       {tabs && tabs.length > 0 && (
-        <div className="lq-ws-top__tabs" role="tablist" aria-label={uiText("Graphiques ouverts", "Open charts", "Gráficos abiertos")}>
+        <div
+          className={["lq-ws-top__tabs", dragId && "lq-ws-top__tabs--dragging", dragId && dropBefore === "__end" && "lq-ws-top__tabs--drop-end"].filter(Boolean).join(" ")}
+          style={dragId ? ({ "--lq-drop-gap": `${Math.round(dragWidth)}px` } as CSSProperties) : undefined}
+          // Toute la barre accepte le dépôt (sinon le navigateur montre le signe « interdit » entre deux onglets).
+          onDragOver={(e) => {
+            if (!dragId) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            pickDrop(e.clientX);
+          }}
+          onDrop={(e) => {
+            if (!dragId) return;
+            e.preventDefault();
+            dropTab(dropBefore === "__end" ? null : dropBefore);
+            setDragId(null);
+            setDropBefore(null);
+          }}
+          role="tablist" aria-label={uiText("Graphiques ouverts", "Open charts", "Gráficos abiertos")}>
           {tabs.map((t) => {
             const active = t.id === activeTabId;
             return (
               <div
                 key={t.id}
                 className={["lq-ws-top__tab", active && "lq-ws-top__tab--active", dragId === t.id && "lq-ws-top__tab--dragging", dropBefore === t.id && dragId !== t.id && "lq-ws-top__tab--drop"].filter(Boolean).join(" ")}
+                data-tab-id={t.id}
                 draggable={Boolean(onReorderTabs) && tabs.length > 1 && editing?.id !== t.id}
                 onDragStart={(e) => {
                   setDragId(t.id);
                   e.dataTransfer.effectAllowed = "move";
                   e.dataTransfer.setData("text/plain", t.label);
-                }}
-                onDragOver={(e) => {
-                  if (!dragId) return;
-                  e.preventDefault();
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const after = e.clientX > r.left + r.width / 2;
-                  const idx = tabs.findIndex((x) => x.id === t.id);
-                  setDropBefore(after ? (tabs[idx + 1]?.id ?? "__end") : t.id);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  dropTab(dropBefore === "__end" ? null : dropBefore);
-                  setDragId(null);
-                  setDropBefore(null);
+                  const strip = e.currentTarget.parentElement;
+                  setDragWidth(e.currentTarget.getBoundingClientRect().width);
+                  dragMids.current = strip
+                    ? Array.from(strip.querySelectorAll<HTMLElement>("[data-tab-id]"))
+                        .filter((el) => el.dataset.tabId !== t.id)
+                        .map((el) => {
+                          const r = el.getBoundingClientRect();
+                          return { id: el.dataset.tabId!, mid: r.left + r.width / 2 };
+                        })
+                    : [];
                 }}
                 onDragEnd={() => {
                   setDragId(null);
@@ -217,7 +240,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
         )}
         {onCapture && <CaptureMenuButton onCapture={onCapture} />}
         <LayoutMenuInHeader>
-          <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} {...(layoutSync ? { sync: layoutSync } : {})} />
+          <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} {...(layoutSync ?? {})} />
         </LayoutMenuInHeader>
       </div>
     </div>

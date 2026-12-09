@@ -407,7 +407,7 @@ export function ChartHoverBadges({
                 const c = Math.min(Math.max(crosshairLeft, w / 2), Math.max(w / 2, dims.boundedWidth - w / 2 - extra));
                 el.style.left = `${dims.margin.left + c}px`;
               }}
-              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom ?? 26, display: "flex", alignItems: "center", borderRadius: 4 }}
+              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom ?? 26, display: "flex", alignItems: "center", borderRadius: "4px 0 0 4px" }}
               role="button"
               tabIndex={-1}
               onClick={(e) => {

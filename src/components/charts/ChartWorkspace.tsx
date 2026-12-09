@@ -1,3 +1,5 @@
+import type { WorkspaceSyncFlags, WorkspaceSyncKey } from "./workspace/WorkspaceLayoutMenu";
+import type { PriceScaleMode } from "./candlestick/interfaces/PriceScaleMode.interface";
 import { useDockedPanelMotion } from "./workspace/useDockedPanelMotion";
 import { Children, cloneElement, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { captureChartCanvas, runChartCapture, type ChartCaptureActionKind } from "./candlestick/captureChart";
@@ -567,6 +569,18 @@ function ChartWorkspaceBody({
   // last-known (now permanently frozen — it can never update again) hover position forever, via
   // syncedDateForPanel/syncedPriceForPanel below.
   const effectiveGroups = groups.map((g) => g.filter((idx) => idx < panels));
+  // Synchro par type du menu de division : un type actif lie toutes les fenêtres pour lui seul.
+  const [syncFlags, setSyncFlags] = useState<WorkspaceSyncFlags>({ symbol: false, interval: false, crosshair: false, time: false, priceScale: false });
+  const [appearance, setAppearance] = useState<"standard" | "clean">("standard");
+  const [sharedScale, setSharedScale] = useState<PriceScaleMode | undefined>(undefined);
+  const [indicatorsRev, setIndicatorsRev] = useState(0);
+  const allPanelsGroup = [Array.from({ length: panels }, (_, i) => i)];
+  const crosshairGroups = syncFlags.crosshair && panels > 1 ? allPanelsGroup : effectiveGroups;
+  const timeGroups = syncFlags.time && panels > 1 ? allPanelsGroup : effectiveGroups;
+  const groupIndexIn = (gs: number[][]) => (panelIndex: number): number | null => {
+    const i = gs.findIndex((g) => g.length >= 2 && g.includes(panelIndex));
+    return i === -1 ? null : i;
+  };
   function effectiveGroupIndexOfPanel(panelIndex: number): number | null {
     const i = effectiveGroups.findIndex((g) => g.length >= 2 && g.includes(panelIndex));
     return i === -1 ? null : i;
@@ -574,14 +588,14 @@ function ChartWorkspaceBody({
   // Kept beside the groups it reads rather than with the rest of the per-panel state below,
   // because "which panels see each other's crosshair" *is* the grouping — see the hook's own doc.
   const { reportHoverDate, reportHoverPrice, syncedDateForPanel, syncedPriceForPanel } = usePanelCrosshairSync({
-    groups: effectiveGroups,
-    groupIndexOfPanel: effectiveGroupIndexOfPanel,
+    groups: crosshairGroups,
+    groupIndexOfPanel: groupIndexIn(crosshairGroups),
   });
   // Mêmes groupes, pour la fenêtre visible : déplacer ou zoomer un panneau lié cale les autres
   // panneaux de son groupe sur la même plage de dates — voir le doc du hook.
   const { reportVisibleRange, syncedRangeForPanel } = usePanelVisibleRangeSync({
-    groups: effectiveGroups,
-    groupIndexOfPanel: effectiveGroupIndexOfPanel,
+    groups: timeGroups,
+    groupIndexOfPanel: groupIndexIn(timeGroups),
   });
   const sidePanelState = useSidePanel({ defaultSidePanelOpen, onSidePanelOpenChange });
   const symbolProfileSplit = useSymbolProfileSplit();
@@ -1232,6 +1246,7 @@ function ChartWorkspaceBody({
       className={[
         "lq-chart-workspace",
         workspaceFullscreen && "lq-chart-workspace--fullscreen",
+        appearance === "clean" && "lq-chart-workspace--clean",
         isMobileWorkspace && "lq-chart-workspace--mobile",
         // Not while fullscreen: `.lq-chart-workspace--fullscreen`'s own `inset` already pins all
         // four edges, and an explicit height would only fight it.
@@ -1337,11 +1352,12 @@ function ChartWorkspaceBody({
           {...(panels >= 2
             ? {
                 layoutSync: {
-                  linked: groups.some((g) => g.length >= panels),
-                  onToggle: () => {
-                    const at = groups.findIndex((g) => g.length >= panels);
-                    if (at >= 0) unlinkGroup(at);
-                    else linkPanels(Array.from({ length: panels }, (_, i) => i));
+                  sync: { flags: syncFlags, onToggle: (key: WorkspaceSyncKey) => setSyncFlags((f) => ({ ...f, [key]: !f[key] })) },
+                  appearance: { value: appearance, onChange: setAppearance },
+                  onCopyIndicators: () => {
+                    const src = indicatorsOfPanel(effectiveActivePanel).filter((ind) => !ind.customData);
+                    for (let j = 0; j < panels; j++) if (j !== effectiveActivePanel) panelIndicatorsRef.current[j] = src.map((ind) => ({ ...ind }));
+                    setIndicatorsRev((r) => r + 1);
                   },
                 },
               }
@@ -1431,7 +1447,7 @@ function ChartWorkspaceBody({
             // case above every entry in `panelElements` is literally the *same* element (same key,
             // whatever `Children.toArray` assigned it), which would otherwise collide and collapse
             // every panel down to one shared React instance instead of `panels` independent ones.
-            key: i,
+            key: `${i}-${indicatorsRev}`,
             // `height: undefined` alone can't express "fill your container" here — CandlestickChart
             // reads an explicitly-undefined `height` prop identically to an omitted one (both fall
             // through to its own 380 default via a plain JS default parameter), so passing it
@@ -1563,7 +1579,12 @@ function ChartWorkspaceBody({
             timeframe: i in timeframeByPanel ? timeframeByPanel[i] : child.props.timeframe,
             onTimeframeChange: (value: string) => {
               lastReportedTimeframeRef.current = value;
-              setTimeframeByPanel((prev) => ({ ...prev, [i]: value }));
+              setTimeframeByPanel((prev) => {
+                if (!syncFlags.interval) return { ...prev, [i]: value };
+                const next = { ...prev };
+                for (let j = 0; j < panels; j++) next[j] = value;
+                return next;
+              });
               child.props.onTimeframeChange?.(value);
             },
             // Same fork as timeframe just above, for the symbol shown — driven either by a
@@ -1572,7 +1593,8 @@ function ChartWorkspaceBody({
             // slot so the two stay consistent with each other.
             symbol: resolvedSymbol(i, child),
             onSymbolSelect: (result: SymbolSearchResult) => {
-              setPanelSymbol(i, result.ticker);
+              if (syncFlags.symbol) for (let j = 0; j < panels; j++) setPanelSymbol(j, result.ticker);
+              else setPanelSymbol(i, result.ticker);
               child.props.onSymbolSelect?.(result);
             },
             syncedHoverDate: syncedDateForPanel(i),
@@ -1584,8 +1606,11 @@ function ChartWorkspaceBody({
             // modèle écoute lui-même) : un panneau seul n'a personne à entraîner, et garde son
             // comportement de toujours. Celui du modèle est encore appelé, comme pour `timeframe`.
             syncedVisibleRange: syncedRangeForPanel(i),
+            ...(syncFlags.priceScale && panels > 1
+              ? { syncedPriceScaleMode: sharedScale, onPriceScaleModeChange: (m: PriceScaleMode) => { if (i === effectiveActivePanel) setSharedScale(m); child.props.onPriceScaleModeChange?.(m); } }
+              : {}),
             onVisibleRangeChange:
-              effectiveGroupIndexOfPanel(i) !== null || child.props.onVisibleRangeChange
+              groupIndexIn(timeGroups)(i) !== null || child.props.onVisibleRangeChange
                 ? (range: ChartVisibleRange) => {
                     reportVisibleRange(i, range);
                     child.props.onVisibleRangeChange?.(range);

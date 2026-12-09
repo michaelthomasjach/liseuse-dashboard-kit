@@ -357,6 +357,7 @@ function CandlestickChartBody({
   onHoverDateChange,
   syncedHoverPrice, onHoverPriceChange,
   syncedVisibleRange, onVisibleRangeChange,
+  syncedPriceScaleMode, onPriceScaleModeChange,
   linkable = false,
   isLinked = false,
   onLinkClick,
@@ -793,6 +794,16 @@ function CandlestickChartBody({
         : { top: (appliedStyle.marginTop ?? 8) / 100, bottom: (appliedStyle.marginBottom ?? 8) / 100 },
     [appliedStyle.marginTop, appliedStyle.marginBottom],
   );
+  // Synchro « Échelle des prix » de l'espace de travail : suit l'échelle imposée, annonce la sienne.
+  useEffect(() => {
+    if (syncedPriceScaleMode) setPriceScaleMode(syncedPriceScaleMode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncedPriceScaleMode]);
+  const onScaleChangeRef = useRef(onPriceScaleModeChange);
+  onScaleChangeRef.current = onPriceScaleModeChange;
+  useEffect(() => {
+    onScaleChangeRef.current?.(priceScaleMode);
+  }, [priceScaleMode]);
 
   const { scriptingState, scriptChartIndicators } = useChartScripting({ scripts, onScriptsChange, communityIndicators });
 

@@ -370,11 +370,11 @@ export function ChartLegend({
                 </>
               )}
               {showChange && (
-                <>
+                <span className="lq-chart__ohlc-change">
                   {ohlcSign}
                   {pFmt(ohlcDelta)} ({ohlcSign}
                   {ohlcDeltaPct.toFixed(2)}%)
-                </>
+                </span>
               )}
             </>
           )}

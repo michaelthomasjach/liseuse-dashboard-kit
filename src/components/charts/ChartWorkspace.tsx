@@ -1349,7 +1349,7 @@ function ChartWorkspaceBody({
         <WorkspaceTopBar
           {...topBar}
           // Synchro du menu de division : toutes les fenêtres liées (symbole, unité, réticule) ou aucune.
-          {...(panels >= 2
+          {...(true
             ? {
                 layoutSync: {
                   sync: { flags: syncFlags, onToggle: (key: WorkspaceSyncKey) => setSyncFlags((f) => ({ ...f, [key]: !f[key] })) },

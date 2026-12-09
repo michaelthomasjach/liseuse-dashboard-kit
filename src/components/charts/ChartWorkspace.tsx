@@ -1684,6 +1684,10 @@ function ChartWorkspaceBody({
         <WorkspaceStatusBar
           {...statusBar}
           tradingOpen={tradingOpen}
+          onHelp={() => {
+            setHelpTab("features");
+            setHelpOpen(true);
+          }}
           onToggleTrading={() => setTradingOpen((o) => !o)}
           onUndo={() => activePanelContext()?.controls?.undo()}
           onRedo={() => activePanelContext()?.controls?.redo()}
@@ -1961,6 +1965,8 @@ function ChartWorkspaceBody({
             setHelpTab("features");
             setHelpOpen(true);
           }}
+          // Avec la barre d'état, l'aide est dans le pied (entre l'heure UTC et la latence).
+          helpInStatusBar={showStatusBar && statusBar !== undefined}
         />
       )}
       </div>

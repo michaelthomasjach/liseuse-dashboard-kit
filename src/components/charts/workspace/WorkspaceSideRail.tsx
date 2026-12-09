@@ -56,6 +56,8 @@ export interface WorkspaceSideRailProps {
   /** Boutons de l'application tout en bas du rail, sous l'aide (ex. fermer le graphique). */
   bottomActions?: WorkspaceRailAction[];
   onOpenHelp: () => void;
+  /** L'aide est dans la barre d'état : pas de bouton dans le rail. */
+  helpInStatusBar?: boolean;
   /** Alertes, disposition et capture sont dans la barre du haut de l'espace de travail : le rail ne les montre plus. */
   movedToTopBar?: boolean;
 }
@@ -127,6 +129,7 @@ export function WorkspaceSideRail({
   appPanels,
   bottomActions,
   onOpenHelp,
+  helpInStatusBar = false,
   movedToTopBar = false,
 }: WorkspaceSideRailProps) {
   const labels = railLabels();
@@ -276,7 +279,7 @@ export function WorkspaceSideRail({
           {a.icon}
         </button>
       ))}
-      <button
+      {!helpInStatusBar && <button
         type="button"
         className={["lq-chart__icon-button", !actions?.length && "lq-chart-workspace__help-button"].filter(Boolean).join(" ")}
         onClick={onOpenHelp}
@@ -284,7 +287,9 @@ export function WorkspaceSideRail({
         title={uiText("Aide", "Help", "Ayuda")}
       >
         <HelpIcon size={16} />
-      </button>
+      </button>}
+      {/* Sans aide ni actions, le premier bouton du bas garde la marge qui le pousse en bas du rail. */}
+      {helpInStatusBar && !actions?.length && <span className="lq-chart-workspace__help-button" aria-hidden="true" style={{ height: 0 }} />}
       {bottomActions?.map((a) => (
         <button
           key={a.id}

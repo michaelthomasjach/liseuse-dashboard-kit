@@ -28,6 +28,10 @@ export interface WorkspaceLayoutsMenuProps extends WorkspaceLayoutsControls {
 /** Menu « Dispositions », à droite du logo : onglets ouverts, dispositions enregistrées, nouvelle, sauvegarder, partager,
  *  ouvrir, explorer. Remplace les boutons de modèles de l'en-tête de chaque fenêtre. */
 export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs, overwrite, onShare, onExplore, tabs, activeTabId, onSelectTab }: WorkspaceLayoutsMenuProps) {
+  const openLayout = (id: string) => {
+    noteOpened(id);
+    load(id);
+  };
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [naming, setNaming] = useState<string | null>(null);
@@ -71,7 +75,7 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
             <>
               <div className="lq-ws-layouts__title">{uiText("Dispositions enregistrées", "Saved layouts", "Disposiciones guardadas")}</div>
               {list.filter((t) => match(t.name)).slice(0, 6).map((t) => (
-                <button key={t.id} type="button" role="menuitem" className={["lq-ws-layouts__item", t.id === activeId && "lq-ws-layouts__item--on"].filter(Boolean).join(" ")} onClick={() => { load(t.id); close(); }}>
+                <button key={t.id} type="button" role="menuitem" className={["lq-ws-layouts__item", t.id === activeId && "lq-ws-layouts__item--on"].filter(Boolean).join(" ")} onClick={() => { openLayout(t.id); close(); }}>
                   <FolderIcon size={13} />
                   <span className="lq-ws-layouts__name">{t.name}</span>
                   {t.id === activeId && <span className="lq-ws-layouts__muted">{uiText("Ouverte", "Open", "Abierta")}</span>}
@@ -153,16 +157,55 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
           <input value={browseQuery} onChange={(e) => setBrowseQuery(e.target.value)} placeholder={uiText("Chercher une disposition", "Search a layout", "Buscar una disposición")} />
         </label>
         <div className="lq-ws-layouts__browse">
-          {list.filter((t) => !browseQuery.trim() || t.name.toLowerCase().includes(browseQuery.trim().toLowerCase())).map((t) => (
-            <button key={t.id} type="button" className={["lq-ws-layouts__item", t.id === activeId && "lq-ws-layouts__item--on"].filter(Boolean).join(" ")} onClick={() => { load(t.id); setBrowse(false); }}>
-              <FolderIcon size={13} />
-              <span className="lq-ws-layouts__name">{t.name}</span>
-              {t.id === activeId && <span className="lq-ws-layouts__muted">{uiText("Ouverte", "Open", "Abierta")}</span>}
-            </button>
-          ))}
+          {(() => {
+            const q = browseQuery.trim().toLowerCase();
+            const match = list.filter((t) => !q || t.name.toLowerCase().includes(q));
+            const opened = readOpened();
+            const weekAgo = Date.now() - 7 * 86_400_000;
+            const recent = match.filter((t) => (opened[t.id] ?? 0) >= weekAgo).sort((a, b) => (opened[b.id] ?? 0) - (opened[a.id] ?? 0));
+            const row = (t: { id: string; name: string }, when?: number) => (
+              <button key={t.id} type="button" className={["lq-ws-layouts__item", t.id === activeId && "lq-ws-layouts__item--on"].filter(Boolean).join(" ")} onClick={() => { openLayout(t.id); setBrowse(false); }}>
+                <FolderIcon size={13} />
+                <span className="lq-ws-layouts__name">{t.name}</span>
+                {t.id === activeId ? (
+                  <span className="lq-ws-layouts__muted">{uiText("Ouverte", "Open", "Abierta")}</span>
+                ) : when ? (
+                  <span className="lq-ws-layouts__muted">{new Date(when).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                ) : null}
+              </button>
+            );
+            return (
+              <>
+                {recent.length > 0 && <div className="lq-ws-layouts__title">{uiText("Ouvertes ces 7 derniers jours", "Opened in the last 7 days", "Abiertas en los últimos 7 días")}</div>}
+                {recent.map((t) => row(t, opened[t.id]))}
+                {recent.length > 0 && <div className="lq-ws-layouts__title">{uiText("Toutes les dispositions", "All layouts", "Todas las disposiciones")}</div>}
+                {match.map((t) => row(t))}
+              </>
+            );
+          })()}
           {list.length === 0 && <p className="lq-ws-layouts__muted">{uiText("Aucune disposition enregistrée pour l'instant.", "No saved layout yet.", "Aún no hay disposiciones guardadas.")}</p>}
         </div>
       </Modal>
     </>
   );
+}
+
+/** Dispositions ouvertes et quand (historique des 30 derniers jours, dans ce navigateur). */
+const OPENED_KEY = "lq-ws-layouts:opened";
+function readOpened(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(OPENED_KEY) ?? "{}") as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+function noteOpened(id: string): void {
+  try {
+    const cut = Date.now() - 30 * 86_400_000;
+    const next = Object.fromEntries(Object.entries(readOpened()).filter(([, t]) => t >= cut));
+    next[id] = Date.now();
+    localStorage.setItem(OPENED_KEY, JSON.stringify(next));
+  } catch {
+    /* stockage indisponible */
+  }
 }

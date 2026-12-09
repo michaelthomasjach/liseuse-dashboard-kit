@@ -94,6 +94,8 @@ export interface WorkspaceStatusBarProps extends ChartWorkspaceStatusBar {
   onVoicePrompt?: (text: string) => void;
   tradingOpen?: boolean;
   onToggleTrading?: () => void;
+  /** Bouton d'aide, entre l'heure UTC et la latence. */
+  onHelp?: () => void;
 }
 
 function useNow(periodMs: number): Date {
@@ -161,7 +163,7 @@ function VoiceButton({ onPrompt }: { onPrompt: (text: string) => void }) {
   );
 }
 
-export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, events, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading }: WorkspaceStatusBarProps) {
+export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, events, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading, onHelp }: WorkspaceStatusBarProps) {
   const now = useNow(1000);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [connectionsOpen, setConnectionsOpen] = useState(false);
@@ -290,7 +292,15 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
         )}
         {clock && <span className="lq-ws-status__clock">{utc}</span>}
         {/* Latence tout à droite, séparée de l'heure par un trait. */}
-        {clock && latencyMs != null && <span className="lq-ws-status__sep" aria-hidden="true" />}
+        {onHelp && (
+          <>
+            <span className="lq-ws-status__sep" aria-hidden="true" />
+            <button type="button" className="lq-ws-status__button" onClick={onHelp} aria-label={uiText("Aide", "Help", "Ayuda")} title={uiText("Aide", "Help", "Ayuda")}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
+            </button>
+          </>
+        )}
+        {(clock || onHelp) && latencyMs != null && <span className="lq-ws-status__sep" aria-hidden="true" />}
         {latencyMs != null && (
           <span className="lq-ws-status__muted" title={uiText("Latence", "Latency", "Latencia")}>
             {Math.round(latencyMs)} ms

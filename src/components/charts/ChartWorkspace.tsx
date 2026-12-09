@@ -1276,6 +1276,28 @@ function ChartWorkspaceBody({
           exists while you're looking at one. Anywhere else they're 40px of permanent overhead
           answering nothing, and the details page in particular already has a header of its own
           naming where you are and how to get back. */}
+      {/* Téléphone : les onglets de la barre du haut (masquée), en rangée défilante au-dessus du graphique. */}
+      {isMobileWorkspace && !sidePanelState.open && topBar?.tabs && topBar.tabs.length > 0 && (
+        <div className="lq-chart-workspace__mobile-topbar lq-chart-workspace__mobile-tabs" role="tablist" aria-label={uiText("Graphiques ouverts", "Open charts", "Gráficos abiertos")}>
+          {topBar.tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={t.id === topBar.activeTabId}
+              className={["lq-chart__timeframe-trigger", "lq-chart-workspace__mobile-topbar-item", t.id === topBar.activeTabId && "lq-chart-workspace__mobile-topbar-item--active"].filter(Boolean).join(" ")}
+              onClick={() => topBar.onSelectTab?.(t.id)}
+            >
+              <span className="lq-chart__timeframe-trigger-label">{t.label}</span>
+            </button>
+          ))}
+          {topBar.onNewTab && (
+            <button type="button" className="lq-chart__icon-button" onClick={topBar.onNewTab} aria-label={uiText("Nouvel onglet", "New tab", "Nueva pestaña")} title={uiText("Nouvel onglet", "New tab", "Nueva pestaña")}>
+              +
+            </button>
+          )}
+        </div>
+      )}
       {isMobileWorkspace && sidePanelState.open && mobileProfileTicker === null && hasSidePanel && (
         <div className="lq-chart-workspace__mobile-topbar">
           {watchlists?.map((w) => (

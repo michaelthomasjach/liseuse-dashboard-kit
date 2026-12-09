@@ -3107,4 +3107,4 @@
 .lq-chart-workspace__layout-copy { display: flex; align-items: center; gap: 8px; width: calc(100% - 8px); margin: 6px 4px 2px; padding: 7px 10px; font: inherit; font-size: 0.76rem; color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 7%, transparent); border: none; border-radius: 6px; cursor: pointer; text-align: left; }
 .lq-chart-workspace__layout-copy:hover { background: color-mix(in srgb, var(--lq-color-text) 13%, transparent); }
 /* Apparence épurée : ni légende OHLC ni barres d'outils internes, seulement les courbes. */
-.lq-chart-workspace--clean .lq-chart__legend, .lq-chart-workspace--clean .lq-chart__indicator-legend { display: none !important; }
+.lq-chart-workspace--clean .lq-chart__legend, .lq-chart-workspace--clean .lq-chart__indicator-legend, .lq-chart-workspace--clean .lq-chart__plot-topleft, .lq-chart-workspace--clean .lq-chart__pane-header { display: none !important; }

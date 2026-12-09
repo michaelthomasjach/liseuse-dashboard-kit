@@ -41,6 +41,7 @@ export function GridLayoutIcon({ layout, width = 28, height = 20 }: GridLayoutIc
             y={top}
             width={x(area.column - 1 + area.columnSpan) - left}
             height={y(area.row - 1 + area.rowSpan) - top}
+            rx={1.5}
           />
         );
       })}

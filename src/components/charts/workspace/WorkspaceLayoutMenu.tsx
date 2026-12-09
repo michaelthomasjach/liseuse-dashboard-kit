@@ -81,7 +81,7 @@ export function WorkspaceLayoutMenu({ layout, onLayoutChange, variant = "rail", 
             {uiText("Disposition", "Layout", "Disposición")}
           </>
         ) : (
-          <GridLayoutIcon layout={layout} width={16} height={12} />
+          <GridLayoutIcon layout={layout} width={19} height={12} />
         )}
       </button>
       <Popover

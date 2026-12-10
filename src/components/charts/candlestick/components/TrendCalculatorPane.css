@@ -19,7 +19,12 @@
   overflow: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
 }
+/* Tableau qui dépasse : main pour le glisser ; pas de sélection de texte pendant le déplacement. */
+.lq-tcalc__scroll.is-pannable { cursor: grab; }
+.lq-tcalc__scroll.is-dragging { cursor: grabbing; user-select: none; }
+.lq-tcalc__scroll.is-dragging * { cursor: grabbing; }
 .lq-tcalc__table {
   border-collapse: separate;
   border-spacing: 2px;

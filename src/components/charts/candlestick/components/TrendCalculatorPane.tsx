@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Tooltip } from "../../../primitives/Tooltip";
 import { DropdownPanel } from "../../../primitives/DropdownPanel";
+import { useDragPan } from "../../../primitives/useDragPan";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import {
@@ -271,9 +272,16 @@ export function TrendCalculatorPane({ indicator, candles, chartSeconds, left, to
     </tr>
   );
 
+  // Tableau plus grand que son panneau : on le déplace en le glissant (souris) ou au doigt, dans les sens où il dépasse.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pan = useDragPan(scrollRef);
+
   return (
     <div className="lq-tcalc" style={{ left, top, width, height, fontSize: FONT[cfg.txtSize] }}>
-      <div className="lq-tcalc__scroll">
+      <div
+        ref={scrollRef}
+        className={"lq-tcalc__scroll" + (pan.x || pan.y ? " is-pannable" : "") + (pan.dragging ? " is-dragging" : "")}
+      >
         <table className="lq-tcalc__table">
           <thead>
             <tr>

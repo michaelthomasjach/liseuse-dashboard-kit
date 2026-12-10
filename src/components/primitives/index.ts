@@ -95,3 +95,5 @@ export { FloatingActionButton } from "./FloatingActionButton";
 export type { FloatingActionButtonProps, FloatingAction } from "./FloatingActionButton";
 export type { ButtonGroupItem } from "./ButtonGroup";
 export type { ButtonTone, ButtonVariant } from "./Button";
+export { useDragPan, dragPanOverflow, dragPanStarted, DRAG_PAN_THRESHOLD } from "./useDragPan";
+export type { DragPanOverflow } from "./useDragPan";

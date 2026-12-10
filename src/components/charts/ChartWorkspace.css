@@ -1144,10 +1144,16 @@
 }
 
 /* La fenêtre active (dernière cliquée) : un liseré discret, plus léger que la sélection ci-dessus. */
-.lq-chart-workspace__panel--active:not(.lq-chart-workspace__panel--selected)::after {
-  /* Un ton à peine plus clair que les filets du graphique (demande utilisateur), pas la couleur d accent. */
-  border: 1px solid color-mix(in srgb, var(--lq-color-text) 22%, transparent);
+/* Posé exactement sur les filets existants (pas 1 px à l'intérieur) : la fenêtre éclaircit ses propres filets droit et
+   bas, et une ombre décalée d'1 px recouvre les filets haut et gauche, qui appartiennent aux fenêtres voisines. */
+.lq-chart-workspace__grid > .lq-chart.lq-chart-workspace__panel--active:not(.lq-chart-workspace__panel--selected) {
+  --lq-ws-active-line: color-mix(in srgb, var(--lq-color-text) 32%, var(--lq-color-bg));
+  border-right-color: var(--lq-ws-active-line);
+  border-bottom-color: var(--lq-ws-active-line);
+  box-shadow: -1px -1px 0 0 var(--lq-ws-active-line);
+  z-index: 3;
 }
+.lq-chart-workspace__panel--active:not(.lq-chart-workspace__panel--selected)::after { content: none; }
 
 /* Recherche de symbole ouverte depuis une fenêtre de la grille : un cadre net autour de la fenêtre concernée, pour
    voir d'un coup d'œil à quel graphique s'appliquera le symbole choisi. */

@@ -506,3 +506,29 @@
 :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="file"]), textarea, select, [contenteditable="true"]):is(:focus, :focus-visible) {
   outline: none;
 }
+
+/* Libellés de champ toujours sur une seule ligne (deux champs côte à côte gardent leurs contrôles alignés). Trop long :
+   points de suspension au repos, puis défilement jusqu'à la fin au survol ou au focus du champ, et retour (voir
+   labelMarquee.ts, qui pose `.lq-label--overflow` et la distance `--lq-label-overflow`). */
+:is(.lq-field__label, .lq-ind-settings__label, .lq-ms-settings__field-label) {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@keyframes lq-label-marquee {
+  0%, 12% { text-indent: 0; }
+  50%, 70% { text-indent: calc(-1 * var(--lq-label-overflow, 0px)); }
+  100% { text-indent: 0; }
+}
+:is(*:hover, *:focus-within) > .lq-label--overflow,
+.lq-label--overflow:hover {
+  text-overflow: clip;
+  animation: lq-label-marquee var(--lq-label-marquee-duration, 4s) ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(*:hover, *:focus-within) > .lq-label--overflow,
+  .lq-label--overflow:hover { animation: none; text-overflow: ellipsis; }
+}

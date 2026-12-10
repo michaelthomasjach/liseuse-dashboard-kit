@@ -2,3 +2,4 @@ export { LqThemeProvider, useLqTheme, useFieldLabelPosition } from "./ThemeProvi
 export type { LqThemeProviderProps, LqFieldLabelPosition } from "./ThemeProvider";
 export type { LqPalette, LqSurface, LqFont, LqThemeState, LqThemeContextValue } from "./types";
 export { installScrollActivity } from "./scrollActivity";
+export { installLabelMarquee, labelOverflow, FIELD_LABEL_SELECTOR } from "./labelMarquee";

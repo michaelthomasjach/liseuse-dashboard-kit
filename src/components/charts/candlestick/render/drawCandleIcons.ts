@@ -10,7 +10,7 @@ import { drawMarkerIcon, MARKER_ICON_GAP } from "./drawMarkerIcon";
 export function drawCandleIcons(ctx: CanvasRenderingContext2D, params: RenderCandlestickChartParams, halo: string): void {
   const { candleIcons, chartDisplayMode, heikinAshiCandles, data, zoomedXScale, zoomedPriceScale, visibleRange } = params;
   if (!candleIcons || candleIcons.length === 0) return;
-  if (chartDisplayMode === "renko" || chartDisplayMode === "lineBreak") return;
+  if (chartDisplayMode === "renko" || chartDisplayMode === "lineBreak" || chartDisplayMode === "tpo") return;
   const from = Math.floor(visibleRange.start);
   const to = Math.ceil(visibleRange.end);
   // Empilement : ce qui est déjà posé au-dessus / en dessous de chaque bougie, en pixels.

@@ -1,4 +1,5 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
+import { drawTpoChart } from "./drawTpoChart";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { CandleColorOverride } from "../interfaces/CandleColorRule.interface";
 import { candleDensity, contextPixelRatio, drawDenseCandles } from "./denseCandles";
@@ -154,6 +155,8 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
     // indicators and overlays below) still draws: the map replaces the candles, not the chart.
     if (params.priceSeriesHidden || heatmapReplacesPrice(params)) {
       // nothing (prix masqués : les indicateurs et dessins restent)
+    } else if (chartDisplayMode === "tpo") {
+      drawTpoChart(ctx, realParams, style);
     } else if (chartDisplayMode === "line") {
       // A plain close-price line, same treatment as the light area fill under an indicator
       // band (globalAlpha 0.08) rather than a fully opaque fill, so gridlines/drawings under it
@@ -348,7 +351,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
       }
       if (candleColors) drawRecoloredCandles(ctx, realParams, candleColors, "candle", useHA ? heikinAshiCandles : null, wickWidth);
     }
-    if (!params.priceSeriesHidden && !heatmapReplacesPrice(params)) drawProjectedCandles(ctx, params, style);
+    if (!params.priceSeriesHidden && chartDisplayMode !== "tpo" && !heatmapReplacesPrice(params)) drawProjectedCandles(ctx, params, style);
     drawProjectionStart(ctx, params, style);
 
     // "tpo" is an overlay indicator (like S/R or Pivot Points), not a chartDisplayMode — drawn

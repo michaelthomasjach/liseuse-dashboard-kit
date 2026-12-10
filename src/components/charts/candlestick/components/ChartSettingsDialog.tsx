@@ -1132,6 +1132,7 @@ const CHART_TYPE_KEYS: Record<Exclude<ChartDisplayMode, "candle">, (keyof ChartS
   line: ["lineColor", "lineWidth", "lineStyle", "lineGradient", "lineTopColor", "lineBottomColor", "lineFill", "lineFillColor", "lineFillGradient", "lineFillTopColor", "lineFillBottomColor"],
   renko: ["renkoUpColor", "renkoDownColor", "renkoBorderUpColor", "renkoBorderDownColor", "renkoAtrPeriod"],
   lineBreak: ["lineBreakUpColor", "lineBreakDownColor", "lineBreakBorderUpColor", "lineBreakBorderDownColor", "lineBreakLines"],
+  tpo: ["tpoBlockMinutes", "tpoPeriod", "tpoValueAreaPercent", "tpoValueColor", "tpoOutsideColor", "tpoPocColor", "tpoLevelColor"],
 };
 
 const BAR_WIDTH_OPTIONS = ["1", "2", "3", "4"].map((v) => ({ value: v, label: `${v} px` }));
@@ -1172,8 +1173,8 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
   const up = p.upColorOverride ?? theme.up;
   const down = p.downColorOverride ?? theme.down;
   const eink = theme.isEink && current !== "line";
-  const numberRow = (key: "renkoAtrPeriod" | "lineBreakLines", label: string, hint: string, def: number, min: number, max: number) => (
-    <Row illus={key === "renkoAtrPeriod" ? "renkoAtr" : "lineBreakLines"} label={label} hint={hint}>
+  const numberRow = (key: "renkoAtrPeriod" | "lineBreakLines" | "tpoBlockMinutes" | "tpoValueAreaPercent", label: string, hint: string, def: number, min: number, max: number) => (
+    <Row illus={key === "renkoAtrPeriod" ? "renkoAtr" : key === "lineBreakLines" ? "lineBreakLines" : undefined} label={label} hint={hint}>
       <span className="lq-chart-settings__number">
         <input
           type="number"
@@ -1372,6 +1373,36 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
             {numberRow("lineBreakLines", uiText("Nombre de lignes", "Number of lines", "Número de líneas"), uiText("Lignes à dépasser pour un renversement", "Lines to break for a reversal", "Líneas a superar para un cambio de dirección"), 3, 2, 10)}
           </>
         );
+      case "tpo": {
+        const tpoColor = (key: "tpoValueColor" | "tpoOutsideColor" | "tpoPocColor" | "tpoLevelColor", def: string, label: string, hint: string) => (
+          <Row label={label} hint={hint}>
+            <ColorPicker value={chartStyle[key] ?? def} onChange={(c) => set({ [key]: c })} onReset={() => set({ [key]: undefined })} aria-label={label} />
+          </Row>
+        );
+        return (
+          <>
+            {numberRow("tpoBlockMinutes", uiText("Période d'une lettre (min)", "Letter period (min)", "Periodo de una letra (min)"), uiText("Chaque lettre couvre ces minutes", "Each letter covers these minutes", "Cada letra cubre estos minutos"), 30, 1, 60)}
+            <Row label={uiText("Durée d'un profil", "Profile duration", "Duración de un perfil")} hint={uiText("Un profil par période", "One profile per period", "Un perfil por periodo")}>
+              <Select<"session" | "week" | "month">
+                size="small"
+                options={[
+                  { value: "session", label: uiText("Séance", "Session", "Sesión") },
+                  { value: "week", label: uiText("Semaine", "Week", "Semana") },
+                  { value: "month", label: uiText("Mois", "Month", "Mes") },
+                ]}
+                value={chartStyle.tpoPeriod ?? "session"}
+                onChange={(v) => set({ tpoPeriod: v === "session" ? undefined : v })}
+                ariaLabel={uiText("Durée d'un profil TPO", "TPO profile duration", "Duración de un perfil TPO")}
+              />
+            </Row>
+            {numberRow("tpoValueAreaPercent", uiText("Zone de valeur (%)", "Value area (%)", "Zona de valor (%)"), uiText("Part du temps autour du POC", "Share of time around the POC", "Parte del tiempo alrededor del POC"), 70, 10, 100)}
+            {tpoColor("tpoValueColor", theme.isEink ? "#9a9a9a" : "#6b7280", uiText("Zone de valeur", "Value area", "Zona de valor"), uiText("Cases entre VAL et VAH", "Cells between VAL and VAH", "Celdas entre VAL y VAH"))}
+            {tpoColor("tpoOutsideColor", theme.isEink ? "#d4d4d4" : "#8a4b34", uiText("Hors zone de valeur", "Outside value area", "Fuera de la zona de valor"), uiText("Cases au-dessus de VAH ou sous VAL", "Cells above VAH or below VAL", "Celdas sobre VAH o bajo VAL"))}
+            {tpoColor("tpoPocColor", theme.isEink ? "#ffffff" : "#e5e7eb", uiText("POC", "POC", "POC"), uiText("Ligne la plus fréquentée", "Most visited row", "Fila más visitada"))}
+            {tpoColor("tpoLevelColor", "#8b93a7", uiText("Lignes VAH, VAL, POC", "VAH, VAL, POC lines", "Líneas VAH, VAL, POC"), uiText("Pointillés et valeurs", "Dotted lines and values", "Punteados y valores"))}
+          </>
+        );
+      }
     }
   })();
   const touched =

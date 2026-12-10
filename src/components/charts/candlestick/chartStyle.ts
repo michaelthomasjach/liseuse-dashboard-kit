@@ -173,6 +173,15 @@ export interface ChartStyleSettings {
   renkoAtrPeriod?: number;
   /** Line Break : nombre de lignes à dépasser pour un renversement. Défaut 3. */
   lineBreakLines?: number;
+  /** TPO : minutes par lettre (1 à 60, défaut 30), durée d'un profil (défaut la séance), zone de valeur en % (défaut 70). */
+  tpoBlockMinutes?: number;
+  tpoPeriod?: "session" | "week" | "month";
+  tpoValueAreaPercent?: number;
+  /** TPO : cases dans la zone de valeur, hors zone, ligne du POC, texte des lettres. Absent : gris, brun, clair. */
+  tpoValueColor?: string;
+  tpoOutsideColor?: string;
+  tpoPocColor?: string;
+  tpoLevelColor?: string;
   /** Étiquettes de l'axe des prix qui suivent une série (dernier cours, dernière valeur des indicateurs) : fond et
    *  texte. Absent : la couleur de la série en fond, le texte du thème. */
   seriesLabelBg?: string;
@@ -259,6 +268,10 @@ export const MODE_COLOR_KEYS = [
   "lineBreakDownColor",
   "lineBreakBorderUpColor",
   "lineBreakBorderDownColor",
+  "tpoValueColor",
+  "tpoOutsideColor",
+  "tpoPocColor",
+  "tpoLevelColor",
   "seriesLabelBg",
   "seriesLabelText",
   "crosshairPriceLabelBg",

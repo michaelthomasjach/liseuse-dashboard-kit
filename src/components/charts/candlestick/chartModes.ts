@@ -1,5 +1,5 @@
 import { ATR } from "technicalindicators";
-import { CandleModeIcon, BarModeIcon, LineCloseModeIcon, HeikinAshiModeIcon, RenkoModeIcon, LineBreakModeIcon } from "../../icons";
+import { CandleModeIcon, BarModeIcon, LineCloseModeIcon, HeikinAshiModeIcon, RenkoModeIcon, LineBreakModeIcon, TpoModeIcon } from "../../icons";
 import type { Candle } from "./interfaces/Candle.interface";
 import type { ChartDisplayMode } from "./interfaces/ChartDisplayMode.interface";
 import { uiText } from "./uiText";
@@ -170,8 +170,25 @@ export interface TpoSessionProfile {
   valRow: number;
 }
 
-function tpoBlockLabel(index: number, style: "letters" | "numbers"): string {
+/** Durée d'un profil TPO. */
+export type TpoPeriod = "session" | "week" | "month";
+
+/** Clé de regroupement d'une bougie : même clé, même profil. Semaine : du lundi au dimanche. */
+export function tpoPeriodKey(d: Date, period: TpoPeriod): string {
+  if (period === "month") return `${d.getFullYear()}-${d.getMonth()}`;
+  if (period === "week") {
+    const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    return `w${monday.getFullYear()}-${monday.getMonth()}-${monday.getDate()}`;
+  }
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function tpoBlockLabel(index: number, style: "letters" | "numbers" | "letters52"): string {
   if (style === "numbers") return String(index + 1);
+  if (style === "letters52") {
+    const all = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    return all[index % all.length];
+  }
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   return letters[index % letters.length];
 }
@@ -258,11 +275,15 @@ export function computeTPOSessionProfiles(
   candles: Candle[],
   rowCount: number,
   blockMinutes: number,
-  labelStyle: "letters" | "numbers",
-  valueAreaFraction: number
+  labelStyle: "letters" | "numbers" | "letters52",
+  valueAreaFraction: number,
+  /** Type de graphique TPO : durée d'un profil (séance, semaine, mois) et hauteur de ligne fixe en prix, la même
+   *  pour tous les profils (alignés sur une grille commune). Absent : un profil par jour, `rowCount` lignes chacun. */
+  options?: { period?: TpoPeriod; rowSize?: number }
 ): TpoSessionProfile[] {
   if (candles.length === 0) return [];
-  const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const dayKey = (d: Date) => tpoPeriodKey(d, options?.period ?? "session");
+  const fixedRow = options?.rowSize && options.rowSize > 0 ? options.rowSize : 0;
   const blockMs = Math.max(1, blockMinutes) * 60_000;
   const candleMs = nominalCandleMs(candles);
 
@@ -279,6 +300,11 @@ export function computeTPOSessionProfiles(
     for (const d of sessionCandles) {
       lo = Math.min(lo, d.low);
       hi = Math.max(hi, d.high);
+    }
+    if (fixedRow > 0 && hi >= lo) {
+      lo = Math.floor(lo / fixedRow) * fixedRow;
+      hi = Math.max(lo + fixedRow, Math.ceil(hi / fixedRow) * fixedRow);
+      rowCount = Math.max(1, Math.round((hi - lo) / fixedRow));
     }
     if (hi > lo) {
       const rowSize = (hi - lo) / rowCount;
@@ -348,4 +374,6 @@ export const CHART_DISPLAY_MODES: ChartDisplayModeDef[] = [
   { mode: "heikinAshi", label: "Heikin Ashi", icon: HeikinAshiModeIcon },
   { mode: "renko", label: "Renko", icon: RenkoModeIcon },
   { mode: "lineBreak", label: "Line Break", icon: LineBreakModeIcon },
+  // Market Profile : la série de prix dessinée en profils de lettres, un par séance (voir drawTpoChart).
+  { mode: "tpo", label: "TPO (Time Price Opportunity)", icon: TpoModeIcon },
 ];

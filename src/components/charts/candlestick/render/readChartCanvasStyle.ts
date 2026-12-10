@@ -76,6 +76,7 @@ export function applyChartStyle(style: ChartCanvasStyle, chartStyle: ChartStyleS
       },
       renko: { up: s.renkoUpColor, down: s.renkoDownColor, borderUp: s.renkoBorderUpColor, borderDown: s.renkoBorderDownColor },
       lineBreak: { up: s.lineBreakUpColor, down: s.lineBreakDownColor, borderUp: s.lineBreakBorderUpColor, borderDown: s.lineBreakBorderDownColor },
+      tpo: { blockMinutes: s.tpoBlockMinutes, period: s.tpoPeriod, valueAreaPercent: s.tpoValueAreaPercent, value: s.tpoValueColor, outside: s.tpoOutsideColor, poc: s.tpoPocColor, level: s.tpoLevelColor },
     },
     colorWickUp: s.wickUpColor,
     colorWickDown: s.wickDownColor,

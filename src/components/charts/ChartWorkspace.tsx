@@ -1246,6 +1246,52 @@ function ChartWorkspaceBody({
     setupsRef.current = next;
     topBar?.onSetupsChange?.(next);
   };
+  // Dispositions enregistrées : l'espace de travail (fenêtres, symboles, setups) gardé par l'application, par modèle.
+  const layoutStatesRef = useRef(topBar?.layoutStates);
+  layoutStatesRef.current = topBar?.layoutStates;
+  const windowSetup = (i: number): Omit<ChartSetup, "id" | "name"> | null => {
+    const c = aiPanelContextsRef.current.get(i)?.()?.controls;
+    return c ? { ...c.templateSnapshot(), displayMode: c.displayMode(), style: c.style() } : null;
+  };
+  const applyWindowSetup = (i: number, setup: Omit<ChartSetup, "id" | "name">) => {
+    const c = aiPanelContextsRef.current.get(i)?.()?.controls;
+    if (!c) return;
+    const { displayMode, style, ...snapshot } = setup;
+    c.applyTemplateSnapshot(snapshot);
+    if (displayMode && displayMode !== c.displayMode()) c.setDisplayMode(displayMode);
+    if (style) c.patchStyle(style);
+  };
+  const storeLayoutState = (id: string) => {
+    if (!topBar?.onLayoutStatesChange) return;
+    const windows = aiWorkspace.panels!().map((p) => ({ ...(p.symbol ? { symbol: p.symbol } : {}), ...(p.timeframe ? { timeframe: p.timeframe } : {}), setup: windowSetup(p.index) ?? { indicators: [], volumePaneOrder: 0, volumePaneState: "expanded" as const, paneHeightFractions: {} } }));
+    const next = { ...(layoutStatesRef.current ?? {}), [id]: { layoutId: aiWorkspace.layoutId!(), windows } };
+    layoutStatesRef.current = next;
+    topBar.onLayoutStatesChange(next);
+  };
+  const restoreLayoutState = (id: string) => {
+    const state = layoutStatesRef.current?.[id];
+    if (!state || state.windows.length === 0) return;
+    aiWorkspace.setLayout!(state.layoutId);
+    state.windows.forEach((w, i) => {
+      if (w.symbol) aiWorkspace.setPanelSymbol!(i, w.symbol);
+      if (w.timeframe) aiWorkspace.setPanelTimeframe!(i, w.timeframe);
+    });
+    // Chaque fenêtre reçoit son setup une fois montée avec son symbole (remontée au changement de symbole).
+    let tries = 0;
+    const tick = () => {
+      tries++;
+      const ready = state.windows.every((w, i) => {
+        const ctx = aiPanelContextsRef.current.get(i)?.();
+        return ctx && (!w.symbol || ctx.symbol === w.symbol);
+      });
+      if (!ready && tries < 30) {
+        setTimeout(tick, 150);
+        return;
+      }
+      setTimeout(() => state.windows.forEach((w, i) => applyWindowSetup(i, w.setup)), 150);
+    };
+    setTimeout(tick, 150);
+  };
   const activePanelContext = () => aiPanelContextsRef.current.get(effectiveFocusedPanelIndex ?? effectiveActivePanel ?? 0)?.();
 
   return (
@@ -1441,9 +1487,24 @@ function ChartWorkspaceBody({
                 layouts: {
                   templates: () => activePanelContext()?.controls?.templates() ?? [],
                   activeTemplateId: () => activePanelContext()?.controls?.activeTemplateId() ?? null,
-                  load: (id: string) => activePanelContext()?.controls?.loadTemplate(id),
-                  saveAs: (name: string) => activePanelContext()?.controls?.saveTemplateAs(name),
-                  overwrite: (id: string) => activePanelContext()?.controls?.overwriteTemplate(id),
+                  load: (id: string) => {
+                    activePanelContext()?.controls?.loadTemplate(id);
+                    restoreLayoutState(id);
+                  },
+                  saveAs: (name: string) => {
+                    const c = activePanelContext()?.controls;
+                    if (!c) return;
+                    c.saveTemplateAs(name);
+                    // Le nouvel id n'est connu qu'au rendu suivant.
+                    setTimeout(() => {
+                      const id = activePanelContext()?.controls?.activeTemplateId();
+                      if (id) storeLayoutState(id);
+                    }, 60);
+                  },
+                  overwrite: (id: string) => {
+                    activePanelContext()?.controls?.overwriteTemplate(id);
+                    storeLayoutState(id);
+                  },
                   ...(topBar.onShareLayout ? { onShare: topBar.onShareLayout } : {}),
                   ...(topBar.onExploreLayouts ? { onExplore: topBar.onExploreLayouts } : {}),
                   ...(topBar.onSetupsChange

@@ -33,6 +33,14 @@ export interface ChartSetup extends ChartTemplateSnapshot {
   style?: ChartStyleSettings;
 }
 
+/** Ce qu'une disposition enregistrée garde de l'espace de travail : l'agencement des fenêtres, puis pour chacune son
+ *  symbole, son unité de temps et son setup. */
+export interface ChartWorkspaceLayoutState {
+  /** `ChartWorkspaceGridLayout.id`. */
+  layoutId: string;
+  windows: { symbol?: string; timeframe?: string; setup: Omit<ChartSetup, "id" | "name"> }[];
+}
+
 /** Barre du haut de l'espace de travail : onglets, recherche (Ctrl+K), puis alertes, capture et disposition. */
 export interface ChartWorkspaceTopBar {
   /** Logo de l'application, tout à gauche (lien vers l'accueil, par exemple). */
@@ -48,6 +56,11 @@ export interface ChartWorkspaceTopBar {
   setups?: ChartSetup[];
   /** Appelé à chaque setup enregistré, renommé ou supprimé, avec la liste à jour. */
   onSetupsChange?: (setups: ChartSetup[]) => void;
+  /** Espace de travail de chaque disposition enregistrée (par id de modèle) : fenêtres, symboles et setups, repris à
+   *  l'ouverture. Une disposition sans entrée (enregistrée avant) ne charge que les indicateurs de la fenêtre active. */
+  layoutStates?: Record<string, ChartWorkspaceLayoutState>;
+  /** Appelé quand « Nouvelle disposition » ou « Sauvegarder » enregistre l'espace de travail. Absent : rien de plus. */
+  onLayoutStatesChange?: (states: Record<string, ChartWorkspaceLayoutState>) => void;
   tabs?: WorkspaceTab[];
   activeTabId?: string;
   onSelectTab?: (id: string) => void;

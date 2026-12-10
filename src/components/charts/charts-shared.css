@@ -6210,14 +6210,19 @@ button.lq-chart__legend-item {
    multicolore qui tourne, lueur douce), comme les champs d'IA de l'application ; ✦ au bout du champ. */
 @property --lq-ai-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 .lq-chart__symbol-search-field--ai .lq-field__control {
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   background:
     linear-gradient(var(--lq-color-panel), var(--lq-color-panel)) padding-box,
     conic-gradient(from var(--lq-ai-angle), #4285f4, #9b72cb, #d96570, #f4b400, #34a853, #4285f4) border-box;
   box-shadow: -8px 0 22px -8px rgb(66 133 244 / 70%), 8px 0 22px -8px rgb(217 101 112 / 70%), 0 6px 18px -10px rgb(244 180 0 / 55%);
-  animation: lq-ai-spin 4s linear infinite;
+  animation: lq-ai-spin 4s linear infinite, lq-ai-drift 6s ease-in-out infinite;
 }
 @keyframes lq-ai-spin { to { --lq-ai-angle: 360deg; } }
+/* Deux lueurs floues (violette et rose) qui dérivent autour du champ, comme sous l'assistant de la Vue d'ensemble. */
+@keyframes lq-ai-drift {
+  0%, 100% { box-shadow: -14px -6px 26px -10px rgb(155 114 203 / 70%), 14px 6px 26px -10px rgb(217 101 112 / 60%); }
+  50% { box-shadow: 14px 6px 26px -10px rgb(155 114 203 / 70%), -14px -6px 26px -10px rgb(217 101 112 / 60%); }
+}
 .lq-chart__symbol-search-trailing { display: inline-flex; align-items: center; gap: 6px; }
 .lq-chart__symbol-search-sparkle { display: inline-flex; color: var(--lq-color-text-muted); transition: color 0.2s; }
 .lq-chart__symbol-search-field--ai .lq-chart__symbol-search-sparkle { color: #9b72cb; }

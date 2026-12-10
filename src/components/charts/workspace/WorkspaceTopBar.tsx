@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { WorkspaceLayoutMenuProps } from "./WorkspaceLayoutMenu";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AlarmClockIcon, CloseIcon, GridIcon, PlusIcon, SearchIcon, SparkleIcon } from "../../icons";
+import { AlarmClockIcon, CloseIcon, WatchlistIcon, GridIcon, PlusIcon, SearchIcon, SparkleIcon } from "../../icons";
 import { uiText } from "../candlestick/uiText";
 import type { ChartCaptureActionKind } from "../candlestick/captureChart";
 import type { ChartWorkspaceGridLayout } from "./gridLayouts";
@@ -55,13 +55,15 @@ export interface ChartWorkspaceTopBar {
 export interface WorkspaceTopBarProps extends ChartWorkspaceTopBar {
   layouts?: WorkspaceLayoutsControls;
   alerts?: { open: boolean; onToggle: () => void };
+  /** Bouton des listes de symboles (favoris…), au bout de la barre : il quitte le rail de droite. */
+  watchlist?: { open: boolean; onToggle: () => void; label: string };
   onCapture?: (action: ChartCaptureActionKind) => void;
   gridLayout: ChartWorkspaceGridLayout;
   onGridLayoutChange: (layout: ChartWorkspaceGridLayout) => void;
   layoutSync?: Pick<WorkspaceLayoutMenuProps, "sync" | "appearance" | "onCopyIndicators">;
 }
 
-export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab, onReorderTabs, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, onAssistant, extra, alerts, onCapture, gridLayout, onGridLayoutChange, layoutSync }: WorkspaceTopBarProps) {
+export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab, onReorderTabs, onRenameTab, onCloseTab, onNewTab, search: _search, onSearch, searchPlaceholder, onAssistant, extra, alerts, watchlist, onCapture, gridLayout, onGridLayoutChange, layoutSync }: WorkspaceTopBarProps) {
   useEffect(() => {
     if (!onSearch) return;
     const onKey = (e: KeyboardEvent) => {
@@ -265,6 +267,17 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
         <LayoutMenuInHeader>
           <WorkspaceLayoutMenu layout={gridLayout} onLayoutChange={onGridLayoutChange} {...(layoutSync ?? {})} />
         </LayoutMenuInHeader>
+        {watchlist && (
+          <button
+            type="button"
+            className={["lq-chart__icon-button", watchlist.open && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+            onClick={watchlist.onToggle}
+            aria-label={watchlist.label}
+            title={watchlist.label}
+          >
+            <WatchlistIcon size={16} />
+          </button>
+        )}
       </div>
     </div>
   );

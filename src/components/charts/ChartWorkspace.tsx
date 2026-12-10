@@ -1399,6 +1399,7 @@ function ChartWorkspaceBody({
                 },
               }
             : {})}
+          watchlist={hasWatchlists ? { open: sidePanelState.open && activeTab === "watchlist", onToggle: () => toggleTab("watchlist"), label: uiText("Listes de symboles", "Symbol lists", "Listas de símbolos") } : undefined}
           alerts={hasAlerts ? { open: sidePanelState.open && activeTab === "alerts", onToggle: () => toggleTab("alerts") } : undefined}
           onCapture={(action) => void captureFrontPanel(action)}
           gridLayout={currentGridLayout}

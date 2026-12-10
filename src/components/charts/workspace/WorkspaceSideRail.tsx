@@ -143,7 +143,7 @@ export function WorkspaceSideRail({
     : uiText("Plein écran de l'espace de travail", "Workspace full screen", "Pantalla completa del espacio de trabajo");
   return (
     <div className="lq-chart-workspace__side-rail">
-      {hasWatchlists && (
+      {hasWatchlists && !movedToTopBar && (
         <button
           type="button"
           className={["lq-chart__icon-button", panelOpen && activeTab === "watchlist" && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}

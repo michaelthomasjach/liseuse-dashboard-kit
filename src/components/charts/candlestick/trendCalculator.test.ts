@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Candle } from "./interfaces/Candle.interface";
 import {
-  TREND_CALC_DEFAULTS, blinkIntensity, computeTrendCalculator, computeUtData, counterTrend, countdownTxt, ema, emptyUtData, falling,
+  TREND_CALC_DEFAULTS, blinkIntensity, computeTrendCalculator, computeUtData, withLivePrice, counterTrend, countdownTxt, ema, emptyUtData, falling,
   lbMain, lbStats, median, rising, rma, rsi, scoreTxt, sigSeq, dirSeq, sma, supertrend, utScore, wma, type TrendCalcSettings,
 } from "./trendCalculator";
 
@@ -116,7 +116,7 @@ describe("score et contre-tendance", () => {
     expect(counterTrend(0, [60, 300], [5, -80], u, cfg).dir).toBe(0);
   });
   it("computeTrendCalculator : 12 rangées, UT absentes vides, consensus", () => {
-    const res = computeTrendCalculator({ "1m": candles(wave(300, 0.3)), "1d": candles(wave(300, 0.3), 86_400_000) }, cfg, 60);
+    const res = computeTrendCalculator({ "1m": candles(wave(300, 0.3)), "1d": candles(wave(300, 0.3), 86_400_000) }, cfg);
     expect(res.rows).toHaveLength(12);
     expect(res.rows.find((r) => r.tf === "5m")!.u.ok).toBe(false);
     expect(res.rows.find((r) => r.tf === "1m")!.u.ok).toBe(true);
@@ -141,5 +141,33 @@ describe("textes", () => {
   it("clignotement : rien sous le seuil, plein au-delà du maximum", () => {
     expect(blinkIntensity(0.2, cfg).alpha).toBe(0);
     expect(blinkIntensity(-20, cfg)).toEqual({ dir: -1, alpha: 1 });
+  });
+});
+
+describe("indépendance vis-à-vis de l'échelle du graphique", () => {
+  // Mêmes bougies par UT, quel que soit le graphique : 1 min et 1 h construites sur la même minute courante.
+  const now = t0 + 300 * 60_000;
+  const m1 = candles(wave(300, 0.3));
+  const h1 = Array.from({ length: 120 }, (_, i) => {
+    const c = 100 + 0.3 * i + 5 * Math.sin(i / 4);
+    return { date: new Date(now - (119 - i) * 3_600_000 - 1), open: c - 1, high: c + 2, low: c - 2, close: c, volume: 100 };
+  });
+  const data = { "1m": m1, "1h": h1 };
+  it("même tableau, rangée par rangée, pour un graphique 1 min, 4 h ou 1 jour (plus de paramètre d'échelle)", () => {
+    const a = computeTrendCalculator(data, cfg);
+    const b = computeTrendCalculator({ ...data }, cfg);
+    expect(computeTrendCalculator.length).toBe(2);
+    expect(JSON.stringify(b.rows)).toBe(JSON.stringify(a.rows));
+  });
+  it("anti-repaint : la 1 h prend sa dernière bougie clôturée ; désactivé, sa bougie en cours suit le prix en direct", () => {
+    const closed = computeTrendCalculator(data, cfg).rows.find((r) => r.tf === "1h")!.u;
+    expect(closed.cl).toBe(h1[h1.length - 2].close);
+    const liveRow = computeTrendCalculator(data, { ...cfg, useClosedHTF: false }).rows.find((r) => r.tf === "1h")!.u;
+    expect(liveRow.cl).toBe(m1[m1.length - 1].close);
+  });
+  it("withLivePrice : met à jour clôture, plus haut et plus bas de la bougie en cours seulement", () => {
+    const list = [{ date: new Date(0), open: 1, high: 2, low: 0.5, close: 1.5 }];
+    expect(withLivePrice(list, 3_600_000, { px: 3, t: 1000 })[0]).toMatchObject({ close: 3, high: 3, low: 0.5 });
+    expect(withLivePrice(list, 3_600_000, { px: 3, t: 3_600_000 })).toBe(list);
   });
 });

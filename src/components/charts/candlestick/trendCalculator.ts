@@ -681,18 +681,43 @@ export interface TrendCalcResult {
 }
 
 /**
- * Le tableau complet. `candles` : bougies de chaque UT ; `chartSeconds` : durée d'une bougie du graphique (pour
- * l'anti-repaint : les UT plus larges que le graphique prennent leur dernière bougie clôturée).
+ * Prix en direct : la dernière clôture de l'UT la plus fine disponible (1 min d'abord), avec son heure.
+ */
+function livePrice(candles: Partial<Record<TrendCalcTimeframe, Candle[]>>): { px: number; t: number } | null {
+  for (const tf of TREND_CALC_TIMEFRAMES) {
+    const l = candles[tf];
+    if (l && l.length) {
+      const k = l[l.length - 1];
+      return { px: k.close, t: k.date.getTime() + Math.min(TREND_CALC_TF_SECONDS[tf] * 1000, 60_000) - 1 };
+    }
+  }
+  return null;
+}
+
+/** La bougie en cours d'une UT, mise au prix en direct quand celui-ci tombe dans sa période (clôture, plus haut, plus bas). */
+export function withLivePrice(list: Candle[], tfMs: number, live: { px: number; t: number } | null): Candle[] {
+  if (!live || !list.length) return list;
+  const last = list[list.length - 1];
+  const start = last.date.getTime();
+  if (live.t < start || live.t >= start + tfMs || live.px === last.close) return list;
+  return [...list.slice(0, -1), { ...last, close: live.px, high: Math.max(last.high, live.px), low: Math.min(last.low, live.px) }];
+}
+
+/**
+ * Le tableau complet, à partir des seules bougies de chaque UT : il ne dépend PAS de l'échelle du graphique.
+ * Anti-repaint : comme le script sur un graphique en 1 minute (son usage prévu), toute UT plus large que 1 min prend
+ * sa dernière bougie clôturée. La bougie en cours de chaque UT reçoit le prix en direct (dernière clôture 1 min).
  */
 export function computeTrendCalculator(
   candles: Partial<Record<TrendCalcTimeframe, Candle[]>>,
-  cfg: TrendCalcSettings,
-  chartSeconds: number
+  cfg: TrendCalcSettings
 ): TrendCalcResult {
+  const live = livePrice(candles);
   const rows: TrendCalcRow[] = TREND_CALC_TIMEFRAMES.map((tf) => {
     const secs = TREND_CALC_TF_SECONDS[tf];
-    const shift = cfg.useClosedHTF && secs > chartSeconds;
-    const list = candles[tf];
+    const shift = cfg.useClosedHTF && secs > TREND_CALC_TF_SECONDS["1m"];
+    const raw = candles[tf];
+    const list = raw ? withLivePrice(raw, secs * 1000, live) : raw;
     const u = list && list.length > (shift ? 1 : 0) ? computeUtData(list, cfg, shift, secs * 1000) : emptyUtData();
     const sc = utScore(u, cfg);
     return { tf, u, up: sc.up, dn: sc.dn, ctDir: 0, ctPct: NaN };

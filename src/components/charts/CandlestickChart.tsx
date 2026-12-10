@@ -1342,16 +1342,6 @@ function CandlestickChartBody({
         .join(","),
     [combinedIndicators],
   );
-  // Durée d'une bougie du graphique, en secondes : le plus petit écart entre les dernières bougies (anti-repaint du
-  // « Calculateur tendance MTF » : les UT plus larges prennent leur dernière bougie clôturée).
-  const chartBarSeconds = useMemo(() => {
-    let best = Infinity;
-    for (let i = Math.max(1, data.length - 30); i < data.length; i++) {
-      const d = (data[i].date.getTime() - data[i - 1].date.getTime()) / 1000;
-      if (d > 0 && d < best) best = d;
-    }
-    return Number.isFinite(best) ? best : 86400;
-  }, [data]);
   const onTimeframeCandlesNeededRef = useRef(onTimeframeCandlesNeeded);
   onTimeframeCandlesNeededRef.current = onTimeframeCandlesNeeded;
   useEffect(() => {
@@ -3571,7 +3561,6 @@ function CandlestickChartBody({
               key={`tcalc-${ind.id}`}
               indicator={ind}
               candles={timeframeCandles ?? EMPTY_TF_CANDLES}
-              chartSeconds={chartBarSeconds}
               left={dims.margin.left}
               top={dims.margin.top + priceHeight + indicatorPaneTops[i] + SUB_PANE_COLLAPSED_HEIGHT}
               width={dims.boundedWidth + dims.margin.right}

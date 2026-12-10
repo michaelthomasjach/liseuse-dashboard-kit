@@ -20,8 +20,6 @@ import "./TrendCalculatorPane.css";
 export interface TrendCalculatorPaneProps {
   indicator: Indicator;
   candles: Partial<Record<TrendCalcTimeframe, Candle[]>>;
-  /** Durée d'une bougie du graphique, en secondes (anti-repaint des UT supérieures). */
-  chartSeconds: number;
   left: number;
   top: number;
   width: number;
@@ -118,9 +116,9 @@ function useConsensusHistory(st: number) {
 const GROUP_BREAKS = new Set<TrendCalcTimeframe>(["10m", "1h", "1d"]);
 const FONT: Record<TrendCalcSettings["txtSize"], string> = { "Tres petit": "10px", Petit: "11px", Normal: "12.5px", Grand: "14px" };
 
-export function TrendCalculatorPane({ indicator, candles, chartSeconds, left, top, width, height }: TrendCalculatorPaneProps) {
+export function TrendCalculatorPane({ indicator, candles, left, top, width, height }: TrendCalculatorPaneProps) {
   const cfg = useMemo(() => resolveTrendCalcSettings(indicator.trendCalc), [indicator.trendCalc]);
-  const result = useMemo(() => computeTrendCalculator(candles, cfg, chartSeconds), [candles, cfg, chartSeconds]);
+  const result = useMemo(() => computeTrendCalculator(candles, cfg), [candles, cfg]);
   const t = useMemo(() => tips(cfg), [cfg]);
   const compact = cfg.compact;
   const simple = cfg.lbView === "Simple";

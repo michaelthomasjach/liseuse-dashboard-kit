@@ -849,13 +849,18 @@ export function computeIchimokuValues(
   });
 }
 
+/** Bougies d'autres unités de temps que celle du graphique, par échelle (« 15m », « 1h », « 1d »…). */
+export type TimeframeCandles = Partial<Record<"15m" | "30m" | "1h" | "4h" | "1d" | "1w", Candle[]>>;
+
 export function computeIndicatorValues(
   data: Candle[],
   indicator: Indicator,
   fundamentals: FundamentalDataPoint[] | undefined,
   /** Bougies journalières du symbole (prop `dailyCandles`) : l'historique de « Vol. jour ATR » en échelle 1 jour ou
    *  1 semaine quand celui du graphique intraday est trop court. */
-  dailyCandles?: Candle[]
+  dailyCandles?: Candle[],
+  /** Bougies d'autres unités de temps (prop `timeframeCandles`), par échelle de « Vol. jour ATR ». */
+  timeframeCandles?: TimeframeCandles
 ): (IndicatorValue | null)[] {
   if (indicator.customData) return computeCustomIndicatorValues(data, indicator.customData);
   const period = Math.max(1, Math.round(indicator.period));
@@ -917,6 +922,11 @@ export function computeIndicatorValues(
         timeZone: indicator.expVolTimeZone || EXPECTED_VOLATILITY_DEFAULTS.timeZone,
         sessions: indicator.expVolSessions ?? EXPECTED_VOLATILITY_DEFAULTS.sessions,
         dailyHistory: dailyCandles,
+        sourceCandles: (() => {
+          const tf = indicator.expVolTimeframe ?? EXPECTED_VOLATILITY_DEFAULTS.timeframe;
+          if (tf === "chart") return undefined;
+          return timeframeCandles?.[tf] ?? (tf === "1d" ? dailyCandles : undefined);
+        })(),
       });
     case "rangeDetection":
       return computeRangeDetectionValues(data, rangeDetectionSettingsOf({ ...indicator, period }), computeCHOPValues);

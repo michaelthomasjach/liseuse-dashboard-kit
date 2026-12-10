@@ -336,6 +336,8 @@ function CandlestickChartBody({
   onEventOpen,
   fundamentals,
   dailyCandles,
+  timeframeCandles,
+  onTimeframeCandlesNeeded,
   symbolIsEquity,
   previousDayClose,
   rangeLabels,
@@ -1318,6 +1320,19 @@ function CandlestickChartBody({
   // `dismissedScriptIndicators` doc), so the legend and the overlay list drop them too rather than
   // still listing a pane that is no longer drawn anywhere.
   const combinedIndicators = useMemo(() => [...indicators, ...activeScriptIndicators], [indicators, activeScriptIndicators]);
+  // « Vol. jour ATR » sur une autre échelle que le graphique : l'application charge les bougies de cette échelle.
+  const neededTimeframesKey = useMemo(
+    () =>
+      [...new Set(combinedIndicators.filter((i) => i.kind === "expectedVolatility" && !i.hidden && i.expVolTimeframe && i.expVolTimeframe !== "chart").map((i) => i.expVolTimeframe!))]
+        .sort()
+        .join(","),
+    [combinedIndicators],
+  );
+  const onTimeframeCandlesNeededRef = useRef(onTimeframeCandlesNeeded);
+  onTimeframeCandlesNeededRef.current = onTimeframeCandlesNeeded;
+  useEffect(() => {
+    onTimeframeCandlesNeededRef.current?.(neededTimeframesKey ? (neededTimeframesKey.split(",") as ("15m" | "30m" | "1h" | "4h" | "1d" | "1w")[]) : []);
+  }, [neededTimeframesKey]);
   // Memoized, and declared here above the early return below (hooks cannot follow it): a prop of
   // the memoized modals and of the legend.
   const overlayIndicators = useMemo(() => combinedIndicators.filter((ind) => indicatorCatalogEntry(ind).pane === "price"), [combinedIndicators]);
@@ -1750,6 +1765,7 @@ function CandlestickChartBody({
     data,
     fundamentals,
     dailyCandles,
+    timeframeCandles,
     symbolIsEquity,
     indicators: combinedIndicators,
     ownPaneIndicators,

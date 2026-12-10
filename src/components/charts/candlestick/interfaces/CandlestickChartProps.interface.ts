@@ -665,6 +665,13 @@ export interface CandlestickChartProps {
    *  jours antérieurs à la première bougie du graphique sont alors pris ici. La bibliothèque ne les charge pas
    *  elle-même (même principe que `data`). */
   dailyCandles?: Candle[];
+  /** Bougies d'autres unités de temps que celle du graphique (« 15m », « 30m », « 1h », « 4h », « 1d », « 1w »), plus
+   *  anciennes d'abord : l'indicateur « Vol. jour ATR » calcule son ATR sur celles de l'échelle choisie, quelle que soit
+   *  l'unité du graphique (comme `request.security` de Pine). La bibliothèque demande celles dont elle a besoin par
+   *  `onTimeframeCandlesNeeded` ; l'application les charge et les passe ici. */
+  timeframeCandles?: Partial<Record<"15m" | "30m" | "1h" | "4h" | "1d" | "1w", Candle[]>>;
+  /** Échelles dont les indicateurs affichés ont besoin (voir `timeframeCandles`), rappelé quand la liste change. */
+  onTimeframeCandlesNeeded?: (timeframes: ("15m" | "30m" | "1h" | "4h" | "1d" | "1w")[]) => void;
   /** Le symbole affiché est une action (une entreprise). `false` (indice, ETF, devise, crypto, symbole personnalisé…) :
    *  les fondamentaux et les indicateurs `CustomIndicatorDef.equityOnly` sont grisés dans le catalogue (« Réservé aux
    *  actions ») et ne peuvent pas être ajoutés, l'assistant refuse de les ajouter, et un exemplaire déjà présent (layout,

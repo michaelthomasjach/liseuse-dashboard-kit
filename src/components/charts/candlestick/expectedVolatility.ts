@@ -218,6 +218,12 @@ export interface ExpectedVolatilitySettings {
    *  complètent l'historique : en 5 minutes ou moins, les bougies chargées ne couvrent que quelques jours, trop peu pour
    *  un ATR 9 (il en faut 10). Ignorées dans les autres cas. */
   dailyHistory?: Candle[];
+  /** Bougies de l'échelle choisie elle-même (15 min, 1 h, 1 jour…), chargées par l'application quelle que soit l'unité
+   *  du graphique (prop `timeframeCandles`), plus anciennes d'abord. Fournies, l'ATR et sa SMA sont calculés sur elles
+   *  — l'équivalent de `request.security` de Pine — au lieu des bougies du graphique regroupées : l'indicateur
+   *  fonctionne alors sur toute unité de temps, y compris une échelle plus fine que le graphique (ATR 1 h sur un
+   *  graphique journalier), avec l'ATR de la dernière bougie de l'échelle clôturée au début de chaque période. */
+  sourceCandles?: Candle[];
 }
 
 interface Bucket {
@@ -252,7 +258,8 @@ export function computeExpectedVolatilityValues(data: Candle[], settings: Expect
   // « 1 semaine » : comme « 1 jour », une période par semaine calendaire du fuseau choisi (lundi 00:00 → dimanche 23:59).
   const weekMode = settings.timeframe === "1w" && !perCandle;
   const dayMode = (settings.timeframe === "1d" || weekMode) && !perCandle;
-  const scaleLabel = settings.timeframe === "chart" || perCandle ? intervalLabel(interval) : EXPECTED_VOLATILITY_TIMEFRAMES.find((t) => t.value === settings.timeframe)!.label;
+  const hasSource = settings.timeframe !== "chart" && (settings.sourceCandles?.length ?? 0) > 1;
+  const scaleLabel = settings.timeframe === "chart" || (perCandle && !hasSource) ? intervalLabel(interval) : EXPECTED_VOLATILITY_TIMEFRAMES.find((t) => t.value === settings.timeframe)!.label;
 
   // 1. Les bougies de l'échelle choisie.
   const buckets: Bucket[] = [];
@@ -311,8 +318,47 @@ export function computeExpectedVolatilityValues(data: Candle[], settings: Expect
   const smaAll = computeSimpleAverage(atrAll, settings.smaPeriod);
   // ATR et SMA de `buckets[k]` ; `k = -1` : la dernière période antérieure, lue par la première période du graphique.
   const offset = history.length;
-  const atrAt = (k: number): number | null => atrAll[k + offset] ?? null;
-  const smaAt = (k: number): number | null => smaAll[k + offset] ?? null;
+  let atrAt = (k: number): number | null => atrAll[k + offset] ?? null;
+  let smaAt = (k: number): number | null => smaAll[k + offset] ?? null;
+
+  // 2 bis. Bougies de l'échelle choisie fournies : ATR et SMA de la dernière de ces bougies clôturée au début de la
+  //        période `buckets[k]` (période qui commence à sa première bougie du graphique).
+  const source = settings.timeframe === "chart" ? [] : (settings.sourceCandles ?? []).filter((c) => [c.date.getTime(), c.high, c.low, c.close].every(Number.isFinite)).sort((a, b) => a.date.getTime() - b.date.getTime());
+  if (source.length > 1) {
+    const srcAtr = computeWilderATR(source, settings.atrPeriod);
+    const srcSma = computeSimpleAverage(srcAtr, settings.smaPeriod);
+    const tf = settings.timeframe as Exclude<ExpectedVolatilityTimeframe, "chart">;
+    const daily = tf === "1d" || tf === "1w";
+    // Clé de chaque bougie source : son jour UTC (une bougie journalière est datée de son jour, voir historyBuckets),
+    // sa semaine (lundi) en « 1 semaine », son début en ms sinon.
+    const srcKey = (c: Candle): string | number => {
+      if (!daily) return c.date.getTime();
+      const day = c.date.toISOString().slice(0, 10);
+      return tf === "1w" ? weekKeyOfDay(day) : day;
+    };
+    const keys = source.map(srcKey);
+    // Dernière bougie source clôturée avant `t` : jour (semaine) strictement antérieur à celui de `t` dans le fuseau
+    // choisi ; en intraday, bougie finie (début + durée de l'échelle) au plus tard à `t`.
+    const closedBefore = (t: number): number => {
+      let lo = 0;
+      let hi = source.length - 1;
+      let found = -1;
+      const dayKey = daily ? zonedDay(t, settings.timeZone).key : "";
+      const limit: string | number = daily ? (tf === "1w" ? weekKeyOfDay(dayKey) : dayKey) : t - TIMEFRAME_MS[tf];
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const before = daily ? (keys[mid] as string) < (limit as string) : (keys[mid] as number) <= (limit as number);
+        if (before) {
+          found = mid;
+          lo = mid + 1;
+        } else hi = mid - 1;
+      }
+      return found;
+    };
+    const srcIndex = buckets.map((b) => closedBefore(data[b.first].date.getTime()));
+    atrAt = (k: number): number | null => (k + 1 < srcIndex.length && srcIndex[k + 1] >= 0 ? (srcAtr[srcIndex[k + 1]] ?? null) : null);
+    smaAt = (k: number): number | null => (k + 1 < srcIndex.length && srcIndex[k + 1] >= 0 ? (srcSma[srcIndex[k + 1]] ?? null) : null);
+  }
 
   // 3. Fin de la période en cours : autant de bougies que les périodes complètes en comptent le plus souvent (une
   //    séance d'actions s'arrête à la clôture, pas à minuit), sinon jusqu'à sa fin prévue dans le temps.

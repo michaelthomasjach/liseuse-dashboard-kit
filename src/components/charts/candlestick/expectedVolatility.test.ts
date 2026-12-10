@@ -72,3 +72,38 @@ describe("computeExpectedVolatilityValues — échelle 1 jour sur un graphique i
     expect(b).toEqual(a);
   });
 });
+
+describe("bougies de l'échelle choisie fournies (sourceCandles)", () => {
+  const bar = (t: number, o: number, h: number, l: number, c: number): Candle => ({ date: new Date(t), open: o, high: h, low: l, close: c, volume: 0 });
+  // 40 bougies horaires de range 10 (ATR 9 = 10 après 9 bougies), à partir du 1er décembre 2026 00:00 UTC.
+  const start = Date.UTC(2026, 11, 1);
+  const hourly = Array.from({ length: 40 }, (_, i) => bar(start + i * 60 * MIN, 100, 105, 95, 100));
+
+  it("ATR 1 h sur un graphique journalier (échelle plus fine) : chaque bougie du graphique lit l'ATR horaire clôturé avant son début", () => {
+    const daily = [bar(start, 100, 120, 80, 100), bar(start + DAY, 100, 130, 70, 100)];
+    const out = computeExpectedVolatilityValues(daily, { ...settings, timeframe: "1h", sourceCandles: hourly });
+    // 1er jour : aucune bougie horaire clôturée avant 00:00 → pas de niveau.
+    expect(out[0]).toBeNull();
+    // 2e jour : 24 bougies horaires clôturées, ATR 10 (et non l'ATR des bougies journalières).
+    expect(out[1]?.atr).toBeCloseTo(10);
+    expect(out[1]?.open).toBe(100);
+    expect(out[1]?.scaleLabel).toBe("1 heure");
+  });
+
+  it("ATR 1 h sur un graphique 5 min (échelle plus large) : la période est l'heure, ATR de l'heure précédente", () => {
+    const five = Array.from({ length: 24 }, (_, i) => bar(start + 30 * 60 * MIN + i * 5 * MIN, 100 + i, 101 + i, 99 + i, 100 + i));
+    const out = computeExpectedVolatilityValues(five, { ...settings, timeframe: "1h", sourceCandles: hourly });
+    // Graphique à partir du 2 déc. 06:00 UTC : la période est l'heure en cours, ATR de la dernière heure clôturée.
+    const p = out[0]!;
+    expect(p).not.toBeNull();
+    expect(p.atr).toBeCloseTo(10);
+    expect(out[11]?.periodStart).toBe(0);
+    expect(out[12]?.periodStart).toBe(12);
+  });
+
+  it("sans bougies source : comportement précédent (bougies du graphique regroupées)", () => {
+    const daily = [bar(start, 100, 120, 80, 100), bar(start + DAY, 100, 130, 70, 100)];
+    const out = computeExpectedVolatilityValues(daily, { ...settings, timeframe: "1h" });
+    expect(out[1]?.scaleLabel).not.toBe("1 heure");
+  });
+});

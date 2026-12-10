@@ -22,6 +22,8 @@ export interface UseIndicatorPaneScalesArgs {
   fundamentals: FundamentalDataPoint[] | undefined;
   /** Voir `CandlestickChartProps.dailyCandles`. */
   dailyCandles?: Candle[];
+  /** Voir `CandlestickChartProps.timeframeCandles`. */
+  timeframeCandles?: import("../indicators").TimeframeCandles;
   /** Voir `CandlestickChartProps.symbolIsEquity` : false, un indicateur réservé aux actions n'a aucune valeur. */
   symbolIsEquity?: boolean;
   indicators: Indicator[];
@@ -54,6 +56,7 @@ export function useIndicatorPaneScales({
   data,
   fundamentals,
   dailyCandles,
+  timeframeCandles,
   symbolIsEquity,
   indicators,
   ownPaneIndicators,
@@ -76,10 +79,10 @@ export function useIndicatorPaneScales({
     () =>
       withAttachedValues(
         indicators,
-        (indicator) => (unavailableForSymbol(indicator, symbolIsEquity) ? new Array<null>(data.length).fill(null) : computeIndicatorValues(data, indicator, fundamentals, dailyCandles)),
+        (indicator) => (unavailableForSymbol(indicator, symbolIsEquity) ? new Array<null>(data.length).fill(null) : computeIndicatorValues(data, indicator, fundamentals, dailyCandles, timeframeCandles)),
         data.map((d) => d.volume ?? null),
       ),
-    [data, indicators, fundamentals, dailyCandles, symbolIsEquity]
+    [data, indicators, fundamentals, dailyCandles, timeframeCandles, symbolIsEquity]
   );
 
   // Lignes des pics et des creux d'un MACD, divergences d'un RSI ou d'un MACD : relevées sur tout l'historique (jusqu'à

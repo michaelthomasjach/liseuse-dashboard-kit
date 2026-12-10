@@ -82,6 +82,18 @@ export function useChartTemplates({
   const templateIdRef = useRef(0);
   const templatesRef = useRef(templates);
   templatesRef.current = templates;
+  // La liste de l'hôte change (enregistrée par une autre fenêtre de l'espace de travail, ou d'un autre onglet) :
+  // reprise, sinon cette fenêtre réécrirait plus tard son ancienne liste par-dessus.
+  const hostSerialized = defaultTemplates ? JSON.stringify(defaultTemplates) : null;
+  const lastHostRef = useRef(hostSerialized);
+  useEffect(() => {
+    if (hostSerialized === null || hostSerialized === lastHostRef.current) return;
+    lastHostRef.current = hostSerialized;
+    if (hostSerialized === JSON.stringify(templatesRef.current)) return;
+    templatesRef.current = defaultTemplates ?? [];
+    setTemplates(defaultTemplates ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hostSerialized]);
 
   function setActiveTemplateId(id: string | null) {
     setActiveTemplateIdRaw((prev) => {

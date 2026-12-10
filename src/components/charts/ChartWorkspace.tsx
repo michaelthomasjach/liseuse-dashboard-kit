@@ -1272,25 +1272,16 @@ function ChartWorkspaceBody({
     const state = layoutStatesRef.current?.[id];
     if (!state || state.windows.length === 0) return;
     aiWorkspace.setLayout!(state.layoutId);
+    const current = aiWorkspace.panels!();
     state.windows.forEach((w, i) => {
-      if (w.symbol) aiWorkspace.setPanelSymbol!(i, w.symbol);
-      if (w.timeframe) aiWorkspace.setPanelTimeframe!(i, w.timeframe);
+      if (w.symbol && current[i]?.symbol !== w.symbol) aiWorkspace.setPanelSymbol!(i, w.symbol);
+      if (w.timeframe && current[i]?.timeframe !== w.timeframe) aiWorkspace.setPanelTimeframe!(i, w.timeframe);
     });
-    // Chaque fenêtre reçoit son setup une fois montée avec son symbole (remontée au changement de symbole).
-    let tries = 0;
-    const tick = () => {
-      tries++;
-      const ready = state.windows.every((w, i) => {
-        const ctx = aiPanelContextsRef.current.get(i)?.();
-        return ctx && (!w.symbol || ctx.symbol === w.symbol);
-      });
-      if (!ready && tries < 30) {
-        setTimeout(tick, 150);
-        return;
-      }
-      setTimeout(() => state.windows.forEach((w, i) => applyWindowSetup(i, w.setup)), 150);
-    };
-    setTimeout(tick, 150);
+    // Chaque fenêtre reçoit son setup une fois montée avec son symbole (une fenêtre est remontée quand son symbole
+    // change) : appliqué deux fois, la seconde rattrape une fenêtre montée entre-temps.
+    const applyAll = () => state.windows.forEach((w, i) => applyWindowSetup(i, w.setup));
+    setTimeout(applyAll, 700);
+    setTimeout(applyAll, 2000);
   };
   const activePanelContext = () => aiPanelContextsRef.current.get(effectiveFocusedPanelIndex ?? effectiveActivePanel ?? 0)?.();
 

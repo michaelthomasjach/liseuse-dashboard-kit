@@ -266,3 +266,5 @@ export type { ChartWorkspaceTopBar, WorkspaceTab } from "./workspace/WorkspaceTo
 export type { MarketSession } from "./workspace/marketSessions";
 export { marketSessionStatus } from "./workspace/marketSessions";
 export { marketStateTone, type ChartTimeframeTone } from "./candlestick/marketStateTone";
+export { trendCalcTone, trendScoreTone } from "./candlestick/trendCalcTone";
+export { resolveTrendCalcSettings, TREND_CALC_DEFAULTS, type TrendCalcSettings } from "./candlestick/trendCalculator";

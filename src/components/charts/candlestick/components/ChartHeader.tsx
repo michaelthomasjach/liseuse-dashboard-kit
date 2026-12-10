@@ -45,6 +45,8 @@ export interface ChartHeaderProps {
   dayChangeUp?: boolean;
   /** Cours actuel (dernière clôture), à gauche de la variation du jour, même format que la légende. */
   dayPriceText?: string;
+  /** Ouverture du jour, au-dessus du cours actuel (« O » / « C » sur deux lignes). */
+  dayOpenText?: string;
   /** Bouton du symbole affiché, en tête de la barre : son nom, et un clic ouvre la recherche pour en
    *  changer (catégories et listes de l'utilisateur). Absent sans `onSymbolSelect`. Ajouter un symbole
    *  de comparaison passe par le menu du clic droit sur le graphique. */
@@ -167,6 +169,7 @@ export function ChartHeader({
   dayChangeText,
   dayChangeUp,
   dayPriceText,
+  dayOpenText,
   headerActions,
   symbolButtonLabel,
   onSymbolButtonClick,
@@ -746,8 +749,17 @@ export function ChartHeader({
           land flush together at the bar's far right edge instead of each fighting the other for
           the same leftover space. */}
       {dayPriceText && dayChangeText && (
-        <span className="lq-chart__day-price" title={uiText("Cours actuel", "Current price", "Precio actual")}>
-          {dayPriceText}
+        <span className="lq-chart__day-price" title={uiText("Ouverture du jour et cours actuel", "Day open and current price", "Apertura del día y precio actual")}>
+          {dayOpenText && (
+            <span className="lq-chart__day-price-row">
+              <span className="lq-chart__day-price-k">O</span>
+              {dayOpenText}
+            </span>
+          )}
+          <span className="lq-chart__day-price-row">
+            <span className="lq-chart__day-price-k">C</span>
+            {dayPriceText}
+          </span>
         </span>
       )}
       {dayChangeText && (

@@ -4,6 +4,17 @@ import type { ValueFormat, ValueFormatSpec } from "./interfaces/ValueFormat.inte
 /** Jour civil (heure locale) d'une date, pour comparer deux bougies : même jour ou non. */
 const dayKey = (d: Date) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
 
+/** Ouverture de la journée de la dernière bougie : l'ouverture de la première bougie de ce jour (sur un graphique en jour
+ *  ou plus, celle de la dernière bougie). */
+export function dayOpenOf(data: Candle[]): number | undefined {
+  const last = data[data.length - 1];
+  if (!last) return undefined;
+  const day = dayKey(last.date);
+  let i = data.length - 1;
+  while (i > 0 && dayKey(data[i - 1].date) === day) i--;
+  return data[i].open;
+}
+
 /** The live OHLC readout, top-left of the price plot — the hovered candle while hovering, the
  *  most recent one otherwise (so the readout is never blank). La variation est celle depuis la
  *  clôture de la veille, quel que soit l'intervalle : la clôture de la dernière bougie d'un jour

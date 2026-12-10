@@ -449,7 +449,7 @@ export function ChartHeader({
       <Popover open={displayModeOpen} onClose={() => setDisplayModeOpen(() => false)} anchorRef={displayModeAnchorRef} placement="bottom">
         <div className="lq-chart__display-mode-menu">
           {CHART_DISPLAY_MODES.map((entry) => (
-            <div key={entry.mode} className="lq-chart__display-mode-row">
+            <div key={entry.mode} className={["lq-chart__display-mode-row", entry.mode === chartDisplayMode && "lq-chart__display-mode-row--selected"].filter(Boolean).join(" ")}>
               <button
                 type="button"
                 className={["lq-chart__display-mode-option", entry.mode === chartDisplayMode && "lq-chart__display-mode-option--selected"]
@@ -466,6 +466,14 @@ export function ChartHeader({
               </button>
               {chartTypeSwitches?.[entry.mode] && (
                 <span className="lq-chart__display-mode-switch" title={chartTypeSwitches[entry.mode]!.label}>
+                  {/* Libellé court à côté de l'interrupteur : « Pleine / Creuse » pour les bougies, « Aire » pour les lignes. */}
+                  <span className="lq-chart__display-mode-switch-label" aria-hidden="true">
+                    {entry.mode === "candle"
+                      ? chartTypeSwitches[entry.mode]!.checked
+                        ? uiText("Creuse", "Hollow", "Hueca")
+                        : uiText("Pleine", "Filled", "Llena")
+                      : uiText("Aire", "Area", "Área")}
+                  </span>
                   <Toggle
                     className="lq-toggle--compact"
                     checked={chartTypeSwitches[entry.mode]!.checked}

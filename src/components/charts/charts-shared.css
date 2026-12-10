@@ -1859,7 +1859,7 @@ button.lq-chart__legend-item {
   display: flex;
   flex-direction: column;
   padding: var(--lq-space-2);
-  min-width: 220px;
+  min-width: 290px;
 }
 
 .lq-chart__display-mode-row {
@@ -1873,11 +1873,34 @@ button.lq-chart__legend-item {
   right: 30px;
   transform: translateY(-50%);
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lq-chart__display-mode-switch-label {
+  font-size: 0.72rem;
+  color: var(--lq-color-text-muted);
+  white-space: nowrap;
 }
 
 .lq-chart__display-mode-row:has(.lq-chart__display-mode-switch) .lq-chart__display-mode-option {
-  padding-right: 64px;
+  padding-right: 118px;
 }
+
+/* Ligne sélectionnée (fond clair plein) : libellé, interrupteur et roue dentée prennent la couleur du texte de cette
+   ligne, en teintes douces, au lieu du blanc invisible ou d'un interrupteur noir sur blanc. */
+.lq-chart__display-mode-row--selected { color: var(--lq-color-accent-contrast); }
+.lq-chart__display-mode-row--selected .lq-chart__display-mode-switch-label { color: color-mix(in srgb, var(--lq-color-accent-contrast) 70%, transparent); }
+.lq-chart__display-mode-row--selected .lq-toggle {
+  background-color: color-mix(in srgb, var(--lq-color-accent-contrast) 12%, transparent);
+  border-color: color-mix(in srgb, var(--lq-color-accent-contrast) 30%, transparent);
+}
+.lq-chart__display-mode-row--selected .lq-toggle__knob { background-color: color-mix(in srgb, var(--lq-color-accent-contrast) 45%, transparent); }
+.lq-chart__display-mode-row--selected .lq-toggle--on {
+  background-color: color-mix(in srgb, var(--lq-color-accent-contrast) 55%, transparent);
+  border-color: transparent;
+}
+.lq-chart__display-mode-row--selected .lq-toggle--on .lq-toggle__knob { background-color: var(--lq-color-fill); }
 
 .lq-toggle.lq-toggle--compact {
   --lq-toggle-w: 28px;

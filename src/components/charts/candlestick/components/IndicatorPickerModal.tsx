@@ -435,7 +435,7 @@ export function IndicatorPickerModal({
             // un (elle décide lesquels proposer) ; sinon dans leur catégorie de repli.
             // Noms dans la langue de l'interface ; la recherche trouve aussi le nom de référence (français) du catalogue.
             const referenceLabel = new Map(INDICATOR_CATALOG.map((entry) => [entry.kind, entry.label]));
-            const catalog = localizedIndicatorCatalog().filter((entry) => !entry.community || communityIndicators === undefined).map((entry) =>
+            const catalog = localizedIndicatorCatalog().filter((entry) => entry.kind !== "tpo" /* TPO : type de graphique désormais, plus un indicateur à ajouter */ && (!entry.community || communityIndicators === undefined)).map((entry) =>
               entry.community && entry.fallbackCategory ? { ...entry, category: entry.fallbackCategory } : entry
             );
             const builtinOptions: PickerOption[] = (onPane ? catalog.filter((entry) => ATTACHABLE_KINDS.some((k) => k.kind === entry.kind)) : catalog).filter(

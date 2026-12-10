@@ -187,6 +187,8 @@ export interface CandlestickChartProps {
   /** Bouton rouge fixé en bas de la fenêtre des paramètres du graphique (sur écran étroit) : `label` et l'action, appelée
    *  après la fermeture de la fenêtre. `ChartWorkspace` le pose sur téléphone quand l'application lui donne `onExit`. */
   settingsExit?: { label: string; onExit: () => void };
+  /** « Quitter le graphique » en dernière entrée du menu du clic droit ; absente sans elle. */
+  menuExit?: { label: string; onExit: () => void };
   /** Whether the enclosing workspace currently covers the viewport — pairs with
    *  `onToggleWorkspaceFullscreen` below. */
   workspaceFullscreen?: boolean;

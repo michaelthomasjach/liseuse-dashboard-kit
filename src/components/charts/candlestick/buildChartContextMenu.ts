@@ -104,6 +104,8 @@ export interface BuildChartContextMenuArgs {
   openSettings: () => void;
   /** « Voir les raccourcis… » (zone des prix et panneaux) ; entrée absente sans elle. */
   openShortcuts?: () => void;
+  /** « Quitter le graphique » : dernière entrée du menu (zone des prix et panneaux), après un filet ; absente sans elle. */
+  exitChart?: { label: string; onExit: () => void };
   /** Paramètres du graphique : onglet du symbole (série principale), puis un onglet par indicateur tracé sur les prix. */
   openSymbolSettings?: () => void;
   /** Le nom du symbole affiché (nom complet s'il est connu, sinon le ticker) : la cible des entrées de la zone des prix,
@@ -164,6 +166,7 @@ export function buildChartContextMenu({
   toggleFullscreen,
   openSettings,
   openShortcuts,
+  exitChart,
   openSymbolSettings,
   symbolLabel,
   symbolInfoHidden,
@@ -476,6 +479,7 @@ export function buildChartContextMenu({
     { label: uiText("Paramètres système…", "System settings…", "Configuración del sistema…"), onSelect: openSettings, target: onChart },
     // Sur la zone des prix comme sur un panneau : tous les raccourcis du graphique et de l'espace de travail.
     ...(openShortcuts ? [{ label: uiText("Voir les raccourcis…", "Keyboard shortcuts…", "Ver los atajos…"), onSelect: openShortcuts, target: onChart }] : []),
+    ...(exitChart ? [{ separator: true } as ChartContextMenuItem, { label: exitChart.label, onSelect: exitChart.onExit, family: "exit" }] : []),
   ];
   if (!anchor.axis) return items;
   // Clic droit sur un axe : son propre menu, comme sur une plateforme de marché — la couleur de ses étiquettes, l'échelle

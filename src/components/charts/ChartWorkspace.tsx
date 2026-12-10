@@ -1575,6 +1575,7 @@ function ChartWorkspaceBody({
             settingsOpen: settingsPanelIndex === i,
             onSettingsOpenChange: (open: boolean) => setSettingsPanelIndex(open ? i : null),
             // Sur téléphone, le bouton « Quitter le graphique » en bas de cette fenêtre (voir `onExit`).
+            menuExit: onExit ? { label: exitLabel ?? uiText("Quitter le graphique", "Leave the chart", "Salir del gráfico"), onExit } : undefined,
             settingsExit: isMobileWorkspace && onExit ? { label: exitLabel ?? uiText("Quitter le graphique", "Leave the chart", "Salir del gráfico"), onExit } : undefined,
             // The side rail (and its whole-workspace fullscreen button) is hidden on the mobile
             // layout: each panel's bottom tools row carries that same button instead.

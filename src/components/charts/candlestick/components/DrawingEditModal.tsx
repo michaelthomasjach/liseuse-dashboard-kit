@@ -22,6 +22,7 @@ import { TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS, EMOJI_DEFAULT_SIZE } from "../c
 import { styleOf, toolKeyOf, withStyle, type DrawingStylesApi } from "../drawingStylePresets";
 import { SaveStyleField } from "./DrawingStylesMenu";
 import { uiText } from "../uiText";
+import { SR_AUTO_LINE_TYPES, isHorizontalDrawing } from "../supportResistance";
 
 // Same catalog the main chart's own display-mode menu offers (see ChartHeader).
 /** Modes d'affichage d'un symbole comparé, libellés à chaque rendu (langue de l'interface). */
@@ -274,6 +275,20 @@ export function DrawingEditModal({
               checked={draft.channelMedian !== false}
               onChange={(on) => setDraft({ ...draft, channelMedian: on })}
               label={uiText("Ligne médiane", "Median line", "Línea mediana")}
+            />
+          )}
+          {/* Support / résistance automatique : vert là où les bougies clôturent au-dessus, rouge en dessous. Seulement
+              à l'horizontale : un canal en pente garde la case grisée. */}
+          {SR_AUTO_LINE_TYPES.has(draft.lineType ?? "") && (
+            <Checkbox
+              checked={draft.srAuto === true && isHorizontalDrawing(draft)}
+              disabled={!isHorizontalDrawing(draft)}
+              onChange={(on) => setDraft({ ...draft, srAuto: on })}
+              label={
+                isHorizontalDrawing(draft)
+                  ? uiText("Support / résistance automatique (vert au-dessus, rouge en dessous)", "Automatic support / resistance (green above, red below)", "Soporte / resistencia automático (verde encima, rojo debajo)")
+                  : uiText("Support / résistance automatique : le canal doit être horizontal", "Automatic support / resistance: the channel must be horizontal", "Soporte / resistencia automático: el canal debe ser horizontal")
+              }
             />
           )}
           {/* Marge d'erreur : une bande de tolérance de part et d'autre de chaque bord (± x % du prix du bord). */}

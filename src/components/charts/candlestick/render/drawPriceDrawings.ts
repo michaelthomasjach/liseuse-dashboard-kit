@@ -46,6 +46,8 @@ import { drawTableDrawings } from "./drawTable";
 import { drawHighlighterPreview, drawShapeDrawings, drawShapePreview } from "./drawShapes";
 import { SHAPE_LINE_TYPES } from "../shapeGeometry";
 import { textPx } from "./canvasTextScale";
+import { drawSupportResistance } from "./drawSupportResistance";
+import { srAutoActive } from "../supportResistance";
 
 const PITCHFORK_LINE_TYPES = new Set(["pitchfork", "schiffPitchfork", "modifiedSchiffPitchfork", "insidePitchfork"]);
 
@@ -141,6 +143,11 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         ((dr.lineType === "horizontal" || dr.lineType === "ray") && dr.valueAxis && dr.valueAxis !== "price")
       )
         continue;
+      // « Support / résistance automatique » : tracé coloré par morceaux selon la clôture des bougies.
+      if (srAutoActive(dr)) {
+        drawSupportResistance(ctx, dr, params, style);
+        continue;
+      }
       const lineColor = dr.color ?? colorAccent;
       ctx.strokeStyle = lineColor;
       ctx.lineWidth = (dr.strokeWidth ?? 1.5) + (hoveredDrawingId === dr.id ? 1 : 0);

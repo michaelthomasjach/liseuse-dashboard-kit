@@ -111,6 +111,10 @@ export interface TrendLineDrawing {
   /** "channel"/"disjointChannel" only — the dashed median line halfway between the two lines.
    *  Unset (default) draws it; `false` hides it. */
   channelMedian?: boolean;
+  /** « Support / résistance automatique » (canal, ligne horizontale, demi-droite, seulement à l'horizontale) : le tracé
+   *  passe en vert là où les bougies clôturent au-dessus (support) et en rouge là où elles clôturent en dessous
+   *  (résistance). Voir supportResistance.ts. */
+  srAuto?: boolean;
   /** "channel"/"disjointChannel" : marge d'erreur, une bande de tolérance de part et d'autre de chacun des deux bords,
    *  où le prix peut déborder avant de rebondir (voir channelMargin.ts). Absent : éteinte. */
   channelMargin?: boolean;

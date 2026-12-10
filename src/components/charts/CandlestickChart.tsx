@@ -163,7 +163,7 @@ import { indicatorLanguageOf, setIndicatorLanguage, volumeLabel } from "./candle
 import { uiLocale, uiText } from "./candlestick/uiText";
 import { formatCompactNumber } from "./candlestick/formatting";
 import { DEFAULT_MARGIN, MOBILE_LAYOUT_BREAKPOINT, NARROW_EMBED_BREAKPOINT, PRICE_AXIS_WIDTH_MOBILE, SUB_PANE_COLLAPSED_HEIGHT, TOOLS_RAIL_HEIGHT_MOBILE, TOOLS_RAIL_WIDTH } from "./candlestick/constants";
-import { formatPercentFromReference, computeOhlcReadout, dayOpenOf, toDayInputValue, candleIndexForDay, formatVolumeValue } from "./candlestick/formatting";
+import { formatPercentFromReference, computeOhlcReadout, resolveDayOpen, toDayInputValue, candleIndexForDay, formatVolumeValue } from "./candlestick/formatting";
 import { supportsProjection, projectionSettingsOf } from "./candlestick/indicatorProjection";
 import { bindDepthToBars, packDepth } from "./candlestick/marketDepth";
 import { stableMemo } from "./candlestick/stableMemo";
@@ -348,6 +348,7 @@ function CandlestickChartBody({
   onTimeframeCandlesNeeded,
   symbolIsEquity,
   previousDayClose,
+  dayOpen,
   rangeLabels,
   communityIndicators,
   depth,
@@ -3288,8 +3289,8 @@ function CandlestickChartBody({
           dayChangeText={dayChangeText}
           dayChangeUp={dayReadout.delta >= 0}
           dayPriceText={dayReadout.candle ? pFmt(dayReadout.candle.close) : undefined}
-          dayOpenText={(() => { const o = dayOpenOf(data); return o === undefined ? undefined : pFmt(o); })()}
-          dayAboveOpen={(() => { const o = dayOpenOf(data); const c = dayReadout.candle?.close; return o === undefined || c === undefined ? undefined : c >= o; })()}
+          dayOpenText={(() => { const o = resolveDayOpen(data, dayOpen); return o === undefined ? undefined : pFmt(o); })()}
+          dayAboveOpen={(() => { const o = resolveDayOpen(data, dayOpen); const c = dayReadout.candle?.close; return o === undefined || c === undefined ? undefined : c >= o; })()}
           {...(onSymbolSelect ? { symbolButtonLabel: symbol ?? uiText("Symbole", "Symbol", "Símbolo"), onSymbolButtonClick: () => openSymbolSearch("select") } : {})}
           timeframes={timeframes}
           timeframe={timeframe}

@@ -15,6 +15,13 @@ export function dayOpenOf(data: Candle[]): number | undefined {
   return data[i].open;
 }
 
+/** Ouverture du jour affichée en haut à droite : celle fournie par l'hôte (`dayOpen`, l'ouverture de la bougie
+ *  journalière en cours) passe avant ; sinon celle des bougies chargées (`dayOpenOf`). */
+export function resolveDayOpen(data: Candle[], dayOpen?: number | null): number | undefined {
+  if (typeof dayOpen === "number" && Number.isFinite(dayOpen)) return dayOpen;
+  return dayOpenOf(data);
+}
+
 /** The live OHLC readout, top-left of the price plot — the hovered candle while hovering, the
  *  most recent one otherwise (so the readout is never blank). La variation est celle depuis la
  *  clôture de la veille, quel que soit l'intervalle : la clôture de la dernière bougie d'un jour

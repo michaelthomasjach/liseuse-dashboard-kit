@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeOhlcReadout } from "./formatting";
+import { computeOhlcReadout, resolveDayOpen } from "./formatting";
 
 const bar = (iso: string, close: number) => ({ date: new Date(iso), open: close, high: close, low: close, close });
 
@@ -28,5 +28,20 @@ describe("computeOhlcReadout : variation depuis la clôture de la veille", () =>
   it("sans bougie d'un jour antérieur, prend la bougie précédente", () => {
     const r = computeOhlcReadout(intraday.slice(2), null);
     expect(r.delta).toBeCloseTo(4);
+  });
+});
+
+describe("resolveDayOpen : ouverture de la bougie journalière", () => {
+  const bars = [
+    { date: new Date("2026-12-10T23:45:00"), open: 25900, high: 25950, low: 25890, close: 25930 },
+    { date: new Date("2026-12-11T00:00:00"), open: 25922.5, high: 25940, low: 25910, close: 25935 },
+  ];
+  it("prend l'ouverture fournie par l'hôte en priorité", () => {
+    expect(resolveDayOpen(bars, 25800)).toBe(25800);
+  });
+  it("revient à la première bougie du jour civil sans valeur fournie", () => {
+    expect(resolveDayOpen(bars, null)).toBe(25922.5);
+    expect(resolveDayOpen(bars, Number.NaN)).toBe(25922.5);
+    expect(resolveDayOpen(bars)).toBe(25922.5);
   });
 });

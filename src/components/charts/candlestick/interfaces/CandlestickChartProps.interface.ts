@@ -683,6 +683,10 @@ export interface CandlestickChartProps {
    *  pour la bougie en cours se calcule depuis ce prix, quel que soit l'intervalle. Non fourni : la clôture de la
    *  dernière bougie d'un jour antérieur parmi les bougies chargées. */
   previousDayClose?: number | null;
+  /** Ouverture de la bougie journalière en cours (séance du jour), fournie par l'hôte : la valeur « O » en haut à droite
+   *  et la couleur du cours « C » (vert au-dessus, rouge en dessous) s'en servent, quel que soit l'intervalle. Non
+   *  fourni : l'ouverture de la première bougie chargée du jour civil de la dernière bougie. */
+  dayOpen?: number | null;
   /** Libellés de la liste « Zone visible » (plages, titre, « Custom ») propres à l'application, par-dessus ceux de la
    *  langue du graphique (`indicatorLanguage` : français, anglais, espagnol). Une langue que le kit ne connaît pas :
    *  l'application fournit ici tous ses libellés. */

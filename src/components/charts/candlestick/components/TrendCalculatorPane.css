@@ -1,0 +1,133 @@
+/* « Calculateur tendance MTF » : la grille DOM posée sur le panneau de l'indicateur. Pas de filets ni de barres
+   décoratives : les états se lisent au fond teinté des cases (color-mix), les groupes de colonnes sont séparés par un
+   simple écart (bordure transparente). */
+.lq-tcalc {
+  position: absolute;
+  /* Au-dessus du réticule du graphique (qui n'a rien à montrer sur la grille), sous les infobulles. */
+  z-index: 9;
+  box-sizing: border-box;
+  padding: 4px;
+  background: var(--lq-color-bg, #fff);
+  color: var(--lq-color-text, #1a1a1a);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  --lq-tcalc-ct: #2962ff;
+}
+.lq-tcalc__scroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.lq-tcalc__table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  white-space: nowrap;
+  font-size: inherit;
+}
+.lq-tcalc__table th,
+.lq-tcalc__table td {
+  padding: 2px 6px;
+  border-radius: var(--lq-radius-sm, 4px);
+  text-align: left;
+  font-weight: 400;
+  background-clip: padding-box;
+}
+.lq-tcalc__table thead th {
+  color: var(--lq-color-text-muted, #666);
+  font-size: 0.92em;
+  text-align: center;
+  vertical-align: bottom;
+}
+.lq-tcalc__table thead tr:first-child th {
+  color: var(--lq-color-text, #1a1a1a);
+  font-weight: 600;
+}
+.lq-tcalc__table .is-right {
+  text-align: right;
+}
+.lq-tcalc__table .is-bold {
+  font-weight: 700;
+}
+/* Écart entre groupes de colonnes : une bordure transparente, pas un trait. */
+.lq-tcalc__table .lq-tcalc__grp-start {
+  border-left: 8px solid transparent;
+}
+.lq-tcalc__head-btn {
+  all: unset;
+  cursor: help;
+  border-radius: var(--lq-radius-sm, 4px);
+  padding: 0 2px;
+}
+.lq-tcalc__head-btn:hover,
+.lq-tcalc__head-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--lq-color-text, #000) 8%, transparent);
+}
+.lq-tcalc__head-btn:focus-visible {
+  outline: 2px solid var(--lq-color-accent, #2962ff);
+  outline-offset: 1px;
+}
+.lq-tcalc__tip {
+  display: block;
+  max-width: 320px;
+  white-space: normal;
+  font-size: var(--lq-text-xs, 0.72rem);
+  line-height: 1.45;
+}
+.lq-tcalc__tip--panel {
+  margin: 0;
+  padding: var(--lq-space-3, 10px);
+  font-size: var(--lq-text-sm, 0.8rem);
+  color: var(--lq-color-text);
+}
+/* Colonne UT figée à gauche pendant le défilement horizontal. */
+.lq-tcalc__ut {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--lq-color-bg, #fff);
+  font-weight: 600 !important;
+  transition: background-color 0.4s ease;
+  /* Masque, pendant le défilement, les cases qui passent dans l'écart de 2 px à droite de la colonne figée. */
+  box-shadow: 4px 0 0 var(--lq-color-bg, #fff);
+}
+.lq-tcalc__table thead .lq-tcalc__ut {
+  z-index: 2;
+}
+.lq-tcalc__cd {
+  font-weight: 400;
+  color: var(--lq-color-text-muted, #666);
+}
+.lq-tcalc__seq {
+  letter-spacing: 0.04em;
+}
+.lq-tcalc__table .is-up {
+  background-color: color-mix(in srgb, var(--lq-color-up, #089981) 26%, transparent);
+}
+.lq-tcalc__table .is-down {
+  background-color: color-mix(in srgb, var(--lq-color-down, #f23645) 26%, transparent);
+}
+.lq-tcalc__table .is-flat {
+  background-color: color-mix(in srgb, var(--lq-color-text-muted, #888) 14%, transparent);
+}
+.lq-tcalc__table .t-up {
+  color: var(--lq-color-up, #089981);
+}
+.lq-tcalc__table .t-down {
+  color: var(--lq-color-down, #f23645);
+}
+.lq-tcalc__table .t-flat {
+  color: var(--lq-color-text-muted, #888);
+}
+.lq-tcalc__table tr.is-empty td {
+  color: var(--lq-color-text-muted, #888);
+}
+.lq-tcalc__gap td {
+  height: 4px;
+  padding: 0;
+}
+.lq-tcalc__sum th,
+.lq-tcalc__sum td {
+  font-weight: 600;
+}

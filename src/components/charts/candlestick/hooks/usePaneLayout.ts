@@ -662,9 +662,7 @@ export function usePaneLayout({
   }
 
   function addIndicator(entry: IndicatorCatalogEntry, explicit?: Partial<Indicator>) {
-    commitIndicators([
-      ...indicatorsRef.current,
-      withLastSettings({
+    const added = withLastSettings({
         id: newIndicatorId(entry.kind, entry.hasPeriod ? entry.defaultPeriod : undefined, scopeRef.current.all.map((ind) => ind.id)),
         kind: entry.kind,
         period: entry.defaultPeriod,
@@ -674,8 +672,10 @@ export function usePaneLayout({
         ...(entry.kind === "expectedVolatility" ? { color: EXPECTED_VOLATILITY_DEFAULTS.atrColor } : {}),
         // « Range précoce » : la couleur de l'indicateur est celle des zones confirmées.
         ...(entry.kind === "rangeDetection" ? { color: RANGE_DETECTION_DEFAULTS.confirmedColor } : {}),
-      }, explicit),
-    ]);
+      }, explicit);
+    // « Calculateur tendance MTF » : un tableau de 14 rangées, il lui faut un panneau haut dès l'ajout.
+    if (entry.kind === "trendCalculator") setPaneHeightFractions((prev) => (prev[added.id] ? prev : { ...prev, [added.id]: 0.55 }));
+    commitIndicators([...indicatorsRef.current, added]);
   }
 
   // A caller-supplied CustomIndicatorDef (see CandlestickChartProps.customIndicators) instead of

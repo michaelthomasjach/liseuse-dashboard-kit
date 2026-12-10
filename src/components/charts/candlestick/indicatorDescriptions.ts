@@ -1275,6 +1275,11 @@ Ce n'est pas un signal d'entrée : une bascule arrive par construction après le
 
 Le changement de sens se décide sur les clôtures : en cours de bougie, le prix peut passer sous le stop puis remonter sans déclencher de signal. Et un gap peut faire passer le prix bien au-delà du stop, qui ne garantit donc aucun prix de sortie.`,
 
+  trendCalculator: `**Un tableau de tendance sur 12 unités de temps à la fois, de 1 minute à 1 semaine**, dans son propre panneau sous le graphique.
+
+Chaque rangée est calculée sur **les bougies de son unité de temps**, quelle que soit l'échelle affichée : le tableau est le même sur un graphique en 5 minutes ou en journalier. Pour chaque unité : RSI et ses deux lissages, MACD, cinq moyennes mobiles, Supertrend, 3 Line Break (avec la durée et l'ampleur des tendances passées), ATR, clôture estimée, un **score** haussier / neutre / baissier et un indice de **contre-tendance**. Deux lignes de consensus résument les unités courtes (1 à 30 minutes) et l'ensemble.
+
+Porté du script Pine « Calculateur tendance MTF ». Chaque titre de colonne a sa bulle d'aide. Statistiques et score sont des indications, pas des prédictions.`,
   expectedVolatility: `**Cet indicateur trace, pour chaque période, jusqu'où le prix peut raisonnablement aller depuis son ouverture**, d'après l'amplitude moyenne des périodes précédentes, l'ATR.
 
 Au début de chaque période — un jour, une heure, une bougie de 4 heures, ou chaque bougie de l'échelle courante — il pose des niveaux horizontaux qui tiennent toute la période : l'**ouverture** (la médiane), l'**ouverture plus et moins un ATR**, et l'**ouverture plus et moins la moyenne de l'ATR**. Ces bandes donnent l'ordre de grandeur du déplacement « normal » sur la période : de quoi fixer un objectif réaliste, placer un stop hors du bruit, ou reconnaître une séance qui sort de l'ordinaire.

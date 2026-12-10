@@ -1255,6 +1255,11 @@ It is not an entry signal: a switch comes after the reversal by construction, an
 
 The change of direction is decided on closes: during a candle, price can dip below the stop and then recover without triggering a signal. And a gap can carry price well beyond the stop, which therefore guarantees no exit price.`,
 
+  trendCalculator: `**A trend table across 12 timeframes at once, from 1 minute to 1 week**, in its own pane below the chart.
+
+Each row is computed on **the candles of its own timeframe**, whatever the chart's scale: the table is the same on a 5-minute or a daily chart. For each timeframe: RSI and its two smoothings, MACD, five moving averages, Supertrend, 3 Line Break (with the length and size of past trends), ATR, estimated close, a bullish / neutral / bearish **score** and a **counter-trend** index. Two consensus rows sum up the short timeframes (1 to 30 minutes) and all of them.
+
+Ported from the Pine script "Calculateur tendance MTF". Every column title has its own help bubble. Statistics and score are indications, not predictions.`,
   expectedVolatility: `**For each period, this indicator plots how far price can reasonably travel from its open**, based on the average range of the previous periods, the ATR.
 
 At the start of each period — a day, an hour, a 4-hour candle, or each candle of the current timeframe — it sets horizontal levels that hold for the whole period: the **open** (the median), the **open plus and minus one ATR**, and the **open plus and minus the ATR average**. These bands give the order of magnitude of a "normal" move over the period: enough to set a realistic target, place a stop outside the noise, or recognize a session that is out of the ordinary.

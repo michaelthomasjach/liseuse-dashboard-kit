@@ -36,6 +36,10 @@ export type IndicatorKind =
   /** « Volatilité attendue du jour (ATR) » : ouverture de chaque période ± ATR et ± SMA de l'ATR, figés à
    *  l'ouverture — voir `computeExpectedVolatilityValues` (expectedVolatility.ts). */
   | "expectedVolatility"
+  /** « Calculateur tendance MTF » : tableau multi-UT (RSI, MACD, moyennes mobiles, Supertrend, 3 Line Break, ATR,
+   *  score, contre-tendance) dans son propre panneau, chaque UT calculée sur ses propres bougies — voir
+   *  `computeTrendCalculator` (trendCalculator.ts) et TrendCalculatorPane. */
+  | "trendCalculator"
   /** « Détection de range (précoce) » : volumes, volatilité et CHOP combinés, zones de range en rectangles sur les
    *  prix — voir `computeRangeDetectionValues` (rangeDetection.ts). Listé dans l'onglet « Communauté » du catalogue
    *  quand l'application en fournit un (`CandlestickChartProps.communityIndicators`). */

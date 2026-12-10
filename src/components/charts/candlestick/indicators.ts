@@ -850,7 +850,8 @@ export function computeIchimokuValues(
 }
 
 /** Bougies d'autres unités de temps que celle du graphique, par échelle (« 15m », « 1h », « 1d »…). */
-export type TimeframeCandles = Partial<Record<"15m" | "30m" | "1h" | "4h" | "1d" | "1w", Candle[]>>;
+export type CandleTimeframe = "1m" | "2m" | "3m" | "5m" | "10m" | "15m" | "30m" | "45m" | "1h" | "4h" | "1d" | "1w";
+export type TimeframeCandles = Partial<Record<CandleTimeframe, Candle[]>>;
 
 export function computeIndicatorValues(
   data: Candle[],
@@ -914,6 +915,9 @@ export function computeIndicatorValues(
       return computeCandleRecognitionValues(data, indicator.recognitionDateLimit);
     case "candleDetection":
       return computeCandleDetectionValues(data, candleDetectionSettingsOf(indicator));
+    case "trendCalculator":
+      // Rien sur le canevas : la grille est en DOM (TrendCalculatorPane), sur les bougies de chaque UT.
+      return data.map(() => null);
     case "expectedVolatility":
       return computeExpectedVolatilityValues(data, {
         atrPeriod: period,

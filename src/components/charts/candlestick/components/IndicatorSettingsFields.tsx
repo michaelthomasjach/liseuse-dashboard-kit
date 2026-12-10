@@ -8,6 +8,8 @@ import { InputNumber } from "../../../forms/InputNumber";
 import { Input } from "../../../forms/Input";
 import { EXPECTED_VOLATILITY_DEFAULTS as EV, EXPECTED_VOLATILITY_TIMEFRAMES } from "../expectedVolatility";
 import { RANGE_DETECTION_DEFAULTS as RD } from "../rangeDetection";
+import { TREND_CALC_DEFAULTS } from "../trendCalculator";
+import { TREND_CALC_GROUPS } from "../trendCalculatorSettings";
 import { SR_BOUNCE_DEFAULTS as SRB } from "../srBounce";
 import { CANDLE_DETECTION_DEFAULTS as CDL, CANDLE_DETECTION_PATTERNS, candleDetectionPatternEnabled } from "../candleDetection";
 import { getIndicatorLanguage } from "../indicatorLanguage";
@@ -121,6 +123,7 @@ function TimeZoneSetting({ value, onSet }: { value: string | undefined; onSet: (
  *  « Projection ». `leading` : ce qui passe avant (les paramètres d'un script). */
 export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, leading, emptyText }: IndicatorSettingsFieldsProps & { leading?: ReactNode; emptyText?: ReactNode }) {
   const set = (patch: Partial<Indicator>) => setIndicatorDraft({ ...d, ...patch });
+  if (d.kind === "trendCalculator") return <TrendCalculatorSettings indicatorDraft={d} set={set} />;
   const entry = indicatorCatalogEntry(d);
   const defaults = indicatorDefaults(d);
 
@@ -497,6 +500,32 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
       {/* Projection. Last on purpose: it does not describe the indicator, it describes a guess about where the
           indicator is going. Only for the kinds whose values are a level that continues — see `supportsProjection`. */}
       {projection && <ProjectionSection indicatorDraft={d} set={set} />}
+    </div>
+  );
+}
+
+/** « Calculateur tendance MTF » : tous les réglages du script, dans ses groupes, avec ses bulles d'aide. */
+function TrendCalculatorSettings({ indicatorDraft: d, set }: { indicatorDraft: Indicator; set: (patch: Partial<Indicator>) => void }) {
+  const cur = { ...TREND_CALC_DEFAULTS, ...(d.trendCalc ?? {}) } as Record<string, unknown>;
+  const put = (key: string, v: unknown) => set({ trendCalc: { ...(d.trendCalc ?? {}), [key]: v } });
+  return (
+    <div className="lq-ind-settings">
+      {TREND_CALC_GROUPS.map((g) => (
+        <SettingsSection key={g.title} title={g.title}>
+          {g.fields.map((f) => {
+            const def = (TREND_CALC_DEFAULTS as unknown as Record<string, unknown>)[f.key];
+            if (f.type === "number")
+              return <NumberSetting key={f.key} label={f.label} min={f.min} max={f.max} step={f.step} value={cur[f.key] as number} def={def as number} hint={f.hint} onSet={(v) => put(f.key, v)} />;
+            if (f.type === "select")
+              return <SelectSetting key={f.key} label={f.label} hint={f.hint} wide value={cur[f.key] as string} options={f.options.map((o) => ({ value: o, label: o }))} onChange={(v) => put(f.key, v)} />;
+            return (
+              <SettingCheckRow key={f.key} hint={f.hint}>
+                <Checkbox label={f.label} checked={Boolean(cur[f.key])} onChange={(checked) => put(f.key, checked)} />
+              </SettingCheckRow>
+            );
+          })}
+        </SettingsSection>
+      ))}
     </div>
   );
 }

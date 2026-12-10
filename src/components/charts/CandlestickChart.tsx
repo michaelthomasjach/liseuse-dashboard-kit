@@ -36,6 +36,9 @@ import type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskLength } from "./ca
 import { AiHost, type AiView } from "./candlestick/ai/components/AiHost";
 import { AiPanel } from "./candlestick/ai/components/AiPanel";
 import { ChartWatermark } from "./candlestick/components/ChartWatermark";
+import { TrendCalculatorPane } from "./candlestick/components/TrendCalculatorPane";
+import { TREND_CALC_TIMEFRAMES } from "./candlestick/trendCalculator";
+import type { CandleTimeframe } from "./candlestick/indicators";
 import { ChartCustomWatermark } from "./candlestick/components/ChartCustomWatermark";
 import { customWatermarkShown, resetCustomWatermarkPosition } from "./candlestick/customWatermark";
 import type { ChartCustomWatermark as ChartCustomWatermarkValue } from "./candlestick/interfaces/ChartCustomWatermark.interface";
@@ -184,6 +187,8 @@ const layoutShape = (s: ChartTemplateSnapshot): string =>
   `${s.indicators.map((i) => i.id).join("|")}#${s.volumePaneState === "hidden"}#${s.volumePaneOrder}#${(s.paneOrder ?? []).join("|")}`;
 // En-têtes des panneaux : rien n'y bouge pendant un glisser (seulement au survol), mais ils étaient
 // recalculés à chaque image avec toutes leurs icônes. `vFmt` est appelé pendant le rendu : gardé tel quel.
+/** Aucune bougie d'autre unité de temps (« Calculateur tendance MTF » sans `timeframeCandles`). */
+const EMPTY_TF_CANDLES = {};
 const StablePaneHeaders = stableMemo(PaneHeaders, { raw: ["vFmt", "indicatorLabel", "hasIndicatorCode"] });
 
 /** Stands in for the plot's own pointer-down/up handlers while replay is armed — see where it is
@@ -1324,15 +1329,29 @@ function CandlestickChartBody({
   // « Vol. jour ATR » sur une autre échelle que le graphique : l'application charge les bougies de cette échelle.
   const neededTimeframesKey = useMemo(
     () =>
-      [...new Set(combinedIndicators.filter((i) => i.kind === "expectedVolatility" && !i.hidden && i.expVolTimeframe && i.expVolTimeframe !== "chart").map((i) => i.expVolTimeframe!))]
+      [...new Set<string>([
+        ...combinedIndicators.filter((i) => i.kind === "expectedVolatility" && !i.hidden && i.expVolTimeframe && i.expVolTimeframe !== "chart").map((i) => i.expVolTimeframe!),
+        // « Calculateur tendance MTF » : chaque rangée sur les bougies de son UT, quelle que soit l'échelle du graphique.
+        ...(combinedIndicators.some((i) => i.kind === "trendCalculator" && !i.hidden) ? TREND_CALC_TIMEFRAMES : []),
+      ])]
         .sort()
         .join(","),
     [combinedIndicators],
   );
+  // Durée d'une bougie du graphique, en secondes : le plus petit écart entre les dernières bougies (anti-repaint du
+  // « Calculateur tendance MTF » : les UT plus larges prennent leur dernière bougie clôturée).
+  const chartBarSeconds = useMemo(() => {
+    let best = Infinity;
+    for (let i = Math.max(1, data.length - 30); i < data.length; i++) {
+      const d = (data[i].date.getTime() - data[i - 1].date.getTime()) / 1000;
+      if (d > 0 && d < best) best = d;
+    }
+    return Number.isFinite(best) ? best : 86400;
+  }, [data]);
   const onTimeframeCandlesNeededRef = useRef(onTimeframeCandlesNeeded);
   onTimeframeCandlesNeededRef.current = onTimeframeCandlesNeeded;
   useEffect(() => {
-    onTimeframeCandlesNeededRef.current?.(neededTimeframesKey ? (neededTimeframesKey.split(",") as ("15m" | "30m" | "1h" | "4h" | "1d" | "1w")[]) : []);
+    onTimeframeCandlesNeededRef.current?.(neededTimeframesKey ? (neededTimeframesKey.split(",") as CandleTimeframe[]) : []);
   }, [neededTimeframesKey]);
   // Memoized, and declared here above the early return below (hooks cannot follow it): a prop of
   // the memoized modals and of the legend.
@@ -3537,6 +3556,24 @@ function CandlestickChartBody({
         )}
         {/* Filigrane de chaque panneau d'indicateur qui en a un (paramètres de l'indicateur, ou `pane.watermark` d'un
             script), au fond de son panneau comme celui du symbole sur les prix. */}
+        {/* « Calculateur tendance MTF » : sa grille DOM sur son panneau, sous la ligne de titre du panneau. */}
+        {ownPaneIndicators.map((ind, i) => {
+          if (ind.kind !== "trendCalculator" || ind.hidden || ind.paneCollapsed) return null;
+          const height = (indicatorPaneHeights[i] ?? 0) - SUB_PANE_COLLAPSED_HEIGHT;
+          if (height <= 8) return null;
+          return (
+            <TrendCalculatorPane
+              key={`tcalc-${ind.id}`}
+              indicator={ind}
+              candles={timeframeCandles ?? EMPTY_TF_CANDLES}
+              chartSeconds={chartBarSeconds}
+              left={dims.margin.left}
+              top={dims.margin.top + priceHeight + indicatorPaneTops[i] + SUB_PANE_COLLAPSED_HEIGHT}
+              width={dims.boundedWidth + dims.margin.right}
+              height={height}
+            />
+          );
+        })}
         {ownPaneIndicators.map((ind, i) => {
           const mark = ind.paneCollapsed ? null : resolveIndicatorWatermark(ind);
           const height = indicatorPaneHeights[i] ?? 0;

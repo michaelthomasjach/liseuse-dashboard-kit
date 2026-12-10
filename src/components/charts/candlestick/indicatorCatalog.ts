@@ -219,6 +219,18 @@ export const INDICATOR_CATALOG: IndicatorCatalogEntry[] = [
     pane: "price",
     category: "Volatilité",
   },
+  // « Calculateur tendance MTF », porté d'un script Pine : une grille DOM dans son panneau (TrendCalculatorPane), chaque
+  // unité de temps calculée sur ses propres bougies (`timeframeCandles`) ; réglages dans `trendCalc`.
+  {
+    kind: "trendCalculator",
+    label: "Calculateur tendance MTF",
+    shortLabel: "Tendance MTF",
+    defaultPeriod: 14,
+    hasPeriod: false,
+    hasStdDev: false,
+    pane: "own",
+    category: "Tendance",
+  },
   // « Détection de range (précoce) » : own value shape (IndicatorRangeDetectionPoint — score, state, zone) and own
   // settings (range*); `period` is the CHOP period, shown under its own label. Listed in the « Communauté » tab.
   {

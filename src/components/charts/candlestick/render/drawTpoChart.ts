@@ -82,7 +82,10 @@ export function drawTpoChart(ctx: CanvasRenderingContext2D, params: RenderCandle
     const x0 = zoomedXScale(profile.startIndex);
     const x1 = zoomedXScale(profile.endIndex + 1);
     if (x1 < 0 || x0 > params.dims.boundedWidth) continue;
-    const sessionWidth = Math.max(1, x1 - x0);
+    // Période commencée hors de l'écran : le profil part du bord gauche visible, sinon ses lettres (alignées à
+    // gauche) resteraient cachées quand on zoome sur la fin d'une séance.
+    const left = Math.max(x0, 0);
+    const sessionWidth = Math.max(1, x1 - left);
     const letters = tpoRowLetters(profile);
     const maxTouches = letters.reduce((m, l) => Math.max(m, l.length), 1);
     const cellH = Math.max(1, zoomedPriceScale(profile.rows[0].priceLow) - zoomedPriceScale(profile.rows[0].priceHigh));
@@ -94,7 +97,7 @@ export function drawTpoChart(ctx: CanvasRenderingContext2D, params: RenderCandle
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x0, 0, sessionWidth, priceHeight);
+    ctx.rect(left, 0, sessionWidth, priceHeight);
     ctx.clip();
     ctx.font = `600 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
     ctx.textAlign = "center";
@@ -106,7 +109,7 @@ export function drawTpoChart(ctx: CanvasRenderingContext2D, params: RenderCandle
       const kind = tpoCellKind(profile, r);
       const fill = kind === "poc" ? pocColor : kind === "value" ? valueColor : outsideColor;
       row.forEach((label, ci) => {
-        const x = x0 + ci * cellW;
+        const x = left + ci * cellW;
         ctx.fillStyle = fill;
         ctx.fillRect(x + gap / 2, yTop + gap / 2, Math.max(1, cellW - gap), Math.max(1, cellH - gap));
         if (showLetters) {
@@ -134,10 +137,10 @@ export function drawTpoChart(ctx: CanvasRenderingContext2D, params: RenderCandle
     for (const [price, name] of levels) {
       const y = Math.round(zoomedPriceScale(price)) + 0.5;
       ctx.beginPath();
-      ctx.moveTo(x0, y);
+      ctx.moveTo(left, y);
       ctx.lineTo(x1, y);
       ctx.stroke();
-      if (sessionWidth > 60) ctx.fillText(`${name} ${formatLevel(price, rowSize)}`, x0 + 3, y - 2);
+      if (sessionWidth > 60) ctx.fillText(`${name} ${formatLevel(price, rowSize)}`, left + 3, y - 2);
     }
     ctx.restore();
   }

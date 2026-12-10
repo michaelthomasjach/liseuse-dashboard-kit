@@ -1742,6 +1742,21 @@ function ChartWorkspaceBody({
         <WorkspaceStatusBar
           {...statusBar}
           tradingOpen={tradingOpen}
+          // Panneaux de l'application (discussion…) : dans le pied de page plutôt que dans le rail de droite.
+          {...(appPanels?.length
+            ? {
+                panels: appPanels.map((p) => ({
+                  id: p.id,
+                  label: p.label,
+                  icon: p.icon,
+                  open: sidePanelState.open && activeTab === `app:${p.id}`,
+                  onToggle: () => toggleTab(`app:${p.id}`),
+                  ...(p.badge !== undefined ? { badge: p.badge } : {}),
+                  ...(p.live ? { live: true } : {}),
+                  ...(p.attention ? { attention: true } : {}),
+                })),
+              }
+            : {})}
           {...(scripting ? { scripts: { open: workspaceScripting.editorOpen, onToggle: () => workspaceScripting.setEditorOpen(!workspaceScripting.editorOpen) } } : {})}
           onHelp={() => {
             setHelpTab("features");
@@ -2019,7 +2034,7 @@ function ChartWorkspaceBody({
           onCapture={(action) => void captureFrontPanel(action)}
           actions={railActions}
           captureActions={railCaptureActions}
-          appPanels={appPanels?.map(({ id, label, icon, badge, live, attention }) => ({ id, label, icon, ...(badge !== undefined ? { badge } : {}), ...(live ? { live } : {}), ...(attention ? { attention } : {}) }))}
+          appPanels={showStatusBar && statusBar ? undefined : appPanels?.map(({ id, label, icon, badge, live, attention }) => ({ id, label, icon, ...(badge !== undefined ? { badge } : {}), ...(live ? { live } : {}), ...(attention ? { attention } : {}) }))}
           bottomActions={railBottomActions}
           movedToTopBar={showTopBar && topBar !== undefined}
           onOpenHelp={() => {

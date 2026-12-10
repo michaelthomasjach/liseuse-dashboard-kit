@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { WorkspaceLayoutMenuProps } from "./WorkspaceLayoutMenu";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AlarmClockIcon, CloseIcon, WatchlistIcon, GridIcon, PlusIcon, SearchIcon, SparkleIcon } from "../../icons";
+import { AlarmClockIcon, CloseIcon, WatchlistIcon, GridIcon, PlusIcon, SearchIcon } from "../../icons";
 import { uiText } from "../candlestick/uiText";
 import type { ChartCaptureActionKind } from "../candlestick/captureChart";
 import type { ChartWorkspaceGridLayout } from "./gridLayouts";
@@ -237,31 +237,10 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
         </div>
       )}
       {onSearch && (
-        <button type="button" className="lq-ws-top__search" onClick={onSearch}>
+        <button type="button" className={["lq-ws-top__search", onAssistant && "lq-ws-top__search--ai"].filter(Boolean).join(" ")} onClick={onSearch}>
           <SearchIcon size={14} />
           <span className="lq-ws-top__search-text">{searchPlaceholder ?? uiText("Rechercher un symbole…", "Search a symbol…", "Buscar un símbolo…")}</span>
           <kbd className="lq-ws-top__kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
-          {onAssistant && (
-            <span
-              role="button"
-              tabIndex={0}
-              className="lq-ws-top__search-ai"
-              onClick={(e) => {
-                e.stopPropagation();
-                onAssistant();
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter" && e.key !== " ") return;
-                e.preventDefault();
-                e.stopPropagation();
-                onAssistant();
-              }}
-              aria-label={uiText("Assistant IA", "AI assistant", "Asistente IA")}
-              title={uiText("Poser une question à l'assistant", "Ask the assistant", "Preguntar al asistente")}
-            >
-              <SparkleIcon size={12} />
-            </span>
-          )}
         </button>
       )}
       <div className="lq-ws-top__actions">

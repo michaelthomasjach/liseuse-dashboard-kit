@@ -3116,3 +3116,28 @@
 /* Onglet du téléphone en cours de renommage. */
 .lq-chart-workspace__mobile-tab-input { min-width: 0; width: 10em; height: 28px; padding: 0 8px; border: 0; border-radius: var(--lq-radius-md, 9px); background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; font: inherit; font-size: 16px; }
 .lq-ws-top__tab-button, .lq-chart-workspace__mobile-tabs .lq-chart-workspace__mobile-topbar-item { touch-action: manipulation; }
+
+/* Champ de recherche qui sert aussi de demande à l'IA : même halo que les champs d'IA de l'application (bordure
+   multicolore qui tourne, lueur douce de chaque côté). */
+@property --lq-ai-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.lq-ws-top__search.lq-ws-top__search--ai {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--lq-color-panel), var(--lq-color-panel)) padding-box,
+    conic-gradient(from var(--lq-ai-angle), #4285f4, #9b72cb, #d96570, #f4b400, #34a853, #4285f4) border-box;
+  box-shadow: -6px 0 16px -8px rgb(66 133 244 / 55%), 6px 0 16px -8px rgb(217 101 112 / 55%);
+  animation: lq-ai-spin 4s linear infinite;
+}
+.lq-ws-top__search.lq-ws-top__search--ai:hover,
+.lq-ws-top__search.lq-ws-top__search--ai:focus-visible {
+  outline: none;
+  box-shadow: -8px 0 22px -8px rgb(66 133 244 / 75%), 8px 0 22px -8px rgb(217 101 112 / 75%), 0 6px 18px -10px rgb(244 180 0 / 60%);
+}
+@keyframes lq-ai-spin { to { --lq-ai-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .lq-ws-top__search.lq-ws-top__search--ai { animation: none; } }
+.lq-ws-top__kbd { white-space: nowrap; }
+
+/* Rail de droite sans aucun bouton (tout est passé dans la barre du haut et le pied de page) : il disparaît et le
+   graphique prend sa largeur. */
+.lq-chart-workspace__side-rail:not(:has(button, [role="button"])) { display: none; }
+.lq-ws-status__panel-button { position: relative; }

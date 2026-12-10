@@ -100,6 +100,8 @@ export interface WorkspaceStatusBarProps extends ChartWorkspaceStatusBar {
   onHelp?: () => void;
   /** Éditeur de scripts : bouton « <> » du groupe de gauche. */
   scripts?: { open: boolean; onToggle: () => void };
+  /** Panneaux de l'application (discussion…) : un bouton chacun à la fin du groupe de gauche, qui ouvre le panneau de droite. */
+  panels?: { id: string; label: string; icon: ReactNode; open: boolean; onToggle: () => void; live?: boolean; attention?: boolean; badge?: number }[];
 }
 
 function useNow(periodMs: number): Date {
@@ -167,7 +169,7 @@ function VoiceButton({ onPrompt }: { onPrompt: (text: string) => void }) {
   );
 }
 
-export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, events, start, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading, onHelp, scripts }: WorkspaceStatusBarProps) {
+export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, events, start, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading, onHelp, scripts, panels }: WorkspaceStatusBarProps) {
   const now = useNow(1000);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [connectionsOpen, setConnectionsOpen] = useState(false);
@@ -260,6 +262,21 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
           </button>
         )}
         {start}
+        {panels?.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={["lq-ws-status__button", "lq-ws-status__panel-button", p.open && "lq-ws-status__button--on", p.attention && !p.open && "lq-chart-workspace__app-panel-button--attention"].filter(Boolean).join(" ")}
+            onClick={p.onToggle}
+            aria-pressed={p.open}
+            aria-label={p.badge ? `${p.label} (${p.badge})` : p.label}
+            title={p.label}
+          >
+            {p.icon}
+            {p.badge ? <span className="lq-chart-workspace__rail-badge" aria-hidden="true">{p.badge > 99 ? "99+" : p.badge}</span> : null}
+            {p.live ? <span className="lq-chart-workspace__rail-live" aria-hidden="true" /> : null}
+          </button>
+        ))}
       </div>
       <div className="lq-ws-status__group lq-ws-status__group--end">
         {events}

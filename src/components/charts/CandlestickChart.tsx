@@ -303,6 +303,7 @@ function CandlestickChartBody({
   onOpenIndicatorHelp,
   timeframes,
   favoriteTimeframes: favoriteTimeframesProp,
+  timeframeTones,
   defaultFavoriteTimeframes,
   onFavoriteTimeframesChange,
   timeframe,
@@ -3225,6 +3226,7 @@ function CandlestickChartBody({
           timeframe={timeframe}
           onTimeframeChange={onTimeframeChange}
           favoriteTimeframes={favoriteTimeframes}
+          timeframeTones={timeframeTones}
           onToggleFavoriteTimeframe={toggleFavoriteTimeframe}
           tfOpen={tfOpen}
           setTfOpen={setTfOpen}

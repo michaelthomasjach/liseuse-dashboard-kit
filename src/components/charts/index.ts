@@ -265,3 +265,4 @@ export type { ChartWorkspaceStatusBar, WorkspaceConnection, WorkspaceTradingTab 
 export type { ChartWorkspaceTopBar, WorkspaceTab } from "./workspace/WorkspaceTopBar";
 export type { MarketSession } from "./workspace/marketSessions";
 export { marketSessionStatus } from "./workspace/marketSessions";
+export { marketStateTone, type ChartTimeframeTone } from "./candlestick/marketStateTone";

@@ -1,3 +1,4 @@
+import type { ChartTimeframeTone } from "../marketStateTone";
 import type { BarRangeLabels } from "../hooks/useBarRangeSelection";
 import type { DepthSnapshot, TapePrint } from "./MarketDepth.interface";
 import type { SymbolSearchList } from "./SymbolSearchList.interface";
@@ -603,6 +604,9 @@ export interface CandlestickChartProps {
   onTimeframeChange?: (value: string) => void;
   /** Unités de temps favorites (contrôlé) : un bouton chacune dans l'en-tête, plus une flèche qui ouvre la liste
    *  complète, où une étoile ajoute ou retire une favorite. L'unité affichée a toujours son bouton. */
+  /** Couleur du texte de chaque unité de temps favorite (clé : valeur de l'unité), d'après l'état du marché sur
+   *  cette unité (voir `marketStateTone`) : vert haussier, rouge baissier, inchangé neutre. */
+  timeframeTones?: Record<string, ChartTimeframeTone>;
   favoriteTimeframes?: string[];
   /** Favorites de départ (non contrôlé). Défaut : aucune, seule l'unité affichée a son bouton. */
   defaultFavoriteTimeframes?: string[];

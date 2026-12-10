@@ -6080,3 +6080,7 @@ button.lq-chart__legend-item {
 .lq-chart__tool-main:focus, .lq-chart__tool-main:focus-visible { outline: none; box-shadow: none; }
 .lq-chart__tool-chevron.lq-chart__tool-chevron--side { z-index: 1; }
 .lq-chart__tool-chevron.lq-chart__tool-chevron--side:focus, .lq-chart__tool-chevron.lq-chart__tool-chevron--side:focus-visible { outline: none; }
+
+/* Unités de temps favorites colorées d'après l'état du marché sur chacune : texte seul, aucun fond. */
+.lq-chart__tf-quick.lq-chart__tf-quick--up, .lq-chart__tf-quick.lq-chart__tf-quick--up:hover { color: var(--lq-color-up); }
+.lq-chart__tf-quick.lq-chart__tf-quick--down, .lq-chart__tf-quick.lq-chart__tf-quick--down:hover { color: var(--lq-color-down); }

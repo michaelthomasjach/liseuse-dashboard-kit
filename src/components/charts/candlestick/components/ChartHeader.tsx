@@ -51,6 +51,8 @@ export interface ChartHeaderProps {
   /** Unités de temps favorites : un bouton chacune dans l'en-tête, à côté de la flèche qui ouvre la liste complète
    *  (une étoile par unité dans la liste les ajoute ou les retire). Absent : l'ancien bouton unique. */
   favoriteTimeframes?: string[];
+  /** Couleur du texte de chaque unité favorite d'après l'état du marché (voir `marketStateTone`). */
+  timeframeTones?: Record<string, "up" | "down" | "neutral">;
   onToggleFavoriteTimeframe?: (value: string) => void;
   tfOpen: boolean;
   setTfOpen: Dispatch<SetStateAction<boolean>>;
@@ -158,6 +160,7 @@ export function ChartHeader({
   timeframe,
   onTimeframeChange,
   favoriteTimeframes,
+  timeframeTones,
   onToggleFavoriteTimeframe,
   tfOpen,
   setTfOpen,
@@ -291,7 +294,7 @@ export function ChartHeader({
                   <button
                     key={o.value}
                     type="button"
-                    className={["lq-chart__tf-quick", o.value === timeframe && "lq-chart__tf-quick--active"].filter(Boolean).join(" ")}
+                    className={["lq-chart__tf-quick", o.value === timeframe && "lq-chart__tf-quick--active", timeframeTones?.[o.value] === "up" && "lq-chart__tf-quick--up", timeframeTones?.[o.value] === "down" && "lq-chart__tf-quick--down"].filter(Boolean).join(" ")}
                     aria-pressed={o.value === timeframe}
                     title={o.label}
                     onClick={() => onTimeframeChange?.(o.value)}

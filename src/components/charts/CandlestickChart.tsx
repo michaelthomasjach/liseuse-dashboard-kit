@@ -3470,17 +3470,17 @@ function CandlestickChartBody({
         {railDocked && plotBoundedHeight > 0 && (
           <button
             type="button"
-            className="lq-chart__panel-expand"
-            style={{ left: dims.margin.left + dims.boundedWidth - 30, top: dims.margin.top + 6 }}
+            className={["lq-chart__panel-expand", isFullscreen && "lq-chart__panel-expand--restore"].filter(Boolean).join(" ")}
+            style={{ left: dims.margin.left + dims.boundedWidth - (isFullscreen ? 34 : 30), top: dims.margin.top + 6 }}
             onClick={(e) => {
               e.stopPropagation();
               toggleFullscreen();
             }}
             onPointerDown={(e) => e.stopPropagation()}
-            aria-label={isFullscreen ? uiText("Réduire la fenêtre", "Restore window", "Reducir la ventana") : uiText("Agrandir la fenêtre", "Expand window", "Ampliar la ventana")}
-            title={isFullscreen ? uiText("Réduire la fenêtre", "Restore window", "Reducir la ventana") : uiText("Agrandir la fenêtre", "Expand window", "Ampliar la ventana")}
+            aria-label={isFullscreen ? uiText("Revenir aux fenêtres", "Back to all windows", "Volver a las ventanas") : uiText("Agrandir la fenêtre", "Expand window", "Ampliar la ventana")}
+            title={isFullscreen ? uiText("Revenir aux fenêtres (Échap)", "Back to all windows (Esc)", "Volver a las ventanas (Esc)") : uiText("Agrandir la fenêtre", "Expand window", "Ampliar la ventana")}
           >
-            {isFullscreen ? <MinimizeIcon size={14} /> : <MaximizeIcon size={14} />}
+            {isFullscreen ? <MinimizeIcon size={16} /> : <MaximizeIcon size={14} />}
           </button>
         )}
         {/* Coin des axes (sous l'échelle des prix) : échelle auto, logarithmique, compte à rebours de la bougie. */}

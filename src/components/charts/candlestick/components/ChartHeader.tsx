@@ -691,7 +691,12 @@ export function ChartHeader({
           onClick={toggleFullscreen}
           aria-label={
             isFullscreen
-              ? uiText("Quitter le focus fenêtre active", "Exit active window focus", "Salir del foco de la ventana activa")
+              ? uiText("Revenir aux fenêtres", "Back to all windows", "Volver a las ventanas")
+              : uiText("Focus fenêtre active", "Focus active window", "Foco en la ventana activa")
+          }
+          title={
+            isFullscreen
+              ? uiText("Revenir aux fenêtres (Échap)", "Back to all windows (Esc)", "Volver a las ventanas (Esc)")
               : uiText("Focus fenêtre active", "Focus active window", "Foco en la ventana activa")
           }
         >

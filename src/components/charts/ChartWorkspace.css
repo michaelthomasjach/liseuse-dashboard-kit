@@ -3076,6 +3076,8 @@
 
 /* Recherche de symbole plus étroite. */
 .lq-ws-top__search { flex: 0 1 220px; }
+/* Recherche qui sert aussi de demande à l'IA : plus large, pour lire « ou poser une question ». */
+.lq-ws-top__search.lq-ws-top__search--ai { flex-basis: 330px; }
 .lq-chart__layout-slot { display: contents; }
 /* Fenêtre agrandie (focus) : quelle que soit sa classe plein écran, les autres fenêtres sont masquées, son fond est plein. */
 .lq-chart-workspace__grid:has(> .lq-chart-workspace__panel--focused) > :not(.lq-chart-workspace__panel--focused) { visibility: hidden !important; }

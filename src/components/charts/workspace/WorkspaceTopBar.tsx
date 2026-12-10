@@ -250,7 +250,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
       {onSearch && (
         <button type="button" className={["lq-ws-top__search", onAssistant && "lq-ws-top__search--ai"].filter(Boolean).join(" ")} onClick={onSearch}>
           <SearchIcon size={14} />
-          <span className="lq-ws-top__search-text">{searchPlaceholder ?? uiText("Rechercher un symbole…", "Search a symbol…", "Buscar un símbolo…")}</span>
+          <span className="lq-ws-top__search-text">{searchPlaceholder ?? (onAssistant ? uiText("Rechercher un symbole, ou poser une question…", "Search a symbol, or ask a question…", "Buscar un símbolo, o hacer una pregunta…") : uiText("Rechercher un symbole…", "Search a symbol…", "Buscar un símbolo…"))}</span>
           <kbd className="lq-ws-top__kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
       )}

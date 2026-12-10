@@ -1,6 +1,6 @@
 /**
  * Graduations de l'axe du temps calées sur le calendrier : au zoom large, seulement les jours (« 05 », « 07 ») et le
- * nom du mois à son premier jour (« déc. ») ; en zoomant, les heures rondes s'intercalent (« 06:00 », « 12:00 »), puis
+ * trigramme du mois à sa première graduation (« Déc », « Jan. 2026 » au changement d'année) ; en zoomant, les heures rondes s'intercalent (« 06:00 », « 12:00 »), puis
  * les quarts d'heure. Le libellé se lit sur la date elle-même : minuit → le jour, le 1er à minuit → le mois, le 1er
  * janvier → l'année, sinon l'heure.
  */
@@ -33,9 +33,10 @@ function bucket(d: Date, step: (typeof STEPS)[number]): number {
     case "time":
       return Math.floor((d.getHours() * 60 + d.getMinutes()) / step.n) + d.getFullYear() * 1e6 + (d.getMonth() * 31 + d.getDate()) * 1e3;
     case "day": {
-      // Jours de 2 ou 7 : les jours du mois multiples du pas (1, 3, 5… ou 1, 8, 15, 22), le mois repartant à 1.
-      const day = d.getDate() - 1;
-      return d.getFullYear() * 1e4 + d.getMonth() * 100 + Math.floor(day / step.n);
+      // Jours de 2 ou 7 : une suite régulière qui ne repart pas à chaque mois (les semaines commencent le lundi),
+      // sinon l'écart saute au changement de mois (29 → 1 trop proche, puis 1 masqué et 29 → 8).
+      const dayNumber = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
+      return Math.floor((dayNumber + (step.n === 7 ? 3 : 0)) / step.n);
     }
     case "month":
       return d.getFullYear() * 100 + Math.floor(d.getMonth() / step.n);
@@ -91,17 +92,34 @@ export function calendarTickValues(data: readonly Candle[], i0: number, i1: numb
   return ticks;
 }
 
-/** Libellé d'une graduation, lu sur sa date (voir le commentaire du fichier). */
-export function calendarTickLabel(d: Date, locale?: string, prev?: Date): string {
+const MONTHS: Record<string, string[]> = {
+  fr: ["Jan", "Fév", "Mar", "Avr", "Mai", "Jun", "Jul", "Aoû", "Sep", "Oct", "Nov", "Déc"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  es: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
+};
+
+/** Trigramme du mois dans la langue donnée (« Fév », « Avr »). */
+export function monthTrigram(d: Date, locale?: string): string {
+  const lang = (locale ?? "fr").slice(0, 2).toLowerCase();
+  return (MONTHS[lang] ?? MONTHS.fr!)[d.getMonth()]!;
+}
+
+/**
+ * Libellé d'une graduation, lu sur sa date (voir le commentaire du fichier). `prevTick` : date de la graduation
+ * précédente ; le mois (« Fév ») ou le mois et l'année (« Jan. 2026 ») s'affichent sur la première graduation du
+ * mois ou de l'année, même si elle ne tombe pas le 1er.
+ */
+export function calendarTickLabel(d: Date, locale?: string, prev?: Date, prevTick?: Date): string {
   // Première bougie d'un nouveau jour (la séance ne commence pas forcément à minuit) : le jour, le mois ou l'année.
   const newDay = prev
     ? prev.getFullYear() !== d.getFullYear() || prev.getMonth() !== d.getMonth() || prev.getDate() !== d.getDate()
     : d.getHours() === 0 && d.getMinutes() === 0;
   if (newDay) {
-    const newYear = prev ? prev.getFullYear() !== d.getFullYear() : d.getMonth() === 0 && d.getDate() === 1;
-    const newMonth = prev ? newYear || prev.getMonth() !== d.getMonth() : d.getDate() === 1;
-    if (newYear) return String(d.getFullYear());
-    if (newMonth) return new Intl.DateTimeFormat(locale, { month: "short" }).format(d);
+    const ref = prevTick ?? prev;
+    const newYear = ref ? ref.getFullYear() !== d.getFullYear() : d.getMonth() === 0 && d.getDate() === 1;
+    const newMonth = ref ? newYear || ref.getMonth() !== d.getMonth() : d.getDate() === 1;
+    if (newYear) return `${monthTrigram(d, locale)}. ${d.getFullYear()}`;
+    if (newMonth) return monthTrigram(d, locale);
     return String(d.getDate()).padStart(2, "0");
   }
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;

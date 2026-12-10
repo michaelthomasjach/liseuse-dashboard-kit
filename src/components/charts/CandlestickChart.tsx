@@ -1748,7 +1748,16 @@ function CandlestickChartBody({
   function dateTickFormat(v: number): string {
     const idx = Math.min(data.length - 1, Math.max(0, Math.round(v - 0.5)));
     const lang = getIndicatorLanguage();
-    return calendarTickLabel(data[idx].date, lang === "en" ? "en-US" : lang === "es" ? "es-ES" : "fr-FR", data[idx - 1]?.date);
+    // Graduation précédente : le mois s'affiche sur la première graduation du mois, même si elle ne tombe pas le 1er.
+    let prevTickValue: number | undefined;
+    for (const t of dateTickValues) if (t < v - 0.25) prevTickValue = t;
+    const prevTickIdx = prevTickValue === undefined ? -1 : Math.min(data.length - 1, Math.max(0, Math.round(prevTickValue - 0.5)));
+    return calendarTickLabel(
+      data[idx].date,
+      lang === "en" ? "en-US" : lang === "es" ? "es-ES" : "fr-FR",
+      data[idx - 1]?.date,
+      prevTickIdx >= 0 ? data[prevTickIdx]?.date : undefined
+    );
   }
 
   const {

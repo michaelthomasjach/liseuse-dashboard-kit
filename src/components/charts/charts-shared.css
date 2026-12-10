@@ -6131,7 +6131,7 @@ button.lq-chart__legend-item {
   background: color-mix(in srgb, var(--lq-color-text) 5%, transparent);
   flex: none;
 }
-.lq-chart__indicator-preview-shot > * { display: block; width: 100%; height: auto; margin: 0 !important; }
+.lq-chart__indicator-preview-shot:not(.lq-chart__indicator-preview-shot--empty) > * { display: block; width: 100%; height: auto; margin: 0 !important; }
 .lq-chart__indicator-preview-shot--empty { display: flex; align-items: center; justify-content: center; height: 140px; color: var(--lq-color-text-muted); }
 .lq-chart__indicator-preview-head { display: flex; flex-direction: column; gap: 2px; }
 .lq-chart__indicator-preview-title { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.25; }

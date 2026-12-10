@@ -49,6 +49,12 @@ export interface ChartCanvasStyle {
     line: { color?: string; strokeGradient?: { top: string; bottom: string }; width?: number; dash?: number[]; fill?: boolean; fillColor?: string; gradient?: boolean; top?: string; bottom?: string };
     renko: { up?: string; down?: string; borderUp?: string; borderDown?: string };
     lineBreak: { up?: string; down?: string; borderUp?: string; borderDown?: string };
+    hollow?: boolean;
+    volumeBar?: { up?: string; down?: string };
+    column?: { up?: string; down?: string };
+    highLow?: { up?: string; down?: string };
+    lineMarkers?: { color?: string; size?: number; area?: boolean; areaColor?: string };
+    stepLine?: { color?: string; width?: number; area?: boolean; areaColor?: string };
     tpo?: { blockMinutes?: number; period?: "session" | "week" | "month"; valueAreaPercent?: number; value?: string; outside?: string; poc?: string; level?: string };
   };
   lastPriceLine?: { visible?: boolean; dash: number[]; color?: string; upColor?: string; downColor?: string };

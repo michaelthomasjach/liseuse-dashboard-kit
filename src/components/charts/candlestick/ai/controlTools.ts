@@ -809,7 +809,7 @@ const CONDITIONAL_TOOL: AiTool = {
 
 // ─── Type de graphique, comparaisons ───────────────────────────────────────────────────────────────────────────
 
-const DISPLAY_MODE_NAMES: Record<string, string> = { bougies: "candle", barres: "bar", ligne: "line", heikin_ashi: "heikinAshi", renko: "renko", line_break: "lineBreak", tpo: "tpo" };
+const DISPLAY_MODE_NAMES: Record<string, string> = { bougies: "candle", barres: "bar", ligne: "line", heikin_ashi: "heikinAshi", renko: "renko", line_break: "lineBreak", tpo: "tpo", barres_de_volume: "volumeBar", colonnes: "column", haut_bas: "highLow", ligne_avec_marqueurs: "lineMarkers", ligne_en_escalier: "stepLine" };
 
 const CHART_TYPE_TOOL: AiTool = {
   definition: {

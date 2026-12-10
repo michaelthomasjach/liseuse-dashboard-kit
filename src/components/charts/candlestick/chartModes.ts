@@ -1,5 +1,5 @@
 import { ATR } from "technicalindicators";
-import { CandleModeIcon, BarModeIcon, LineCloseModeIcon, HeikinAshiModeIcon, RenkoModeIcon, LineBreakModeIcon, TpoModeIcon } from "../../icons";
+import { CandleModeIcon, BarModeIcon, LineCloseModeIcon, HeikinAshiModeIcon, RenkoModeIcon, LineBreakModeIcon, TpoModeIcon, VolumeBarModeIcon, ColumnModeIcon, HighLowModeIcon, LineMarkersModeIcon, StepLineModeIcon } from "../../icons";
 import type { Candle } from "./interfaces/Candle.interface";
 import type { ChartDisplayMode } from "./interfaces/ChartDisplayMode.interface";
 import { uiText } from "./uiText";
@@ -371,6 +371,11 @@ export const CHART_DISPLAY_MODES: ChartDisplayModeDef[] = [
   // altogether).
   { mode: "bar", get label() { return uiText("Barres", "Bars", "Barras"); }, icon: BarModeIcon },
   { mode: "line", get label() { return uiText("Ligne de clôture", "Line (close)", "Línea de cierre"); }, icon: LineCloseModeIcon },
+  { mode: "lineMarkers", get label() { return uiText("Ligne avec marqueurs", "Line with markers", "Línea con marcadores"); }, icon: LineMarkersModeIcon },
+  { mode: "stepLine", get label() { return uiText("Ligne en escalier", "Step line", "Línea escalonada"); }, icon: StepLineModeIcon },
+  { mode: "column", get label() { return uiText("Colonnes", "Columns", "Columnas"); }, icon: ColumnModeIcon },
+  { mode: "highLow", get label() { return uiText("Haut-bas", "High-low", "Máximo-mínimo"); }, icon: HighLowModeIcon },
+  { mode: "volumeBar", get label() { return uiText("Barres de volume", "Volume candles", "Velas de volumen"); }, icon: VolumeBarModeIcon },
   { mode: "heikinAshi", label: "Heikin Ashi", icon: HeikinAshiModeIcon },
   { mode: "renko", label: "Renko", icon: RenkoModeIcon },
   { mode: "lineBreak", label: "Line Break", icon: LineBreakModeIcon },

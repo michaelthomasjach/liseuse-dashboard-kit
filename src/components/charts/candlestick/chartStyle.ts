@@ -160,6 +160,27 @@ export interface ChartStyleSettings {
   lineFillGradient?: boolean;
   lineFillTopColor?: string;
   lineFillBottomColor?: string;
+  /** Bougies creuses : corps transparent, bordures et mèches gardent la couleur hausse / baisse. */
+  hollowCandles?: boolean;
+  /** Barres de volume : largeur selon le volume ; couleurs hausse / baisse (absent : celles des bougies). */
+  volumeBarUpColor?: string;
+  volumeBarDownColor?: string;
+  /** Colonnes : couleurs hausse / baisse (absent : celles des bougies). */
+  columnUpColor?: string;
+  columnDownColor?: string;
+  /** Haut-bas : couleurs hausse / baisse (absent : celles des bougies). */
+  highLowUpColor?: string;
+  highLowDownColor?: string;
+  /** Ligne avec marqueurs : couleur (absent : l'accent), taille des points (px, défaut 3), aire sous la courbe et sa couleur. */
+  lineMarkersColor?: string;
+  lineMarkersSize?: number;
+  lineMarkersArea?: boolean;
+  lineMarkersAreaColor?: string;
+  /** Ligne en escalier : couleur (absent : l'accent), épaisseur (px, défaut 1,5), aire sous la courbe et sa couleur. */
+  stepLineColor?: string;
+  stepLineWidth?: number;
+  stepLineArea?: boolean;
+  stepLineAreaColor?: string;
   /** Renko et Line Break : briques en hausse / baisse (corps et bordure). Absent : les couleurs des bougies. */
   renkoUpColor?: string;
   renkoDownColor?: string;
@@ -268,6 +289,16 @@ export const MODE_COLOR_KEYS = [
   "lineBreakDownColor",
   "lineBreakBorderUpColor",
   "lineBreakBorderDownColor",
+  "volumeBarUpColor",
+  "volumeBarDownColor",
+  "columnUpColor",
+  "columnDownColor",
+  "highLowUpColor",
+  "highLowDownColor",
+  "lineMarkersColor",
+  "lineMarkersAreaColor",
+  "stepLineColor",
+  "stepLineAreaColor",
   "tpoValueColor",
   "tpoOutsideColor",
   "tpoPocColor",

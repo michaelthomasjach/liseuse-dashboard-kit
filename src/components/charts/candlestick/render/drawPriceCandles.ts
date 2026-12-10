@@ -1,5 +1,6 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import { drawTpoChart } from "./drawTpoChart";
+import { drawExtraChartMode, EXTRA_CHART_MODES } from "./drawExtraChartModes";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { CandleColorOverride } from "../interfaces/CandleColorRule.interface";
 import { candleDensity, contextPixelRatio, drawDenseCandles } from "./denseCandles";
@@ -157,6 +158,8 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
       // nothing (prix masqués : les indicateurs et dessins restent)
     } else if (chartDisplayMode === "tpo") {
       drawTpoChart(ctx, realParams, style);
+    } else if (EXTRA_CHART_MODES.has(chartDisplayMode)) {
+      drawExtraChartMode(ctx, realParams, style);
     } else if (chartDisplayMode === "line") {
       // A plain close-price line, same treatment as the light area fill under an indicator
       // band (globalAlpha 0.08) rather than a fully opaque fill, so gridlines/drawings under it
@@ -312,6 +315,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
       const useHA = chartDisplayMode === "heikinAshi" && heikinAshiCandles;
       // Heikin Ashi : ses propres couleurs (onglet « Bougies »), à défaut celles des bougies.
       const hat = useHA ? style.chartTypes?.ha : undefined;
+      const hollowBodies = !useHA && !isEink && style.chartTypes?.hollow === true;
       // Grouped by direction: every wick of one colour in a single path, then every body as
       // rectangles of a single path filled and outlined once. Each body still covers its own wick,
       // as when they were drawn candle by candle, but with four draw calls per direction instead of
@@ -324,6 +328,14 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
           const d = useHA ? heikinAshiCandles![i] : rawD;
           if (d.close >= d.open !== side || candleColors?.has(i)) continue;
           const cx = zoomedXScale(i + 0.5);
+          if (hollowBodies) {
+            // Corps creux : la mèche s'arrête au corps au lieu de le traverser.
+            ctx.moveTo(cx, zoomedPriceScale(d.high));
+            ctx.lineTo(cx, zoomedPriceScale(Math.max(d.open, d.close)));
+            ctx.moveTo(cx, zoomedPriceScale(Math.min(d.open, d.close)));
+            ctx.lineTo(cx, zoomedPriceScale(d.low));
+            continue;
+          }
           ctx.moveTo(cx, zoomedPriceScale(d.high));
           ctx.lineTo(cx, zoomedPriceScale(d.low));
         }
@@ -344,9 +356,10 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
         }
         ctx.lineWidth = 1;
         // E-ink can't code up/down by hue, so it falls back to the standard hollow/filled OHLC convention.
+        // Bougies creuses (interrupteur du menu des types) : corps transparent, la bordure garde la couleur.
         ctx.fillStyle = isEink ? (side ? colorBg : colorText) : hueColor;
         ctx.strokeStyle = isEink ? colorText : ((side ? (hat?.borderUp ?? style.colorBorderUp) : (hat?.borderDown ?? style.colorBorderDown)) ?? hueColor);
-        ctx.fill();
+        if (!hollowBodies) ctx.fill();
         ctx.stroke();
       }
       if (candleColors) drawRecoloredCandles(ctx, realParams, candleColors, "candle", useHA ? heikinAshiCandles : null, wickWidth);

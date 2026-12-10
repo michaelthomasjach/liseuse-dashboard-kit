@@ -1132,6 +1132,11 @@ const CHART_TYPE_KEYS: Record<Exclude<ChartDisplayMode, "candle">, (keyof ChartS
   line: ["lineColor", "lineWidth", "lineStyle", "lineGradient", "lineTopColor", "lineBottomColor", "lineFill", "lineFillColor", "lineFillGradient", "lineFillTopColor", "lineFillBottomColor"],
   renko: ["renkoUpColor", "renkoDownColor", "renkoBorderUpColor", "renkoBorderDownColor", "renkoAtrPeriod"],
   lineBreak: ["lineBreakUpColor", "lineBreakDownColor", "lineBreakBorderUpColor", "lineBreakBorderDownColor", "lineBreakLines"],
+  volumeBar: ["volumeBarUpColor", "volumeBarDownColor"],
+  column: ["columnUpColor", "columnDownColor"],
+  highLow: ["highLowUpColor", "highLowDownColor"],
+  lineMarkers: ["lineMarkersColor", "lineMarkersSize", "lineMarkersArea", "lineMarkersAreaColor"],
+  stepLine: ["stepLineColor", "stepLineWidth", "stepLineArea", "stepLineAreaColor"],
   tpo: ["tpoBlockMinutes", "tpoPeriod", "tpoValueAreaPercent", "tpoValueColor", "tpoOutsideColor", "tpoPocColor", "tpoLevelColor"],
 };
 
@@ -1173,7 +1178,7 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
   const up = p.upColorOverride ?? theme.up;
   const down = p.downColorOverride ?? theme.down;
   const eink = theme.isEink && current !== "line";
-  const numberRow = (key: "renkoAtrPeriod" | "lineBreakLines" | "tpoBlockMinutes" | "tpoValueAreaPercent", label: string, hint: string, def: number, min: number, max: number) => (
+  const numberRow = (key: "renkoAtrPeriod" | "lineBreakLines" | "tpoBlockMinutes" | "tpoValueAreaPercent" | "lineMarkersSize" | "stepLineWidth", label: string, hint: string, def: number, min: number, max: number) => (
     <Row illus={key === "renkoAtrPeriod" ? "renkoAtr" : key === "lineBreakLines" ? "lineBreakLines" : undefined} label={label} hint={hint}>
       <span className="lq-chart-settings__number">
         <input
@@ -1223,8 +1228,11 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
       case "candle":
         return (
           <>
-            <Row illus="candleBody" label={uiText("Corps", "Body", "Cuerpo")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
-              <UpDownPickers label={uiText("Corps des bougies", "Candle bodies", "Cuerpos de las velas")} up={up} down={down} onUp={p.setUpColorOverride} onDown={p.setDownColorOverride} disabled={eink} />
+            <Row label={uiText("Bougie creuse", "Hollow candles", "Velas huecas")} hint={uiText("Corps transparent, bordures et mèches colorées", "Transparent body, coloured borders and wicks", "Cuerpo transparente, bordes y mechas de color")}>
+              <Toggle checked={chartStyle.hollowCandles === true} onChange={() => set({ hollowCandles: chartStyle.hollowCandles ? undefined : true })} ariaLabel={uiText("Bougie creuse", "Hollow candles", "Velas huecas")} />
+            </Row>
+            <Row illus="candleBody" label={uiText("Corps", "Body", "Cuerpo")} hint={chartStyle.hollowCandles ? uiText("Transparent (bougie creuse)", "Transparent (hollow candles)", "Transparente (velas huecas)") : uiText("Hausse · baisse", "Up · down", "Alza · baja")} disabled={chartStyle.hollowCandles === true}>
+              <UpDownPickers label={uiText("Corps des bougies", "Candle bodies", "Cuerpos de las velas")} up={up} down={down} onUp={p.setUpColorOverride} onDown={p.setDownColorOverride} disabled={eink || chartStyle.hollowCandles === true} />
             </Row>
             <Row illus="candleBorder" label={uiText("Bordures", "Borders", "Bordes")} hint={uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
               <UpDownPickers label={uiText("Bordures des bougies", "Candle borders", "Bordes de las velas")} up={chartStyle.borderUpColor ?? up} down={chartStyle.borderDownColor ?? down} onUp={(c) => set({ borderUpColor: c })} onDown={(c) => set({ borderDownColor: c })} disabled={eink} />
@@ -1373,6 +1381,43 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
             {numberRow("lineBreakLines", uiText("Nombre de lignes", "Number of lines", "Número de líneas"), uiText("Lignes à dépasser pour un renversement", "Lines to break for a reversal", "Líneas a superar para un cambio de dirección"), 3, 2, 10)}
           </>
         );
+      case "volumeBar":
+      case "column":
+      case "highLow": {
+        const k = current as "volumeBar" | "column" | "highLow";
+        const label = k === "volumeBar" ? uiText("Barres de volume", "Volume candles", "Velas de volumen") : k === "column" ? uiText("Colonnes", "Columns", "Columnas") : uiText("Haut-bas", "High-low", "Máximo-mínimo");
+        const upKey = `${k}UpColor` as "volumeBarUpColor" | "columnUpColor" | "highLowUpColor";
+        const downKey = `${k}DownColor` as "volumeBarDownColor" | "columnDownColor" | "highLowDownColor";
+        return (
+          <Row label={label} hint={k === "volumeBar" ? uiText("Hausse · baisse ; largeur selon le volume", "Up · down; width follows volume", "Alza · baja; ancho según el volumen") : uiText("Hausse · baisse", "Up · down", "Alza · baja")}>
+            <UpDownPickers label={label} up={chartStyle[upKey] ?? up} down={chartStyle[downKey] ?? down} onUp={(c) => set({ [upKey]: c })} onDown={(c) => set({ [downKey]: c })} disabled={eink} />
+          </Row>
+        );
+      }
+      case "lineMarkers":
+      case "stepLine": {
+        const k = current as "lineMarkers" | "stepLine";
+        const color = chartStyle[`${k}Color`] ?? accent;
+        const area = chartStyle[`${k}Area`] === true;
+        return (
+          <>
+            <Row label={uiText("Couleur de la ligne", "Line color", "Color de la línea")}>
+              <ColorPicker value={color} onChange={(c) => set({ [`${k}Color`]: c })} onReset={() => set({ [`${k}Color`]: undefined })} aria-label={uiText("Couleur de la ligne", "Line color", "Color de la línea")} />
+            </Row>
+            {k === "lineMarkers"
+              ? numberRow("lineMarkersSize", uiText("Taille des marqueurs (px)", "Marker size (px)", "Tamaño de los marcadores (px)"), uiText("Rayon de chaque point", "Radius of each dot", "Radio de cada punto"), 3, 1, 8)
+              : numberRow("stepLineWidth", uiText("Épaisseur (px)", "Thickness (px)", "Grosor (px)"), uiText("Épaisseur du trait", "Line thickness", "Grosor del trazo"), 2, 1, 6)}
+            <Row label={uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva")} hint={area ? undefined : uiText("Une simple ligne, sans aire", "A plain line, no area", "Una línea simple, sin área")}>
+              <Toggle checked={area} onChange={() => set({ [`${k}Area`]: area ? undefined : true })} ariaLabel={uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva")} />
+            </Row>
+            {area && (
+              <Row label={uiText("Aire", "Area", "Área")} hint={uiText("Couleur de l'aire, opacité comprise", "Area color, opacity included", "Color del área, opacidad incluida")}>
+                <ColorPicker value={chartStyle[`${k}AreaColor`] ?? withAlpha(color, 0.15)} onChange={(c) => set({ [`${k}AreaColor`]: c })} onReset={() => set({ [`${k}AreaColor`]: undefined })} aria-label={uiText("Couleur de l'aire", "Area color", "Color del área")} />
+              </Row>
+            )}
+          </>
+        );
+      }
       case "tpo": {
         const tpoColor = (key: "tpoValueColor" | "tpoOutsideColor" | "tpoPocColor" | "tpoLevelColor", def: string, label: string, hint: string) => (
           <Row label={label} hint={hint}>

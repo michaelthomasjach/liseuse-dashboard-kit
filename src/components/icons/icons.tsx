@@ -862,6 +862,53 @@ export const TpoModeIcon = (props: AnimatedIconProps) => (
   </IconBase>
 );
 
+/** Bars of varying width — each candle as wide as its share of volume. */
+export const VolumeBarModeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="bob" {...props}>
+    <path d="M4 3v18M13 5v15M20 7v12" />
+    <rect x="2" y="7" width="4" height="9" />
+    <rect x="9" y="9" width="8" height="7" />
+    <rect x="18.5" y="10" width="3" height="5" />
+  </IconBase>
+);
+
+/** Columns from the base up to each close. */
+export const ColumnModeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="bob" {...props}>
+    <path d="M2 22h20" />
+    <rect x="3" y="12" width="4" height="10" />
+    <rect x="10" y="6" width="4" height="16" />
+    <rect x="17" y="9" width="4" height="13" />
+  </IconBase>
+);
+
+/** High-low range bars, no open or close. */
+export const HighLowModeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="bob" {...props}>
+    <rect x="3" y="8" width="4" height="10" rx="1" />
+    <rect x="10" y="3" width="4" height="12" rx="1" />
+    <rect x="17" y="6" width="4" height="9" rx="1" />
+  </IconBase>
+);
+
+/** A close line with a dot on each point. */
+export const LineMarkersModeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="bob" {...props}>
+    <path d="M3 18l6-7 5 4 7-10" />
+    <circle cx="3" cy="18" r="1.6" fill="currentColor" stroke="none" />
+    <circle cx="9" cy="11" r="1.6" fill="currentColor" stroke="none" />
+    <circle cx="14" cy="15" r="1.6" fill="currentColor" stroke="none" />
+    <circle cx="21" cy="5" r="1.6" fill="currentColor" stroke="none" />
+  </IconBase>
+);
+
+/** A step line. */
+export const StepLineModeIcon = (props: AnimatedIconProps) => (
+  <IconBase motion="bob" {...props}>
+    <path d="M2 19h5v-6h5v3h5V6h5" />
+  </IconBase>
+);
+
 /** An actual ruler — a bar with graduation marks along it, tilted diagonally — rather than a
  *  plain segment with a couple of ticks. */
 export const MeasureIcon = (props: AnimatedIconProps) => (

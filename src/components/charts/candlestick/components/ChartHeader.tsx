@@ -34,6 +34,7 @@ function flattenTimeframeOptions(entries: TimeframeEntry[] | undefined): Timefra
 import { barRangeLabels as defaultBarRangeLabels, type BarRangeLabels, type BarRangeOption, type BarRangeValue } from "../hooks/useBarRangeSelection";
 import { TemplateControls } from "./TemplateControls";
 import { uiText } from "../uiText";
+import { Toggle } from "../../../primitives/Toggle";
 import { getIndicatorLanguage } from "../indicatorLanguage";
 
 export interface ChartHeaderProps {
@@ -83,6 +84,8 @@ export interface ChartHeaderProps {
   onChartDisplayModeChange: ((mode: ChartDisplayMode) => void) | undefined;
   /** Ouvre les paramètres système sur l'onglet Bougies, sous-onglet du type donné (roue dentée du menu). */
   onOpenChartTypeSettings?: (mode: ChartDisplayMode) => void;
+  /** Interrupteurs du menu des types (bougie creuse, aire sous la courbe) : leur état et leur bascule. */
+  chartTypeSwitches?: Partial<Record<ChartDisplayMode, { label: string; checked: boolean; onToggle: () => void }>>;
   showIndicators: boolean;
   setIndicatorSearchQuery: (query: string) => void;
   setIndicatorPickerOpen: (open: boolean) => void;
@@ -193,6 +196,7 @@ export function ChartHeader({
   setChartDisplayMode,
   onChartDisplayModeChange,
   onOpenChartTypeSettings,
+  chartTypeSwitches,
   showIndicators,
   setIndicatorSearchQuery,
   setIndicatorPickerOpen,
@@ -454,6 +458,22 @@ export function ChartHeader({
                 <entry.icon size={15} />
                 {entry.label}
               </button>
+              {chartTypeSwitches?.[entry.mode] && (
+                <span className="lq-chart__display-mode-switch" title={chartTypeSwitches[entry.mode]!.label}>
+                  <Toggle
+                    className="lq-toggle--compact"
+                    checked={chartTypeSwitches[entry.mode]!.checked}
+                    onChange={() => {
+                      chartTypeSwitches[entry.mode]!.onToggle();
+                      if (entry.mode !== chartDisplayMode) {
+                        setChartDisplayMode(entry.mode);
+                        onChartDisplayModeChange?.(entry.mode);
+                      }
+                    }}
+                    ariaLabel={`${entry.label} : ${chartTypeSwitches[entry.mode]!.label}`}
+                  />
+                </span>
+              )}
               {onOpenChartTypeSettings && (
                 <button
                   type="button"

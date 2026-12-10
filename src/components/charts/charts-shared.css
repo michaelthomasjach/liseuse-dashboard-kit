@@ -1866,6 +1866,25 @@ button.lq-chart__legend-item {
   position: relative;
 }
 
+/* Interrupteur d'option du type (bougie creuse, aire sous la courbe) : au bout de la ligne, avant la roue dentée. */
+.lq-chart__display-mode-switch {
+  position: absolute;
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
+  display: inline-flex;
+}
+
+.lq-chart__display-mode-row:has(.lq-chart__display-mode-switch) .lq-chart__display-mode-option {
+  padding-right: 64px;
+}
+
+.lq-toggle.lq-toggle--compact {
+  --lq-toggle-w: 28px;
+  --lq-toggle-h: 16px;
+  --lq-toggle-pad: 2px;
+}
+
 /* Roue dentée des paramètres du type : visible seulement au survol ou au focus de la ligne. */
 .lq-chart__display-mode-settings {
   position: absolute;

@@ -3306,6 +3306,11 @@ function CandlestickChartBody({
           setChartDisplayMode={setChartDisplayMode}
           onChartDisplayModeChange={onChartDisplayModeChange}
           onOpenChartTypeSettings={(mode) => openSettingsAt("bougies", mode)}
+          chartTypeSwitches={{
+            candle: { label: uiText("Bougie creuse", "Hollow candles", "Velas huecas"), checked: chartStyle.hollowCandles === true, onToggle: () => setChartStyle({ ...chartStyle, hollowCandles: chartStyle.hollowCandles ? undefined : true }) },
+            lineMarkers: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.lineMarkersArea === true, onToggle: () => setChartStyle({ ...chartStyle, lineMarkersArea: chartStyle.lineMarkersArea ? undefined : true }) },
+            stepLine: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.stepLineArea === true, onToggle: () => setChartStyle({ ...chartStyle, stepLineArea: chartStyle.stepLineArea ? undefined : true }) },
+          }}
           showIndicators={showIndicators}
           setIndicatorSearchQuery={setIndicatorSearchQuery}
           setIndicatorPickerOpen={setIndicatorPickerOpen}

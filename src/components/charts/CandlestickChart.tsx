@@ -4159,6 +4159,14 @@ function CandlestickChartBody({
                   )
                 );
             })()}
+            onOpenSettings={(() => {
+              const sel = drawings.find((d) => d.id === selectedDrawingId);
+              if (!sel) return undefined;
+              return () => {
+                setEditingId(sel.id);
+                setDraft(sel);
+              };
+            })()}
             locked={drawings.find((d) => d.id === selectedDrawingId)?.locked ?? false}
             onToggleLock={
               selectedDrawingId !== null

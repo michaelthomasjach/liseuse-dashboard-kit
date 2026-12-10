@@ -3,7 +3,7 @@ import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface"
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import { lineDashArray, drawDrawingText } from "../drawingRender";
 import { FILL_ALPHA } from "../drawingFills";
-import { srBand, srSegments } from "../supportResistance";
+import { srBand, srColorsOf, srSegments } from "../supportResistance";
 import { deviationOf } from "../lineDeviation";
 import { effectiveExtendOf } from "../drawingGeometry";
 
@@ -19,8 +19,7 @@ export function drawSupportResistance(
 ): void {
   const { dims, zoomedPriceScale, zoomedXScale, data, indexForDate, hoveredDrawingId, upColorOverride, downColorOverride } = params;
   const own = dr.color ?? style.colorAccent;
-  const up = upColorOverride ?? style.colorUp;
-  const down = downColorOverride ?? style.colorDown;
+  const { support: up, resistance: down } = srColorsOf(dr, upColorOverride ?? style.colorUp, downColorOverride ?? style.colorDown);
   const isChannel = dr.lineType === "channel";
 
   let xa: number, xb: number;

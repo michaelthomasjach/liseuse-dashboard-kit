@@ -309,6 +309,32 @@ export function DrawingEditModal({
               }
             />
           )}
+          {/* Couleurs du support et de la résistance : même sélecteur que partout (couleur simple, jour / nuit, auto) ;
+              « Réinitialiser » revient aux couleurs de hausse / baisse du thème. */}
+          {SR_AUTO_LINE_TYPES.has(draft.lineType ?? "") && draft.srAuto === true && isHorizontalDrawing(draft) && (
+            <div className="lq-chart__edit-drawing-row">
+              <div className="lq-field">
+                <label className="lq-field__label">{uiText("Couleur du support", "Support color", "Color del soporte")}</label>
+                <ColorPicker
+                  className="lq-chart__color-input"
+                  value={draft.srSupportColor ?? PALE_GREEN}
+                  onChange={(color) => setDraft({ ...draft, srSupportColor: color })}
+                  onReset={() => setDraft(withoutKey(draft, "srSupportColor"))}
+                  aria-label={uiText("Couleur du support", "Support color", "Color del soporte")}
+                />
+              </div>
+              <div className="lq-field">
+                <label className="lq-field__label">{uiText("Couleur de la résistance", "Resistance color", "Color de la resistencia")}</label>
+                <ColorPicker
+                  className="lq-chart__color-input"
+                  value={draft.srResistanceColor ?? PALE_RED}
+                  onChange={(color) => setDraft({ ...draft, srResistanceColor: color })}
+                  onReset={() => setDraft(withoutKey(draft, "srResistanceColor"))}
+                  aria-label={uiText("Couleur de la résistance", "Resistance color", "Color de la resistencia")}
+                />
+              </div>
+            </div>
+          )}
           {/* Marge d'erreur : une bande de tolérance de part et d'autre de chaque bord (± x % du prix du bord). */}
           {CHANNEL_MARGIN_TYPES.has(draft.lineType ?? "") && (
             <Checkbox

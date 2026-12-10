@@ -32,6 +32,8 @@ export const DRAWING_STYLE_KEYS = [
   "stopFillColor",
   "channelMedian",
   "srAuto",
+  "srSupportColor",
+  "srResistanceColor",
   "deviationOn",
   "channelMargin",
   "channelMarginPct",

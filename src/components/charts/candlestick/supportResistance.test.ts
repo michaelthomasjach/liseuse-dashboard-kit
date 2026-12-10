@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHorizontalDrawing, srAutoActive, srBand, srSegments } from "./supportResistance";
+import { isHorizontalDrawing, srAutoActive, srBand, srColorsOf, srSegments } from "./supportResistance";
 
 const base = { id: "c", x1: new Date(0), x2: new Date(1), y1: 100, y2: 100 } as never;
 
@@ -31,5 +31,17 @@ describe("supportResistance", () => {
   it("lit l'état de départ sur les bougies d'avant", () => {
     expect(srSegments([120, 95, 95], 90, 100, 1, 2)).toEqual([{ from: 1, to: 2, state: "support" }]);
     expect(srSegments([95, 95], 90, 100, 0, 1)).toEqual([{ from: 0, to: 1, state: null }]);
+  });
+});
+
+describe("srColorsOf", () => {
+  it("prend les couleurs du thème quand rien n'est choisi", () => {
+    expect(srColorsOf({}, "#0f0", "#f00")).toEqual({ support: "#0f0", resistance: "#f00" });
+  });
+  it("prend les couleurs choisies sur le dessin, y compris jour / nuit", () => {
+    expect(srColorsOf({ srSupportColor: "#123456", srResistanceColor: "light-dark(#111111, #eeeeee)" }, "#0f0", "#f00")).toEqual({
+      support: "#123456",
+      resistance: "light-dark(#111111, #eeeeee)",
+    });
   });
 });

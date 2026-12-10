@@ -115,6 +115,10 @@ export interface TrendLineDrawing {
    *  passe en vert là où les bougies clôturent au-dessus (support) et en rouge là où elles clôturent en dessous
    *  (résistance). Voir supportResistance.ts. */
   srAuto?: boolean;
+  /** Couleurs du mode support / résistance (couleur simple ou jour / nuit, voir themedColor) ; absentes : couleurs
+   *  de hausse et de baisse du thème (« Automatique »). */
+  srSupportColor?: string;
+  srResistanceColor?: string;
   /** Ligne de tendance, ligne étendue, ligne horizontale, demi-droite : « Déviation », deux lignes parallèles à ± `deviation`
    *  (écart de prix, symétrique) avec un fond léger entre elles. Voir lineDeviation.ts. */
   deviationOn?: boolean;

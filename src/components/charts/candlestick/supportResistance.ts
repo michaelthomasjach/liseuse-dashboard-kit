@@ -55,3 +55,12 @@ export function srSegments(closes: ArrayLike<number | null | undefined>, lo: num
   }
   return out;
 }
+
+/** Couleurs du support et de la résistance : celles choisies sur le dessin, sinon celles de hausse / baisse du thème. */
+export function srColorsOf(
+  dr: Pick<TrendLineDrawing, "srSupportColor" | "srResistanceColor">,
+  up: string,
+  down: string,
+): { support: string; resistance: string } {
+  return { support: dr.srSupportColor || up, resistance: dr.srResistanceColor || down };
+}

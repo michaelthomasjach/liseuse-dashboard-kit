@@ -13,6 +13,7 @@ import {
   AlarmClockIcon,
   TimeframeLayersIcon,
   TrashIcon,
+  SettingsIcon,
   LockIcon,
   UnlockIcon,
   TagIcon,
@@ -127,6 +128,8 @@ export interface FloatingDrawingToolbarProps {
   locked?: boolean;
   /** Locks / unlocks the selected drawing. Like `onDelete`, only passed while a drawing is selected. */
   onToggleLock?: () => void;
+  /** Ouvre la fenêtre de réglages du dessin sélectionné (« Modifier la ligne »…) ; absent : pas de bouton. */
+  onOpenSettings?: () => void;
   /** Verrou d'angle (0°, 45°, 90°) pour tracer et déplacer les points — l'équivalent de Maj, pour le
    *  doigt qui n'a pas de touche Maj. Le bouton n'apparaît que si `onToggleAngleLock` est passé. */
   angleLock?: boolean;
@@ -183,6 +186,7 @@ export function FloatingDrawingToolbar({
   onDelete,
   locked,
   onToggleLock,
+  onOpenSettings,
   angleLock,
   onToggleAngleLock,
   timeframeLabel,
@@ -436,6 +440,17 @@ export function FloatingDrawingToolbar({
           would otherwise sit among, and at the far end where a thumb reaching for the bell won't
           land on it by a few pixels. Same action the Delete key already performs on a hovered
           drawing — this is that action for a finger, which has no Delete key. */}
+      {onOpenSettings && (
+        <button
+          type="button"
+          className="lq-chart__icon-button"
+          onClick={onOpenSettings}
+          aria-label={uiText("Paramètres du dessin", "Drawing settings", "Ajustes del dibujo")}
+          title={uiText("Paramètres du dessin", "Drawing settings", "Ajustes del dibujo")}
+        >
+          <SettingsIcon size={14} />
+        </button>
+      )}
       {onToggleLock && (
         <>
           <span className="lq-chart__floating-toolbar-divider" aria-hidden="true" />

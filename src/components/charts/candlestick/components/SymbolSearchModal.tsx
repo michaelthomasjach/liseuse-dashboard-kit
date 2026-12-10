@@ -150,22 +150,34 @@ export function SymbolSearchModal({
   const replacing = symbolSearchMode === "replace" && Boolean(onAddSymbolOverlay && replaceOverlay && handleReplaceSymbolOverlay);
   const aiEnabled = Boolean(ai) && symbolSearchMode === "select";
   const showAi = aiEnabled && ai!.mode === "ai";
+  // Texte saisi sans aucun symbole trouvé (une phrase, une question) : le champ prend le halo de l'IA.
+  const aiGlow = aiEnabled && (showAi ? Boolean(symbolSearchQuery.trim()) : Boolean(needle) && items.length === 0 && shownResults !== undefined);
   const searchInput = (
           <Input
+            containerClassName={["lq-chart__symbol-search-field", aiEnabled && "lq-chart__symbol-search-field--ai-ready", aiGlow && "lq-chart__symbol-search-field--ai"].filter(Boolean).join(" ")}
             placeholder={ai ? (ai.mode === "ai" ? uiText("Posez une question à l'assistant…", "Ask the assistant…", "Pregunta al asistente…") : uiText("Rechercher un symbole, ou poser une question (Entrée)", "Search a symbol, or ask a question (Enter)", "Buscar un símbolo, o hacer una pregunta (Intro)")) : text.placeholder}
             value={symbolSearchQuery}
             onChange={(e) => setSymbolSearchQuery(e.target.value)}
             leadingIcon={<SearchIcon size={14} />}
             trailingIcon={
-              symbolSearchQuery ? (
-                <button
-                  type="button"
-                  className="lq-chart__symbol-search-clear"
-                  onClick={() => setSymbolSearchQuery("")}
-                  aria-label={text.clear}
-                >
-                  <CloseIcon size={12} />
-                </button>
+              symbolSearchQuery || aiEnabled ? (
+                <span className="lq-chart__symbol-search-trailing">
+                  {symbolSearchQuery && (
+                    <button
+                      type="button"
+                      className="lq-chart__symbol-search-clear"
+                      onClick={() => setSymbolSearchQuery("")}
+                      aria-label={text.clear}
+                    >
+                      <CloseIcon size={12} />
+                    </button>
+                  )}
+                  {aiEnabled && (
+                    <span className="lq-chart__symbol-search-sparkle" aria-hidden="true">
+                      <SparkleIcon size={14} animated={aiGlow} />
+                    </span>
+                  )}
+                </span>
               ) : undefined
             }
             autoFocus

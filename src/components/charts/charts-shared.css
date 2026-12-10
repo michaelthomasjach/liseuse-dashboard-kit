@@ -6162,3 +6162,20 @@ button.lq-chart__legend-item {
 .lq-chart__indicator-preview-info dt { color: var(--lq-color-text-muted); }
 .lq-chart__indicator-preview-info dd { margin: 0; font-weight: 600; text-align: right; }
 @media (max-width: 860px) { .lq-chart__indicator-preview { display: none; } }
+
+/* Recherche de symbole : texte sans aucun symbole trouvé (une question) → halo de l'IA autour du champ (bordure
+   multicolore qui tourne, lueur douce), comme les champs d'IA de l'application ; ✦ au bout du champ. */
+@property --lq-ai-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.lq-chart__symbol-search-field--ai .lq-field__control {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--lq-color-panel), var(--lq-color-panel)) padding-box,
+    conic-gradient(from var(--lq-ai-angle), #4285f4, #9b72cb, #d96570, #f4b400, #34a853, #4285f4) border-box;
+  box-shadow: -8px 0 22px -8px rgb(66 133 244 / 70%), 8px 0 22px -8px rgb(217 101 112 / 70%), 0 6px 18px -10px rgb(244 180 0 / 55%);
+  animation: lq-ai-spin 4s linear infinite;
+}
+@keyframes lq-ai-spin { to { --lq-ai-angle: 360deg; } }
+.lq-chart__symbol-search-trailing { display: inline-flex; align-items: center; gap: 6px; }
+.lq-chart__symbol-search-sparkle { display: inline-flex; color: var(--lq-color-text-muted); transition: color 0.2s; }
+.lq-chart__symbol-search-field--ai .lq-chart__symbol-search-sparkle { color: #9b72cb; }
+@media (prefers-reduced-motion: reduce) { .lq-chart__symbol-search-field--ai .lq-field__control { animation: none; } }

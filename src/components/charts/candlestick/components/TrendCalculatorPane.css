@@ -136,3 +136,12 @@
 .lq-tcalc__sum td {
   font-weight: 600;
 }
+/* Bulle d'aide d'une case : la valeur de la case en tête, puis l'explication de la colonne. */
+.lq-tooltip.lq-tcalc__cell-tip {
+  max-width: min(340px, calc(100vw - 12px));
+}
+.lq-tcalc__tip-val {
+  display: block;
+  margin-bottom: 3px;
+  font-variant-numeric: tabular-nums;
+}

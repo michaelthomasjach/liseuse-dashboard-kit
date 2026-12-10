@@ -1,4 +1,7 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { LqThemeProvider } from "../../../../theme";
+import { useLqThemeOptional } from "../../../../theme/ThemeProvider";
 import { Tooltip } from "../../../primitives/Tooltip";
 import { DropdownPanel } from "../../../primitives/DropdownPanel";
 import { useDragPan } from "../../../primitives/useDragPan";
@@ -62,36 +65,138 @@ function Head({ children, tip, colSpan, rowSpan, className }: { children: ReactN
   );
 }
 
+/**
+ * Bulle d'aide des cases du tableau, déléguée au `tbody` (une seule bulle pour des centaines de cases). Même
+ * apparence que `Tooltip` (classe `lq-tooltip`, portail thémé). Souris : au survol, après 250 ms. Toucher : une
+ * tape sur la case l'affiche, une autre tape ailleurs la ferme ; un glissé du tableau n'ouvre rien (clic absorbé
+ * par useDragPan, défilement natif au doigt sans clic).
+ */
+function useCellTip(resolve: (cell: HTMLTableCellElement) => { text: string; value: string } | null) {
+  const theme = useLqThemeOptional();
+  const [tip, setTip] = useState<{ cell: HTMLTableCellElement; text: string; value: string } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const hide = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setTip(null);
+    setPos(null);
+  }, []);
+  const open = (target: EventTarget, wait: number) => {
+    const cell = (target as HTMLElement).closest?.("td, th") as HTMLTableCellElement | null;
+    window.clearTimeout(timer.current);
+    const r = cell ? resolve(cell) : null;
+    if (!cell || !r) return hide();
+    if (tip?.cell === cell) return;
+    const go = () => {
+      setPos(null);
+      setTip({ cell, ...r });
+    };
+    if (wait <= 0) go();
+    else timer.current = window.setTimeout(go, wait);
+  };
+  const place = useCallback(() => {
+    const b = bubbleRef.current;
+    if (!tip || !b) return;
+    const a = tip.cell.getBoundingClientRect();
+    const w = b.offsetWidth, hgt = b.offsetHeight, M = 6, G = 6;
+    let top = a.bottom + G;
+    if (top + hgt > window.innerHeight - M && a.top - G - hgt >= M) top = a.top - G - hgt;
+    const left = Math.min(Math.max(a.left + a.width / 2 - w / 2, M), Math.max(M, window.innerWidth - w - M));
+    setPos({ top: Math.max(M, top), left });
+  }, [tip]);
+  useLayoutEffect(() => place(), [place]);
+  useEffect(() => {
+    if (!tip) return;
+    const outside = (e: PointerEvent) => {
+      if (!tip.cell.contains(e.target as Node)) hide();
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && hide();
+    window.addEventListener("scroll", hide, true);
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("scroll", hide, true);
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", key);
+    };
+  }, [tip, hide]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const handlers = {
+    onPointerOver: (e: ReactPointerEvent) => {
+      if (e.pointerType !== "touch") open(e.target, 250);
+    },
+    onPointerLeave: (e: ReactPointerEvent) => {
+      if (e.pointerType !== "touch") hide();
+    },
+    onClick: (e: ReactMouseEvent) => open(e.target, 0),
+  };
+  const bubble =
+    tip && typeof document !== "undefined"
+      ? createPortal(
+          (() => {
+            const el = (
+              <div ref={bubbleRef} role="tooltip" className="lq-tooltip lq-tcalc__cell-tip" style={pos ?? { top: 0, left: 0, visibility: "hidden" }}>
+                {tip.value && <strong className="lq-tcalc__tip-val">{tip.value}</strong>}
+                <span className="lq-tcalc__tip">{tip.text}</span>
+              </div>
+            );
+            return theme ? (
+              <LqThemeProvider palette={theme.palette} surface={theme.surface} font={theme.font} style={{ display: "contents" }}>
+                {el}
+              </LqThemeProvider>
+            ) : (
+              el
+            );
+          })(),
+          document.body
+        )
+      : null;
+  return { handlers, bubble };
+}
+
 const HIST = " Historique : avant-dernier état, dernier état, état ACTUEL (à droite) ; seuls les changements d'état sont mémorisés.";
 
-function tips(cfg: TrendCalcSettings) {
+export function trendCalcTips(cfg: TrendCalcSettings) {
   const filt = cfg.trFilt === "Non" ? "" : ` FILTRE ACTIF (${cfg.trFilt}) : seules les tendances terminées classées dans la même tendance des moyennes mobiles que la tendance actuelle sont retenues.`;
   const rsiCol = ` Fond : Liss. ${cfg.smaLen2} et Liss. ${cfg.smaLen} en VERT si Liss. ${cfg.smaLen2} > Liss. ${cfg.smaLen} et Liss. ${cfg.smaLen} > ${cfg.lvl} ; en ROUGE dans le cas inverse. RSI en VERT si les lissages sont verts ET RSI > Liss. ${cfg.smaLen}, en ROUGE si les lissages sont rouges ET RSI < Liss. ${cfg.smaLen}.`;
-  const maTip = (a: string, b: string) => `(${a} > ${b}) et prix > ${a} → vert ; (${a} < ${b}) et prix < ${a} → rouge.`;
+  const maVal = (a: string) => `${a} : moyenne mobile ${a.startsWith("EMA") ? "exponentielle" : "simple"} des ${a.split(" ")[1]} dernières clôtures de cette UT, en prix.`;
+  const maTip = (a: string, b: string) => `${maVal(a)} Fond VERT si ${a} > ${b} ET prix > ${a} (tendance haussière alignée) ; ROUGE si ${a} < ${b} ET prix < ${a} ; sans couleur sinon.`;
   const mn = (t: string, l: number) => `${t} ${l}`;
+  const srcTxt = `source « ${cfg.src} »`;
   return {
+    maGrp: `Moyennes mobiles de la clôture, calculées sur les bougies de chaque UT : ${mn(cfg.maT1, cfg.maL1)}, ${mn(cfg.maT2, cfg.maL2)}, ${mn(cfg.maT3, cfg.maL3)}, ${mn(cfg.maT4, cfg.maL4)}, ${mn(cfg.maT5, cfg.maL5)}. Une moyenne est en vert quand elle est au-dessus de la suivante et que le prix est au-dessus d'elle, en rouge dans le cas inverse.`,
+    rsiGrp: `RSI ${cfg.rsiLen} (${srcTxt}), ses deux lissages ${cfg.maType} ${cfg.smaLen2} et ${cfg.smaLen}, la pente du lissage et l'état acheteur / vendeur, pour chaque UT. Le Signal entre dans le Score.`,
+    macdGrp: `MACD ${cfg.fastLen}/${cfg.slowLen} (${srcTxt}), sa ligne de signal ${cfg.sigLenM}, la pente du signal et l'état acheteur / vendeur, pour chaque UT. Pente et Signal entrent dans le Score.`,
+    stGrp: `Supertrend (facteur ${cfg.stFactor}, ATR ${cfg.stAtrLen}) de chaque UT : niveau, durée de la tendance en cours en bougies et mouvement en points, comparés aux tendances passées du même sens.`,
+    atrGrp: `Volatilité de chaque UT : ATR ${cfg.atrLen} (amplitude moyenne d'une bougie, vraie étendue lissée), sa SMA ${cfg.atrMaLen} et la pente de cette SMA.`,
+    scoreGrp: "Clôture estimée de la prochaine bougie et Score d'accord des indicateurs (haussier ▲ / neutre ► / baissier ▼) pour chaque UT.",
+    sumShort: `Consensus des UT courtes (1m, 2m, 3m, 5m, 10m, 15m, 30m). Signal RSI et Signal MACD : ▲ si TOUTES ces UT sont acheteuses, ▼ si toutes sont vendeuses, ► sinon ; à gauche, les 2 états précédents mémorisés pendant la session. Score : moyenne des scores de ces UT. Fond clignotant : variation du score net depuis la mise à jour précédente (vert = il s'améliore, rouge = il se dégrade).`,
+    sumAll: `Consensus de TOUTES les UT du tableau. Signal RSI et Signal MACD : ▲ si toutes les UT sont acheteuses, ▼ si toutes sont vendeuses, ► sinon ; à gauche, les 2 états précédents mémorisés pendant la session. Score : moyenne des scores de toutes les UT. Fond clignotant : variation du score net depuis la mise à jour précédente.`,
     ut: "Unité de temps analysée, calculée sur SES PROPRES bougies, quelle que soit l'échelle du graphique. Entre parenthèses : décompte avant la prochaine bougie de cette UT. Pour les UT supérieures à celle du graphique, avec l'option anti-repaint, les valeurs viennent de la dernière bougie CLÔTURÉE. Clignotement : la cellule se colore selon la variation du score net depuis la mise à jour précédente (vert = il s'améliore, rouge = il se dégrade).",
-    rsi: `RSI ${cfg.rsiLen} de cette UT. Au-dessus de ${cfg.lvl} : momentum haussier ; en dessous : baissier. Vers 70 et plus : surachat ; vers 30 et moins : survente.${rsiCol}`,
+    rsi: `RSI ${cfg.rsiLen} de cette UT (${srcTxt}) : 100 − 100 / (1 + moyenne des hausses / moyenne des baisses), lissage de Wilder. Au-dessus de ${cfg.lvl} : momentum haussier ; en dessous : baissier. Vers 70 et plus : surachat ; vers 30 et moins : survente.${rsiCol}`,
     liss: `Moyenne mobile (${cfg.maType} ${cfg.smaLen}) appliquée au RSI : version lissée qui filtre le bruit. RSI au-dessus : le momentum accélère ; en dessous : il ralentit.${rsiCol}`,
     liss2: `Lissage RAPIDE du RSI (${cfg.maType} ${cfg.smaLen2}), même type que le lissage principal ; il réagit plus vite que le lissage ${cfg.smaLen}.${rsiCol}`,
     pente: `Direction du lissage du RSI : ↗ hausse depuis ${cfg.riseLen} bougie(s) consécutive(s), ↘ baisse, → plat.${HIST}`,
     signal: `État du RSI (constat, pas une prédiction). ▲ ACHETEUR : RSI > ${cfg.lvl}, lissage > ${cfg.lvl}, RSI > lissage, lissage en hausse. ▼ VENDEUR : conditions inverses. ► NEUTRE sinon.${HIST}`,
-    macd: `Ligne MACD = EMA ${cfg.fastLen} − EMA ${cfg.slowLen} du prix. Positive : tendance haussière ; négative : baissière. En unité de prix.`,
+    macd: `Ligne MACD = EMA ${cfg.fastLen} − EMA ${cfg.slowLen} (${srcTxt}). Positive : tendance haussière ; négative : baissière. En unité de prix.`,
     macdSig: `Ligne de signal = EMA ${cfg.sigLenM} du MACD. MACD au-dessus : le momentum accélère ; en dessous : il ralentit.`,
     macdPente: `Direction de la ligne de signal : ↗ hausse, ↘ baisse, → plat (${cfg.riseLenM} bougie(s)).${HIST}`,
     macdState: `État du MACD. ▲ ACHETEUR : MACD > 0, signal > 0, MACD > signal, signal en hausse. ▼ VENDEUR : conditions inverses. ► NEUTRE sinon.${HIST}`,
     ma1: maTip(mn(cfg.maT1, cfg.maL1), mn(cfg.maT2, cfg.maL2)),
     ma3: maTip(mn(cfg.maT3, cfg.maL3), mn(cfg.maT4, cfg.maL4)),
     ma4: maTip(mn(cfg.maT4, cfg.maL4), mn(cfg.maT5, cfg.maL5)),
-    maRef: "Moyenne de référence : aucune couleur.",
-    st: "Niveau du Supertrend, en prix. Fond VERT : tendance haussière, le niveau est un SUPPORT sous le prix. Fond ROUGE : tendance baissière, c'est une RÉSISTANCE au-dessus. La tendance s'inverse quand le prix clôture de l'autre côté. Pas d'état neutre.",
+    ma2: `${maVal(mn(cfg.maT2, cfg.maL2))} Moyenne de référence de ${mn(cfg.maT1, cfg.maL1)} : sans couleur.`,
+    ma5: `${maVal(mn(cfg.maT5, cfg.maL5))} Moyenne de référence de ${mn(cfg.maT4, cfg.maL4)} : sans couleur.`,
+    st: `Niveau du Supertrend (facteur ${cfg.stFactor} × ATR ${cfg.stAtrLen} autour du milieu (haut + bas) / 2), en prix. Fond VERT : tendance haussière, le niveau est un SUPPORT sous le prix. Fond ROUGE : tendance baissière, c'est une RÉSISTANCE au-dessus. La tendance s'inverse quand le prix clôture de l'autre côté. Pas d'état neutre.`,
     stDur: `Bougies de l'UT depuis le début de la tendance Supertrend en cours (bougie actuelle incluse) ; ⚠ = plus que la moyenne. % : part des tendances terminées (${cfg.stProbLen} dernières bougies, même sens) qui ont duré AU MOINS autant. (moy/med) : moyenne et médiane des ${cfg.stAvgLen} dernières tendances terminées du même sens. En gras : au-delà de la moyenne ou de la médiane. Statistique historique, pas une prédiction.${filt}`,
     stPts: `Variation du prix depuis la clôture de la bougie où le Supertrend a changé de direction (signe = sens réel du prix). (moy/med) des ${cfg.stAvgLen} dernières tendances terminées du même sens (clôture la plus favorable − clôture de départ). En gras : mouvement déjà plus grand que la moyenne ou la médiane.${filt}`,
     lb: `3 Line Break sur les clôtures : ▲ N lignes haussières / ▼ N lignes baissières consécutives ; ⚠ = au niveau de la médiane ou au-delà. % : part des tendances terminées (${cfg.lbProbLen} dernières bougies, même sens) qui ont atteint AU MOINS N lignes. (moy/med) des ${cfg.lbAvgLen} dernières tendances terminées du même sens. Statistique historique, pas une prédiction.${filt}`,
     lbRev: "Niveau de retournement du 3 Line Break : la CLÔTURE à franchir pour inverser la tendance (plus bas des 3 dernières lignes en hausse, plus haut en baisse).",
     lbDur: `Bougies de l'UT depuis le début de la tendance 3 Line Break (toutes les bougies, y compris celles qui n'ont créé aucune ligne). (moy/med) des ${cfg.lbAvgLen} dernières tendances terminées du même sens. En gras : au-delà de la moyenne ou de la médiane.${filt}`,
     lbPts: `Variation du prix depuis le prix de départ de la 1re ligne de la tendance. (moy/med) des tendances terminées du même sens (extrême de leur dernière ligne − prix de départ). En gras : mouvement déjà plus grand que la moyenne ou la médiane, dans le sens de la tendance.${filt}`,
-    atr: `ATR ${cfg.atrLen} de cette UT, en prix : ordre de grandeur de l'amplitude de la prochaine bougie, sans direction.`,
+    atr: `ATR ${cfg.atrLen} de cette UT, en prix (moyenne de Wilder de la vraie étendue : max(haut − bas, |haut − clôture préc.|, |bas − clôture préc.|)) : ordre de grandeur de l'amplitude de la prochaine bougie, sans direction.`,
     atrMa: `SMA ${cfg.atrMaLen} de l'ATR : la volatilité « habituelle ». ATR au-dessus : elle augmente ; en dessous : elle diminue.`,
     atrPente: `Direction de la SMA de l'ATR : ↗ la volatilité augmente, ↘ elle diminue, → plat. N'entre pas dans le Score.${HIST}`,
     close: "Clôture estimée de la prochaine bougie : prix actuel × (1 + variation moyenne de la bougie suivante quand l'UT était dans le même état RSI). Statistique historique, pas une prédiction ; vert au-dessus du prix, rouge en dessous.",
@@ -119,7 +224,7 @@ const FONT: Record<TrendCalcSettings["txtSize"], string> = { "Tres petit": "10px
 export function TrendCalculatorPane({ indicator, candles, left, top, width, height }: TrendCalculatorPaneProps) {
   const cfg = useMemo(() => resolveTrendCalcSettings(indicator.trendCalc), [indicator.trendCalc]);
   const result = useMemo(() => computeTrendCalculator(candles, cfg), [candles, cfg]);
-  const t = useMemo(() => tips(cfg), [cfg]);
+  const t = useMemo(() => trendCalcTips(cfg), [cfg]);
   const compact = cfg.compact;
   const simple = cfg.lbView === "Simple";
 
@@ -161,7 +266,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
   const scoreCell = (up: number, dn: number) => {
     const s = scoreIntensity(up, dn);
     return (
-      <td className="lq-tcalc__score" style={tint(s.dir, s.alpha)}>
+      <td className="lq-tcalc__score" style={tint(s.dir, s.alpha)} data-tip="score">
         {scoreTxt(up, dn, compact)}
       </td>
     );
@@ -182,7 +287,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
           </tr>
         )}
         <tr className={u.ok ? undefined : "is-empty"}>
-          <th scope="row" className="lq-tcalc__ut" style={blinkStyle(r.tf)}>
+          <th scope="row" className="lq-tcalc__ut" style={blinkStyle(r.tf)} data-tip="ut">
             {tfLabel(r.tf, compact)}
             <span className="lq-tcalc__cd">{countdownTxt(u.tc, now)}</span>
           </th>
@@ -251,14 +356,14 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
 
   const sumRow = (key: "short" | "all", title: string, c: TrendCalcConsensus, hist: readonly [number, number], histM: readonly [number, number]) => (
     <tr className="lq-tcalc__sum">
-      <th scope="row" className="lq-tcalc__ut" style={blinkStyle(key)}>{title}</th>
+      <th scope="row" className="lq-tcalc__ut" style={blinkStyle(key)} data-tip={key === "short" ? "sumShort" : "sumAll"}>{title}</th>
       {cfg.showMa && <td colSpan={5} className="lq-tcalc__grp-start" />}
       <td colSpan={4} className="lq-tcalc__grp-start" />
-      <td className={"lq-tcalc__seq" + toneClass(c.st, true)}>{sigSeq(hist[0], hist[1], c.st)}</td>
+      <td className={"lq-tcalc__seq" + toneClass(c.st, true)} data-tip={key === "short" ? "sumShort" : "sumAll"}>{sigSeq(hist[0], hist[1], c.st)}</td>
       {cfg.showMacd && (
         <>
           <td colSpan={3} className="lq-tcalc__grp-start" />
-          <td className={"lq-tcalc__seq" + toneClass(c.stm, true)}>{sigSeq(histM[0], histM[1], c.stm)}</td>
+          <td className={"lq-tcalc__seq" + toneClass(c.stm, true)} data-tip={key === "short" ? "sumShort" : "sumAll"}>{sigSeq(histM[0], histM[1], c.stm)}</td>
         </>
       )}
       {cfg.showSt && <td colSpan={6} className="lq-tcalc__grp-start" />}
@@ -274,6 +379,30 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
   const scrollRef = useRef<HTMLDivElement>(null);
   const pan = useDragPan(scrollRef);
 
+  // Bulle d'aide des cases : la même explication que le titre de la colonne, plus la valeur de la case.
+  const colKeys = useMemo(() => {
+    const k: (keyof ReturnType<typeof trendCalcTips>)[] = [];
+    if (cfg.showMa) k.push("ma1", "ma2", "ma3", "ma4", "ma5");
+    k.push("rsi", "liss2", "liss", "pente", "signal");
+    if (cfg.showMacd) k.push("macd", "macdSig", "macdPente", "macdState");
+    if (cfg.showSt) k.push("st", "stDur", "stDur", "stDur", "stPts", "stPts");
+    if (cfg.showLb) k.push("lb", "lb", "lb", "lbRev", "lbDur", "lbDur", "lbPts", "lbPts");
+    if (cfg.showAmp) k.push("atr");
+    if (cfg.showAtrMa) k.push("atrMa", "atrPente");
+    if (cfg.showClose) k.push("close");
+    if (cfg.showScore) k.push("score");
+    if (cfg.showCt) k.push("ct");
+    return k;
+  }, [cfg]);
+  const cellTip = useCellTip((cell) => {
+    const own = cell.dataset.tip as keyof ReturnType<typeof trendCalcTips> | undefined;
+    const row = cell.parentElement as HTMLTableRowElement | null;
+    const key = own ?? (row && !row.classList.contains("lq-tcalc__sum") && cell.cellIndex > 0 ? colKeys[cell.cellIndex - 1] : undefined);
+    if (!key || !t[key]) return null;
+    const val = (cell.textContent ?? "").trim();
+    return { text: t[key], value: key === "ut" || key.startsWith("sum") ? "" : val };
+  });
+
   return (
     <div className="lq-tcalc" style={{ left, top, width, height, fontSize: FONT[cfg.txtSize] }}>
       <div
@@ -284,12 +413,12 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
           <thead>
             <tr>
               <Head rowSpan={2} tip={t.ut} className="lq-tcalc__ut">UT</Head>
-              {cfg.showMa && <Head colSpan={5} className="lq-tcalc__grp-start">{h("MM", "Moyennes mobiles")}</Head>}
-              <Head colSpan={5} className="lq-tcalc__grp-start">RSI</Head>
-              {cfg.showMacd && <Head colSpan={4} className="lq-tcalc__grp-start">MACD</Head>}
+              {cfg.showMa && <Head colSpan={5} tip={t.maGrp} className="lq-tcalc__grp-start">{h("MM", "Moyennes mobiles")}</Head>}
+              <Head colSpan={5} tip={t.rsiGrp} className="lq-tcalc__grp-start">RSI</Head>
+              {cfg.showMacd && <Head colSpan={4} tip={t.macdGrp} className="lq-tcalc__grp-start">MACD</Head>}
               {cfg.showSt && (
                 <>
-                  <Head className="lq-tcalc__grp-start">{h("ST", "Supertrend")}</Head>
+                  <Head tip={t.stGrp} className="lq-tcalc__grp-start">{h("ST", "Supertrend")}</Head>
                   <Head colSpan={3} tip={t.stDur}>Bougies</Head>
                   <Head colSpan={2} tip={t.stPts}>Points</Head>
                 </>
@@ -297,23 +426,23 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
               {cfg.showLb && (
                 <>
                   <Head colSpan={3} tip={t.lb} className="lq-tcalc__grp-start">3LB</Head>
-                  <Head>{""}</Head>
+                  <Head tip={t.lbRev}>{""}</Head>
                   <Head colSpan={2} tip={t.lbDur}>Bougies</Head>
                   <Head colSpan={2} tip={t.lbPts}>Points</Head>
                 </>
               )}
-              {(cfg.showAmp || cfg.showAtrMa) && <Head colSpan={(cfg.showAmp ? 1 : 0) + (cfg.showAtrMa ? 2 : 0)} className="lq-tcalc__grp-start">ATR</Head>}
-              {(cfg.showClose || cfg.showScore) && <Head colSpan={(cfg.showClose ? 1 : 0) + (cfg.showScore ? 1 : 0)} className="lq-tcalc__grp-start">{h("Score", "Clôture et score")}</Head>}
-              {cfg.showCt && <Head className="lq-tcalc__grp-start">{h("CT", "Contre-tendance")}</Head>}
+              {(cfg.showAmp || cfg.showAtrMa) && <Head colSpan={(cfg.showAmp ? 1 : 0) + (cfg.showAtrMa ? 2 : 0)} tip={t.atrGrp} className="lq-tcalc__grp-start">ATR</Head>}
+              {(cfg.showClose || cfg.showScore) && <Head colSpan={(cfg.showClose ? 1 : 0) + (cfg.showScore ? 1 : 0)} tip={t.scoreGrp} className="lq-tcalc__grp-start">{h("Score", "Clôture et score")}</Head>}
+              {cfg.showCt && <Head tip={t.ct} className="lq-tcalc__grp-start">{h("CT", "Contre-tendance")}</Head>}
             </tr>
             <tr>
               {cfg.showMa && (
                 <>
                   <Head tip={t.ma1} className="lq-tcalc__grp-start">{`${cfg.maT1} ${cfg.maL1}`}</Head>
-                  <Head tip={t.maRef}>{`${cfg.maT2} ${cfg.maL2}`}</Head>
+                  <Head tip={t.ma2}>{`${cfg.maT2} ${cfg.maL2}`}</Head>
                   <Head tip={t.ma3}>{`${cfg.maT3} ${cfg.maL3}`}</Head>
                   <Head tip={t.ma4}>{`${cfg.maT4} ${cfg.maL4}`}</Head>
-                  <Head tip={t.maRef}>{`${cfg.maT5} ${cfg.maL5}`}</Head>
+                  <Head tip={t.ma5}>{`${cfg.maT5} ${cfg.maL5}`}</Head>
                 </>
               )}
               <Head tip={t.rsi} className="lq-tcalc__grp-start">{`RSI ${cfg.rsiLen}`}</Head>
@@ -363,7 +492,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
               {cfg.showCt && <Head tip={t.ct} className="lq-tcalc__grp-start">{h("Contre-t.", "Contre-tendance")}</Head>}
             </tr>
           </thead>
-          <tbody>
+          <tbody {...cellTip.handlers}>
             {result.rows.map(renderRow)}
             {cfg.showGrp && (
               <tr className="lq-tcalc__gap" aria-hidden="true">
@@ -375,6 +504,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
           </tbody>
         </table>
       </div>
+      {cellTip.bubble}
     </div>
   );
 }

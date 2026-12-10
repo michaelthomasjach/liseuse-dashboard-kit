@@ -180,7 +180,8 @@ export function SymbolSearchModal({
                 </span>
               ) : undefined
             }
-            autoFocus
+            // Focus automatique sur ordinateur seulement : sur écran tactile, il ouvrirait le clavier d'office.
+            autoFocus={typeof window === "undefined" || !window.matchMedia?.("(pointer: coarse)").matches}
             onKeyDown={(e) => {
               if (!ai || e.key !== "Enter" || e.nativeEvent.isComposing) return;
               const q = symbolSearchQuery.trim();

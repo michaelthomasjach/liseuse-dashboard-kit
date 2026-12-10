@@ -6227,3 +6227,6 @@ button.lq-chart__legend-item {
 .lq-chart__symbol-search-sparkle { display: inline-flex; color: var(--lq-color-text-muted); transition: color 0.2s; }
 .lq-chart__symbol-search-field--ai .lq-chart__symbol-search-sparkle { color: #9b72cb; }
 @media (prefers-reduced-motion: reduce) { .lq-chart__symbol-search-field--ai .lq-field__control { animation: none; } }
+
+/* Recherche de symbole : pas d'ombre grise de focus autour du champ (le halo de l'IA garde la sienne). */
+.lq-chart__symbol-search-field:not(.lq-chart__symbol-search-field--ai) .lq-field__control:focus-within { box-shadow: none; }

@@ -6084,3 +6084,13 @@ button.lq-chart__legend-item {
 /* Unités de temps favorites colorées d'après l'état du marché sur chacune : texte seul, aucun fond. */
 .lq-chart__tf-quick.lq-chart__tf-quick--up, .lq-chart__tf-quick.lq-chart__tf-quick--up:hover { color: var(--lq-color-up); }
 .lq-chart__tf-quick.lq-chart__tf-quick--down, .lq-chart__tf-quick.lq-chart__tf-quick--down:hover { color: var(--lq-color-down); }
+
+/* Ligne de titre d'un panneau : le fond ne couvre plus toute la largeur, seulement le texte et ses boutons (une
+   pastille arrondie derrière chaque groupe), pour laisser voir les courbes sur le reste du haut du panneau. */
+.lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) { background-color: transparent; }
+.lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) > * {
+  background-color: color-mix(in srgb, var(--lq-color-panel) var(--lq-chart-pane-header-opacity, 70%), transparent);
+  border-radius: var(--lq-radius-sm, 6px);
+  padding-inline: 4px;
+}
+.lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) > :empty { background-color: transparent; padding: 0; }

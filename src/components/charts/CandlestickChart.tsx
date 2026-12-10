@@ -3289,6 +3289,7 @@ function CandlestickChartBody({
           dayChangeUp={dayReadout.delta >= 0}
           dayPriceText={dayReadout.candle ? pFmt(dayReadout.candle.close) : undefined}
           dayOpenText={(() => { const o = dayOpenOf(data); return o === undefined ? undefined : pFmt(o); })()}
+          dayAboveOpen={(() => { const o = dayOpenOf(data); const c = dayReadout.candle?.close; return o === undefined || c === undefined ? undefined : c >= o; })()}
           {...(onSymbolSelect ? { symbolButtonLabel: symbol ?? uiText("Symbole", "Symbol", "Símbolo"), onSymbolButtonClick: () => openSymbolSearch("select") } : {})}
           timeframes={timeframes}
           timeframe={timeframe}

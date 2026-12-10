@@ -6282,3 +6282,7 @@ button.lq-chart__legend-item {
 /* Barre d'outils de gauche : jamais de contour blanc autour d'un outil (survol, focus, flèche des variantes). */
 .lq-chart__tools-rail .lq-chart__icon-button:not(.lq-chart__ai-button):hover { border-color: transparent; }
 .lq-chart__tools-rail :is(.lq-chart__icon-button, .lq-chart__tool-chevron):is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+
+/* Ligne « C » : verte au-dessus de l'ouverture du jour, rouge en dessous. */
+.lq-chart__day-price-row--up { color: var(--lq-color-up); }
+.lq-chart__day-price-row--down { color: var(--lq-color-down); }

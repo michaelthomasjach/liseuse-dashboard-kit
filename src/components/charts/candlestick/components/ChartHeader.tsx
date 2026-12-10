@@ -47,6 +47,8 @@ export interface ChartHeaderProps {
   dayPriceText?: string;
   /** Ouverture du jour, au-dessus du cours actuel (« O » / « C » sur deux lignes). */
   dayOpenText?: string;
+  /** Cours actuel au-dessus (true) ou en dessous (false) de l'ouverture du jour : couleur de la ligne « C ». */
+  dayAboveOpen?: boolean;
   /** Bouton du symbole affiché, en tête de la barre : son nom, et un clic ouvre la recherche pour en
    *  changer (catégories et listes de l'utilisateur). Absent sans `onSymbolSelect`. Ajouter un symbole
    *  de comparaison passe par le menu du clic droit sur le graphique. */
@@ -170,6 +172,7 @@ export function ChartHeader({
   dayChangeUp,
   dayPriceText,
   dayOpenText,
+  dayAboveOpen,
   headerActions,
   symbolButtonLabel,
   onSymbolButtonClick,
@@ -761,7 +764,7 @@ export function ChartHeader({
               {dayOpenText}
             </span>
           )}
-          <span className="lq-chart__day-price-row">
+          <span className={["lq-chart__day-price-row", dayAboveOpen === undefined ? "" : dayAboveOpen ? "lq-chart__day-price-row--up" : "lq-chart__day-price-row--down"].join(" ").trim()}>
             <span className="lq-chart__day-price-k">C</span>
             {dayPriceText}
           </span>

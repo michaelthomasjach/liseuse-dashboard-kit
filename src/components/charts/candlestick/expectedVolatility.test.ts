@@ -107,3 +107,56 @@ describe("bougies de l'échelle choisie fournies (sourceCandles)", () => {
     expect(out[1]?.scaleLabel).not.toBe("1 heure");
   });
 });
+
+describe("Vol. jour ATR : mêmes niveaux quelle que soit l'unité du graphique", () => {
+  const H = 3_600_000;
+  // 15 jours de bougies d'une heure 24 h / 24 (hiver, Paris = UTC+1), ouvertures toutes différentes.
+  const start = Date.UTC(2026, 11, 1, 0, 0);
+  const hourly: Candle[] = [];
+  for (let i = 0; i < 15 * 24; i++) {
+    const open = 8000 + i * 1.7 + (i % 5) * 3;
+    hourly.push({ date: new Date(start + i * H), open, high: open + 6, low: open - 5, close: open + 1.3 } as Candle);
+  }
+  const aggregate = (bars: Candle[], key: (c: Candle) => number): Candle[] => {
+    const out: Candle[] = [];
+    let k: number | null = null;
+    for (const c of bars) {
+      const kk = key(c);
+      const last = out[out.length - 1];
+      if (kk !== k || !last) {
+        out.push({ date: new Date(kk), open: c.open, high: c.high, low: c.low, close: c.close } as Candle);
+        k = kk;
+      } else {
+        last.high = Math.max(last.high, c.high);
+        last.low = Math.min(last.low, c.low);
+        last.close = c.close;
+      }
+    }
+    return out;
+  };
+  const fourH = aggregate(hourly, (c) => Math.floor(c.date.getTime() / (4 * H)) * 4 * H);
+  // Journalier de l'indice : daté de minuit UTC, ouverture de séance (09:00 Paris) différente de celle de minuit.
+  const daily = aggregate(hourly, (c) => Math.floor(c.date.getTime() / (24 * H)) * 24 * H).map((d) => ({ ...d, open: d.open + 25 }));
+  const settings = { atrPeriod: 9, smaPeriod: 3, timeframe: "1d" as const, timeZone: "Europe/Paris", sessions: 5, sourceCandles: daily, openCandles: hourly };
+  const level = (chart: Candle[]) => {
+    const pts = computeExpectedVolatilityValues(chart, settings);
+    // Le 14 décembre : la bougie du graphique qui contient 12:00 UTC ce jour-là.
+    const at = Date.UTC(2026, 11, 14, 12);
+    let idx = 0;
+    chart.forEach((c, i) => {
+      if (c.date.getTime() <= at) idx = i;
+    });
+    const p = pts[idx]!;
+    return { open: p.open, atr: p.atr };
+  };
+
+  it("1 h, 4 h et 1 jour donnent la même ouverture et le même ATR pour un même jour", () => {
+    const h1 = level(hourly);
+    const h4 = level(fourH);
+    const d1 = level(daily);
+    expect(h4).toEqual(h1);
+    expect(d1).toEqual(h1);
+    // Ouverture : la bougie d'une heure de minuit à Paris (23:00 UTC la veille).
+    expect(h1.open).toBe(hourly.find((c) => c.date.getTime() === Date.UTC(2026, 11, 13, 23))!.open);
+  });
+});

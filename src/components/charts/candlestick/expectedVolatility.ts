@@ -224,6 +224,13 @@ export interface ExpectedVolatilitySettings {
    *  fonctionne alors sur toute unité de temps, y compris une échelle plus fine que le graphique (ATR 1 h sur un
    *  graphique journalier), avec l'ATR de la dernière bougie de l'échelle clôturée au début de chaque période. */
   sourceCandles?: Candle[];
+  /** Bougies d'une heure du symbole (prop `timeframeCandles["1h"]`), facultatives. En « 1 jour » et « 1 semaine »,
+   *  l'ouverture de la période (médiane) est celle de la première de ces bougies commencée à partir du minuit de la
+   *  période dans le fuseau choisi, et non celle de la première bougie du graphique : une bougie 4 h (alignée sur
+   *  l'heure UTC) ou journalière (séance de l'indice) ne commence pas au même instant qu'une bougie 5 min ou 1 h, et
+   *  les niveaux changeaient avec l'unité du graphique. Sans elles, ou sans bougie dans la période, l'ouverture de la
+   *  première bougie du graphique reste utilisée. */
+  openCandles?: Candle[];
 }
 
 interface Bucket {
@@ -297,6 +304,40 @@ export function computeExpectedVolatilityValues(data: Candle[], settings: Expect
       b.high = Math.max(b.high, c.high);
       b.low = Math.min(b.low, c.low);
       b.close = c.close;
+    }
+  }
+
+  // 1 ter. Ouverture de chaque période journalière ou hebdomadaire, prise sur les bougies d'une heure (voir
+  //        `openCandles`) pour être la même quelle que soit l'unité du graphique. Un graphique journalier ou
+  //        hebdomadaire (`perCandle` en « 1 jour » / « 1 semaine ») est concerné aussi : sa bougie est la période.
+  const dailyScale = settings.timeframe === "1d" || settings.timeframe === "1w";
+  const hourly = dailyScale ? (settings.openCandles ?? []).filter((c) => Number.isFinite(c.date.getTime()) && Number.isFinite(c.open)).sort((a, b) => a.date.getTime() - b.date.getTime()) : [];
+  if (hourly.length > 0) {
+    const firstFrom = (t: number): number => {
+      let lo = 0;
+      let hi = hourly.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (hourly[mid].date.getTime() < t) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    for (const b of buckets) {
+      const t = data[b.first].date.getTime();
+      // Bougie journalière : datée de minuit UTC ou de l'ouverture de séance, son jour est sa date UTC (voir
+      // historyBuckets) ; sinon le jour de la bougie dans le fuseau choisi.
+      const chartIsDaily = interval >= 1440 * MINUTE;
+      const dayKey = chartIsDaily ? data[b.first].date.toISOString().slice(0, 10) : zonedDay(t, settings.timeZone).key;
+      const [y, m, d] = dayKey.split("-").map(Number);
+      const sinceMonday = settings.timeframe === "1w" ? (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7 : 0;
+      const startKey = new Date(Date.UTC(y, m - 1, d - sinceMonday)).toISOString().slice(0, 10);
+      // Minuit du jour de début dans le fuseau : midi UTC de ce jour, ramené à son minuit local.
+      const noon = Date.parse(`${startKey}T12:00:00Z`);
+      const start = zonedDay(noon, settings.timeZone).midnight;
+      const end = start + (settings.timeframe === "1w" ? 7 : 1) * 1440 * MINUTE;
+      const i = firstFrom(start);
+      if (i < hourly.length && hourly[i].date.getTime() < end) b.open = hourly[i].open;
     }
   }
 

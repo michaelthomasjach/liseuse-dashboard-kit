@@ -931,6 +931,7 @@ export function computeIndicatorValues(
           if (tf === "chart") return undefined;
           return timeframeCandles?.[tf] ?? (tf === "1d" ? dailyCandles : undefined);
         })(),
+        openCandles: timeframeCandles?.["1h"],
       });
     case "rangeDetection":
       return computeRangeDetectionValues(data, rangeDetectionSettingsOf({ ...indicator, period }), computeCHOPValues);

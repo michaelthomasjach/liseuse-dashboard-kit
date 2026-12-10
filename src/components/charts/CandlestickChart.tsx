@@ -1331,6 +1331,9 @@ function CandlestickChartBody({
     () =>
       [...new Set<string>([
         ...combinedIndicators.filter((i) => i.kind === "expectedVolatility" && !i.hidden && i.expVolTimeframe && i.expVolTimeframe !== "chart").map((i) => i.expVolTimeframe!),
+        // « 1 jour » / « 1 semaine » : l'ouverture de la période est lue sur les bougies d'une heure (même valeur
+        // quelle que soit l'unité du graphique).
+        ...(combinedIndicators.some((i) => i.kind === "expectedVolatility" && !i.hidden && (i.expVolTimeframe === "1d" || i.expVolTimeframe === "1w")) ? ["1h"] : []),
         // « Calculateur tendance MTF » : chaque rangée sur les bougies de son UT, quelle que soit l'échelle du graphique.
         ...(combinedIndicators.some((i) => i.kind === "trendCalculator" && !i.hidden) ? TREND_CALC_TIMEFRAMES : []),
       ])]

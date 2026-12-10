@@ -510,6 +510,10 @@
 /* Libellés de champ toujours sur une seule ligne (deux champs côte à côte gardent leurs contrôles alignés). Trop long :
    points de suspension au repos, puis défilement jusqu'à la fin au survol ou au focus du champ, et retour (voir
    labelMarquee.ts, qui pose `.lq-label--overflow` et la distance `--lq-label-overflow`). */
+/* Le champ peut rétrécir dans une grille ou une rangée flex : sans ça, le libellé non coupé l'élargirait. */
+:is(.lq-field, .lq-ind-settings__row, .lq-ms-settings__field) {
+  min-width: 0;
+}
 :is(.lq-field__label, .lq-ind-settings__label, .lq-ms-settings__field-label) {
   display: block;
   min-width: 0;

@@ -1,3 +1,4 @@
+import { AXIS_DATE_BADGE_HEIGHT, AXIS_DATE_STACK_STYLE } from "./axisDateBadge";
 import type * as d3 from "d3";
 import type { AxisAnnotations, AxisLabel } from "../axisAnnotations";
 import { axisLabelBand, resolveAxisLabelCollisions } from "../axisAnnotations";
@@ -166,9 +167,9 @@ export function ChartAxisAnnotations({
           <div
             key={l.key}
             className="lq-chart__axis-value lq-chart__axis-value--x lq-chart__axis-value--annotation"
-            style={{ left: dims.margin.left + xPos[i], top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom, display: "flex", alignItems: "center", backgroundColor: annotations.color }}
+            style={{ left: dims.margin.left + xPos[i], top: dims.margin.top + plotBoundedHeight + Math.max(0, (dims.margin.bottom - AXIS_DATE_BADGE_HEIGHT) / 2), height: AXIS_DATE_BADGE_HEIGHT, paddingTop: 0, paddingBottom: 0, display: "flex", alignItems: "center", backgroundColor: annotations.color }}
           >
-            <span className="lq-chart__axis-value-text lq-chart__axis-value-stack">
+            <span className="lq-chart__axis-value-text lq-chart__axis-value-stack" style={AXIS_DATE_STACK_STYLE}>
               <span>{xTexts[i]}</span>
               {dateParts(l).time && <span className="lq-chart__axis-value-time">{dateParts(l).time}</span>}
             </span>

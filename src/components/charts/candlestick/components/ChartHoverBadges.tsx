@@ -1,3 +1,4 @@
+import { AXIS_DATE_BADGE_HEIGHT, AXIS_DATE_STACK_STYLE } from "./axisDateBadge";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type * as d3 from "d3";
 import { PlusIcon } from "../../../icons";
@@ -407,7 +408,7 @@ export function ChartHoverBadges({
                 const c = Math.min(Math.max(crosshairLeft, w / 2), Math.max(w / 2, dims.boundedWidth - w / 2 - extra));
                 el.style.left = `${dims.margin.left + c}px`;
               }}
-              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom ?? 26, display: "flex", alignItems: "center", borderRadius: "4px 0 0 4px" }}
+              style={{ left: dims.margin.left + crosshairLeft, top: dims.margin.top + plotBoundedHeight + Math.max(0, ((dims.margin.bottom ?? 26) - AXIS_DATE_BADGE_HEIGHT) / 2), height: AXIS_DATE_BADGE_HEIGHT, paddingTop: 0, paddingBottom: 0, display: "flex", alignItems: "center", borderRadius: "4px 0 0 4px" }}
               role="button"
               tabIndex={-1}
               onClick={(e) => {
@@ -418,7 +419,7 @@ export function ChartHoverBadges({
               title={uiText("Ajouter une ligne de date verticale", "Add a vertical date line", "Añadir una línea de fecha vertical")}
             >
               {/* Date, et l'heure en dessous (sauf minuit : bougies d'un jour et plus), en petit pour tenir dans l'axe. */}
-              <span className="lq-chart__axis-value-text lq-chart__axis-value-stack">
+              <span className="lq-chart__axis-value-text lq-chart__axis-value-stack" style={AXIS_DATE_STACK_STYLE}>
                 {/* Ligne du haut : la date seule (« 8 déc. 2026 ») ; l'heure est sur la ligne du bas. */}
                 <span>{new Intl.DateTimeFormat(document.documentElement.lang || undefined, { day: "numeric", month: "short", year: "numeric" }).format(crosshairDate)}</span>
                 {(crosshairDate.getHours() !== 0 || crosshairDate.getMinutes() !== 0) && (

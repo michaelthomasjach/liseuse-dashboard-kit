@@ -220,7 +220,18 @@ export function useZoomAndScales({
   // it always sees the *current* transform without re-running on every manual pan/zoom too.
   const transformRef = useRef(transform);
   transformRef.current = transform;
-  const [yTransform, setYTransform] = useState<d3.ZoomTransform>(d3.zoomIdentity);
+  // Le zoom de l'axe des prix est gardé avec la hauteur du panneau des prix pour laquelle il a été posé : son
+  // décalage `y` est en pixels. Quand cette hauteur change (un panneau du bas réduit ou déplié, un glisser de
+  // séparation), le décalage est remis à l'échelle de la nouvelle hauteur — la plage de prix affichée reste la même,
+  // au lieu de glisser hors de l'écran (voir `rescaleYTransformToHeight`).
+  const [yTransformState, setYTransformState] = useState<{ t: d3.ZoomTransform; h: number }>({ t: d3.zoomIdentity, h: priceHeight });
+  const priceHeightRef = useRef(priceHeight);
+  priceHeightRef.current = priceHeight;
+  const yTransform = useMemo(
+    () => rescaleYTransformToHeight(yTransformState.t, yTransformState.h, priceHeight),
+    [yTransformState, priceHeight],
+  );
+  const setYTransform = useCallback((t: d3.ZoomTransform) => setYTransformState({ t, h: priceHeightRef.current }), []);
   // Set the moment the user manually zooms/pans the Y axis themselves (wheel/drag on the axis,
   // or the Y component of the 2D plot-drag) — while true, `YAutoScaling` stops overwriting their
   // adjustment. Cleared by resetZoom/resetYAxis, which re-engages auto-fit.
@@ -1236,4 +1247,12 @@ export function useZoomAndScales({
     dateTickValues,
     replayFollowSuspended,
   };
+}
+
+/** Un zoom de l'axe des prix posé pour une hauteur `fromHeight`, ramené à `toHeight` : `k` ne change pas (il est relatif
+ *  à l'échelle de base, elle-même étirée sur la hauteur) et le décalage `y`, en pixels, suit la hauteur — la plage de prix
+ *  visible est exactement la même. */
+export function rescaleYTransformToHeight(t: d3.ZoomTransform, fromHeight: number, toHeight: number): d3.ZoomTransform {
+  if (!(fromHeight > 0) || !(toHeight > 0) || fromHeight === toHeight || t.y === 0) return t;
+  return new d3.ZoomTransform(t.k, t.x, (t.y * toHeight) / fromHeight);
 }

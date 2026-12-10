@@ -6230,3 +6230,16 @@ button.lq-chart__legend-item {
 
 /* Recherche de symbole : pas d'ombre grise de focus autour du champ (le halo de l'IA garde la sienne). */
 .lq-chart__symbol-search-field:not(.lq-chart__symbol-search-field--ai) .lq-field__control:focus-within { box-shadow: none; }
+
+/* Variation du jour reprise au bout de la barre du haut : chiffres de la hauteur des boutons, fond teinté de la
+   couleur de hausse / baisse (pas de bordure). Masquée quand la barre est étroite. */
+.lq-chart__day-change {
+  display: inline-flex; align-items: center; height: 26px; margin-left: auto; padding: 0 10px; flex: none;
+  border-radius: var(--lq-radius-md, 8px); font-size: 15px; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.lq-chart__day-change--up { color: var(--lq-color-up); background: color-mix(in srgb, var(--lq-color-up) 16%, transparent); }
+.lq-chart__day-change--down { color: var(--lq-color-down); background: color-mix(in srgb, var(--lq-color-down) 16%, transparent); }
+.lq-chart__day-change + .lq-chart__header-right { margin-left: 8px; }
+@container (max-width: 640px) { .lq-chart__day-change { display: none; } }
+@media (max-width: 640px) { .lq-chart__day-change { display: none; } }

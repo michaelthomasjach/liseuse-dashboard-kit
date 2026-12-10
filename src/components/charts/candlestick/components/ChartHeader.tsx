@@ -39,6 +39,9 @@ import { getIndicatorLanguage } from "../indicatorLanguage";
 export interface ChartHeaderProps {
   /** App-defined top-bar buttons (see `ChartHeaderAction`). */
   headerActions?: ChartHeaderAction[];
+  /** Variation du jour (points et %), en grand au bout de la barre ; la même que la légende. */
+  dayChangeText?: string;
+  dayChangeUp?: boolean;
   /** Bouton du symbole affiché, en tête de la barre : son nom, et un clic ouvre la recherche pour en
    *  changer (catégories et listes de l'utilisateur). Absent sans `onSymbolSelect`. Ajouter un symbole
    *  de comparaison passe par le menu du clic droit sur le graphique. */
@@ -156,6 +159,8 @@ export const addIndicatorButtonLabel = (): string => uiText("Ajouter un indicate
  *  live here too — moved to ToolsRail's own rail and ChartWorkspace's own side-rail respectively,
  *  see each of those for why.) */
 export function ChartHeader({
+  dayChangeText,
+  dayChangeUp,
   headerActions,
   symbolButtonLabel,
   onSymbolButtonClick,
@@ -717,6 +722,14 @@ export function ChartHeader({
           .lq-chart__header-right's own CSS comment — so the link button and TemplateControls
           land flush together at the bar's far right edge instead of each fighting the other for
           the same leftover space. */}
+      {dayChangeText && (
+        <span
+          className={["lq-chart__day-change", dayChangeUp ? "lq-chart__day-change--up" : "lq-chart__day-change--down"].join(" ")}
+          title={uiText("Variation du jour", "Day change", "Variación del día")}
+        >
+          {dayChangeText}
+        </span>
+      )}
       {(linkable || showTemplates || hasTemplateMenu || onCapture) && (
         <div className="lq-chart__header-right">
           {onCapture && (

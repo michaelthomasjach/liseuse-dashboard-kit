@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Modal } from "../../../primitives/Modal";
 import { Input } from "../../../forms/Input";
-import { SearchIcon, CloseIcon, RefreshIcon, CheckIcon, PlusIcon, StarIcon, LayersIcon } from "../../../icons";
+import { SearchIcon, CloseIcon, RefreshIcon, CheckIcon, PlusIcon, StarIcon, LayersIcon, SparkleIcon } from "../../../icons";
 import type { SymbolSearchCategory } from "../interfaces/SymbolSearchCategory.interface";
 import type { SymbolSearchResult } from "../interfaces/SymbolSearchResult.interface";
 import type { SymbolSearchList } from "../interfaces/SymbolSearchList.interface";
@@ -48,6 +48,25 @@ export interface SymbolSearchModalProps {
   addingOverlaySymbols: Set<string>;
   handleAddSymbolOverlay: (result: SymbolSearchResult) => void;
   removeSymbolOverlay: (ticker: string) => void;
+  /** Assistant IA dans la même fenêtre : le champ de recherche, sur toute la largeur, sert aussi de demande (Entrée sur
+   *  une phrase), et une bascule « Symboles / Assistant IA » en haut des résultats montre la liste ou la conversation. */
+  ai?: SymbolSearchAi;
+}
+
+export interface SymbolSearchAi {
+  /** La conversation (AiPanel intégré), avec nouvelle conversation et liste des conversations. */
+  panel: ReactNode;
+  mode: "symbols" | "ai";
+  onModeChange: (mode: "symbols" | "ai") => void;
+  /** Envoie une demande à l'assistant. */
+  onAsk: (text: string) => void;
+  busy?: boolean;
+}
+
+/** Une phrase plutôt qu'un symbole : plusieurs mots, ou une question. */
+export function looksLikeAiRequest(text: string): boolean {
+  const t = text.trim();
+  return t.endsWith("?") || t.split(/\s+/).length >= 3;
 }
 
 /** The "Symbol search" modal (opened by clicking `symbol` when `symbolSearch` is on, or reused
@@ -83,6 +102,7 @@ export function SymbolSearchModal({
   removeSymbolOverlay,
   replaceOverlay,
   handleReplaceSymbolOverlay,
+  ai,
 }: SymbolSearchModalProps) {
   // Mode « add » : la fenêtre reste ouverte pendant le chargement du symbole choisi (pastille de chargement sur sa
   // ligne), puis se ferme dès qu'il est sur le graphique ; en cas d'échec elle reste ouverte pour réessayer.
@@ -128,21 +148,11 @@ export function SymbolSearchModal({
     : (shownResults ?? []).map((result) => ({ result }));
   const adding = symbolSearchMode === "add" && Boolean(onAddSymbolOverlay);
   const replacing = symbolSearchMode === "replace" && Boolean(onAddSymbolOverlay && replaceOverlay && handleReplaceSymbolOverlay);
-  const replacedLabel = replaceOverlay ? [replaceOverlay.overlaySymbol, replaceOverlay.overlaySymbolName].filter(Boolean).join(" · ") : "";
-  return (
-    <Modal
-      open
-      onClose={() => setSymbolSearchOpen(false)}
-      title={replacing ? `${uiText("Remplacer", "Replace", "Reemplazar")} ${replacedLabel}` : adding ? uiText("Ajouter un symbole", "Add symbol", "Añadir un símbolo") : (title ?? text.title)}
-      footer={null}
-      size="wide"
-    >
-      {/* Left/right split (see .lq-chart__modal-split's own doc) — search + category filters on
-          the left, results on the right, each scrolling on its own. */}
-      <div className="lq-chart__modal-split lq-chart__symbol-search-split">
-        <div className="lq-chart__modal-split-sidebar">
+  const aiEnabled = Boolean(ai) && symbolSearchMode === "select";
+  const showAi = aiEnabled && ai!.mode === "ai";
+  const searchInput = (
           <Input
-            placeholder={text.placeholder}
+            placeholder={ai ? (ai.mode === "ai" ? uiText("Posez une question à l'assistant…", "Ask the assistant…", "Pregunta al asistente…") : uiText("Rechercher un symbole, ou poser une question (Entrée)", "Search a symbol, or ask a question (Enter)", "Buscar un símbolo, o hacer una pregunta (Intro)")) : text.placeholder}
             value={symbolSearchQuery}
             onChange={(e) => setSymbolSearchQuery(e.target.value)}
             leadingIcon={<SearchIcon size={14} />}
@@ -159,7 +169,32 @@ export function SymbolSearchModal({
               ) : undefined
             }
             autoFocus
+            onKeyDown={(e) => {
+              if (!ai || e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              const q = symbolSearchQuery.trim();
+              if (!q || (ai.mode !== "ai" && !looksLikeAiRequest(q))) return;
+              e.preventDefault();
+              ai.onAsk(q);
+              ai.onModeChange("ai");
+              setSymbolSearchQuery("");
+            }}
           />
+  );
+  const replacedLabel = replaceOverlay ? [replaceOverlay.overlaySymbol, replaceOverlay.overlaySymbolName].filter(Boolean).join(" · ") : "";
+  return (
+    <Modal
+      open
+      onClose={() => setSymbolSearchOpen(false)}
+      title={replacing ? `${uiText("Remplacer", "Replace", "Reemplazar")} ${replacedLabel}` : adding ? uiText("Ajouter un symbole", "Add symbol", "Añadir un símbolo") : (title ?? text.title)}
+      footer={null}
+      size="wide"
+    >
+      {/* Left/right split (see .lq-chart__modal-split's own doc) — search + category filters on
+          the left, results on the right, each scrolling on its own. */}
+      {aiEnabled && <div className="lq-chart__symbol-search-top">{searchInput}</div>}
+      <div className="lq-chart__modal-split lq-chart__symbol-search-split">
+        <div className="lq-chart__modal-split-sidebar">
+          {!aiEnabled && searchInput}
           {/* Single-select pills, not checkboxes (CheckboxButton) — only one category filters
               the results at a time, same "active" visual convention as the timeframe/
               display-mode menus above. */}
@@ -206,8 +241,21 @@ export function SymbolSearchModal({
             </div>
           )}
         </div>
-        <div className="lq-chart__modal-split-content lq-chart__symbol-search-results">
-          {items.length === 0 ? (
+        <div className={["lq-chart__modal-split-content lq-chart__symbol-search-results", showAi && "lq-chart__symbol-search-results--ai"].filter(Boolean).join(" ")}>
+          {aiEnabled && (
+            <div className="lq-chart__symbol-search-mode" role="tablist" aria-label={uiText("Afficher", "Show", "Mostrar")}>
+              <button type="button" role="tab" aria-selected={!showAi} className={["lq-chart__symbol-search-mode-btn", !showAi && "lq-chart__symbol-search-mode-btn--active"].filter(Boolean).join(" ")} onClick={() => ai!.onModeChange("symbols")}>
+                <SearchIcon size={12} /> {uiText("Symboles", "Symbols", "Símbolos")}
+              </button>
+              <button type="button" role="tab" aria-selected={showAi} className={["lq-chart__symbol-search-mode-btn", showAi && "lq-chart__symbol-search-mode-btn--active"].filter(Boolean).join(" ")} onClick={() => ai!.onModeChange("ai")}>
+                <SparkleIcon size={11} /> {uiText("Assistant IA", "AI assistant", "Asistente IA")}
+                {ai!.busy && <span className="lq-chart__symbol-search-mode-busy" aria-hidden="true" />}
+              </button>
+            </div>
+          )}
+          {showAi ? (
+            <div className="lq-chart__symbol-search-ai">{ai!.panel}</div>
+          ) : items.length === 0 ? (
             <p className="lq-chart__symbol-search-empty">{activeList ? (needle ? text.noMatchInList : text.emptyList) : text.noResults}</p>
           ) : (
             items.map((item, i) => {

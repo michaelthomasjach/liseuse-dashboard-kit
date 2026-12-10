@@ -33,6 +33,7 @@ import { RangeAskOverlay } from "./candlestick/components/RangeAskOverlay";
 import { buildRangeAskRequest, clampRangeToCandles, lastClosedCandleIndex, orderedRange, rangeAskLength } from "./candlestick/rangeAsk";
 import type { ChartRangeAsk, ChartRangeAskKind, ChartRangeAskLength } from "./candlestick/interfaces/ChartRangeAsk.interface";
 import { AiHost, type AiView } from "./candlestick/ai/components/AiHost";
+import { AiPanel } from "./candlestick/ai/components/AiPanel";
 import { ChartWatermark } from "./candlestick/components/ChartWatermark";
 import { ChartCustomWatermark } from "./candlestick/components/ChartCustomWatermark";
 import { customWatermarkShown, resetCustomWatermarkPosition } from "./candlestick/customWatermark";
@@ -2583,6 +2584,20 @@ function CandlestickChartBody({
    *  The answer itself lives in the assistant's transcript like any other. */
   const [strategyAiPromptId, setStrategyAiPromptId] = useState<string | null>(null);
   const [aiView, setAiView] = useState<AiView>("docked");
+  // Assistant dans la fenêtre « Rechercher un symbole » (ordinateur, assistant ancré) : ouvrir l'assistant ouvre cette
+  // fenêtre sur la bascule « Assistant IA », au lieu du panneau sur le côté. Le téléphone et les fenêtres flottante ou
+  // détachée gardent leur affichage.
+  const [aiSearchMode, setAiSearchMode] = useState<"symbols" | "ai">("symbols");
+  const aiInSearch = Boolean(ai) && Boolean(onSymbolSelect) && !isNarrowLayout && aiView === "docked";
+  useEffect(() => {
+    if (!aiInSearch || !aiOpen) return;
+    setAiSearchMode("ai");
+    setSymbolSearchOpen(true);
+    setAiOpen(false);
+  }, [aiInSearch, aiOpen, setAiOpen, setSymbolSearchOpen]);
+  useEffect(() => {
+    if (!symbolSearchOpen) setAiSearchMode("symbols");
+  }, [symbolSearchOpen]);
   const [detachedAiWindow, setDetachedAiWindow] = useState<Window | null>(null);
   /** Tears the assistant off into a window of its own, and closes the docked pane behind it —
    *  exigence : « quand on ouvre en modale ou dans une nouvelle fenêtre alors la PANE Assistant se
@@ -4309,6 +4324,30 @@ function CandlestickChartBody({
         symbolSearchOpen={symbolSearchOpen}
         setSymbolSearchOpen={setSymbolSearchOpen}
         symbolSearchMode={symbolSearchMode}
+        {...(aiInSearch && ai
+          ? {
+              ai: {
+                mode: aiSearchMode,
+                onModeChange: setAiSearchMode,
+                onAsk: (text: string) => void assistant.ask(text),
+                busy: assistant.busy,
+                panel: (
+                  <AiPanel
+                    open
+                    onClose={() => setSymbolSearchOpen(false)}
+                    chart={aiChart}
+                    send={aiSend ?? null}
+                    symbols={ai.symbols ?? []}
+                    assistant={assistant}
+                    draft={aiDraft}
+                    onDraftChange={setAiDraft}
+                    chrome="bare"
+                    embedded
+                  />
+                ),
+              },
+            }
+          : {})}
         symbolSearchQuery={symbolSearchQuery}
         setSymbolSearchQuery={setSymbolSearchQuery}
         symbolSearchCategory={symbolSearchCategory}

@@ -3108,3 +3108,7 @@
 .lq-chart-workspace__layout-copy:hover { background: color-mix(in srgb, var(--lq-color-text) 13%, transparent); }
 /* Apparence épurée : ni légende OHLC ni barres d'outils internes, seulement les courbes. */
 .lq-chart-workspace--clean .lq-chart__legend, .lq-chart-workspace--clean .lq-chart__indicator-legend, .lq-chart-workspace--clean .lq-chart__plot-topleft, .lq-chart-workspace--clean .lq-chart__pane-header { display: none !important; }
+
+/* Assistant IA dans le champ de recherche de la barre du haut. */
+.lq-ws-top__search-ai { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 2px; border-radius: var(--lq-radius-sm, 6px); color: var(--lq-color-accent, currentColor); cursor: pointer; }
+.lq-ws-top__search-ai:hover { background: color-mix(in srgb, currentColor 12%, transparent); }

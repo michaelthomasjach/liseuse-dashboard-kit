@@ -1385,6 +1385,7 @@ function ChartWorkspaceBody({
               }
             : {})}
           onSearch={topBar.onSearch ?? (topBar.search ? () => void activePanelContext()?.controls?.openSymbolSearch?.() : undefined)}
+          {...(ai ? { onAssistant: () => setAssistantOpen(true) } : {})}
           {...(topBar.layoutsMenu !== false
             ? {
                 layouts: {
@@ -1706,6 +1707,7 @@ function ChartWorkspaceBody({
         <WorkspaceStatusBar
           {...statusBar}
           tradingOpen={tradingOpen}
+          {...(scripting ? { scripts: { open: workspaceScripting.editorOpen, onToggle: () => workspaceScripting.setEditorOpen(!workspaceScripting.editorOpen) } } : {})}
           onHelp={() => {
             setHelpTab("features");
             setHelpOpen(true);
@@ -1965,8 +1967,10 @@ function ChartWorkspaceBody({
           panelOpen={sidePanelState.open}
           activeTab={activeTab}
           onToggleTab={toggleTab}
-          scripting={scripting ? { editorOpen: workspaceScripting.editorOpen, setEditorOpen: workspaceScripting.setEditorOpen } : undefined}
-          assistant={ai ? { open: assistantOpen, setOpen: setAssistantOpen } : undefined}
+          // Éditeur de scripts dans le pied de page, assistant dans le champ de recherche de la barre du haut, quand ils
+          // sont affichés ; sinon dans le rail, comme avant.
+          scripting={scripting && !(showStatusBar && statusBar) ? { editorOpen: workspaceScripting.editorOpen, setEditorOpen: workspaceScripting.setEditorOpen } : undefined}
+          assistant={ai && !(showTopBar && topBar) ? { open: assistantOpen, setOpen: setAssistantOpen } : undefined}
           broker={
             brokers !== undefined && brokers.length > 0
               ? { connected: broker.session === null ? 0 : 1, onOpen: () => setBrokerModalOpen(true) }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { MicIcon, PlugIcon, RedoIcon, RobotIcon, UndoIcon } from "../../icons";
+import { MicIcon, PlugIcon, RedoIcon, RobotIcon, UndoIcon, CodeIcon } from "../../icons";
 import { Popover } from "../../forms/Popover";
 import { speechRecognition } from "../../forms/Dictation";
 import { uiText } from "../candlestick/uiText";
@@ -98,6 +98,8 @@ export interface WorkspaceStatusBarProps extends ChartWorkspaceStatusBar {
   onToggleTrading?: () => void;
   /** Bouton d'aide, entre l'heure UTC et la latence. */
   onHelp?: () => void;
+  /** Éditeur de scripts : bouton « <> » du groupe de gauche. */
+  scripts?: { open: boolean; onToggle: () => void };
 }
 
 function useNow(periodMs: number): Date {
@@ -165,7 +167,7 @@ function VoiceButton({ onPrompt }: { onPrompt: (text: string) => void }) {
   );
 }
 
-export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, events, start, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading, onHelp }: WorkspaceStatusBarProps) {
+export function WorkspaceStatusBar({ plan, onAgents, connections, history = true, sessions, latencyMs, clock = true, events, start, onUndo, onRedo, onVoicePrompt, tradingPanel, tradingOpen, onToggleTrading, onHelp, scripts }: WorkspaceStatusBarProps) {
   const now = useNow(1000);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [connectionsOpen, setConnectionsOpen] = useState(false);
@@ -243,6 +245,18 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
             title={tradingOpen ? uiText("Masquer les positions", "Hide positions", "Ocultar posiciones") : uiText("Afficher les positions", "Show positions", "Mostrar posiciones")}
           >
             <TradingPanelIcon />
+          </button>
+        )}
+        {scripts && (
+          <button
+            type="button"
+            className={["lq-ws-status__button", scripts.open && "lq-ws-status__button--on"].filter(Boolean).join(" ")}
+            onClick={scripts.onToggle}
+            aria-pressed={scripts.open}
+            aria-label={uiText("Éditeur de scripts", "Script editor", "Editor de scripts")}
+            title={uiText("Éditeur de scripts", "Script editor", "Editor de scripts")}
+          >
+            <CodeIcon size={14} />
           </button>
         )}
         {start}

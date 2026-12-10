@@ -44,6 +44,9 @@ export interface AiPanelProps {
   /** "bare" drops the header's own window controls — for the floating window and the detached one,
    *  each of which supplies its own way out and its own frame. The docked pane is "full". */
   chrome?: "full" | "bare";
+  /** Rendu dans la fenêtre « Rechercher un symbole » : sans zone de saisie (le champ de recherche en tient lieu) ni
+   *  titre ; nouvelle conversation et liste des conversations gardées. */
+  embedded?: boolean;
 }
 
 /** Texte d'invite de la zone de saisie, dans la langue de l'interface. */
@@ -67,6 +70,7 @@ export function AiPanel({
   onRequestWindow,
   onRequestDetach,
   chrome = "full",
+  embedded = false,
 }: AiPanelProps) {
   const { transcript, busy, ask, stop, reset, conversations, activeConversationId, newConversation, selectConversation, deleteConversation } = assistant;
   /** Liste des conversations (menu déroulant du kit sous le titre) et conversation dont la suppression attend confirmation. */
@@ -221,7 +225,7 @@ export function AiPanel({
 
   return (
     <aside
-      className={["lq-ai", chrome === "bare" && "lq-ai--bare"].filter(Boolean).join(" ")}
+      className={["lq-ai", chrome === "bare" && "lq-ai--bare", embedded && "lq-ai--embedded"].filter(Boolean).join(" ")}
       aria-label="Assistant"
     >
       <header className="lq-ai__header">
@@ -468,6 +472,7 @@ export function AiPanel({
         />
       )}
 
+      {!embedded && (
       <div className="lq-ai__composer">
         {menuOpen && (
           <ul className="lq-ai__menu" role="listbox" aria-label={uiText("Commandes", "Commands", "Comandos")}>
@@ -625,6 +630,7 @@ export function AiPanel({
           </span>
         </div>
       </div>
+      )}
     </aside>
   );
 }

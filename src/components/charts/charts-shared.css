@@ -6241,5 +6241,12 @@ button.lq-chart__legend-item {
 .lq-chart__day-change--up { color: var(--lq-color-up); background: color-mix(in srgb, var(--lq-color-up) 16%, transparent); }
 .lq-chart__day-change--down { color: var(--lq-color-down); background: color-mix(in srgb, var(--lq-color-down) 16%, transparent); }
 .lq-chart__day-change + .lq-chart__header-right { margin-left: 8px; }
-@container (max-width: 640px) { .lq-chart__day-change { display: none; } }
-@media (max-width: 640px) { .lq-chart__day-change { display: none; } }
+/* Cours actuel juste à gauche de la variation du jour : même taille, couleur neutre. */
+.lq-chart__day-price {
+  display: inline-flex; align-items: center; height: 26px; margin-left: auto; padding: 0 4px; flex: none;
+  font-size: 15px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--lq-color-text);
+}
+.lq-chart__day-price + .lq-chart__day-change { margin-left: 6px; }
+@container (max-width: 640px) { .lq-chart__day-change, .lq-chart__day-price { display: none; } }
+@media (max-width: 640px) { .lq-chart__day-change, .lq-chart__day-price { display: none; } }

@@ -3284,6 +3284,7 @@ function CandlestickChartBody({
           headerActions={headerActions}
           dayChangeText={dayChangeText}
           dayChangeUp={dayReadout.delta >= 0}
+          dayPriceText={dayReadout.candle ? pFmt(dayReadout.candle.close) : undefined}
           {...(onSymbolSelect ? { symbolButtonLabel: symbol ?? uiText("Symbole", "Symbol", "Símbolo"), onSymbolButtonClick: () => openSymbolSearch("select") } : {})}
           timeframes={timeframes}
           timeframe={timeframe}

@@ -13,7 +13,10 @@ import { CLICK_DRAG_THRESHOLD } from "../constants";
  *    Le coin suit le pointeur (aimant compris) ; le coin de la ligne 1 à la même extrémité le suit du
  *    même déplacement, la largeur reste la même — symétrique du glisser d'un point de la ligne 1, et
  *    conforme au modèle de TradingView (deux points du niveau 0 + un décalage en prix du niveau 1). */
-export type ChannelHandle = "line1Mid" | "line2Mid" | "line2Start" | "line2End";
+/** « deviation » : poignée d'une des deux parallèles de la « Déviation » d'une ligne (voir lineDeviation.ts). */
+import { deviationFromDrag } from "../lineDeviation";
+
+export type ChannelHandle = "line1Mid" | "line2Mid" | "line2Start" | "line2End" | "deviation";
 
 // Same shape as useDrawingInteractions' own local MutableRef — duplicated rather than imported
 // to avoid a needless cross-file type dependency for something this small.
@@ -93,6 +96,13 @@ export function useAxisHandleDrag({
     const dr = drawings.find((d) => d.id === drag.id);
     if (!dr) return;
     const rect = zoomRef.current!.getBoundingClientRect();
+    if (channelHandleRef.current === "deviation") {
+      // Déviation : l'écart suit la distance de prix entre le pointeur et la ligne centrale (au milieu de la ligne).
+      const centre = dr.lineType === "horizontal" || dr.lineType === "ray" ? dr.y1 : (dr.y1 + dr.y2) / 2;
+      const deviation = deviationFromDrag(centre, zoomedPriceScale.invert(e.clientY - rect.top));
+      commitDrawings(drawings.map((d) => (d.id === drag.id ? { ...d, deviation } : d)));
+      return;
+    }
     if (dr.lineType === "horizontal") {
       const mouseY = e.clientY - rect.top;
       const pane = paneScaleAndOffset(dr.valueAxis);

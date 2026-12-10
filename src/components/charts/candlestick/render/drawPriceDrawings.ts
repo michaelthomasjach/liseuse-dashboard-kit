@@ -48,6 +48,7 @@ import { SHAPE_LINE_TYPES } from "../shapeGeometry";
 import { textPx } from "./canvasTextScale";
 import { drawSupportResistance } from "./drawSupportResistance";
 import { srAutoActive } from "../supportResistance";
+import { deviationOf } from "../lineDeviation";
 
 const PITCHFORK_LINE_TYPES = new Set(["pitchfork", "schiffPitchfork", "modifiedSchiffPitchfork", "insidePitchfork"]);
 
@@ -188,6 +189,39 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
       ctx.moveTo(drawX1, drawY1);
       ctx.lineTo(drawX2, drawY2);
       ctx.stroke();
+
+      // « Déviation » : deux parallèles à ± l'écart de prix, et un fond léger entre elles (la ligne devient une zone).
+      const deviation = deviationOf(dr);
+      if (deviation > 0) {
+        const up1 = zoomedPriceScale(dr.y1 + deviation) - zoomedPriceScale(dr.y1);
+        const up2 = startsFromEdge || dr.lineType === "ray" ? up1 : zoomedPriceScale(dr.y2 + deviation) - zoomedPriceScale(dr.y2);
+        const dn1 = zoomedPriceScale(dr.y1 - deviation) - zoomedPriceScale(dr.y1);
+        const dn2 = startsFromEdge || dr.lineType === "ray" ? dn1 : zoomedPriceScale(dr.y2 - deviation) - zoomedPriceScale(dr.y2);
+        // Écarts en pixels aux deux bouts tracés (ligne prolongée : interpolés le long de x1 → x2).
+        const t = (x: number) => (x2 === x1 ? 0 : (x - x1) / (x2 - x1));
+        const at = (a: number, b: number, x: number) => a + (b - a) * t(x);
+        const u1 = at(up1, up2, drawX1), u2 = at(up1, up2, drawX2), d1 = at(dn1, dn2, drawX1), d2 = at(dn1, dn2, drawX2);
+        ctx.save();
+        ctx.globalAlpha = FILL_ALPHA;
+        ctx.fillStyle = dr.fillColor ?? lineColor;
+        ctx.beginPath();
+        ctx.moveTo(drawX1, drawY1 + u1);
+        ctx.lineTo(drawX2, drawY2 + u2);
+        ctx.lineTo(drawX2, drawY2 + d2);
+        ctx.lineTo(drawX1, drawY1 + d1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha *= 0.8;
+        ctx.beginPath();
+        ctx.moveTo(drawX1, drawY1 + u1);
+        ctx.lineTo(drawX2, drawY2 + u2);
+        ctx.moveTo(drawX1, drawY1 + d1);
+        ctx.lineTo(drawX2, drawY2 + d2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // arrowLeft/arrowRight only apply to a free two-point line — always drawn at x1/y1–x2/y2
       // themselves (never the extended edges above, since the two are mutually exclusive in the

@@ -30,6 +30,7 @@ import { TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS } from "../constants";
 import { tableCellRect } from "../drawingGeometry";
 import { defaultYAxisGutter, type ChartYAxisGutter } from "../chartStyle";
 import { uiText } from "../uiText";
+import { deviationOf } from "../lineDeviation";
 
 // One per TextEntryState.tool — module-scope since it depends on nothing render-specific.
 /** Valeur par défaut stable de `selectedDrawingIds`. */
@@ -830,6 +831,41 @@ export function ChartCanvasOverlay({
                 </g>
               );
             })();
+              // « Déviation » : une poignée sur chacune des deux parallèles, au milieu de la ligne (ou au même x que la
+              // poignée d'une ligne horizontale / l'ancre d'une demi-droite) ; la glisser change l'écart des deux côtés.
+              const deviation = handles ? deviationOf(dr) : 0;
+              const deviationHandles =
+                deviation > 0
+                  ? (() => {
+                      const isFlat = dr.lineType === "horizontal" || dr.lineType === "ray";
+                      const hx =
+                        dr.lineType === "horizontal"
+                          ? dims.boundedWidth * AXIS_HANDLE_FRACTION_X
+                          : dr.lineType === "ray"
+                            ? zoomedXScale(indexForDate(dr.x1) + 0.5)
+                            : (zoomedXScale(indexForDate(dr.x1) + 0.5) + zoomedXScale(indexForDate(dr.x2) + 0.5)) / 2;
+                      const centre = isFlat ? dr.y1 : (dr.y1 + dr.y2) / 2;
+                      return [centre + deviation, centre - deviation].map((price, i) => (
+                        <DrawingHandle
+                          color={dr.color}
+                          key={`deviation-${i}`}
+                          cx={hx}
+                          cy={zoomedPriceScale(price)}
+                          cursor={dr.locked ? undefined : "ns"}
+                          onPointerDown={handleAxisHandlePointerDown(dr.id, "deviation")}
+                          onPointerMove={handleAxisHandlePointerMove}
+                          onPointerUp={handleAxisHandlePointerUp}
+                        />
+                      ));
+                    })()
+                  : null;
+              if (deviationHandles)
+                return (
+                  <g key={`handles-${dr.id}`} clipPath={`url(#${clipId}-price)`}>
+                    {handles}
+                    {deviationHandles}
+                  </g>
+                );
               return handles && (!dr.valueAxis || dr.valueAxis === "price") ? (
                 <g key={`handles-${dr.id}`} clipPath={`url(#${clipId}-price)`}>
                   {handles}

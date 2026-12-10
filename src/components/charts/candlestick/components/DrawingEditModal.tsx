@@ -23,6 +23,7 @@ import { styleOf, toolKeyOf, withStyle, type DrawingStylesApi } from "../drawing
 import { SaveStyleField } from "./DrawingStylesMenu";
 import { uiText } from "../uiText";
 import { SR_AUTO_LINE_TYPES, isHorizontalDrawing } from "../supportResistance";
+import { defaultDeviation, supportsDeviation } from "../lineDeviation";
 
 // Same catalog the main chart's own display-mode menu offers (see ChartHeader).
 /** Modes d'affichage d'un symbole comparé, libellés à chaque rendu (langue de l'interface). */
@@ -277,6 +278,23 @@ export function DrawingEditModal({
               label={uiText("Ligne médiane", "Median line", "Línea mediana")}
             />
           )}
+          {/* Déviation : deux parallèles à ± l'écart de prix autour de la ligne, avec un fond léger entre elles. */}
+          {supportsDeviation(draft) && (
+            <Checkbox
+              checked={draft.deviationOn === true}
+              onChange={(on) => setDraft({ ...draft, deviationOn: on, deviation: draft.deviation ?? defaultDeviation(draft) })}
+              label={uiText("Déviation (zone autour de la ligne)", "Deviation (zone around the line)", "Desviación (zona alrededor de la línea)")}
+            />
+          )}
+          {supportsDeviation(draft) && draft.deviationOn === true && (
+            <InputNumber
+              label={uiText("Écart de la déviation (prix)", "Deviation distance (price)", "Distancia de la desviación (precio)")}
+              min={0}
+              step={0.01}
+              value={draft.deviation ?? defaultDeviation(draft)}
+              onChange={(v) => setDraft({ ...draft, deviation: v === "" || v <= 0 ? draft.deviation : v })}
+            />
+          )}
           {/* Support / résistance automatique : vert là où les bougies clôturent au-dessus, rouge en dessous. Seulement
               à l'horizontale : un canal en pente garde la case grisée. */}
           {SR_AUTO_LINE_TYPES.has(draft.lineType ?? "") && (
@@ -287,7 +305,7 @@ export function DrawingEditModal({
               label={
                 isHorizontalDrawing(draft)
                   ? uiText("Support / résistance automatique (vert au-dessus, rouge en dessous)", "Automatic support / resistance (green above, red below)", "Soporte / resistencia automático (verde encima, rojo debajo)")
-                  : uiText("Support / résistance automatique : le canal doit être horizontal", "Automatic support / resistance: the channel must be horizontal", "Soporte / resistencia automático: el canal debe ser horizontal")
+                  : uiText("Support / résistance automatique : le tracé doit être horizontal", "Automatic support / resistance: the drawing must be horizontal", "Soporte / resistencia automático: el trazo debe ser horizontal")
               }
             />
           )}

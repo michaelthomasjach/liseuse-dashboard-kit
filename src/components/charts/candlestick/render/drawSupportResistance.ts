@@ -4,6 +4,8 @@ import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface"
 import { lineDashArray, drawDrawingText } from "../drawingRender";
 import { FILL_ALPHA } from "../drawingFills";
 import { srBand, srSegments } from "../supportResistance";
+import { deviationOf } from "../lineDeviation";
+import { effectiveExtendOf } from "../drawingGeometry";
 
 /** Canal, ligne horizontale ou demi-droite en mode « Support / résistance automatique » : chaque morceau du tracé prend
  *  la couleur de hausse là où les bougies clôturent au-dessus (support), celle de baisse là où elles clôturent en
@@ -33,9 +35,19 @@ export function drawSupportResistance(
     const b = zoomedXScale(indexForDate(dr.x2) + 0.5);
     xa = Math.min(a, b);
     xb = Math.max(a, b);
+    // Ligne de tendance tracée à l'horizontale : prolongée à gauche / à droite comme dans le rendu normal.
+    if (!isChannel) {
+      const extend = effectiveExtendOf(dr);
+      if (extend === "left" || extend === "both") xa = 0;
+      if (extend === "right" || extend === "both") xb = dims.boundedWidth;
+    }
   }
-  const yA = zoomedPriceScale(dr.y1);
-  const yB = isChannel ? zoomedPriceScale(dr.y1 + (dr.channelOffset ?? 0)) : yA;
+  // Ligne seule avec « Déviation » : une zone entre ± l'écart, la ligne centrale tracée pleine au milieu.
+  const dev = isChannel ? 0 : deviationOf(dr);
+  const yA = zoomedPriceScale(isChannel ? dr.y1 : dr.y1 + dev);
+  const yB = isChannel ? zoomedPriceScale(dr.y1 + (dr.channelOffset ?? 0)) : zoomedPriceScale(dr.y1 - dev);
+  const isBand = isChannel || dev > 0;
+  const yCentre = zoomedPriceScale(dr.y1);
 
   const { lo, hi } = srBand(dr);
   const closes = data.map((d) => d.close);
@@ -51,7 +63,7 @@ export function drawSupportResistance(
     const to = Math.min(xb, right);
     if (to <= from) return;
     const color = colorOf(seg.state);
-    if (isChannel) {
+    if (isBand) {
       ctx.save();
       ctx.globalAlpha = FILL_ALPHA;
       ctx.fillStyle = color;
@@ -63,9 +75,13 @@ export function drawSupportResistance(
     ctx.beginPath();
     ctx.moveTo(from, yA);
     ctx.lineTo(to, yA);
-    if (isChannel) {
+    if (isBand) {
       ctx.moveTo(from, yB);
       ctx.lineTo(to, yB);
+    }
+    if (dev > 0) {
+      ctx.moveTo(from, yCentre);
+      ctx.lineTo(to, yCentre);
     }
     ctx.stroke();
     if (isChannel && dr.channelMedian !== false) {
@@ -82,5 +98,5 @@ export function drawSupportResistance(
   ctx.restore();
 
   const lastColor = colorOf(segments.length ? segments[segments.length - 1].state : null);
-  if (dr.text) drawDrawingText(ctx, dr, xa, yA, xb, yA, lastColor, style.fontFamily, isChannel ? [xa, yB, xb, yB] : undefined);
+  if (dr.text) drawDrawingText(ctx, dr, xa, dev > 0 ? yCentre : yA, xb, dev > 0 ? yCentre : yA, lastColor, style.fontFamily, isChannel ? [xa, yB, xb, yB] : undefined);
 }

@@ -115,6 +115,11 @@ export interface TrendLineDrawing {
    *  passe en vert là où les bougies clôturent au-dessus (support) et en rouge là où elles clôturent en dessous
    *  (résistance). Voir supportResistance.ts. */
   srAuto?: boolean;
+  /** Ligne de tendance, ligne étendue, ligne horizontale, demi-droite : « Déviation », deux lignes parallèles à ± `deviation`
+   *  (écart de prix, symétrique) avec un fond léger entre elles. Voir lineDeviation.ts. */
+  deviationOn?: boolean;
+  /** Écart de prix de la déviation ; absent : 0,5 % du prix de la ligne. */
+  deviation?: number;
   /** "channel"/"disjointChannel" : marge d'erreur, une bande de tolérance de part et d'autre de chacun des deux bords,
    *  où le prix peut déborder avant de rebondir (voir channelMargin.ts). Absent : éteinte. */
   channelMargin?: boolean;

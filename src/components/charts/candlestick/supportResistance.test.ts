@@ -8,7 +8,8 @@ describe("supportResistance", () => {
     expect(isHorizontalDrawing({ lineType: "channel", y1: 100, y2: 100 })).toBe(true);
     expect(isHorizontalDrawing({ lineType: "channel", y1: 100, y2: 101 })).toBe(false);
     expect(isHorizontalDrawing({ lineType: "horizontal", y1: 1, y2: 5 })).toBe(true);
-    expect(isHorizontalDrawing({ lineType: undefined, y1: 1, y2: 1 })).toBe(false);
+    expect(isHorizontalDrawing({ lineType: undefined, y1: 1, y2: 1 })).toBe(true);
+    expect(isHorizontalDrawing({ lineType: "fibonacci", y1: 1, y2: 1 } as never)).toBe(false);
   });
   it("n'active le mode que sur un tracé horizontal", () => {
     expect(srAutoActive({ ...(base as object), lineType: "channel", srAuto: true } as never)).toBe(true);

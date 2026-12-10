@@ -1,3 +1,4 @@
+import { defaultDeviation, supportsDeviation } from "./candlestick/lineDeviation";
 import { ThemedColorContext } from "../forms/themedColor";
 import { resolveRegressionDrawings } from "./candlestick/regressionTrend";
 import { CHANNEL_MARGIN_TYPES, clampChannelMarginPct } from "./candlestick/channelMargin";
@@ -4105,6 +4106,17 @@ function CandlestickChartBody({
             onToggleTimeframeOnly={() =>
               commitDrawings(drawings.map((d) => (d.id === selectedDrawingId ? { ...d, timeframeOnly: !d.timeframeOnly } : d)))
             }
+            deviationOn={drawings.find((d) => d.id === selectedDrawingId)?.deviationOn ?? false}
+            onToggleDeviation={(() => {
+              const sel = drawings.find((d) => d.id === selectedDrawingId);
+              if (!sel || !supportsDeviation(sel)) return undefined;
+              return () =>
+                commitDrawings(
+                  drawings.map((d) =>
+                    d.id === selectedDrawingId ? { ...d, deviationOn: !d.deviationOn, deviation: d.deviation ?? defaultDeviation(d) } : d
+                  )
+                );
+            })()}
             locked={drawings.find((d) => d.id === selectedDrawingId)?.locked ?? false}
             onToggleLock={
               selectedDrawingId !== null

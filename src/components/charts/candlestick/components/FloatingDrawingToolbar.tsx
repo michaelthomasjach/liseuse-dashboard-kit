@@ -137,6 +137,9 @@ export interface FloatingDrawingToolbarProps {
   /** Dessin visible seulement sur son unité de temps, et la bascule (absente : pas de bouton). */
   timeframeOnly?: boolean;
   onToggleTimeframeOnly?: () => void;
+  /** « Déviation » de la ligne sélectionnée (zone à ± un écart de prix) et sa bascule (absente : pas de bouton). */
+  deviationOn?: boolean;
+  onToggleDeviation?: () => void;
   onToggleTimeframeLabel?: () => void;
   /** Unités de temps où le dessin peut être reporté (celles du graphique) et la bascule : le bouton de l'étiquette ouvre
    *  alors une liste (l'unité du dessin cochée, puis « Afficher l'étiquette »). Absent : le bouton bascule l'étiquette. */
@@ -185,6 +188,8 @@ export function FloatingDrawingToolbar({
   timeframeLabel,
   timeframeOnly,
   onToggleTimeframeOnly,
+  deviationOn,
+  onToggleDeviation,
   onToggleTimeframeLabel,
   timeframeChoice,
   styles,
@@ -399,6 +404,22 @@ export function FloatingDrawingToolbar({
           title={timeframeOnly ? uiText(`Visible seulement en ${timeframeLabel.text} — afficher partout`, `Only visible on ${timeframeLabel.text} — show everywhere`, `Visible solo en ${timeframeLabel.text} — mostrar en todas`) : uiText(`Masquer sur les autres unités de temps que ${timeframeLabel.text}`, `Hide on timeframes other than ${timeframeLabel.text}`, `Ocultar en las temporalidades distintas de ${timeframeLabel.text}`)}
         >
           <TimeframeLayersIcon size={14} />
+        </button>
+      )}
+      {onToggleDeviation && (
+        <button
+          type="button"
+          className={["lq-chart__icon-button", deviationOn && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
+          onClick={onToggleDeviation}
+          aria-pressed={deviationOn ?? false}
+          aria-label={uiText("Déviation (zone autour de la ligne)", "Deviation (zone around the line)", "Desviación (zona alrededor de la línea)")}
+          title={uiText("Déviation (zone autour de la ligne)", "Deviation (zone around the line)", "Desviación (zona alrededor de la línea)")}
+        >
+          <svg width={14} height={14} viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" aria-hidden="true">
+            <path d="M2 10.5 12 3.5" />
+            <path d="M2 7.5 12 0.5" strokeDasharray="2 2" opacity={0.7} />
+            <path d="M2 13.5 12 6.5" strokeDasharray="2 2" opacity={0.7} />
+          </svg>
         </button>
       )}
       <button

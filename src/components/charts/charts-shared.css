@@ -6103,8 +6103,8 @@ button.lq-chart__legend-item {
 .lq-chart__axis-corner { position: absolute; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 2px; height: 18px; }
 .lq-chart__axis-corner .lq-chart__log-toggle { position: static; width: 20px; display: inline-flex; align-items: center; justify-content: center; }
 /* Boutons du coin des axes : carrés, angles peu arrondis, lettres plus grandes. */
-.lq-chart__axis-corner { height: 20px; gap: 3px; }
-.lq-chart__axis-corner .lq-chart__log-toggle { width: 20px; height: 20px; border-radius: 3px; font-size: 0.72rem; }
+.lq-chart__axis-corner { height: 18px; gap: 3px; }
+.lq-chart__axis-corner .lq-chart__log-toggle { width: 18px; height: 18px; border-radius: 3px; font-size: 0.8rem; font-weight: 600; line-height: 1; }
 /* Agrandir / réduire une fenêtre de l'espace de travail : bouton carré discret en haut à droite du tracé. */
 .lq-chart__panel-expand { position: absolute; z-index: 6; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--lq-color-text-muted); background: color-mix(in srgb, var(--lq-color-bg) 70%, transparent); border: 1px solid var(--lq-color-border-subtle); border-radius: 4px; cursor: pointer; }
 .lq-chart__panel-expand:hover { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 10%, var(--lq-color-bg)); }

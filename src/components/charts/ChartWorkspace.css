@@ -2927,6 +2927,8 @@
 .lq-ws-top__tab--drop { margin-left: var(--lq-drop-gap, 80px); }
 .lq-ws-top__tabs--drop-end > .lq-ws-top__tab:not(.lq-ws-top__tab--dragging):nth-last-child(1 of .lq-ws-top__tab:not(.lq-ws-top__tab--dragging)) { margin-right: var(--lq-drop-gap, 80px); }
 .lq-ws-top__tab-hint { white-space: nowrap; }
+/* Copie de l'onglet qui suit la souris pendant le glisser : fond du panneau, pour rester lisible. */
+.lq-ws-top__tab--ghost { display: inline-flex; align-items: center; background: var(--lq-color-panel); color: var(--lq-color-text); border-radius: var(--lq-radius-md); }
 
 /* Places boursières : une frise de 24 h (UTC) par place, la séance en barre, l'heure actuelle en trait. */
 .lq-ws-status__sessions { min-width: min(580px, calc(100vw - 16px)); gap: 4px; }

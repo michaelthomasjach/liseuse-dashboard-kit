@@ -133,9 +133,20 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                 data-tab-id={t.id}
                 draggable={Boolean(onReorderTabs) && tabs.length > 1 && editing?.id !== t.id}
                 onDragStart={(e) => {
-                  setDragId(t.id);
                   e.dataTransfer.effectAllowed = "move";
                   e.dataTransfer.setData("text/plain", t.label);
+                  // L'onglet suit la souris : image de glisser = copie de l'onglet (posée hors écran le temps que le
+                  // navigateur la photographie), et l'onglet d'origine n'est masqué qu'à l'image suivante — masqué
+                  // tout de suite, le navigateur photographiait un onglet invisible et rien ne suivait la souris.
+                  const tab = e.currentTarget;
+                  const box = tab.getBoundingClientRect();
+                  const ghost = tab.cloneNode(true) as HTMLElement;
+                  ghost.classList.add("lq-ws-top__tab--ghost");
+                  Object.assign(ghost.style, { position: "fixed", top: "-1000px", left: "-1000px", width: `${box.width}px`, height: `${box.height}px`, pointerEvents: "none" });
+                  document.body.appendChild(ghost);
+                  e.dataTransfer.setDragImage(ghost, e.clientX - box.left, e.clientY - box.top);
+                  setTimeout(() => ghost.remove(), 0);
+                  requestAnimationFrame(() => setDragId(t.id));
                   const strip = e.currentTarget.parentElement;
                   setDragWidth(e.currentTarget.getBoundingClientRect().width);
                   dragMids.current = strip

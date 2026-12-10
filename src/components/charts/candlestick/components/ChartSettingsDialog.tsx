@@ -411,7 +411,13 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
               </button>
             )}
             {current === "symbole" && SymbolPage(props)}
-            {current === "bougies" && <ChartTypeSettings {...props} theme={theme} mode={props.chartDisplayMode} />}
+            {current === "bougies" && (
+              <ChartTypeSettings
+                {...props}
+                theme={theme}
+                mode={initialChartTypeTab(props.initialTarget, props.chartDisplayMode)}
+              />
+            )}
             {current === "ligne-etat" && StatusLinePage(props)}
             {current === "echelles" && ScalesPage(props)}
             {current === "toile" && CanvasPage({ ...props, themeColors })}
@@ -1108,6 +1114,15 @@ export function ChartSymbolSettings(p: ChartSymbolSettingsProps) {
 }
 
 /** Les sous-onglets de l'onglet « Bougies » : un par type de graphique du kit, dans l'ordre du sélecteur de type. */
+/**
+ * Sous-onglet ouvert d'abord dans l'onglet « Bougies » : celui demandé par la roue dentée du menu des types de graphique
+ * (`{ page: "bougies", section: <type> }`), sinon le type affiché.
+ */
+export function initialChartTypeTab(target: { page: string; section?: string } | undefined, current: ChartDisplayMode): ChartDisplayMode {
+  if (target?.page !== "bougies") return current;
+  return CHART_DISPLAY_MODES.find((m) => m.mode === target.section)?.mode ?? current;
+}
+
 const chartTypeTabs = () => CHART_DISPLAY_MODES.map((m) => ({ mode: m.mode, label: m.label }));
 
 /** Les réglages de couleur propres à chaque type (pour « Revenir aux couleurs du thème » d'un sous-onglet). */

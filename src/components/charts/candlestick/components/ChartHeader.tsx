@@ -19,6 +19,7 @@ import {
   SearchIcon,
   CameraIcon,
   VisibleRangeIcon,
+  SettingsIcon,
 } from "../../../icons";
 import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface";
 import type { TimeframeEntry } from "../interfaces/TimeframeEntry.interface";
@@ -75,6 +76,8 @@ export interface ChartHeaderProps {
   chartDisplayMode: ChartDisplayMode;
   setChartDisplayMode: (mode: ChartDisplayMode) => void;
   onChartDisplayModeChange: ((mode: ChartDisplayMode) => void) | undefined;
+  /** Ouvre les paramètres système sur l'onglet Bougies, sous-onglet du type donné (roue dentée du menu). */
+  onOpenChartTypeSettings?: (mode: ChartDisplayMode) => void;
   showIndicators: boolean;
   setIndicatorSearchQuery: (query: string) => void;
   setIndicatorPickerOpen: (open: boolean) => void;
@@ -181,6 +184,7 @@ export function ChartHeader({
   chartDisplayMode,
   setChartDisplayMode,
   onChartDisplayModeChange,
+  onOpenChartTypeSettings,
   showIndicators,
   setIndicatorSearchQuery,
   setIndicatorPickerOpen,
@@ -427,21 +431,37 @@ export function ChartHeader({
       <Popover open={displayModeOpen} onClose={() => setDisplayModeOpen(() => false)} anchorRef={displayModeAnchorRef} placement="bottom">
         <div className="lq-chart__display-mode-menu">
           {CHART_DISPLAY_MODES.map((entry) => (
-            <button
-              key={entry.mode}
-              type="button"
-              className={["lq-chart__display-mode-option", entry.mode === chartDisplayMode && "lq-chart__display-mode-option--selected"]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={() => {
-                setChartDisplayMode(entry.mode);
-                onChartDisplayModeChange?.(entry.mode);
-                setDisplayModeOpen(() => false);
-              }}
-            >
-              <entry.icon size={15} />
-              {entry.label}
-            </button>
+            <div key={entry.mode} className="lq-chart__display-mode-row">
+              <button
+                type="button"
+                className={["lq-chart__display-mode-option", entry.mode === chartDisplayMode && "lq-chart__display-mode-option--selected"]
+                  .filter(Boolean)
+                  .join(" ")}
+                onClick={() => {
+                  setChartDisplayMode(entry.mode);
+                  onChartDisplayModeChange?.(entry.mode);
+                  setDisplayModeOpen(() => false);
+                }}
+              >
+                <entry.icon size={15} />
+                {entry.label}
+              </button>
+              {onOpenChartTypeSettings && (
+                <button
+                  type="button"
+                  className="lq-chart__display-mode-settings"
+                  aria-label={uiText(`Paramètres : ${entry.label}`, `Settings: ${entry.label}`, `Ajustes: ${entry.label}`)}
+                  title={uiText("Paramètres", "Settings", "Ajustes")}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDisplayModeOpen(() => false);
+                    onOpenChartTypeSettings(entry.mode);
+                  }}
+                >
+                  <SettingsIcon size={13} />
+                </button>
+              )}
+            </div>
           ))}
         </div>
       </Popover>

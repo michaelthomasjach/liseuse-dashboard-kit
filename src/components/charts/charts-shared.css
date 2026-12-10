@@ -1862,6 +1862,49 @@ button.lq-chart__legend-item {
   min-width: 220px;
 }
 
+.lq-chart__display-mode-row {
+  position: relative;
+}
+
+/* Roue dentée des paramètres du type : visible seulement au survol ou au focus de la ligne. */
+.lq-chart__display-mode-settings {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: var(--lq-radius-sm);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.lq-chart__display-mode-row:hover .lq-chart__display-mode-settings,
+.lq-chart__display-mode-row:focus-within .lq-chart__display-mode-settings {
+  opacity: 0.8;
+  pointer-events: auto;
+}
+
+.lq-chart__display-mode-settings:hover,
+.lq-chart__display-mode-settings:focus-visible {
+  opacity: 1;
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  outline: none;
+}
+
+.lq-chart__display-mode-row:hover .lq-chart__display-mode-option:not(.lq-chart__display-mode-option--selected) {
+  background-color: var(--lq-color-hover);
+}
+
 .lq-chart__display-mode-option {
   display: flex;
   align-items: center;

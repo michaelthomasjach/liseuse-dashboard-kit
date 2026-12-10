@@ -3281,6 +3281,7 @@ function CandlestickChartBody({
           chartDisplayMode={chartDisplayMode}
           setChartDisplayMode={setChartDisplayMode}
           onChartDisplayModeChange={onChartDisplayModeChange}
+          onOpenChartTypeSettings={(mode) => openSettingsAt("bougies", mode)}
           showIndicators={showIndicators}
           setIndicatorSearchQuery={setIndicatorSearchQuery}
           setIndicatorPickerOpen={setIndicatorPickerOpen}

@@ -295,6 +295,31 @@ export function DrawingEditModal({
               onChange={(v) => setDraft({ ...draft, deviation: v === "" || v <= 0 ? draft.deviation : v })}
             />
           )}
+          {/* Style et épaisseur des deux lignes de déviation, indépendants de la ligne centrale. */}
+          {supportsDeviation(draft) && draft.deviationOn === true && (
+            <div className="lq-chart__edit-drawing-row">
+              <Select
+                label={uiText("Style des lignes de déviation", "Deviation lines style", "Estilo de las líneas de desviación")}
+                value={draft.deviationLineStyle ?? draft.lineStyle ?? (draft.dashed ? "dashed" : "solid")}
+                onChange={(v) => setDraft({ ...draft, deviationLineStyle: v })}
+                options={[
+                  { value: "solid", label: uiText("Continu", "Solid", "Continua") },
+                  { value: "dashed", label: uiText("Tirets", "Dashed", "Discontinua") },
+                  { value: "dotted", label: uiText("Pointillés", "Dotted", "Punteada") },
+                  { value: "dashdot", label: uiText("Tiret-point", "Dash-dot", "Raya-punto") },
+                ]}
+              />
+              <InputNumber
+                label={uiText("Épaisseur des lignes de déviation", "Deviation lines width", "Grosor de las líneas de desviación")}
+                min={0.5}
+                max={8}
+                step={0.5}
+                suffix="px"
+                value={draft.deviationLineWidth ?? draft.strokeWidth ?? 1.5}
+                onChange={(v) => setDraft({ ...draft, deviationLineWidth: v === "" || v <= 0 ? draft.deviationLineWidth : v })}
+              />
+            </div>
+          )}
           {/* Support / résistance automatique : vert là où les bougies clôturent au-dessus, rouge en dessous. Seulement
               à l'horizontale : un canal en pente garde la case grisée. */}
           {SR_AUTO_LINE_TYPES.has(draft.lineType ?? "") && (
@@ -304,7 +329,7 @@ export function DrawingEditModal({
               onChange={(on) => setDraft({ ...draft, srAuto: on })}
               label={
                 isHorizontalDrawing(draft)
-                  ? uiText("Support / résistance automatique (vert au-dessus, rouge en dessous)", "Automatic support / resistance (green above, red below)", "Soporte / resistencia automático (verde encima, rojo debajo)")
+                  ? uiText("Support / résistance automatique (couleur selon la clôture au-dessus ou en dessous)", "Automatic support / resistance (colour by close above or below)", "Soporte / resistencia automático (color según el cierre encima o debajo)")
                   : uiText("Support / résistance automatique : le tracé doit être horizontal", "Automatic support / resistance: the drawing must be horizontal", "Soporte / resistencia automático: el trazo debe ser horizontal")
               }
             />

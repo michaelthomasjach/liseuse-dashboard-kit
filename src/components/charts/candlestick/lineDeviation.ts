@@ -1,4 +1,5 @@
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
+import { lineDashArray } from "./drawingRender";
 
 /** Tracés qui acceptent une « Déviation » : ligne de tendance, ligne étendue, ligne horizontale, demi-droite. */
 export const DEVIATION_LINE_TYPES = new Set(["", "extended", "horizontal", "ray"]);
@@ -23,4 +24,14 @@ export function deviationOf(dr: TrendLineDrawing): number {
 /** Nouvelle déviation après le glisser d'une poignée : distance de prix entre le pointeur et la ligne centrale. */
 export function deviationFromDrag(centrePrice: number, pointerPrice: number): number {
   return Math.round(Math.max(Math.abs(pointerPrice - centrePrice), 1e-4) * 10000) / 10000;
+}
+
+/** Tirets des deux lignes de déviation : leur propre style s'il est choisi, sinon celui de la ligne centrale. */
+export function deviationDashArray(dr: TrendLineDrawing): number[] {
+  return dr.deviationLineStyle ? lineDashArray({ ...dr, lineStyle: dr.deviationLineStyle, dashed: undefined }) : lineDashArray(dr);
+}
+
+/** Épaisseur des deux lignes de déviation : la leur si elle est choisie, sinon celle de la ligne centrale. */
+export function deviationLineWidthOf(dr: TrendLineDrawing, centreWidth: number): number {
+  return dr.deviationLineWidth && dr.deviationLineWidth > 0 ? dr.deviationLineWidth : centreWidth;
 }

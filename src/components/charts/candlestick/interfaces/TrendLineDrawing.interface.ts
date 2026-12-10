@@ -124,6 +124,9 @@ export interface TrendLineDrawing {
   deviationOn?: boolean;
   /** Écart de prix de la déviation ; absent : 0,5 % du prix de la ligne. */
   deviation?: number;
+  /** Style et épaisseur des deux lignes de déviation ; absents : ceux de la ligne centrale. */
+  deviationLineStyle?: "solid" | "dashed" | "dotted" | "dashdot";
+  deviationLineWidth?: number;
   /** "channel"/"disjointChannel" : marge d'erreur, une bande de tolérance de part et d'autre de chacun des deux bords,
    *  où le prix peut déborder avant de rebondir (voir channelMargin.ts). Absent : éteinte. */
   channelMargin?: boolean;

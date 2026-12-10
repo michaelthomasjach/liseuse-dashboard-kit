@@ -35,6 +35,8 @@ export const DRAWING_STYLE_KEYS = [
   "srSupportColor",
   "srResistanceColor",
   "deviationOn",
+  "deviationLineStyle",
+  "deviationLineWidth",
   "channelMargin",
   "channelMarginPct",
   "regressionSource",

@@ -4,7 +4,7 @@ import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface"
 import { lineDashArray, drawDrawingText } from "../drawingRender";
 import { FILL_ALPHA } from "../drawingFills";
 import { srBand, srColorsOf, srSegments } from "../supportResistance";
-import { deviationOf } from "../lineDeviation";
+import { deviationDashArray, deviationLineWidthOf, deviationOf } from "../lineDeviation";
 import { effectiveExtendOf } from "../drawingGeometry";
 
 /** Canal, ligne horizontale ou demi-droite en mode « Support / résistance automatique » : chaque morceau du tracé prend
@@ -72,17 +72,32 @@ export function drawSupportResistance(
     ctx.strokeStyle = color;
     ctx.setLineDash(lineDashArray(dr));
     ctx.beginPath();
-    ctx.moveTo(from, yA);
-    ctx.lineTo(to, yA);
-    if (isBand) {
-      ctx.moveTo(from, yB);
-      ctx.lineTo(to, yB);
-    }
+    // Ligne centrale (avec déviation) ou bords du canal / ligne seule, au style du dessin.
     if (dev > 0) {
       ctx.moveTo(from, yCentre);
       ctx.lineTo(to, yCentre);
+    } else {
+      ctx.moveTo(from, yA);
+      ctx.lineTo(to, yA);
+      if (isBand) {
+        ctx.moveTo(from, yB);
+        ctx.lineTo(to, yB);
+      }
     }
     ctx.stroke();
+    if (dev > 0) {
+      // Les deux lignes de déviation, à leur propre style et épaisseur.
+      ctx.save();
+      ctx.setLineDash(deviationDashArray(dr));
+      ctx.lineWidth = deviationLineWidthOf(dr, ctx.lineWidth);
+      ctx.beginPath();
+      ctx.moveTo(from, yA);
+      ctx.lineTo(to, yA);
+      ctx.moveTo(from, yB);
+      ctx.lineTo(to, yB);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (isChannel && dr.channelMedian !== false) {
       ctx.save();
       ctx.setLineDash([6, 4]);

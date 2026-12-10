@@ -48,7 +48,7 @@ import { SHAPE_LINE_TYPES } from "../shapeGeometry";
 import { textPx } from "./canvasTextScale";
 import { drawSupportResistance } from "./drawSupportResistance";
 import { srAutoActive } from "../supportResistance";
-import { deviationOf } from "../lineDeviation";
+import { deviationDashArray, deviationLineWidthOf, deviationOf } from "../lineDeviation";
 
 const PITCHFORK_LINE_TYPES = new Set(["pitchfork", "schiffPitchfork", "modifiedSchiffPitchfork", "insidePitchfork"]);
 
@@ -214,6 +214,8 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
         ctx.restore();
         ctx.save();
         ctx.globalAlpha *= 0.8;
+        ctx.setLineDash(deviationDashArray(dr));
+        ctx.lineWidth = deviationLineWidthOf(dr, ctx.lineWidth);
         ctx.beginPath();
         ctx.moveTo(drawX1, drawY1 + u1);
         ctx.lineTo(drawX2, drawY2 + u2);

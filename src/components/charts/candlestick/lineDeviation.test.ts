@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultDeviation, deviationFromDrag, deviationOf, supportsDeviation } from "./lineDeviation";
+import { defaultDeviation, deviationDashArray, deviationFromDrag, deviationLineWidthOf, deviationOf, supportsDeviation } from "./lineDeviation";
 import { isHorizontalDrawing, srAutoActive, srBand } from "./supportResistance";
 
 const line = (extra: object) => ({ id: "l", x1: new Date(0), x2: new Date(1), y1: 100, y2: 100, ...extra }) as never;
@@ -27,5 +27,16 @@ describe("lineDeviation", () => {
     expect(srAutoActive(dr)).toBe(true);
     expect(srBand(dr)).toEqual({ lo: 98, hi: 102 });
     expect(srAutoActive(line({ srAuto: true, y2: 120 }))).toBe(false);
+  });
+});
+
+describe("style des lignes de déviation", () => {
+  it("reprend le style et l'épaisseur de la ligne centrale par défaut", () => {
+    expect(deviationDashArray({ lineStyle: "dashed" } as never)).toEqual([6, 4]);
+    expect(deviationLineWidthOf({} as never, 2)).toBe(2);
+  });
+  it("suit son propre style et sa propre épaisseur", () => {
+    expect(deviationDashArray({ lineStyle: "solid", deviationLineStyle: "dotted" } as never)).toEqual([1.5, 3]);
+    expect(deviationLineWidthOf({ deviationLineWidth: 3 } as never, 1.5)).toBe(3);
   });
 });

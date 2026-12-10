@@ -3,14 +3,16 @@ import { version } from "../../../../package.json";
 import { Modal } from "../../primitives/Modal";
 import { Tabs } from "../../primitives/Tabs";
 import { ShortcutsPanel } from "../candlestick/components/ShortcutsPanel";
+import { SketchHelpContent } from "../candlestick/components/SketchHelpModal";
 import { uiTable, uiText } from "../candlestick/uiText";
 
 /** Les onglets de l'aide : les fonctionnalités de l'espace de travail, et tous les raccourcis du kit. */
-export type WorkspaceHelpTab = "features" | "shortcuts";
+export type WorkspaceHelpTab = "features" | "shortcuts" | "sketch";
 
 const helpTabs = () => [
   { id: "features", label: uiText("Fonctionnalités", "Features", "Funciones") },
   { id: "shortcuts", label: uiText("Raccourcis", "Shortcuts", "Atajos") },
+  { id: "sketch", label: uiText("Dessin à main levée", "Freehand drawing", "Dibujo a mano alzada") },
 ];
 
 /** One entry per global feature the rail's own "?" button explains, in the order they read most
@@ -90,10 +92,12 @@ export function WorkspaceHelpModal({ open, onClose, onStartTour, tab, onTabChang
     onTabChange?.(id as WorkspaceHelpTab);
   };
   return (
-    <Modal open onClose={onClose} title={uiText("Fonctionnalités de l'espace de travail", "Workspace features", "Funciones del espacio de trabajo")} size={current === "shortcuts" ? "wide" : "default"}>
+    <Modal open onClose={onClose} title={uiText("Fonctionnalités de l'espace de travail", "Workspace features", "Funciones del espacio de trabajo")} size={current === "features" ? "default" : "wide"} footer={null}>
       <Tabs items={helpTabs()} value={current} onChange={changeTab} className="lq-chart-workspace__help-tabs" />
       {current === "shortcuts" ? (
         <ShortcutsPanel autoFocusSearch />
+      ) : current === "sketch" ? (
+        <SketchHelpContent />
       ) : (
         <>
       {/* First, above the list, because it is the shorter road to the same answer: the tour walks

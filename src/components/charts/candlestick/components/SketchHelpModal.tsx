@@ -125,16 +125,16 @@ const SHAPES: SketchHelpShape[] = [
 
 /** « Dessiner à main levée » : les formes reconnues, chacune avec l'illustration de son geste, et les gestes qui
  *  suivent (Tab, Échap, gribouillis). Ouverte depuis le menu « Lignes » de la barre d'outils. */
-export function SketchHelpModal({ open, onClose }: SketchHelpModalProps) {
-  if (!open) return null;
+/** Le contenu de l'aide du dessin à main levée : l'onglet « Dessin à main levée » de l'aide de l'espace de travail, et
+ *  la fenêtre `SketchHelpModal` d'un graphique utilisé seul. */
+export function SketchHelpContent() {
   return (
-    <Modal open onClose={onClose} title={uiText("Dessiner à main levée", "Freehand drawing", "Dibujar a mano alzada")} size="wide">
       <div className="lq-chart__sketch-help">
         <p>
           {uiText(
-            "Sans outil choisi, maintenez l'appui 1 seconde sans bouger sur la zone des prix (souris ou doigt), puis tracez. Au relâchement, le tracé est reconnu et remplacé par le dessin qu'il évoque, sélectionné avec sa barre d'outils. Un appui bref garde le défilement habituel du graphique.",
-            "With no tool selected, press and hold 1 second without moving on the price pane (mouse or finger), then draw. On release, the stroke is recognised and replaced by the drawing it resembles, selected with its toolbar. A quick press keeps the chart's usual panning.",
-            "Sin herramienta elegida, mantén pulsado 1 segundo sin moverte sobre la zona de precios (ratón o dedo) y luego traza. Al soltar, el trazo se reconoce y se sustituye por el dibujo que evoca, seleccionado con su barra de herramientas. Una pulsación breve conserva el desplazamiento habitual del gráfico.",
+            "Sans outil choisi, maintenez l'appui une demi-seconde sans bouger sur la zone des prix (souris ou doigt), puis tracez. Au relâchement, le tracé est reconnu et remplacé par le dessin qu'il évoque, sélectionné avec sa barre d'outils. Un appui bref garde le défilement habituel du graphique.",
+            "With no tool selected, press and hold half a second without moving on the price pane (mouse or finger), then draw. On release, the stroke is recognised and replaced by the drawing it resembles, selected with its toolbar. A quick press keeps the chart's usual panning.",
+            "Sin herramienta elegida, mantén pulsado medio segundo sin moverte sobre la zona de precios (ratón o dedo) y luego traza. Al soltar, el trazo se reconoce y se sustituye por el dibujo que evoca, seleccionado con su barra de herramientas. Una pulsación breve conserva el desplazamiento habitual del gráfico.",
           )}
         </p>
         <h3 className="lq-chart__sketch-help-title">{uiText("Formes reconnues", "Recognised shapes", "Formas reconocidas")}</h3>
@@ -170,6 +170,16 @@ export function SketchHelpModal({ open, onClose }: SketchHelpModalProps) {
           )}
         </p>
       </div>
+  );
+}
+
+/** Fenêtre de l'aide du dessin à main levée, pour un graphique hors `ChartWorkspace` (dans un espace de travail, le
+ *  « ? » ouvre l'aide de l'espace de travail sur l'onglet « Dessin à main levée »). */
+export function SketchHelpModal({ open, onClose }: SketchHelpModalProps) {
+  if (!open) return null;
+  return (
+    <Modal open onClose={onClose} title={uiText("Dessiner à main levée", "Freehand drawing", "Dibujar a mano alzada")} size="wide" footer={null}>
+      <SketchHelpContent />
     </Modal>
   );
 }

@@ -697,6 +697,10 @@ export interface CandlestickChartProps {
    *  Sans elle, le graphique ouvre sa propre fenêtre des raccourcis ; dans un `ChartWorkspace`, l'espace de travail
    *  la fournit et ouvre son aide sur l'onglet « Raccourcis ». */
   onOpenShortcuts?: () => void;
+  /** Aide du dessin à main levée (« ? » de la barre après un tracé, entrée des outils de lignes). Sans elle, le graphique
+   *  ouvre sa propre fenêtre ; dans un `ChartWorkspace`, l'aide de l'espace de travail s'ouvre sur l'onglet « Dessin à
+   *  main levée ». */
+  onOpenSketchHelp?: () => void;
   /** Results currently shown in the symbol-search modal. Searching/filtering — including for
    *  the "Favoris" pill, see `defaultFavoriteSymbolIds` — is entirely the caller's job: this is
    *  only what actually renders, driven by `onSymbolSearchChange`. */

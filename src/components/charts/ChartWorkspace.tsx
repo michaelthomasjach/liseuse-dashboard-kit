@@ -717,6 +717,11 @@ function ChartWorkspaceBody({
     setHelpTab("shortcuts");
     setHelpOpen(true);
   }, []);
+  // « ? » du dessin à main levée d'un graphique de la grille : l'aide de l'espace de travail, onglet « Dessin à main levée ».
+  const openSketchHelp = useCallback(() => {
+    setHelpTab("sketch");
+    setHelpOpen(true);
+  }, []);
   /** The guided tour, open on a first visit and never again on its own.
    *
    *  "Never again" is the whole contract: a tour that came back would be a tour nobody could get
@@ -1524,6 +1529,7 @@ function ChartWorkspaceBody({
             },
             // « Voir les raccourcis… » d'un graphique de la grille : l'aide de l'espace de travail, onglet « Raccourcis ».
             onOpenShortcuts: child.props.onOpenShortcuts ?? openShortcutsHelp,
+            onOpenSketchHelp: child.props.onOpenSketchHelp ?? openSketchHelp,
             // Le nom complet du symbole de la fenêtre, pris dans les listes de surveillance (menu du clic droit).
             ...(child.props.symbolName === undefined && child.props.symbol && watchlistNames.get(child.props.symbol)
               ? { symbolName: watchlistNames.get(child.props.symbol) }

@@ -187,14 +187,14 @@
 .lq-chart__sketch-swatch--on { outline: 2px solid var(--lq-color-text); outline-offset: 2px; }
 .lq-chart__sketch-sep { width: 1px; height: 16px; margin: 0 4px; background: var(--lq-color-border-subtle); }
 
-/* Appui maintenu avant le dessin à main levée : un anneau qui se remplit en 1 s sous le pointeur (il n'apparaît qu'après
+/* Appui maintenu avant le dessin à main levée : un anneau qui se remplit en 0,5 s (ease-out) sous le pointeur (il n'apparaît qu'après
    un court instant, pour qu'un simple clic ne le fasse pas clignoter). */
 .lq-chart__sketch-hold {
   position: absolute;
   z-index: 6;
   pointer-events: none;
   transform: rotate(-90deg);
-  animation: lq-sketch-hold-in 120ms ease-out 150ms both;
+  animation: lq-sketch-hold-in 100ms ease-out 80ms both;
 }
 .lq-chart__sketch-hold-track { fill: none; stroke: color-mix(in srgb, var(--lq-color-text) 18%, transparent); stroke-width: 3; }
 .lq-chart__sketch-hold-fill {
@@ -204,7 +204,7 @@
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: lq-sketch-hold-fill 1s linear forwards;
+  animation: lq-sketch-hold-fill 0.5s ease-out forwards;
 }
 @keyframes lq-sketch-hold-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes lq-sketch-hold-fill { to { stroke-dashoffset: 0; } }

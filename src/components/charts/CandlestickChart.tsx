@@ -246,6 +246,7 @@ function CandlestickChartBody({
   onReplaySync,
   drawingTools = false,
   onOpenShortcuts,
+  onOpenSketchHelp: onOpenSketchHelpProp,
   defaultDrawings,
   onDrawingsChange,
   projectedCandles: projectedCandlesProp,
@@ -1632,6 +1633,7 @@ function CandlestickChartBody({
   // Vrai pendant un dessin à main levée (useSketchDrawing) : le glisser commencé par d3-zoom ne déplace plus la vue.
   const zoomSuspendedRef = useRef(false);
   const [sketchHelpOpen, setSketchHelpOpen] = useState(false);
+  const openSketchHelp = onOpenSketchHelpProp ?? (() => setSketchHelpOpen(true));
 
   const {
     yTransform,
@@ -3250,7 +3252,7 @@ function CandlestickChartBody({
       onToggleWorkspaceFullscreen={isMobileRail ? onToggleWorkspaceFullscreen : undefined}
       recentEmojis={recentEmojis}
       futureCandlesTool={futureCandlesTool}
-      onOpenSketchHelp={sketchDrawing ? () => setSketchHelpOpen(true) : undefined}
+      onOpenSketchHelp={sketchDrawing ? openSketchHelp : undefined}
       activeEmoji={activeEmoji}
       onPickEmoji={
         emojiTool
@@ -3442,7 +3444,7 @@ function CandlestickChartBody({
             tag={sketchTag}
             hold={sketchHold}
             onCycle={cycleSketch}
-            onHelp={() => setSketchHelpOpen(true)}
+            onHelp={openSketchHelp}
             {...(() => {
               const dr = sketchTag ? drawings.find((d) => d.id === sketchTag.drawingId) : undefined;
               if (!dr) return {};

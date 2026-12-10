@@ -53,7 +53,7 @@ export interface SketchRecognitionOptions {
 }
 
 /** Durée de l'appui maintenu (presque immobile) qui arme le dessin à main levée. */
-export const SKETCH_HOLD_MS = 1000;
+export const SKETCH_HOLD_MS = 500;
 /** Distance que le pointeur peut parcourir pendant l'appui sans le transformer en glisser (souris, doigt). */
 export const SKETCH_HOLD_SLOP_PX = 6;
 export const SKETCH_HOLD_SLOP_TOUCH_PX = 10;

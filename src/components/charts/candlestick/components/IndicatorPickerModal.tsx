@@ -3,7 +3,7 @@ import { Modal } from "../../../primitives/Modal";
 import { Input } from "../../../forms/Input";
 import {
   SearchIcon, TrashIcon, InfoIcon, OverlayBadgeIcon, PaneBadgeIcon, CheckIcon, CodeIcon,
-  TrendLineIcon, StarIcon, ChevronLeftIcon, ChevronRightIcon,
+  TrendLineIcon, StarIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon,
 } from "../../../icons";
 import { INDICATOR_CATALOG, COMMUNITY_CATEGORY, localizedIndicatorCatalog, type IndicatorCatalogEntry } from "../indicatorCatalog";
 import { volumeLabel } from "../indicatorLanguage";
@@ -20,6 +20,26 @@ import type { CustomIndicatorDef } from "../interfaces/CustomIndicatorDef.interf
 import type { ScriptDef } from "../interfaces/ScriptDef.interface";
 import { observeElementSizes } from "../../../../internal/observeElementSize";
 import { uiText } from "../uiText";
+import { indicatorDescription } from "../indicatorDescriptions";
+import { INDICATOR_DIAGRAMS } from "../diagrams/indicatorDiagramRegistry";
+import { InfoText } from "./InfoText";
+
+/** Indicateur montré dans le volet d'aperçu (colonne de droite) : celui survolé ou focalisé dans la liste. */
+interface PickerPreview {
+  key: string;
+  label: string;
+  category: string;
+  pane: "price" | "own";
+  descriptionKind?: IndicatorKind;
+  hint?: string;
+  author?: string;
+  presentCount?: number;
+  reserved?: boolean;
+  busy?: boolean;
+  scriptId?: string;
+  /** Même effet qu'un clic sur la ligne (doublon → question, sinon ajout). */
+  pick: () => void;
+}
 
 /** The picker's own grouping/filter label for `scripts` — the one category that isn't a
  *  `IndicatorCatalogEntry.category` or a `CustomIndicatorDef.section` but a fixed name this file
@@ -177,6 +197,10 @@ export function IndicatorPickerModal({
   // category. Local state (unlike `indicatorSearchQuery`, lifted to the caller): nothing outside
   // this modal ever needs to read or reset it.
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  /** Aperçu : l'indicateur survolé (ou focalisé au clavier) ; à défaut, le premier de la liste. */
+  const [preview, setPreview] = useState<PickerPreview | null>(null);
+  const firstPreviewRef = useRef<PickerPreview | null>(null);
+  const [previewExpanded, setPreviewExpanded] = useState(false);
   /** Champ de recherche : vidé et refocalisé après le choix d'un indicateur. */
   const searchInputRef = useRef<HTMLInputElement>(null);
   // Under `--stack-mobile` (see charts-shared.css) the category strip stops being a column and
@@ -224,7 +248,7 @@ export function IndicatorPickerModal({
     // footer={null}: without it, Modal's own default footer would add a redundant full-width
     // "Fermer" button below a catalog that's mostly single-click rows already — the header's
     // own close icon (always present alongside `title`) stays the one way out.
-    <Modal open onClose={() => onClose()} title={onPane ? uiText(`Ajouter un indicateur sur ${onPane.label}`, `Add an indicator on ${onPane.label}`, `Añadir un indicador en ${onPane.label}`) : uiText("Ajouter un indicateur", "Add an indicator", "Añadir un indicador")} size="wide" footer={null}>
+    <Modal open onClose={() => onClose()} title={onPane ? uiText(`Ajouter un indicateur sur ${onPane.label}`, `Add an indicator on ${onPane.label}`, `Añadir un indicador en ${onPane.label}`) : uiText("Ajouter un indicateur", "Add an indicator", "Añadir un indicador")} size="wide" className="lq-chart__indicator-picker-modal" footer={null}>
       {/* Left/right split (see .lq-chart__modal-split's own doc) — search + category filters
           on the left, the catalog itself on the right, each scrolling on its own. The
           `--stack-mobile` modifier turns that into three stacked bands on a narrow viewport:
@@ -324,6 +348,7 @@ export function IndicatorPickerModal({
           )}
           </div>
         </div>
+        <div className="lq-chart__indicator-picker-body">
         <div
           className="lq-chart__modal-split-content lq-chart__indicator-picker"
           ref={pickerScrollRef}
@@ -332,6 +357,7 @@ export function IndicatorPickerModal({
           }}
         >
           {(() => {
+            firstPreviewRef.current = null;
             const query = indicatorSearchQuery.trim().toLowerCase();
             // Volume has no category of its own (see its own doc below), so it only ever shows
             // up under "Toutes", not under any specific category filter.
@@ -633,9 +659,30 @@ export function IndicatorPickerModal({
                       {/* Toute la catégorie réservée aux actions (Fondamentaux sur un indice) : la mention dès son titre. */}
                       {group.options.every((o) => o.reserved) && <span className="lq-chart__indicator-picker-group-reserved"> · {equityOnlyNote()}</span>}
                     </div>
-                    {group.options.map((option) => (
+                    {group.options.map((option) => {
+                      const data: PickerPreview = {
+                        key: option.key,
+                        label: option.label,
+                        category: option.category,
+                        pane: option.pane,
+                        ...(option.descriptionKind ? { descriptionKind: option.descriptionKind } : {}),
+                        ...(option.hint !== undefined ? { hint: option.hint } : {}),
+                        ...(option.author ? { author: option.author } : {}),
+                        ...(option.presentCount !== undefined ? { presentCount: option.presentCount } : {}),
+                        ...(option.reserved ? { reserved: true } : {}),
+                        ...(option.busy ? { busy: true } : {}),
+                        ...(option.scriptId !== undefined ? { scriptId: option.scriptId } : {}),
+                        pick: () => {
+                          if ((option.presentCount ?? 0) > 0) onDuplicate({ label: option.label, onAdd: option.onSelect, onRemove: option.onRemoveExisting! });
+                          else option.onSelect();
+                        },
+                      };
+                      if (!firstPreviewRef.current) firstPreviewRef.current = data;
+                      return (
                       <div
                         key={option.key}
+                        onMouseEnter={() => setPreview(data)}
+                        onFocusCapture={() => setPreview(data)}
                         className={[
                           "lq-chart__indicator-picker-option",
                           (option.presentCount ?? 0) > 0 && "lq-chart__indicator-picker-option--active",
@@ -793,14 +840,139 @@ export function IndicatorPickerModal({
                         )}
                         {option.descriptionKind && <IndicatorHelpButton kind={option.descriptionKind} />}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ))}
               </>
             );
           })()}
         </div>
+        <PickerPreviewPane
+          preview={preview ?? firstPreviewRef.current}
+          expanded={previewExpanded}
+          setExpanded={setPreviewExpanded}
+          favorite={(k) => favoriteIndicatorIds.includes(k)}
+          toggleFavorite={toggleFavoriteIndicator}
+          setInfoKind={setInfoKind}
+          onPicked={() => {
+            setIndicatorSearchQuery("");
+            searchInputRef.current?.focus();
+          }}
+        />
+        </div>
       </div>
     </Modal>
+  );
+}
+
+/** Volet de droite : illustration, nom, bouton « Ajouter au graphique », description repliable et informations. */
+function PickerPreviewPane({
+  preview,
+  expanded,
+  setExpanded,
+  favorite,
+  toggleFavorite,
+  setInfoKind,
+  onPicked,
+}: {
+  preview: PickerPreview | null;
+  expanded: boolean;
+  setExpanded: (v: boolean) => void;
+  favorite: (key: string) => boolean;
+  toggleFavorite: (key: string) => void;
+  setInfoKind: (target: IndicatorInfoTarget | null) => void;
+  onPicked: () => void;
+}) {
+  const key = preview?.key;
+  useEffect(() => setExpanded(false), [key, setExpanded]);
+  if (!preview) return <aside className="lq-chart__indicator-preview lq-chart__indicator-preview--empty" aria-hidden="true" />;
+  const Diagram = preview.descriptionKind ? INDICATOR_DIAGRAMS[preview.descriptionKind] : undefined;
+  const description = preview.descriptionKind ? indicatorDescription(preview.descriptionKind) : preview.hint;
+  const fav = favorite(preview.key);
+  const count = preview.presentCount ?? 0;
+  const disabled = preview.busy === true || preview.reserved === true;
+  return (
+    <aside className="lq-chart__indicator-preview" aria-label={uiText(`Aperçu : ${preview.label}`, `Preview: ${preview.label}`, `Vista previa: ${preview.label}`)}>
+      <div className={["lq-chart__indicator-preview-shot", !Diagram && "lq-chart__indicator-preview-shot--empty"].filter(Boolean).join(" ")}>
+        {Diagram ? <Diagram /> : preview.pane === "price" ? <OverlayBadgeIcon size={28} /> : <PaneBadgeIcon size={28} />}
+      </div>
+      <div className="lq-chart__indicator-preview-head">
+        <h3 className="lq-chart__indicator-preview-title">{preview.label}</h3>
+        <span className="lq-chart__indicator-preview-sub">
+          {pickerCategoryLabel(preview.category)}
+          {preview.author ? ` · ${uiText("par", "by", "por")} ${preview.author}` : ""}
+        </span>
+      </div>
+      <div className="lq-chart__indicator-preview-actions">
+        <button
+          type="button"
+          className="lq-chart__indicator-preview-add"
+          disabled={disabled}
+          onClick={() => {
+            preview.pick();
+            onPicked();
+          }}
+        >
+          <PlusIcon size={13} />
+          {preview.scriptId !== undefined ? uiText("Activer / désactiver", "Enable / disable", "Activar / desactivar") : uiText("Ajouter au graphique", "Add to chart", "Añadir al gráfico")}
+        </button>
+        <button
+          type="button"
+          className={["lq-chart__indicator-preview-icon", fav && "lq-chart__indicator-picker-star--on"].filter(Boolean).join(" ")}
+          onClick={() => toggleFavorite(preview.key)}
+          aria-pressed={fav}
+          aria-label={fav ? uiText("Retirer des favoris", "Remove from favorites", "Quitar de favoritos") : uiText("Ajouter aux favoris", "Add to favorites", "Añadir a favoritos")}
+          title={fav ? uiText("Retirer des favoris", "Remove from favorites", "Quitar de favoritos") : uiText("Ajouter aux favoris", "Add to favorites", "Añadir a favoritos")}
+        >
+          <StarIcon size={14} />
+        </button>
+        {preview.descriptionKind && (
+          <button
+            type="button"
+            className="lq-chart__indicator-preview-icon"
+            onClick={() => setInfoKind(preview.descriptionKind!)}
+            aria-label={uiText("Fiche complète", "Full sheet", "Ficha completa")}
+            title={uiText("Fiche complète", "Full sheet", "Ficha completa")}
+          >
+            <InfoIcon size={14} />
+          </button>
+        )}
+      </div>
+      {description && (
+        <section className="lq-chart__indicator-preview-section">
+          <h4>{uiText("Ce qu'il montre", "What it shows", "Lo que muestra")}</h4>
+          <div className={["lq-chart__indicator-preview-text", !expanded && "lq-chart__indicator-preview-text--clamped"].filter(Boolean).join(" ")}>
+            <InfoText>{description}</InfoText>
+          </div>
+          <button type="button" className="lq-chart__indicator-preview-more" onClick={() => setExpanded(!expanded)}>
+            {expanded ? uiText("Moins", "Less", "Menos") : uiText("Plus", "More", "Más")}
+          </button>
+        </section>
+      )}
+      <section className="lq-chart__indicator-preview-section">
+        <h4>{uiText("Informations", "Details", "Información")}</h4>
+        <dl className="lq-chart__indicator-preview-info">
+          <div>
+            <dt>{uiText("Catégorie", "Category", "Categoría")}</dt>
+            <dd>{pickerCategoryLabel(preview.category)}</dd>
+          </div>
+          <div>
+            <dt>{uiText("Affichage", "Display", "Visualización")}</dt>
+            <dd>{preview.pane === "price" ? uiText("Sur les prix", "On price", "Sobre el precio") : uiText("Panneau séparé", "Separate pane", "Panel separado")}</dd>
+          </div>
+          <div>
+            <dt>{uiText("Sur ce graphique", "On this chart", "En este gráfico")}</dt>
+            <dd>{count > 0 ? uiText(`Ajouté ×${count}`, `Added ×${count}`, `Añadido ×${count}`) : uiText("Non", "No", "No")}</dd>
+          </div>
+          {preview.reserved && (
+            <div>
+              <dt>{uiText("Disponibilité", "Availability", "Disponibilidad")}</dt>
+              <dd>{equityOnlyNote()}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
+    </aside>
   );
 }

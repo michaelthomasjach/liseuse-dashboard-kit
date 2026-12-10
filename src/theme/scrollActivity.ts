@@ -7,7 +7,12 @@
  * (portals re-apply the theme for Popover/Notification) and this only needs to run once per
  * page, which ES modules already guarantee for a side-effecting import like this one.
  */
-if (typeof document !== "undefined") {
+let installed = false;
+
+/** Pose l'écouteur une seule fois (appelable par une application qui n'utilise pas `LqThemeProvider`). */
+export function installScrollActivity(): void {
+  if (installed || typeof document === "undefined") return;
+  installed = true;
   const timers = new WeakMap<EventTarget, ReturnType<typeof setTimeout>>();
 
   document.addEventListener(
@@ -26,9 +31,11 @@ if (typeof document !== "undefined") {
         window.setTimeout(() => {
           el.classList.remove("lq-scrolling");
           timers.delete(target);
-        }, 500)
+        }, 1000)
       );
     },
     true
   );
 }
+
+installScrollActivity();

@@ -97,14 +97,16 @@
    rather than reimplementing it — no width to reclaim, no fade to time, and the `.lq-scrolling`
    class below stays available for the fine-pointer case. */
 @media (hover: hover) and (pointer: fine) {
+  /* Barre invisible tant qu'on ne fait pas défiler : elle apparaît pendant le défilement (`.lq-scrolling`, voir
+     scrollActivity.ts) et s'efface une seconde après l'arrêt. Survoler la barre elle-même la montre aussi (Chrome). */
   .lq-root {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--lq-color-text) 20%, transparent) transparent;
+    scrollbar-color: transparent transparent;
   }
 
-  .lq-root *:hover,
-  .lq-root .lq-scrolling {
-    scrollbar-color: color-mix(in srgb, var(--lq-color-text) 45%, transparent) transparent;
+  .lq-root .lq-scrolling,
+  .lq-root.lq-scrolling {
+    scrollbar-color: color-mix(in srgb, var(--lq-color-text) 40%, transparent) transparent;
   }
 
   .lq-root ::-webkit-scrollbar {
@@ -117,16 +119,16 @@
   }
 
   .lq-root ::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--lq-color-text) 20%, transparent);
+    background-color: transparent;
     background-clip: content-box;
     border: 2px solid transparent;
     border-radius: var(--lq-radius-pill);
     transition: background-color var(--lq-transition-base);
   }
 
-  .lq-root *:hover::-webkit-scrollbar-thumb,
-  .lq-root .lq-scrolling::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--lq-color-text) 45%, transparent);
+  .lq-root .lq-scrolling::-webkit-scrollbar-thumb,
+  .lq-root ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--lq-color-text) 40%, transparent);
   }
 }
 

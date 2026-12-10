@@ -1,6 +1,6 @@
 import { resolveThemedDeep } from "../../../forms/themedColor";
 import { chartAutoMode } from "../chartStyle";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { HOVER_PARAM_KEYS, renderCandlestickChart, renderCrosshair } from "../render/renderChart";
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
@@ -47,7 +47,10 @@ export function useRenderCandlestickChart({ canvasRef, crosshairCanvasRef, wrapp
   const entries = Object.entries(params);
   const baseDeps = entries.filter(([k]) => !HOVER_KEYS.has(k)).map(([, v]) => v);
 
-  useEffect(() => {
+  // Avant le repeint, dans la même image que le SVG posé par-dessus (point de fin de ligne, étiquettes) : dessiné
+  // après coup (useEffect), le canevas arrivait une image après le SVG, et en plein glisser le point de fin semblait
+  // décalé de la ligne.
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const wrapper = wrapperRef.current;
     if (!canvas || !wrapper) return;
@@ -58,7 +61,7 @@ export function useRenderCandlestickChart({ canvasRef, crosshairCanvasRef, wrapp
   }, [canvasRef, wrapperRef, themeTick, ...baseDeps]);
 
   // After the main canvas' effect (declaration order), so the colours it just read are current.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = crosshairCanvasRef.current;
     if (!canvas) return;
     renderCrosshair(canvas, params, styleRef.current);

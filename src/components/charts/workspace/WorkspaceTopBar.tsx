@@ -77,6 +77,9 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
   }, [onSearch]);
   const alertsLabel = uiText("Alertes", "Alerts", "Alertas");
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null);
+  // Écran tactile : le double-clic n'arrive pas toujours (zoom du navigateur) ; deux touchers rapprochés sur le même
+  // onglet le remplacent.
+  const lastTap = useRef<{ id: string; at: number } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropBefore, setDropBefore] = useState<string | null>(null);
   // Milieux des onglets figés au début du glisser : l'espace ouvert ne décale pas la cible (pas de clignotement).
@@ -175,6 +178,19 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                     className="lq-ws-top__tab-button"
                     onClick={() => onSelectTab?.(t.id)}
                     onDoubleClick={onRenameTab ? () => setEditing({ id: t.id, value: t.label }) : undefined}
+                    onPointerUp={
+                      onRenameTab
+                        ? (e) => {
+                            if (e.pointerType !== "touch") return;
+                            const prev = lastTap.current;
+                            const now = Date.now();
+                            if (prev && prev.id === t.id && now - prev.at < 400) {
+                              lastTap.current = null;
+                              setEditing({ id: t.id, value: t.label });
+                            } else lastTap.current = { id: t.id, at: now };
+                          }
+                        : undefined
+                    }
                     aria-label={[t.label, onRenameTab && uiText("double-clic pour renommer", "double-click to rename", "doble clic para renombrar")].filter(Boolean).join(" · ")}
                   >
                     <GridIcon size={13} />

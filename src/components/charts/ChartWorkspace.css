@@ -3112,3 +3112,7 @@
 /* Assistant IA dans le champ de recherche de la barre du haut. */
 .lq-ws-top__search-ai { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 2px; border-radius: var(--lq-radius-sm, 6px); color: var(--lq-color-accent, currentColor); cursor: pointer; }
 .lq-ws-top__search-ai:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+
+/* Onglet du téléphone en cours de renommage. */
+.lq-chart-workspace__mobile-tab-input { min-width: 0; width: 10em; height: 28px; padding: 0 8px; border: 0; border-radius: var(--lq-radius-md, 9px); background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; font: inherit; font-size: 16px; }
+.lq-ws-top__tab-button, .lq-chart-workspace__mobile-tabs .lq-chart-workspace__mobile-topbar-item { touch-action: manipulation; }

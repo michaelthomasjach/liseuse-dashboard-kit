@@ -553,6 +553,9 @@ function ChartWorkspaceBody({
   const currentGridLayout = resolveGridLayout(gridLayout ?? ownGridLayoutId, defaultPanels);
   const panels = currentGridLayout.panels;
   // Barre de trading (positions du courtier) au-dessus du pied de page, ouverte / fermée par son bouton.
+  // Onglets du téléphone : renommage par double toucher.
+  const [mobileTabEdit, setMobileTabEdit] = useState<{ id: string; value: string } | null>(null);
+  const mobileLastTap = useRef<{ id: string; at: number } | null>(null);
   const [tradingOpen, setTradingOpen] = useState(() => !!statusBar?.tradingPanel?.defaultOpen);
   const { groups, linkPanels, unlinkGroup } = useLinkGroups({ defaultLinkGroups, onLinkGroupsChange });
   // `groups` clamped to the current panel count, without touching the underlying committed state
@@ -1279,18 +1282,49 @@ function ChartWorkspaceBody({
       {/* Téléphone : les onglets de la barre du haut (masquée), en rangée défilante au-dessus du graphique. */}
       {isMobileWorkspace && !sidePanelState.open && topBar?.tabs && topBar.tabs.length > 0 && (
         <div className="lq-chart-workspace__mobile-topbar lq-chart-workspace__mobile-tabs" role="tablist" aria-label={uiText("Graphiques ouverts", "Open charts", "Gráficos abiertos")}>
-          {topBar.tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={t.id === topBar.activeTabId}
-              className={["lq-chart__timeframe-trigger", "lq-chart-workspace__mobile-topbar-item", t.id === topBar.activeTabId && "lq-chart-workspace__mobile-topbar-item--active"].filter(Boolean).join(" ")}
-              onClick={() => topBar.onSelectTab?.(t.id)}
-            >
-              <span className="lq-chart__timeframe-trigger-label">{t.label}</span>
-            </button>
-          ))}
+          {topBar.tabs.map((t) =>
+            mobileTabEdit?.id === t.id ? (
+              <input
+                key={t.id}
+                className="lq-chart-workspace__mobile-tab-input"
+                autoFocus
+                value={mobileTabEdit.value}
+                aria-label={uiText("Nom de l'onglet", "Tab name", "Nombre de la pestaña")}
+                onChange={(e) => setMobileTabEdit({ id: t.id, value: e.target.value })}
+                onFocus={(e) => e.currentTarget.select()}
+                onBlur={() => {
+                  if (mobileTabEdit.value.trim()) topBar.onRenameTab?.(t.id, mobileTabEdit.value.trim());
+                  setMobileTabEdit(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  else if (e.key === "Escape") setMobileTabEdit(null);
+                }}
+              />
+            ) : (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={t.id === topBar.activeTabId}
+                className={["lq-chart__timeframe-trigger", "lq-chart-workspace__mobile-topbar-item", t.id === topBar.activeTabId && "lq-chart-workspace__mobile-topbar-item--active"].filter(Boolean).join(" ")}
+                onClick={() => {
+                  // Deux touchers rapprochés sur le même onglet : il passe en modification de son nom.
+                  const now = Date.now();
+                  const prev = mobileLastTap.current;
+                  if (topBar.onRenameTab && prev && prev.id === t.id && now - prev.at < 400) {
+                    mobileLastTap.current = null;
+                    setMobileTabEdit({ id: t.id, value: t.label });
+                    return;
+                  }
+                  mobileLastTap.current = { id: t.id, at: now };
+                  topBar.onSelectTab?.(t.id);
+                }}
+              >
+                <span className="lq-chart__timeframe-trigger-label">{t.label}</span>
+              </button>
+            ),
+          )}
           {topBar.onNewTab && (
             <button type="button" className="lq-chart__icon-button" onClick={topBar.onNewTab} aria-label={uiText("Nouvel onglet", "New tab", "Nueva pestaña")} title={uiText("Nouvel onglet", "New tab", "Nueva pestaña")}>
               +

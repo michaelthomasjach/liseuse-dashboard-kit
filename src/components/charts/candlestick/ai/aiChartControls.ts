@@ -1,6 +1,7 @@
 import type { ChartRangeAsk } from "../interfaces/ChartRangeAsk.interface";
 import * as d3 from "d3";
 import type { Indicator } from "../interfaces/Indicator.interface";
+import type { ChartTemplateSnapshot } from "../interfaces/ChartTemplate.interface";
 import type { PriceScaleMode } from "../interfaces/PriceScaleMode.interface";
 import type { ChartStyleSettings } from "../chartStyle";
 import type { ChartAlert, ChartAlertDraft } from "../interfaces/ChartAlertDraft.interface";
@@ -108,6 +109,10 @@ export interface AiChartControls {
   saveTemplateAs: (name: string) => void;
   /** Remplace le contenu d'un modèle existant par l'état du graphique, sans confirmation. */
   overwriteTemplate: (id: string) => void;
+  /** Indicateurs, panneaux (ordre, hauteurs), volume et scripts affichés : ce qu'un modèle ou un setup en retient. */
+  templateSnapshot: () => ChartTemplateSnapshot;
+  /** Remplace indicateurs, panneaux, volume et scripts par ceux de `snapshot`, sans changer de modèle actif. */
+  applyTemplateSnapshot: (snapshot: ChartTemplateSnapshot) => void;
 
   drawingsHidden: () => boolean;
   setDrawingsHidden: (hidden: boolean) => void;
@@ -224,6 +229,8 @@ export interface AiControlsState {
   saveTemplateAs: (name: string) => void;
   /** Remplace le contenu d'un modèle existant par l'état du graphique, sans confirmation. */
   overwriteTemplate: (id: string) => void;
+  templateSnapshot: () => ChartTemplateSnapshot;
+  applyTemplateSnapshot: (snapshot: ChartTemplateSnapshot) => void;
 
   drawingsHidden: boolean;
   setDrawingsHidden: (hidden: boolean) => void;
@@ -468,6 +475,8 @@ export function buildAiChartControls(get: () => AiControlsState): AiChartControl
     loadTemplate: (id) => get().loadTemplate(id),
     saveTemplateAs: (name) => get().saveTemplateAs(name),
     overwriteTemplate: (id) => get().overwriteTemplate(id),
+    templateSnapshot: () => get().templateSnapshot(),
+    applyTemplateSnapshot: (snapshot) => get().applyTemplateSnapshot(snapshot),
 
     drawingsHidden: () => get().drawingsHidden,
     setDrawingsHidden: (hidden) => get().setDrawingsHidden(hidden),

@@ -6,6 +6,8 @@ import { AlarmClockIcon, CloseIcon, WatchlistIcon, GridIcon, PlusIcon, SearchIco
 import { uiText } from "../candlestick/uiText";
 import type { ChartCaptureActionKind } from "../candlestick/captureChart";
 import type { ChartWorkspaceGridLayout } from "./gridLayouts";
+import type { ChartTemplateSnapshot } from "../candlestick/interfaces/ChartTemplate.interface";
+import type { ChartStyleSettings } from "../candlestick/chartStyle";
 import { WorkspaceLayoutMenu } from "./WorkspaceLayoutMenu";
 import { CaptureMenuButton } from "./WorkspaceSideRail";
 import { WorkspaceLayoutsMenu, type WorkspaceLayoutsControls } from "./WorkspaceLayoutsMenu";
@@ -20,6 +22,17 @@ export interface WorkspaceTab {
   info?: { symbols: { symbol: string; timeframe?: string }[]; panels?: number; updated?: string };
 }
 
+/** Un setup : la configuration d'une fenêtre (indicateurs et leurs réglages, panneaux, volume, scripts affichés, type et
+ *  style du graphique), sans symbole ni dessins. Appliqué à une autre fenêtre, il remplace ses indicateurs et panneaux. */
+export interface ChartSetup extends ChartTemplateSnapshot {
+  id: string;
+  name: string;
+  /** Type de graphique (bougies, ligne…). Absent : inchangé à l'application. */
+  displayMode?: string;
+  /** Réglages de style du graphique. Absent : inchangés à l'application. */
+  style?: ChartStyleSettings;
+}
+
 /** Barre du haut de l'espace de travail : onglets, recherche (Ctrl+K), puis alertes, capture et disposition. */
 export interface ChartWorkspaceTopBar {
   /** Logo de l'application, tout à gauche (lien vers l'accueil, par exemple). */
@@ -30,6 +43,11 @@ export interface ChartWorkspaceTopBar {
   /** Entrées de l'application dans ce menu. */
   onShareLayout?: () => void;
   onExploreLayouts?: () => void;
+  /** Setups enregistrés (rubrique « Setups enregistrés » du menu « Dispositions »), à garder par l'application et à
+   *  rendre ici. La rubrique n'apparaît qu'avec `onSetupsChange`. */
+  setups?: ChartSetup[];
+  /** Appelé à chaque setup enregistré, renommé ou supprimé, avec la liste à jour. */
+  onSetupsChange?: (setups: ChartSetup[]) => void;
   tabs?: WorkspaceTab[];
   activeTabId?: string;
   onSelectTab?: (id: string) => void;

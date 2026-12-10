@@ -159,6 +159,13 @@ export function useChartTemplates({
     setActiveTemplateId(id);
   }
 
+  /** Applique un état d'indicateurs / panneaux venu d'ailleurs (un « setup » de l'espace de travail), sans toucher à la
+   *  liste des modèles ni au modèle actif. */
+  function applySnapshot(snapshot: ChartTemplateSnapshot) {
+    loadIndicatorLayout(snapshot);
+    applyActiveScripts(snapshot.scripts ?? []);
+  }
+
   function deleteTemplate(id: string) {
     commitTemplates(templatesRef.current.filter((t) => t.id !== id));
     if (activeTemplateId === id) setActiveTemplateId(null);
@@ -195,5 +202,7 @@ export function useChartTemplates({
     loadTemplate,
     deleteTemplate,
     toggleStartupTemplate,
+    currentSnapshot,
+    applySnapshot,
   };
 }

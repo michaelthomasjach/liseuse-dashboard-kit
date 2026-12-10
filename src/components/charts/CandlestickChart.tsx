@@ -1473,6 +1473,8 @@ function CandlestickChartBody({
     loadTemplate,
     deleteTemplate,
     toggleStartupTemplate,
+    currentSnapshot: templateSnapshot,
+    applySnapshot: applyTemplateSnapshot,
   } = useChartTemplates({
     defaultTemplates,
     onTemplatesChange,
@@ -2423,6 +2425,7 @@ function CandlestickChartBody({
       onChartDisplayModeChange?.(mode as typeof chartDisplayMode);
     },
     templates: templates.map((t) => ({ id: t.id, name: t.name })), activeTemplateId: activeTemplateId ?? null, loadTemplate, saveTemplateAs, overwriteTemplate,
+    templateSnapshot, applyTemplateSnapshot,
     drawingsHidden, setDrawingsHidden, drawingsLocked, setDrawingsLocked, drawings: currentDrawings,
     selectedDrawingIds: selectedDrawingIds.length > 0 ? selectedDrawingIds : selectedDrawingId ? [selectedDrawingId] : [],
     selectDrawings: setDrawingSelection,

@@ -6,7 +6,7 @@ import { captureChartCanvas, runChartCapture, type ChartCaptureActionKind } from
 import { Spinner } from "../feedback/Spinner";
 import type { WorkspaceRailAction } from "./workspace/WorkspaceSideRail";
 import { WorkspaceStatusBar, WorkspaceTradingPanel, type ChartWorkspaceStatusBar } from "./workspace/WorkspaceStatusBar";
-import { WorkspaceTopBar, type ChartWorkspaceTopBar } from "./workspace/WorkspaceTopBar";
+import { WorkspaceTopBar, type ChartWorkspaceTopBar, type ChartSetup } from "./workspace/WorkspaceTopBar";
 import type { SymbolSearchList } from "./candlestick/interfaces/SymbolSearchList.interface";
 import { DetachedWindow } from "./candlestick/components/DetachedWindow";
 import type { CandlestickChartProps } from "./candlestick/interfaces/CandlestickChartProps.interface";
@@ -1235,6 +1235,17 @@ function ChartWorkspaceBody({
   const showTopBar = !isMobileWorkspace;
   const showStatusBar = !isMobileWorkspace;
   // Annuler / rétablir de la barre d'état : sur la fenêtre agrandie, sinon l'active.
+  // Setups de la barre du haut : la liste de l'application, tenue à jour ici dès un changement (avant son retour).
+  const setupsRef = useRef<ChartSetup[] | undefined>(topBar?.setups);
+  const lastSetupsProp = useRef(topBar?.setups);
+  if (lastSetupsProp.current !== topBar?.setups) {
+    lastSetupsProp.current = topBar?.setups;
+    setupsRef.current = topBar?.setups;
+  }
+  const commitSetups = (next: ChartSetup[]) => {
+    setupsRef.current = next;
+    topBar?.onSetupsChange?.(next);
+  };
   const activePanelContext = () => aiPanelContextsRef.current.get(effectiveFocusedPanelIndex ?? effectiveActivePanel ?? 0)?.();
 
   return (
@@ -1435,6 +1446,32 @@ function ChartWorkspaceBody({
                   overwrite: (id: string) => activePanelContext()?.controls?.overwriteTemplate(id),
                   ...(topBar.onShareLayout ? { onShare: topBar.onShareLayout } : {}),
                   ...(topBar.onExploreLayouts ? { onExplore: topBar.onExploreLayouts } : {}),
+                  ...(topBar.onSetupsChange
+                    ? {
+                        setups: {
+                          list: () => (setupsRef.current ?? []).map((t) => ({ id: t.id, name: t.name })),
+                          apply: (id: string) => {
+                            const setup = setupsRef.current?.find((t) => t.id === id);
+                            const c = activePanelContext()?.controls;
+                            if (!setup || !c) return;
+                            const { id: _id, name: _name, displayMode, style, ...snapshot } = setup;
+                            c.applyTemplateSnapshot(snapshot);
+                            if (displayMode && displayMode !== c.displayMode()) c.setDisplayMode(displayMode);
+                            if (style) c.patchStyle(style);
+                          },
+                          save: (name: string) => {
+                            const c = activePanelContext()?.controls;
+                            if (!c) return;
+                            const list = setupsRef.current ?? [];
+                            const prev = list.find((t) => t.name.trim().toLowerCase() === name.trim().toLowerCase());
+                            const setup: ChartSetup = { ...c.templateSnapshot(), id: prev?.id ?? `setup-${Date.now().toString(36)}`, name, displayMode: c.displayMode(), style: c.style() };
+                            commitSetups(prev ? list.map((t) => (t.id === prev.id ? setup : t)) : [...list, setup]);
+                          },
+                          rename: (id: string, name: string) => commitSetups((setupsRef.current ?? []).map((t) => (t.id === id ? { ...t, name } : t))),
+                          remove: (id: string) => commitSetups((setupsRef.current ?? []).filter((t) => t.id !== id)),
+                        },
+                      }
+                    : {}),
                 },
               }
             : {})}

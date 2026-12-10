@@ -295,7 +295,7 @@ export function ToolsRail({
           }
           return (
             <Fragment key={category.id}>
-              <div className="lq-chart__tool-group">
+              <div className={["lq-chart__tool-group", menuOpen && "lq-chart__tool-group--open"].filter(Boolean).join(" ")}>
               {/* Two different jobs behind one button, by layout. Vertical rail: it *is* the tool
                   — click activates whatever the category currently represents, and the chevron
                   beside it is what leads to the rest. Horizontal (mobile) rail: there is no

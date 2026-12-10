@@ -5966,17 +5966,19 @@ button.lq-chart__legend-item {
 /* Outil à options (groupe bouton + flèche) : le cercle reste tant que le groupe est survolé, flèche comprise — sinon
    il disparaissait au passage sur la flèche et son fond passait sur l'icône. La flèche n'apparaît qu'une fois
    l'animation du cercle terminée. */
-.lq-chart__tools-rail .lq-chart__tool-group:hover > .lq-chart__icon-button:not(.lq-chart__ai-button):not(.lq-chart__icon-button--active) {
+.lq-chart__tools-rail :is(.lq-chart__tool-group:hover, .lq-chart__tool-group--open) > .lq-chart__icon-button:not(.lq-chart__ai-button):not(.lq-chart__icon-button--active) {
   color: var(--lq-color-text);
   background-color: var(--lq-color-panel);
-  border-color: var(--lq-color-border);
+  border-color: transparent;
 }
+/* Menu des variantes ouvert : le cercle de l'outil reste (même souris sur le menu), devant sa flèche. */
+.lq-chart__tools-rail .lq-chart__tool-group--open > .lq-chart__icon-button.lq-chart__icon-button--active:not(.lq-chart__ai-button),
 .lq-chart__tools-rail .lq-chart__tool-group:hover > .lq-chart__icon-button.lq-chart__icon-button--active:not(.lq-chart__ai-button) {
   color: var(--lq-color-accent-contrast);
   background-color: var(--lq-color-accent);
   border-color: var(--lq-color-accent);
 }
-.lq-chart__tools-rail .lq-chart__tool-group:hover > .lq-chart__icon-button:not(.lq-chart__ai-button) > svg {
+.lq-chart__tools-rail :is(.lq-chart__tool-group:hover, .lq-chart__tool-group--open) > .lq-chart__icon-button:not(.lq-chart__ai-button) > svg {
   transform: scale(1);
 }
 @media (any-hover: hover) {
@@ -6250,3 +6252,7 @@ button.lq-chart__legend-item {
 .lq-chart__day-price + .lq-chart__day-change { margin-left: 6px; }
 @container (max-width: 640px) { .lq-chart__day-change, .lq-chart__day-price { display: none; } }
 @media (max-width: 640px) { .lq-chart__day-change, .lq-chart__day-price { display: none; } }
+
+/* Barre d'outils de gauche : jamais de contour blanc autour d'un outil (survol, focus, flèche des variantes). */
+.lq-chart__tools-rail .lq-chart__icon-button:not(.lq-chart__ai-button):hover { border-color: transparent; }
+.lq-chart__tools-rail :is(.lq-chart__icon-button, .lq-chart__tool-chevron):is(:focus, :focus-visible) { outline: none; box-shadow: none; }

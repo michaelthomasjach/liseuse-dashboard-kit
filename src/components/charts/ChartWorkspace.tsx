@@ -1451,6 +1451,16 @@ function ChartWorkspaceBody({
               {p.icon}
             </button>
           ))}
+          {activeTab === "watchlist" && hasWatchlists && (
+            <IconButton
+              size="sm"
+              className="lq-chart-workspace__app-panel-close"
+              icon={<CloseIcon size={16} />}
+              ariaLabel={uiText("Fermer le panneau", "Close the panel", "Cerrar el panel")}
+              title={uiText("Fermer", "Close", "Cerrar")}
+              onClick={() => sidePanelState.commitOpen(false)}
+            />
+          )}
         </div>
       )}
       <div ref={dockRowRef} className="lq-chart-workspace__row">
@@ -1931,20 +1941,19 @@ function ChartWorkspaceBody({
                 <div className="lq-chart-workspace__side-panel-header">
                   <span className="lq-chart-workspace__side-panel-title">{appPanel.label}</span>
                   {appPanel.headerInfo ? <span className="lq-chart-workspace__app-panel-info">{appPanel.headerInfo}</span> : null}
-                  {/* Téléphone : une croix tout à droite ferme le panneau et ramène sur le graphique, comme l'onglet
-                      « Graphique » de la barre du bas. */}
-                  {isMobileWorkspace ? (
-                    <IconButton
-                      size="sm"
-                      className="lq-chart-workspace__app-panel-close"
-                      icon={<CloseIcon size={16} />}
-                      ariaLabel={appPanel.closeLabel ?? uiText(`Fermer ${appPanel.label}`, `Close ${appPanel.label}`, `Cerrar ${appPanel.label}`)}
-                      onClick={() => {
-                        setMobileProfileTicker(null);
-                        sidePanelState.commitOpen(false);
-                      }}
-                    />
-                  ) : null}
+                  {/* Une croix tout à droite ferme le panneau (ordinateur et téléphone), même effet que le
+                      bouton de la barre qui l'ouvre ; sur téléphone elle ramène sur le graphique. */}
+                  <IconButton
+                    size="sm"
+                    className="lq-chart-workspace__app-panel-close"
+                    icon={<CloseIcon size={16} />}
+                    ariaLabel={appPanel.closeLabel ?? uiText(`Fermer ${appPanel.label}`, `Close ${appPanel.label}`, `Cerrar ${appPanel.label}`)}
+                    title={uiText("Fermer", "Close", "Cerrar")}
+                    onClick={() => {
+                      setMobileProfileTicker(null);
+                      sidePanelState.commitOpen(false);
+                    }}
+                  />
                 </div>
                 <div className="lq-chart-workspace__app-panel-body">{appPanel.content}</div>
               </div>

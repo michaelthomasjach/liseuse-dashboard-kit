@@ -22,6 +22,7 @@ import {
   PieChartIcon,
   ArrowUpIcon,
   ArrowDownIcon,
+  CloseIcon,
 } from "../../icons";
 import { uiLocale, uiText } from "../candlestick/uiText";
 import type { SymbolSearchCategory } from "../candlestick/interfaces/SymbolSearchCategory.interface";
@@ -838,6 +839,17 @@ export function WatchlistPanel({
                 ))}
               </div>
             </Popover>
+            {onClosePanel && (
+              <button
+                type="button"
+                className="lq-chart__icon-button"
+                onClick={onClosePanel}
+                aria-label={uiText("Fermer le panneau", "Close the panel", "Cerrar el panel")}
+                title={uiText("Fermer", "Close", "Cerrar")}
+              >
+                <CloseIcon size={14} />
+              </button>
+            )}
           </div>
         </div>
       )}

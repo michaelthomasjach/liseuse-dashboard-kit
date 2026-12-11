@@ -27,6 +27,8 @@ export interface TrendCalculatorPaneProps {
   top: number;
   width: number;
   height: number;
+  /** Enregistre un réglage de l'indicateur (ici la présentation Visuel / Détaillé), avec la mise en page du graphique. */
+  onChangeSettings?: (patch: Partial<TrendCalcSettings>) => void;
 }
 
 type Tone = 1 | -1 | 0;
@@ -39,6 +41,22 @@ function tint(dir: number, alpha: number, color?: string): CSSProperties | undef
   if (alpha <= 0) return undefined;
   const c = color ?? (dir === 1 ? "var(--lq-color-up, #089981)" : dir === -1 ? "var(--lq-color-down, #f23645)" : "var(--lq-color-text-muted, #888)");
   return { background: `color-mix(in srgb, ${c} ${Math.round(alpha * 100)}%, transparent)` } as { background: string };
+}
+
+/** Suite d'états (« ▼►▲ », « ↘↗ ») : l'état courant en pastille colorée, les 2 précédents en petits repères estompés. */
+const SEQ_GLYPH: Record<string, string> = { "►": "–", "→": "–" };
+function Seq({ text }: { text: string }) {
+  if (!text || text === "--") return <>{text}</>;
+  const chars = Array.from(text);
+  const cur = chars[chars.length - 1];
+  return (
+    <span className="lq-tcalc__seqv">
+      {chars.slice(0, -1).map((c, i) => (
+        <span key={i} className="lq-tcalc__seqh">{SEQ_GLYPH[c] ?? c}</span>
+      ))}
+      <span className="lq-tcalc__seqc">{SEQ_GLYPH[cur] ?? cur}</span>
+    </span>
+  );
 }
 
 /** Titre de colonne : bulle d'aide au survol, et au toucher (épinglée dans un panneau). */
@@ -494,9 +512,35 @@ function useConsensusHistory(st: number) {
 }
 
 const GROUP_BREAKS = new Set<TrendCalcTimeframe>(["10m", "1h", "1d"]);
+/** Vue visuelle : sections nommées à la place des lignes vides. */
+const SECTION_LABEL: Partial<Record<TrendCalcTimeframe, string>> = { "1m": "Très court terme", "10m": "Court terme", "1h": "Moyen terme", "1d": "Long terme" };
+
+/** Verdict : score net (▲ − ▼, de −100 à +100), mot court et jauge centrée sur le neutre. */
+function verdict(up: number, dn: number): { net: number; dir: number; word: string } {
+  const net = Number.isFinite(up) && Number.isFinite(dn) ? Math.round(up - dn) : NaN;
+  if (Number.isNaN(net)) return { net, dir: 0, word: "--" };
+  const dir = net >= 15 ? 1 : net <= -15 ? -1 : 0;
+  return { net, dir, word: dir === 1 ? "Haussier" : dir === -1 ? "Baissier" : "Neutre" };
+}
+function Gauge({ up, dn, big }: { up: number; dn: number; big?: boolean }) {
+  const v = verdict(up, dn);
+  const tone = v.dir === 1 ? "up" : v.dir === -1 ? "down" : "flat";
+  const n = Number.isNaN(v.net) ? 0 : Math.max(-100, Math.min(100, v.net));
+  // Demi-jauge pleine à ±60 : les scores courants restent lisibles.
+  const w = Math.min(50, (Math.abs(n) * 50) / 60);
+  return (
+    <span className={`lq-tcalc__gauge g-${tone}` + (big ? " is-big" : "")}>
+      <span className="lq-tcalc__gword">{v.word}</span>
+      <span className="lq-tcalc__gtrack" aria-hidden="true">
+        <span className="lq-tcalc__gfill" style={{ left: `${n < 0 ? 50 - w : 50}%`, width: `${w}%` }} />
+      </span>
+      <span className="lq-tcalc__gval">{Number.isNaN(v.net) ? "--" : (v.net > 0 ? "+" : "") + v.net}</span>
+    </span>
+  );
+}
 const FONT: Record<TrendCalcSettings["txtSize"], string> = { "Tres petit": "10px", Petit: "11px", Normal: "12.5px", Grand: "14px" };
 
-export function TrendCalculatorPane({ indicator, candles, left, top, width, height }: TrendCalculatorPaneProps) {
+export function TrendCalculatorPane({ indicator, candles, left, top, width, height, onChangeSettings }: TrendCalculatorPaneProps) {
   const cfg = useMemo(() => resolveTrendCalcSettings(indicator.trendCalc), [indicator.trendCalc]);
   const result = useMemo(() => computeTrendCalculator(candles, cfg), [candles, cfg]);
   const t = useMemo(() => trendCalcTips(cfg), [cfg]);
@@ -548,6 +592,14 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
   };
 
   const h = (a: string, b: string) => (compact ? a : b);
+  // Vue visuelle (carte de chaleur + verdicts) par défaut ; « Détaillé » rend le tableau chiffré.
+  const [localView, setLocalView] = useState<TrendCalcSettings["view"] | null>(null);
+  const view = localView ?? cfg.view;
+  const setView = (v: TrendCalcSettings["view"]) => {
+    setLocalView(v);
+    onChangeSettings?.({ view: v });
+  };
+  const visual = view === "visual";
 
   const renderRow = (r: TrendCalcRow) => {
     const u = r.u;
@@ -556,7 +608,13 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
     const stTone = Number.isNaN(u.sl) ? 0 : u.sd;
     return (
       <Fragment key={r.tf}>
-        {cfg.showGrp && GROUP_BREAKS.has(r.tf) && (
+        {visual && SECTION_LABEL[r.tf] && (
+          <tr className="lq-tcalc__gap lq-tcalc__section" aria-hidden="true">
+            <th className="lq-tcalc__ut">{SECTION_LABEL[r.tf]}</th>
+            <td colSpan={99} />
+          </tr>
+        )}
+        {!visual && cfg.showGrp && GROUP_BREAKS.has(r.tf) && (
           <tr className="lq-tcalc__gap" aria-hidden="true">
             <td colSpan={99} />
           </tr>
@@ -566,6 +624,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
             {tfLabel(r.tf, compact)}
             <span className="lq-tcalc__cd">{countdownTxt(u.tc, now)}</span>
           </th>
+          {visual && <td className="lq-tcalc__verdict" data-tip="score">{u.ok ? <Gauge up={r.up} dn={r.dn} /> : "--"}</td>}
           {cfg.showMa && (
             <>
               <td className={"lq-tcalc__grp-start" + toneClass(maState(u.mv1, u.mv2, u.cl))}>{fmtPrice(u.mv1, compact)}</td>
@@ -578,14 +637,14 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
           <td className={"lq-tcalc__grp-start" + toneClass(rsiSt)}>{fmtNum(u.r, compact)}</td>
           <td className={toneClass(liss)}>{fmtNum(u.sf, compact)}</td>
           <td className={toneClass(liss)}>{fmtNum(u.s, compact)}</td>
-          <td className={"lq-tcalc__seq" + textTone(u.d)}>{u.ok ? dirSeq(u.pA, u.pB, u.d) : "--"}</td>
-          <td className={"lq-tcalc__seq" + toneClass(u.st, true)}>{u.ok ? sigSeq(u.sA, u.sB, u.st) : "--"}</td>
+          <td className={"lq-tcalc__seq" + textTone(u.d)}>{u.ok ? <Seq text={dirSeq(u.pA, u.pB, u.d)} /> : "--"}</td>
+          <td className={"lq-tcalc__seq" + toneClass(u.st, true)}>{u.ok ? <Seq text={sigSeq(u.sA, u.sB, u.st)} /> : "--"}</td>
           {cfg.showMacd && (
             <>
               <td className={"lq-tcalc__grp-start" + textTone(signTone(u.m))}>{fmtNumM(u.m, compact)}</td>
               <td className={textTone(signTone(u.ms))}>{fmtNumM(u.ms, compact)}</td>
-              <td className={"lq-tcalc__seq" + textTone(u.dm)}>{u.ok ? dirSeq(u.qA, u.qB, u.dm) : "--"}</td>
-              <td className={"lq-tcalc__seq" + toneClass(u.stm, true)}>{u.ok ? sigSeq(u.mA, u.mB, u.stm) : "--"}</td>
+              <td className={"lq-tcalc__seq" + textTone(u.dm)}>{u.ok ? <Seq text={dirSeq(u.qA, u.qB, u.dm)} /> : "--"}</td>
+              <td className={"lq-tcalc__seq" + toneClass(u.stm, true)}>{u.ok ? <Seq text={sigSeq(u.mA, u.mB, u.stm)} /> : "--"}</td>
             </>
           )}
           {cfg.showSt && (
@@ -614,7 +673,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
           {cfg.showAtrMa && (
             <>
               <td className={cfg.showAmp ? undefined : "lq-tcalc__grp-start"}>{fmtPrice(u.am, compact)}</td>
-              <td className={"lq-tcalc__seq" + textTone(u.dam)}>{u.ok ? dirSeq(u.uA, u.uB, u.dam) : "--"}</td>
+              <td className={"lq-tcalc__seq" + textTone(u.dam)}>{u.ok ? <Seq text={dirSeq(u.uA, u.uB, u.dam)} /> : "--"}</td>
             </>
           )}
           {cfg.showClose && <td className={"lq-tcalc__grp-start" + textTone(signTone(u.er))}>{fmtPrice(u.e, compact)}</td>}
@@ -634,11 +693,11 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
       <th scope="row" className="lq-tcalc__ut" style={blinkStyle(key)} data-tip={key === "short" ? "sumShort" : "sumAll"}>{title}</th>
       {cfg.showMa && <td colSpan={5} className="lq-tcalc__grp-start" />}
       <td colSpan={4} className="lq-tcalc__grp-start" />
-      <td className={"lq-tcalc__seq" + toneClass(c.st, true)} data-tip={key === "short" ? "sumShort" : "sumAll"}>{sigSeq(hist[0], hist[1], c.st)}</td>
+      <td className={"lq-tcalc__seq" + toneClass(c.st, true)} data-tip={key === "short" ? "sumShort" : "sumAll"}><Seq text={sigSeq(hist[0], hist[1], c.st)} /></td>
       {cfg.showMacd && (
         <>
           <td colSpan={3} className="lq-tcalc__grp-start" />
-          <td className={"lq-tcalc__seq" + toneClass(c.stm, true)} data-tip={key === "short" ? "sumShort" : "sumAll"}>{sigSeq(histM[0], histM[1], c.stm)}</td>
+          <td className={"lq-tcalc__seq" + toneClass(c.stm, true)} data-tip={key === "short" ? "sumShort" : "sumAll"}><Seq text={sigSeq(histM[0], histM[1], c.stm)} /></td>
         </>
       )}
       {cfg.showSt && <td colSpan={6} className="lq-tcalc__grp-start" />}
@@ -672,7 +731,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
   const cellTip = useCellTip((cell) => {
     const own = cell.dataset.tip as keyof ReturnType<typeof trendCalcTips> | undefined;
     const row = cell.parentElement as HTMLTableRowElement | null;
-    const key = own ?? (row && !row.classList.contains("lq-tcalc__sum") && cell.cellIndex > 0 ? colKeys[cell.cellIndex - 1] : undefined);
+    const key = own ?? (row && !row.classList.contains("lq-tcalc__sum") && cell.cellIndex > (visual ? 1 : 0) ? colKeys[cell.cellIndex - (visual ? 2 : 1)] : undefined);
     if (!key || !t[key]) return null;
     const val = (cell.textContent ?? "").trim();
     return { tip: t[key], value: key === "ut" || key.startsWith("sum") ? "" : val };
@@ -684,10 +743,38 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
         ref={scrollRef}
         className={"lq-tcalc__scroll" + (pan.x || pan.y ? " is-pannable" : "") + (pan.dragging ? " is-dragging" : "")}
       >
-        <table className="lq-tcalc__table">
+        {(() => {
+          const count = (dir: number) => result.rows.filter((r) => r.u.ok && verdict(r.up, r.dn).dir === dir).length;
+          return (
+            <div className="lq-tcalc__band">
+              <div className="lq-tcalc__card" data-tip="sumShort">
+                <span className="lq-tcalc__card-k">1 min → 30 min</span>
+                <Gauge up={result.short.up} dn={result.short.dn} big />
+              </div>
+              <div className="lq-tcalc__card" data-tip="sumAll">
+                <span className="lq-tcalc__card-k">Toutes les UT</span>
+                <Gauge up={result.all.up} dn={result.all.dn} big />
+              </div>
+              <div className="lq-tcalc__card lq-tcalc__card--count">
+                <span className="lq-tcalc__card-k">UT</span>
+                <span className="lq-tcalc__counts">
+                  <span className="t-up">▲ {count(1)}</span>
+                  <span className="t-flat">– {count(0)}</span>
+                  <span className="t-down">▼ {count(-1)}</span>
+                </span>
+              </div>
+              <div className="lq-tcalc__switch" role="group" aria-label="Présentation">
+                <button type="button" aria-pressed={visual} onClick={() => setView("visual")}>Visuel</button>
+                <button type="button" aria-pressed={!visual} onClick={() => setView("detail")}>Détaillé</button>
+              </div>
+            </div>
+          );
+        })()}
+        <table className={"lq-tcalc__table" + (visual ? " is-visual" : "")}>
           <thead>
             <tr>
               <Head rowSpan={2} tip={t.ut} className="lq-tcalc__ut">UT</Head>
+              {visual && <Head rowSpan={2} tip={t.score} className="lq-tcalc__verdict">Verdict</Head>}
               {cfg.showMa && <Head colSpan={5} tip={t.maGrp} className="lq-tcalc__grp-start">{h("MM", "Moyennes mobiles")}</Head>}
               <Head colSpan={5} tip={t.rsiGrp} className="lq-tcalc__grp-start">RSI</Head>
               {cfg.showMacd && <Head colSpan={4} tip={t.macdGrp} className="lq-tcalc__grp-start">MACD</Head>}
@@ -778,13 +865,13 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
             }}
           >
             {result.rows.map(renderRow)}
-            {cfg.showGrp && (
+            {!visual && cfg.showGrp && (
               <tr className="lq-tcalc__gap" aria-hidden="true">
                 <td colSpan={99} />
               </tr>
             )}
-            {sumRow("short", h("1mn/30mn", "1 min → 30 min"), result.short, [cSA, cSB], [cSMA, cSMB])}
-            {sumRow("all", h("Tout", "Toutes les UT"), result.all, [cAA, cAB], [cAMA, cAMB])}
+            {!visual && sumRow("short", h("1mn/30mn", "1 min → 30 min"), result.short, [cSA, cSB], [cSMA, cSMB])}
+            {!visual && sumRow("all", h("Tout", "Toutes les UT"), result.all, [cAA, cAB], [cAMA, cAMB])}
           </tbody>
         </table>
       </div>

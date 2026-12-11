@@ -3631,6 +3631,7 @@ function CandlestickChartBody({
               top={dims.margin.top + priceHeight + indicatorPaneTops[i] + SUB_PANE_COLLAPSED_HEIGHT}
               width={dims.boundedWidth + dims.margin.right}
               height={height}
+              onChangeSettings={(patch) => patchIndicator(ind.id, { trendCalc: { ...(ind.trendCalc ?? {}), ...patch } })}
             />
           );
         })}

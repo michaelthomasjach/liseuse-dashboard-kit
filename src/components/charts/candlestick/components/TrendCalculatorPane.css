@@ -95,17 +95,41 @@
   font-weight: 400;
   color: var(--lq-color-text-muted, #666);
 }
-.lq-tcalc__seq {
-  letter-spacing: 0.04em;
+.lq-tcalc__table td {
+  text-align: right;
 }
+.lq-tcalc__table td.lq-tcalc__seq,
+.lq-tcalc__table td.lq-tcalc__score,
+.lq-tcalc__table td.lq-tcalc__ct {
+  text-align: center;
+}
+/* Suites d'états : pastille pour l'état courant, petits repères estompés pour les 2 précédents. */
+.lq-tcalc__seqv {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.lq-tcalc__seqh {
+  font-size: 0.78em;
+  opacity: 0.45;
+}
+.lq-tcalc__seqc {
+  min-width: 1.1em;
+  font-weight: 700;
+  text-align: center;
+}
+/* Une seule sémantique de couleur : fond légèrement teinté + texte coloré (hausse / baisse), neutre estompé. */
 .lq-tcalc__table .is-up {
-  background-color: color-mix(in srgb, var(--lq-color-up, #089981) 26%, transparent);
+  background-color: color-mix(in srgb, var(--lq-color-up, #089981) 15%, transparent);
+  color: color-mix(in srgb, var(--lq-color-up, #089981) 80%, var(--lq-color-text, #1a1a1a));
 }
 .lq-tcalc__table .is-down {
-  background-color: color-mix(in srgb, var(--lq-color-down, #f23645) 26%, transparent);
+  background-color: color-mix(in srgb, var(--lq-color-down, #f23645) 15%, transparent);
+  color: color-mix(in srgb, var(--lq-color-down, #f23645) 80%, var(--lq-color-text, #1a1a1a));
 }
 .lq-tcalc__table .is-flat {
-  background-color: color-mix(in srgb, var(--lq-color-text-muted, #888) 14%, transparent);
+  background-color: color-mix(in srgb, var(--lq-color-text-muted, #888) 8%, transparent);
+  color: var(--lq-color-text-muted, #888);
 }
 .lq-tcalc__table .t-up {
   color: var(--lq-color-up, #089981);
@@ -115,6 +139,27 @@
 }
 .lq-tcalc__table .t-flat {
   color: var(--lq-color-text-muted, #888);
+}
+/* Bandes alternées discrètes sur les cases sans couleur d'état. */
+.lq-tcalc__table:not(.is-visual) tbody tr:nth-child(even) > td:not(.is-up):not(.is-down):not(.is-flat) {
+  background-color: color-mix(in srgb, var(--lq-color-text, #000) 4%, transparent);
+}
+/* Verdict de l'UT : la case Score ressort (gras, plus grande), les valeurs brutes restent secondaires. */
+.lq-tcalc__table td.lq-tcalc__score {
+  font-weight: 700;
+  font-size: 1.08em;
+  color: var(--lq-color-text, #1a1a1a);
+}
+/* Titres : groupes en petites capitales sur fond teinté, sous-titres estompés et plus petits. */
+.lq-tcalc__table thead tr:first-child th:not(.lq-tcalc__ut):not(.lq-tcalc__verdict) {
+  background-color: color-mix(in srgb, var(--lq-color-text, #000) 6%, transparent);
+  font-size: 0.85em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lq-tcalc__table thead tr + tr th {
+  font-size: 0.82em;
+  text-align: right;
 }
 .lq-tcalc__table tr.is-empty td {
   color: var(--lq-color-text-muted, #888);
@@ -257,3 +302,166 @@
 .lq-tcalc__table tbody tr.is-hot > .lq-tcalc__ut {
   font-weight: 700 !important;
 }
+
+/* ---------- Bandeau de synthèse (consensus) + bascule Visuel / Détaillé ---------- */
+.lq-tcalc__band {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  padding: 2px 2px 8px;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.lq-tcalc__card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 10px;
+  border-radius: var(--lq-radius-md, 8px);
+  background: color-mix(in srgb, var(--lq-color-text, #000) 5%, transparent);
+}
+.lq-tcalc__card-k {
+  font-size: 0.78em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--lq-color-text-muted, #777);
+}
+.lq-tcalc__counts {
+  display: flex;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.1em;
+}
+.lq-tcalc__switch {
+  display: flex;
+  align-self: center;
+  gap: 2px;
+  padding: 3px;
+  margin-left: 4px;
+  border-radius: var(--lq-radius-md, 8px);
+  background: color-mix(in srgb, var(--lq-color-text, #000) 6%, transparent);
+}
+.lq-tcalc__switch button {
+  all: unset;
+  cursor: pointer;
+  padding: 3px 10px;
+  border-radius: var(--lq-radius-sm, 6px);
+  color: var(--lq-color-text-muted, #777);
+  font-size: 0.9em;
+}
+.lq-tcalc__switch button:hover {
+  background: color-mix(in srgb, var(--lq-color-text, #000) 8%, transparent);
+}
+.lq-tcalc__switch button[aria-pressed="true"] {
+  background: var(--lq-color-bg, #fff);
+  color: var(--lq-color-text, #1a1a1a);
+  font-weight: 600;
+}
+.lq-tcalc__switch button:focus-visible {
+  outline: 2px solid var(--lq-color-accent, #2962ff);
+  outline-offset: 1px;
+}
+
+/* ---------- Jauge de verdict : remplissage depuis le centre (neutre) vers le vert ou le rouge ---------- */
+.lq-tcalc__gauge {
+  --g: var(--lq-color-text-muted, #888);
+  display: inline-grid;
+  grid-template-columns: 4.6em 90px 2.4em;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+.lq-tcalc__gauge.g-up { --g: var(--lq-color-up, #089981); }
+.lq-tcalc__gauge.g-down { --g: var(--lq-color-down, #f23645); }
+.lq-tcalc__gauge.is-big { grid-template-columns: 5em 140px 2.6em; font-size: 1.12em; }
+.lq-tcalc__gword { font-weight: 700; color: var(--g); }
+.lq-tcalc__gauge.g-flat .lq-tcalc__gword { font-weight: 500; }
+.lq-tcalc__gtrack {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lq-color-text, #000) 10%, transparent);
+  overflow: hidden;
+}
+.lq-tcalc__gauge.is-big .lq-tcalc__gtrack { height: 10px; }
+.lq-tcalc__gfill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--g);
+}
+.lq-tcalc__gval {
+  text-align: right;
+  font-weight: 600;
+  color: var(--lq-color-text-muted, #777);
+}
+
+/* ---------- Vue visuelle : chaque case devient une tuile colorée, chiffres dans la bulle d'aide ---------- */
+.lq-tcalc__table.is-visual {
+  border-spacing: 3px;
+}
+.lq-tcalc__table.is-visual tbody td:not(.lq-tcalc__verdict) {
+  min-width: 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font-size: 0;
+  box-sizing: content-box;
+  border-radius: 5px;
+  background-color: color-mix(in srgb, var(--lq-color-text, #000) 6%, transparent);
+  color: transparent;
+}
+.lq-tcalc__table.is-visual tbody td.lq-tcalc__grp-start {
+  border-left-width: 14px;
+}
+.lq-tcalc__table.is-visual tbody td.is-up { background-color: color-mix(in srgb, var(--lq-color-up, #089981) 85%, transparent); }
+.lq-tcalc__table.is-visual tbody td.is-down { background-color: color-mix(in srgb, var(--lq-color-down, #f23645) 85%, transparent); }
+.lq-tcalc__table.is-visual tbody td.t-up { background-color: color-mix(in srgb, var(--lq-color-up, #089981) 42%, transparent); }
+.lq-tcalc__table.is-visual tbody td.t-down { background-color: color-mix(in srgb, var(--lq-color-down, #f23645) 42%, transparent); }
+.lq-tcalc__table.is-visual tbody td.is-flat,
+.lq-tcalc__table.is-visual tbody td.t-flat { background-color: color-mix(in srgb, var(--lq-color-text-muted, #888) 18%, transparent); }
+.lq-tcalc__table.is-visual tbody td.lq-tcalc__score,
+.lq-tcalc__table.is-visual tbody td.lq-tcalc__ct { width: 26px; }
+.lq-tcalc__table.is-visual tbody tr.is-empty td { background-color: transparent; }
+.lq-tcalc__table.is-visual tbody td.lq-tcalc__verdict {
+  padding: 2px 10px 2px 6px;
+  background: transparent;
+}
+/* Titres de colonnes en vertical au-dessus des tuiles. */
+.lq-tcalc__table.is-visual thead tr + tr th {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: left;
+  padding: 4px 0;
+  font-size: 0.78em;
+  height: 6.2em;
+}
+.lq-tcalc__table.is-visual thead th.lq-tcalc__grp-start { border-left-width: 14px; box-sizing: content-box; }
+.lq-tcalc__table.is-visual thead tr + tr th { box-sizing: content-box; min-width: 18px; }
+.lq-tcalc__table.is-visual thead tr:first-child th:not(.lq-tcalc__ut):not(.lq-tcalc__verdict) {
+  padding: 2px 4px;
+  font-size: 0.74em;
+  letter-spacing: 0.02em;
+}
+.lq-tcalc__table thead th.lq-tcalc__verdict {
+  vertical-align: bottom;
+  text-align: left;
+}
+/* Sections nommées (très court, court, moyen, long terme). */
+.lq-tcalc__table.is-visual tr.lq-tcalc__section th {
+  padding: 8px 6px 2px;
+  font-size: 0.74em !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lq-color-text-muted, #777);
+  background-image: none !important;
+}
+.lq-tcalc__table.is-visual tr.lq-tcalc__section td { background: transparent !important; height: auto; }

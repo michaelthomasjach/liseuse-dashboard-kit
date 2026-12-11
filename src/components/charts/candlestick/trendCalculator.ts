@@ -66,6 +66,8 @@ export interface TrendCalcSettings {
   showLb: boolean;
   lbAvgLen: number;
   lbView: "Simple" | "Detaille";
+  /** Présentation du tableau : carte de chaleur avec verdicts (« visual ») ou tableau chiffré (« detail »). */
+  view: "visual" | "detail";
   lbProbLen: number;
   // ATR
   showAmp: boolean;
@@ -142,6 +144,7 @@ export const TREND_CALC_DEFAULTS: TrendCalcSettings = {
   showLb: true,
   lbAvgLen: 20,
   lbView: "Simple",
+  view: "visual",
   lbProbLen: 1000,
   showAmp: true,
   atrLen: 14,

@@ -1,5 +1,5 @@
 import { useRef, useState, type MouseEvent } from "react";
-import { ChevronDownIcon, FolderIcon, GridIcon, LayersIcon, PencilIcon, PlusIcon, SaveIcon, SearchIcon, TrashIcon, UploadCloudIcon } from "../../icons";
+import { ChevronDownIcon, FolderIcon, GridIcon, LayersIcon, PencilIcon, SaveIcon, SearchIcon, TrashIcon, UploadCloudIcon } from "../../icons";
 import { Popover } from "../../forms/Popover";
 import { Modal } from "../../primitives/Modal";
 import { InputDropdown } from "../../forms/InputDropdown";
@@ -167,9 +167,8 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
             </>
           )}
           <div className="lq-ws-layouts__sep" />
-          <button type="button" role="menuitem" className="lq-ws-layouts__item" onClick={() => { close(); setNaming(""); }}>
-            <PlusIcon size={13} /> <span className="lq-ws-layouts__name">{uiText("Nouvelle disposition", "New layout", "Nueva disposición")}</span>
-          </button>
+          {/* Plus de « Nouvelle disposition » : « Sauvegarder une disposition » ouvre la fenêtre de nom, avec la liste des
+              dispositions existantes pour en remplacer une (la disposition ouverte est proposée d'emblée). */}
           <button
             type="button"
             role="menuitem"
@@ -177,11 +176,10 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
             onClick={() => {
               close();
               const id = activeTemplateId();
-              if (id) overwrite(id);
-              else setNaming("");
+              setNaming((id && templates().find((t) => t.id === id)?.name) || "");
             }}
           >
-            <SaveIcon size={13} /> <span className="lq-ws-layouts__name">{uiText("Sauvegarder", "Save", "Guardar")}</span>
+            <SaveIcon size={13} /> <span className="lq-ws-layouts__name">{uiText("Sauvegarder une disposition", "Save a layout", "Guardar una disposición")}</span>
           </button>
           {onShare && (
             <button type="button" role="menuitem" className="lq-ws-layouts__item" onClick={() => { close(); onShare(); }}>

@@ -9,7 +9,7 @@ import type { ChartWorkspaceGridLayout } from "./gridLayouts";
 import type { ChartTemplateSnapshot } from "../candlestick/interfaces/ChartTemplate.interface";
 import type { ChartStyleSettings } from "../candlestick/chartStyle";
 import { WorkspaceLayoutMenu } from "./WorkspaceLayoutMenu";
-import { SymbolLogo, TabLayoutIcon, TabTickerLabel } from "./tabTicker";
+import { SymbolBadge, TabLayoutIcon, TabTickerLabel } from "./tabTicker";
 import { CaptureMenuButton } from "./WorkspaceSideRail";
 import { WorkspaceLayoutsMenu, type WorkspaceLayoutsControls } from "./WorkspaceLayoutsMenu";
 import { useDragPan } from "../../primitives/useDragPan";
@@ -24,7 +24,7 @@ export interface WorkspaceTab {
   /** Petite ligne sous le nom ou à côté (unité de temps, nombre de fenêtres). */
   hint?: string;
   /** Infobulle au survol : symboles affichés (avec leur unité de temps), nombre de graphiques, dernière modification. */
-  info?: { symbols: { symbol: string; timeframe?: string; logoUrl?: string }[]; panels?: number; updated?: string };
+  info?: { symbols: { symbol: string; timeframe?: string; logoUrl?: string; logoColor?: string }[]; panels?: number; updated?: string };
   /** Cours de ses symboles, affichés à tour de rôle avec le nom de l'onglet (« CAC 40 : 8 207,8 »), en phase avec la
    *  ligne du menu « Onglets ouverts ». `dir` : sens de la variation du jour (teinte discrète). */
   tickerLabels?: { label: string; price: string; dir?: 1 | -1 | 0 }[];
@@ -299,7 +299,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                       <span className="lq-ws-top__tab-card-symbols">
                       {t.info.symbols.map((x) => (
                         <span key={x.symbol} className="lq-ws-top__tab-card-item">
-                          <SymbolLogo url={x.logoUrl} />
+                          <SymbolBadge symbol={x.symbol} logoUrl={x.logoUrl} logoColor={x.logoColor} />
                           <strong>{x.symbol}</strong>
                           {x.timeframe && (
                             <span className="lq-ws-top__tab-card-muted">

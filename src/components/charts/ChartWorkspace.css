@@ -3211,7 +3211,7 @@
 .lq-ws-tick__down { color: color-mix(in srgb, var(--lq-color-danger, #dc2626) 75%, currentColor); }
 @media (prefers-reduced-motion: reduce) { .lq-ws-tick__item { transition: none; transform: none; } }
 /* Logo rond du symbole (onglet à une fenêtre, infobulle, menu des onglets ouverts). */
-.lq-ws-tab-logo { flex: none; width: 14px; height: 14px; border-radius: 50%; object-fit: cover; background: #fff; }
+.lq-ws-tab-badge { width: 16px; height: 16px; font-size: 0.42rem; line-height: 1; }
 .lq-ws-top__tab-card-row { justify-content: space-between; flex-wrap: nowrap; align-items: flex-start; }
 .lq-ws-top__tab-card-symbols { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .lq-ws-top__tab-card-row > .lq-ws-top__tab-card-muted { flex: none; margin-left: auto; }

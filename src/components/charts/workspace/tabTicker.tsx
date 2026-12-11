@@ -1,4 +1,5 @@
 import { useRef, useState, useSyncExternalStore } from "react";
+import { defaultSymbolLogoColor } from "../candlestick/symbolSearchCatalog";
 import { GridIcon } from "../../icons";
 import { GridLayoutIcon } from "./GridLayoutIcon";
 import { resolveGridLayout } from "./gridLayouts";
@@ -66,19 +67,29 @@ export function TabTickerLabel({ tab, paused }: { tab: WorkspaceTab; paused?: bo
   );
 }
 
-/** L'icône d'un onglet : le logo de son symbole s'il n'a qu'une fenêtre (et un logo), sinon sa disposition. */
-export function TabLayoutIcon({ tab }: { tab: WorkspaceTab }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  const single = (tab.info?.panels ?? 1) === 1 && (tab.info?.symbols.length ?? 0) <= 1;
-  const logo = single ? tab.info?.symbols[0]?.logoUrl : undefined;
-  if (logo && broken !== logo) return <img className="lq-ws-tab-logo" src={logo} alt="" onError={() => setBroken(logo)} />;
-  if (tab.gridLayoutId === undefined && tab.info?.panels === undefined) return <GridIcon size={13} />;
-  return <GridLayoutIcon layout={resolveGridLayout(tab.gridLayoutId, tab.info?.panels)} width={16} height={12} />;
+/** Couleur stable d'un symbole sans logo (même palette que les pastilles des listes). */
+function badgeColor(symbol: string): string {
+  let h = 0;
+  for (const c of symbol) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return defaultSymbolLogoColor(Math.abs(h));
 }
 
-/** Petit logo rond d'un symbole (infobulle des onglets), rien s'il ne charge pas. */
-export function SymbolLogo({ url }: { url?: string }) {
-  const [broken, setBroken] = useState(false);
-  if (!url || broken) return null;
-  return <img className="lq-ws-tab-logo" src={url} alt="" onError={() => setBroken(true)} />;
+/** Pastille d'un symbole, celle des listes de symboles : son logo, sinon un carré de couleur avec ses deux premières
+ *  lettres (indices, devises, cryptos sans logo, ou logo qui ne charge pas). */
+export function SymbolBadge({ symbol, logoUrl, logoColor }: { symbol: string; logoUrl?: string; logoColor?: string }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const img = logoUrl && broken !== logoUrl ? logoUrl : undefined;
+  return (
+    <span className="lq-chart-workspace__watchlist-logo lq-ws-tab-badge" style={img ? undefined : { backgroundColor: logoColor ?? badgeColor(symbol) }} aria-hidden="true">
+      {img ? <img src={img} alt="" onError={() => setBroken(img)} /> : symbol.slice(0, 2).toUpperCase()}
+    </span>
+  );
+}
+
+/** L'icône d'un onglet : la pastille de son symbole s'il n'a qu'une fenêtre, sinon sa disposition. */
+export function TabLayoutIcon({ tab }: { tab: WorkspaceTab }) {
+  const single = (tab.info?.panels ?? 1) === 1 && tab.info?.symbols.length === 1 ? tab.info.symbols[0] : undefined;
+  if (single) return <SymbolBadge symbol={single.symbol} logoUrl={single.logoUrl} logoColor={single.logoColor} />;
+  if (tab.gridLayoutId === undefined && tab.info?.panels === undefined) return <GridIcon size={13} />;
+  return <GridLayoutIcon layout={resolveGridLayout(tab.gridLayoutId, tab.info?.panels)} width={16} height={12} />;
 }

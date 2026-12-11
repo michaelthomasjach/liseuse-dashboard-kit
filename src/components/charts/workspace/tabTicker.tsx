@@ -1,5 +1,5 @@
 import { useRef, useState, useSyncExternalStore } from "react";
-import { defaultSymbolLogoColor } from "../candlestick/symbolSearchCatalog";
+import { defaultSymbolLogoColor, symbolBadgeLetters } from "../candlestick/symbolSearchCatalog";
 import { GridIcon } from "../../icons";
 import { GridLayoutIcon } from "./GridLayoutIcon";
 import { resolveGridLayout } from "./gridLayouts";
@@ -76,12 +76,12 @@ function badgeColor(symbol: string): string {
 
 /** Pastille d'un symbole, celle des listes de symboles : son logo, sinon un carré de couleur avec ses deux premières
  *  lettres (indices, devises, cryptos sans logo, ou logo qui ne charge pas). */
-export function SymbolBadge({ symbol, logoUrl, logoColor }: { symbol: string; logoUrl?: string; logoColor?: string }) {
+export function SymbolBadge({ symbol, name, logoUrl, logoColor }: { symbol: string; name?: string; logoUrl?: string; logoColor?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
   const img = logoUrl && broken !== logoUrl ? logoUrl : undefined;
   return (
     <span className="lq-chart-workspace__watchlist-logo lq-ws-tab-badge" style={img ? undefined : { backgroundColor: logoColor ?? badgeColor(symbol) }} aria-hidden="true">
-      {img ? <img src={img} alt="" onError={() => setBroken(img)} /> : symbol.slice(0, 2).toUpperCase()}
+      {img ? <img src={img} alt="" onError={() => setBroken(img)} /> : symbolBadgeLetters(symbol, name)}
     </span>
   );
 }
@@ -89,7 +89,7 @@ export function SymbolBadge({ symbol, logoUrl, logoColor }: { symbol: string; lo
 /** L'icône d'un onglet : la pastille de son symbole s'il n'a qu'une fenêtre, sinon sa disposition. */
 export function TabLayoutIcon({ tab }: { tab: WorkspaceTab }) {
   const single = (tab.info?.panels ?? 1) === 1 && tab.info?.symbols.length === 1 ? tab.info.symbols[0] : undefined;
-  if (single) return <SymbolBadge symbol={single.symbol} logoUrl={single.logoUrl} logoColor={single.logoColor} />;
+  if (single) return <SymbolBadge symbol={single.symbol} name={single.name} logoUrl={single.logoUrl} logoColor={single.logoColor} />;
   if (tab.gridLayoutId === undefined && tab.info?.panels === undefined) return <GridIcon size={13} />;
   return <GridLayoutIcon layout={resolveGridLayout(tab.gridLayoutId, tab.info?.panels)} width={16} height={12} />;
 }

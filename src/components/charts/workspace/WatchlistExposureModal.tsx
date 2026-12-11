@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { symbolBadgeLetters } from "../candlestick/symbolSearchCatalog";
 import type { ReactNode } from "react";
 import { Modal } from "../../primitives/Modal";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -64,7 +65,7 @@ function SymbolCell({ ticker, logoUrl, logoColor, index, subtitle }: { ticker: s
   return (
     <span className="lq-watchlist-exposure__symbol">
       <span className="lq-chart-workspace__watchlist-logo" style={logoUrl ? undefined : { backgroundColor: logoColor ?? defaultSymbolLogoColor(index) }}>
-        {logoUrl ? <img src={logoUrl} alt="" /> : ticker.slice(0, 2).toUpperCase()}
+        {logoUrl ? <img src={logoUrl} alt="" /> : symbolBadgeLetters(ticker)}
       </span>
       <span className="lq-watchlist-exposure__symbol-text">
         <strong>{ticker}</strong>
@@ -150,7 +151,7 @@ export function WatchlistExposureModal({ open, onClose, watchlist, earnings, div
             className="lq-chart-workspace__watchlist-logo"
             style={r.logoUrl ? undefined : { backgroundColor: r.logoColor ?? defaultSymbolLogoColor(rows.indexOf(r)) }}
           >
-            {r.logoUrl ? <img src={r.logoUrl} alt="" /> : r.ticker.slice(0, 2).toUpperCase()}
+            {r.logoUrl ? <img src={r.logoUrl} alt="" /> : symbolBadgeLetters(r.ticker)}
           </span>
           {r.ticker}
         </span>

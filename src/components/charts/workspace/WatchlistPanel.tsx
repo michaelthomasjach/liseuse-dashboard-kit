@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { symbolBadgeLetters } from "../candlestick/symbolSearchCatalog";
 import { Popover } from "../../forms/Popover";
 import { Checkbox } from "../../forms/Checkbox";
 import { Input } from "../../forms/Input";
@@ -467,7 +468,7 @@ export function WatchlistPanel({
             className="lq-chart-workspace__watchlist-logo"
             style={row.logoUrl ? undefined : { backgroundColor: row.logoColor ?? defaultSymbolLogoColor(index) }}
           >
-            {row.logoUrl ? <img src={row.logoUrl} alt="" /> : row.ticker.slice(0, 2).toUpperCase()}
+            {row.logoUrl ? <img src={row.logoUrl} alt="" /> : symbolBadgeLetters(row.ticker, row.name)}
           </span>
           <span
             className="lq-chart-workspace__watchlist-ticker"

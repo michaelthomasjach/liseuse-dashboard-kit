@@ -113,3 +113,11 @@ export const SYMBOL_LOGO_COLORS = ["#5c7cd1", "#3ea377", "#c9a13a", "#c15d7a", "
 export function defaultSymbolLogoColor(index: number): string {
   return SYMBOL_LOGO_COLORS[((index % SYMBOL_LOGO_COLORS.length) + SYMBOL_LOGO_COLORS.length) % SYMBOL_LOGO_COLORS.length];
 }
+
+/** Lettres de la pastille d'un symbole sans logo : pour un indice (« ^GSPC »), les deux premières lettres de son nom
+ *  (« S&P 500 » → « SP », « CAC 40 » → « CA ») ; sinon celles du ticker, sans « ^ » ni chiffres (« BTC-USD » → « BT »). */
+export function symbolBadgeLetters(ticker: string, name?: string): string {
+  const letters = (x: string) => x.replace(/[^\p{L}]/gu, "").slice(0, 2).toUpperCase();
+  const fromName = ticker.startsWith("^") && name ? letters(name) : "";
+  return fromName.length === 2 ? fromName : letters(ticker) || ticker.slice(0, 2).toUpperCase();
+}

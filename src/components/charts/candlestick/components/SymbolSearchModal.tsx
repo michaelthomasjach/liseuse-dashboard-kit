@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { symbolBadgeLetters } from "../symbolSearchCatalog";
 import { Modal } from "../../../primitives/Modal";
 import { Input } from "../../../forms/Input";
 import { SearchIcon, CloseIcon, RefreshIcon, CheckIcon, PlusIcon, StarIcon, LayersIcon, SparkleIcon } from "../../../icons";
@@ -581,7 +582,7 @@ function SymbolSearchLogo({ result, fallbackColor }: { result: SymbolSearchResul
   const showImage = !!result.logoUrl && !failed;
   return (
     <span className="lq-chart__symbol-search-logo" style={showImage ? undefined : { backgroundColor: fallbackColor }}>
-      {showImage ? <img src={result.logoUrl} alt="" loading="lazy" onError={() => setFailed(true)} /> : result.ticker.slice(0, 2).toUpperCase()}
+      {showImage ? <img src={result.logoUrl} alt="" loading="lazy" onError={() => setFailed(true)} /> : symbolBadgeLetters(result.ticker, result.name)}
     </span>
   );
 }

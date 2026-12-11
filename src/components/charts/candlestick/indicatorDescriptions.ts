@@ -1280,6 +1280,26 @@ Le changement de sens se décide sur les clôtures : en cours de bougie, le prix
 Chaque rangée est calculée sur **les bougies de son unité de temps**, quelle que soit l'échelle affichée : le tableau est le même sur un graphique en 5 minutes ou en journalier. Pour chaque unité : RSI et ses deux lissages, MACD, cinq moyennes mobiles, Supertrend, 3 Line Break (avec la durée et l'ampleur des tendances passées), ATR, clôture estimée, un **score** haussier / neutre / baissier et un indice de **contre-tendance**. Deux lignes de consensus résument les unités courtes (1 à 30 minutes) et l'ensemble.
 
 Porté du script Pine « Calculateur tendance MTF ». Chaque titre de colonne a sa bulle d'aide. Statistiques et score sont des indications, pas des prédictions.`,
+  supertrendStrategy: `**Cette stratégie prend un trade à chaque retournement du Supertrend**, avec un stop et trois objectifs posés dès l'entrée.
+
+## Les règles
+
+- **Entrée** : achat (▲B) quand le Supertrend passe haussier, vente (▼S) quand il passe baissier, au prix de clôture de la bougie du signal.
+- **Stop loss** : la valeur de la ligne Supertrend sur la bougie d'entrée. Il reste fixe pendant tout le trade.
+- **Distance D** : l'écart entre le prix d'entrée et ce stop, le risque pris (1 R).
+- **Objectifs** : TP1 = entrée ± 1 × D, TP2 = ± 1,5 × D, TP3 = ± 2 × D, dans le sens du trade. Les trois multiplicateurs se règlent.
+
+Après TP1 ou TP2, le trade continue vers les objectifs suivants, stop inchangé. Il se termine quand le stop est touché, quand TP3 est touché, ou au signal inverse (sortie à la clôture de la bougie où le trade opposé commence). Sur une bougie qui touche à la fois le stop et un objectif, le stop est compté en premier : l'ordre des prix à l'intérieur de la bougie n'est pas connu, l'hypothèse prudente est retenue.
+
+## Lecture du graphique
+
+Chaque trade est dessiné de son entrée à sa sortie : une zone rouge entre l'entrée et le stop (le risque), une zone verte entre l'entrée et TP3 (l'objectif), la ligne d'entrée en pointillés, le stop en rouge et les trois objectifs en vert de plus en plus franc. Une coche ✓ marque la bougie où un objectif est atteint, une croix ✕ celle où le stop est touché. Le dernier trade porte les étiquettes SL, TP1, TP2 et TP3 avec leur prix.
+
+## Statistiques
+
+La légende résume tous les trades terminés de l'historique chargé : leur nombre, la part qui a atteint TP1, TP2 et TP3, la part sortie au stop, et le gain moyen en R (−1 au stop, +2 au TP3 par défaut, sinon l'écart à la sortie divisé par D), pour la position entière, sans frais ni glissement.
+
+Ce sont des statistiques passées, sur les seules bougies affichées : elles aident à comparer des réglages, pas à prédire le prochain trade.`,
   expectedVolatility: `**Cet indicateur trace, pour chaque période, jusqu'où le prix peut raisonnablement aller depuis son ouverture**, d'après l'amplitude moyenne des périodes précédentes, l'ATR.
 
 Au début de chaque période — un jour, une heure, une bougie de 4 heures, ou chaque bougie de l'échelle courante — il pose des niveaux horizontaux qui tiennent toute la période : l'**ouverture** (la médiane), l'**ouverture plus et moins un ATR**, et l'**ouverture plus et moins la moyenne de l'ATR**. Ces bandes donnent l'ordre de grandeur du déplacement « normal » sur la période : de quoi fixer un objectif réaliste, placer un stop hors du bruit, ou reconnaître une séance qui sort de l'ordinaire.

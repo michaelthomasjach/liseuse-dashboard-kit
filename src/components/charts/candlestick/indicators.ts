@@ -25,6 +25,7 @@ import { isFundamentalKind } from "./indicatorCatalog";
 import { computePatternRecognitionValues } from "./patternRecognition";
 import { computeCandleRecognitionValues } from "./candleRecognition";
 import { computeCandleDetectionValues, candleDetectionSettingsOf } from "./candleDetection";
+import { computeSupertrendStrategyValues, SUPERTREND_STRATEGY_DEFAULTS } from "./supertrendStrategy";
 import { computeExpectedVolatilityValues, EXPECTED_VOLATILITY_DEFAULTS } from "./expectedVolatility";
 import { computeRangeDetectionValues, rangeDetectionSettingsOf } from "./rangeDetection";
 import { computeSrBounceValues, srBounceSettingsOf } from "./srBounce";
@@ -899,6 +900,16 @@ export function computeIndicatorValues(
     }
     case "supertrend":
       return computeSupertrendValues(data, period, indicator.supertrendMultiplier ?? 3);
+    case "supertrendStrategy":
+      return computeSupertrendStrategyValues(data, {
+        atrPeriod: period,
+        multiplier: indicator.supertrendMultiplier ?? SUPERTREND_STRATEGY_DEFAULTS.multiplier,
+        targets: [
+          indicator.strategyTp1 ?? SUPERTREND_STRATEGY_DEFAULTS.tp1,
+          indicator.strategyTp2 ?? SUPERTREND_STRATEGY_DEFAULTS.tp2,
+          indicator.strategyTp3 ?? SUPERTREND_STRATEGY_DEFAULTS.tp3,
+        ],
+      });
     case "chandelierExit":
       return computeChandelierExitValues(data, period, indicator.chandelierMultiplier ?? 3, indicator.chandelierUseClose ?? true);
     case "adx":

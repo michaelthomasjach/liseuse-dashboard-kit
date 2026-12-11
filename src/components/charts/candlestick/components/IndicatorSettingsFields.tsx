@@ -6,6 +6,7 @@ import { IndicatorAreaFillsEditor } from "./IndicatorAreaFillsEditor";
 import { IndicatorWatermarkField } from "./IndicatorWatermarkField";
 import { InputNumber } from "../../../forms/InputNumber";
 import { Input } from "../../../forms/Input";
+import { SUPERTREND_STRATEGY_DEFAULTS as STS } from "../supertrendStrategy";
 import { EXPECTED_VOLATILITY_DEFAULTS as EV, EXPECTED_VOLATILITY_TIMEFRAMES } from "../expectedVolatility";
 import { RANGE_DETECTION_DEFAULTS as RD } from "../rangeDetection";
 import { TREND_CALC_DEFAULTS } from "../trendCalculator";
@@ -136,7 +137,7 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
     );
   }
   if (entry.hasPeriod) {
-    calc.push(<NumberSetting key="period" label={uiText("Période", "Period", "Período")} suffix={uiText("bougies", "candles", "velas")} min={1} max={500} value={d.period} def={defaults.period} onSet={(v) => set({ period: v })} />);
+    calc.push(<NumberSetting key="period" label={d.kind === "supertrendStrategy" ? uiText("Période de l'ATR", "ATR period", "Período del ATR") : uiText("Période", "Period", "Período")} suffix={uiText("bougies", "candles", "velas")} min={1} max={500} value={d.period} def={defaults.period} onSet={(v) => set({ period: v })} />);
   }
   if (d.kind === "donchian") {
     calc.push(
@@ -215,6 +216,15 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   }
   if (d.kind === "zigzag") {
     calc.push(<NumberSetting key="zz" label={uiText("Déviation", "Deviation", "Desviación")} suffix="%" min={0.5} max={50} step={0.5} value={d.zigzagDeviation} def={5} onSet={(v) => set({ zigzagDeviation: v })} />);
+  }
+  if (d.kind === "supertrendStrategy") {
+    const tpHint = uiText("Multiple de la distance entre l'entrée et le stop (la ligne Supertrend à l'entrée).", "Multiple of the distance between the entry and the stop (the Supertrend line at entry).", "Múltiplo de la distancia entre la entrada y el stop (la línea Supertrend en la entrada).");
+    calc.push(
+      <NumberSetting key="stsf" label={uiText("Facteur (multiplicateur de l'ATR)", "Factor (ATR multiplier)", "Factor (multiplicador del ATR)")} suffix="× ATR" min={0.5} max={10} step={0.5} value={d.supertrendMultiplier} def={STS.multiplier} onSet={(v) => set({ supertrendMultiplier: v })} />,
+      <NumberSetting key="sts1" label="TP1" suffix="× D" min={0.1} max={20} step={0.1} value={d.strategyTp1} def={STS.tp1} hint={tpHint} onSet={(v) => set({ strategyTp1: v })} />,
+      <NumberSetting key="sts2" label="TP2" suffix="× D" min={0.1} max={20} step={0.1} value={d.strategyTp2} def={STS.tp2} onSet={(v) => set({ strategyTp2: v })} />,
+      <NumberSetting key="sts3" label={uiText("TP3 (sortie)", "TP3 (exit)", "TP3 (salida)")} suffix="× D" min={0.1} max={20} step={0.1} value={d.strategyTp3} def={STS.tp3} onSet={(v) => set({ strategyTp3: v })} />
+    );
   }
   if (d.kind === "supertrend") {
     calc.push(<NumberSetting key="st" label={uiText("Multiplicateur", "Multiplier", "Multiplicador")} suffix="× ATR" min={0.5} max={10} step={0.5} value={d.supertrendMultiplier} def={3} onSet={(v) => set({ supertrendMultiplier: v })} />);
@@ -790,6 +800,14 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
         );
       }
     });
+  } else if (d.kind === "supertrendStrategy") {
+    const one = (key: keyof Indicator, fallback: string) => [{ value: (d[key] as string | undefined) ?? fallback, onChange: (c: string) => set({ [key]: c } as Partial<Indicator>), onReset: () => set({ [key]: undefined } as Partial<Indicator>) }];
+    trace.push(
+      <TraceRow key="sts" name={uiText("Ligne Supertrend", "Supertrend line", "Línea Supertrend")} visible={shown} colors={pair("supertrendUpColor", "supertrendDownColor")} />,
+      <TraceRow key="stssl" name={uiText("Stop loss et zone de risque", "Stop loss and risk zone", "Stop loss y zona de riesgo")} colors={one("strategyStopColor", DOWN)} />,
+      <TraceRow key="ststp" name={uiText("Objectifs TP1-3 et zone d'objectif", "Targets TP1-3 and target zone", "Objetivos TP1-3 y zona de objetivo")} colors={one("strategyTargetColor", UP)} />,
+      <TraceRow key="stsen" name={uiText("Prix d'entrée", "Entry price", "Precio de entrada")} colors={one("strategyEntryColor", "#8a8f98")} />
+    );
   } else if (d.kind === "supertrend") {
     trace.push(<TraceRow key="st" name={uiText("Tendance", "Trend", "Tendencia")} visible={shown} colors={pair("supertrendUpColor", "supertrendDownColor")} />);
   } else if (d.kind === "parabolicSar") {
@@ -960,6 +978,9 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
   if (d.kind === "rangeDetection") {
     traceSettings.push(<NumberSetting key="rdop" label={uiText("Opacité du fond", "Background opacity", "Opacidad del fondo")} suffix="%" min={0} max={100} value={d.rangeOpacity} def={RD.opacity} onSet={(v) => set({ rangeOpacity: v })} />);
   }
+  if (d.kind === "supertrendStrategy") {
+    traceSettings.push(<NumberSetting key="stsop" label={uiText("Opacité des zones", "Zone opacity", "Opacidad de las zonas")} suffix="%" min={0} max={100} value={d.strategyOpacity} def={12} onSet={(v) => set({ strategyOpacity: v })} />);
+  }
   if (d.kind === "expectedVolatility") {
     traceSettings.push(<NumberSetting key="evw" label={uiText("Épaisseur des lignes", "Line width", "Grosor de las líneas")} suffix="px" min={1} max={5} value={d.lineWidth} def={EV.lineWidth} onSet={(v) => set({ lineWidth: v })} />);
   }
@@ -985,6 +1006,10 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
     );
   if (d.kind === "zigzag") check("zz", uiText("Libellés HH / HL / LH / LL", "HH / HL / LH / LL labels", "Etiquetas HH / HL / LH / LL"), d.zigzagShowLabels ?? true, (c) => set({ zigzagShowLabels: c }));
   if (d.kind === "supertrend") check("stl", uiText("Afficher les étiquettes Achat / Vente", "Show Buy / Sell labels", "Mostrar las etiquetas Compra / Venta"), d.supertrendShowLabels ?? true, (c) => set({ supertrendShowLabels: c }));
+  if (d.kind === "supertrendStrategy") {
+    check("stsl", uiText("Étiquettes Achat / Vente (▲B / ▼S)", "Buy / Sell labels (▲B / ▼S)", "Etiquetas Compra / Venta (▲B / ▼S)"), d.supertrendShowLabels ?? true, (c) => set({ supertrendShowLabels: c }));
+    check("stsp", uiText("Étiquettes SL / TP1-3 du dernier trade", "SL / TP1-3 labels of the last trade", "Etiquetas SL / TP1-3 de la última operación"), d.strategyShowLabels ?? true, (c) => set({ strategyShowLabels: c }));
+  }
   if (d.kind === "chandelierExit") {
     check("cel", uiText("Libellés Achat / Vente", "Buy / Sell labels", "Etiquetas Compra / Venta"), d.chandelierShowLabels ?? true, (c) => set({ chandelierShowLabels: c }));
     check("ceh", uiText("Surligner l'état (remplissage)", "Highlight the state (fill)", "Resaltar el estado (relleno)"), d.chandelierHighlightState ?? true, (c) => set({ chandelierHighlightState: c }));

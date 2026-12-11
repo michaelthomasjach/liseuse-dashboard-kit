@@ -49,6 +49,21 @@ export interface Indicator {
   supertrendDownColor?: string;
   /** "supertrend" only — « ▲B » / « ▼S » labels at each flip. Default true. */
   supertrendShowLabels?: boolean;
+  /** "supertrendStrategy" only — multiplicateurs de la distance entrée-stop pour TP1, TP2, TP3 (1 / 1,5 / 2). La
+   *  période ATR, le facteur et les couleurs de la ligne sont ceux du Supertrend (`period`, `supertrendMultiplier`,
+   *  `supertrendUpColor` / `supertrendDownColor`, `supertrendShowLabels`). */
+  strategyTp1?: number;
+  strategyTp2?: number;
+  strategyTp3?: number;
+  /** "supertrendStrategy" only — couleurs du stop, des objectifs et de la ligne d'entrée ; absentes : baisse, hausse
+   *  et texte atténué du thème. */
+  strategyStopColor?: string;
+  strategyTargetColor?: string;
+  strategyEntryColor?: string;
+  /** "supertrendStrategy" only — étiquettes SL / TP1-3 avec leur prix sur le dernier trade. Défaut vrai. */
+  strategyShowLabels?: boolean;
+  /** "supertrendStrategy" only — opacité (%) des zones risque / objectif. Défaut 12. */
+  strategyOpacity?: number;
   /** "parabolicSar" only — the acceleration factor's own starting value/step per extreme-point
    *  update, and its cap. Defaults 0.02/0.2, the conventional parameters. */
   sarStep?: number;

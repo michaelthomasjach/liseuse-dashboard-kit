@@ -12,6 +12,9 @@ export type IndicatorKind =
   | "zigzag"
   | "atr"
   | "supertrend"
+  /** « Stratégie Supertrend » : un trade à chaque retournement du Supertrend, stop sur la ligne, TP1-3 à 1 / 1,5 / 2 fois
+   *  la distance entrée-stop — voir `computeSupertrendStrategy` (supertrendStrategy.ts). */
+  | "supertrendStrategy"
   | "parabolicSar"
   | "gaps"
   /** Auto-detects classic chart patterns (double top/bottom, head & shoulders, triangles, flag,

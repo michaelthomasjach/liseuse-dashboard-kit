@@ -1260,6 +1260,26 @@ The change of direction is decided on closes: during a candle, price can dip bel
 Each row is computed on **the candles of its own timeframe**, whatever the chart's scale: the table is the same on a 5-minute or a daily chart. For each timeframe: RSI and its two smoothings, MACD, five moving averages, Supertrend, 3 Line Break (with the length and size of past trends), ATR, estimated close, a bullish / neutral / bearish **score** and a **counter-trend** index. Two consensus rows sum up the short timeframes (1 to 30 minutes) and all of them.
 
 Ported from the Pine script "Calculateur tendance MTF". Every column title has its own help bubble. Statistics and score are indications, not predictions.`,
+  supertrendStrategy: `**This strategy takes a trade at every Supertrend flip**, with a stop and three targets set at entry.
+
+## The rules
+
+- **Entry**: buy (▲B) when the Supertrend turns bullish, sell (▼S) when it turns bearish, at the close of the signal candle.
+- **Stop loss**: the Supertrend line's value on the entry candle. It stays fixed for the whole trade.
+- **Distance D**: the gap between the entry price and that stop, the risk taken (1 R).
+- **Targets**: TP1 = entry ± 1 × D, TP2 = ± 1.5 × D, TP3 = ± 2 × D, in the trade's direction. The three multipliers can be changed.
+
+After TP1 or TP2 the trade keeps running toward the next targets, stop unchanged. It ends when the stop is hit, when TP3 is hit, or at the opposite signal (exit at the close of the candle where the opposite trade starts). On a candle that touches both the stop and a target, the stop counts first: the order of prices inside the candle is unknown, so the cautious assumption is kept.
+
+## Reading the chart
+
+Each trade is drawn from its entry to its exit: a red zone between the entry and the stop (the risk), a green zone between the entry and TP3 (the target), the entry line dotted, the stop in red and the three targets in increasingly strong green. A ✓ marks the candle where a target is reached, a ✕ the one where the stop is hit. The last trade carries the SL, TP1, TP2 and TP3 labels with their prices.
+
+## Statistics
+
+The legend sums up every closed trade of the loaded history: their count, the share that reached TP1, TP2 and TP3, the share stopped out, and the average gain in R (−1 at the stop, +2 at TP3 by default, otherwise the exit gap divided by D), for the whole position, without fees or slippage.
+
+These are past statistics, on the loaded candles only: they help compare settings, not predict the next trade.`,
   expectedVolatility: `**For each period, this indicator plots how far price can reasonably travel from its open**, based on the average range of the previous periods, the ATR.
 
 At the start of each period — a day, an hour, a 4-hour candle, or each candle of the current timeframe — it sets horizontal levels that hold for the whole period: the **open** (the median), the **open plus and minus one ATR**, and the **open plus and minus the ATR average**. These bands give the order of magnitude of a "normal" move over the period: enough to set a realistic target, place a stop outside the noise, or recognize a session that is out of the ordinary.

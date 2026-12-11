@@ -83,6 +83,7 @@ function pickerCategoryLabel(category: string): string {
     Momentum: ["Momentum", "Momentum"],
     "Moyennes mobiles": ["Moving averages", "Medias móviles"],
     Statistiques: ["Statistics", "Estadísticas"],
+    "Stratégies": ["Strategies", "Estrategias"],
     Structure: ["Structure", "Estructura"],
     Tendance: ["Trend", "Tendencia"],
     "Volatilité": ["Volatility", "Volatilidad"],

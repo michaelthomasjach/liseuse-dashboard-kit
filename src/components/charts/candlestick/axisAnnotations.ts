@@ -17,6 +17,8 @@ import type { IndicatorExpectedVolatilityPoint } from "./interfaces/IndicatorExp
 import type { IndicatorRangeDetectionPoint } from "./interfaces/IndicatorRangeDetectionPoint.interface";
 import { rangeStateLabel } from "./rangeDetection";
 import { indicatorCatalogEntry } from "./indicatorCatalog";
+import { supertrendStrategySummary, type IndicatorSupertrendStrategyPoint } from "./supertrendStrategy";
+import { getIndicatorLanguage } from "./indicatorLanguage";
 import { formatCompactNumber, formatPlainNumber } from "./formatting";
 import { FIBONACCI_LEVELS, FIBONACCI_EXTENSION_LEVELS } from "./drawingCatalog";
 
@@ -271,6 +273,9 @@ function isIchimoku(v: IndicatorValue): v is IndicatorIchimokuPoint {
 function isPivot(v: IndicatorValue): v is IndicatorPivotPointsPoint {
   return typeof v === "object" && v !== null && !Array.isArray(v) && "pp" in v;
 }
+function isSupertrendStrategy(v: IndicatorValue): v is IndicatorSupertrendStrategyPoint {
+  return typeof v === "object" && v !== null && !Array.isArray(v) && "strategy" in v && "trend" in v;
+}
 function isSupertrend(v: IndicatorValue): v is IndicatorSupertrendPoint {
   return typeof v === "object" && v !== null && !Array.isArray(v) && "trend" in v && "value" in v;
 }
@@ -515,6 +520,22 @@ export function indicatorAxisAnnotations(
       ]),
       x: compact([label("ev-xs", v.periodStart, AXIS_LABEL_PRIORITY_DEFINING), label("ev-xe", first.index, AXIS_LABEL_PRIORITY_DEFINING)]),
       legend: `ATR ${fmt(v.atr)}${v.sma === null ? "" : ` · SMA ${fmt(v.sma)}`}`,
+    };
+  }
+
+  if (isSupertrendStrategy(v)) {
+    // « Stratégie Supertrend » : la ligne, et le stop et les objectifs du trade ouvert sur la bougie lue ; la légende
+    // résume les statistiques de tous les trades.
+    const t = v.trade;
+    return {
+      ...base,
+      y: compact([
+        label("st", v.value, AXIS_LABEL_PRIORITY_DEFINING),
+        t ? label("sts-sl", t.stop, AXIS_LABEL_PRIORITY_DERIVED, "SL") : null,
+        ...(t ? t.targets.map((tp, k) => label(`sts-tp${k + 1}`, tp, AXIS_LABEL_PRIORITY_DERIVED, `TP${k + 1}`)) : []),
+      ]),
+      x: [],
+      legend: supertrendStrategySummary(v.stats, getIndicatorLanguage() === "fr"),
     };
   }
 

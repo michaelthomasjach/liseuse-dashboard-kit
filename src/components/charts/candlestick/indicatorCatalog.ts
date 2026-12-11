@@ -272,6 +272,18 @@ export const INDICATOR_CATALOG: IndicatorCatalogEntry[] = [
     pane: "price",
     category: "Tendance",
   },
+  // « Stratégie Supertrend » : la ligne du Supertrend (mêmes réglages) et un trade à chaque retournement, stop sur la
+  // ligne, objectifs TP1-3 en multiples de la distance entrée-stop (supertrendStrategy.ts).
+  {
+    kind: "supertrendStrategy",
+    label: "Stratégie Supertrend (SL / TP1-3)",
+    shortLabel: "Strat. Supertrend",
+    defaultPeriod: 10,
+    hasPeriod: true,
+    hasStdDev: false,
+    pane: "price",
+    category: "Stratégies",
+  },
   {
     kind: "parabolicSar",
     label: "Parabolic SAR",
@@ -564,6 +576,8 @@ export function indicatorLabel(indicator: Indicator): string {
   const entry = indicatorCatalogEntry(indicator);
   if (indicator.kind === "macd") return `MACD(${indicator.fastPeriod ?? 12},${indicator.slowPeriod ?? 26},${indicator.signalPeriod ?? 9})`;
   if (indicator.kind === "zigzag") return `${entry.shortLabel}(${indicator.zigzagDeviation ?? 5}%)`;
+  if (indicator.kind === "supertrendStrategy")
+    return `${entry.shortLabel}(${indicator.period},${indicator.supertrendMultiplier ?? 3} · ${indicator.strategyTp1 ?? 1}/${indicator.strategyTp2 ?? 1.5}/${indicator.strategyTp3 ?? 2})`;
   if (indicator.kind === "supertrend") return `${entry.shortLabel}(${indicator.period},${indicator.supertrendMultiplier ?? 3})`;
   if (indicator.kind === "chandelierExit") return `${entry.shortLabel}(${indicator.period},${indicator.chandelierMultiplier ?? 3})`;
   if (indicator.kind === "parabolicSar") return `${entry.shortLabel}(${indicator.sarStep ?? 0.02},${indicator.sarMax ?? 0.2})`;

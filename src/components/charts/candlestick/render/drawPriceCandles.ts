@@ -29,6 +29,8 @@ import { drawCandleRecognitionMatches } from "./drawCandleRecognition";
 import { drawCandleDetectionMatches } from "./drawCandleDetection";
 import { drawIndicatorBoxes, drawIndicatorZones } from "./drawIndicatorZones";
 import { drawExpectedVolatility } from "./drawExpectedVolatility";
+import { drawSupertrendStrategy } from "./drawSupertrendStrategy";
+import type { IndicatorSupertrendStrategyPoint } from "../supertrendStrategy";
 import { drawRangeDetection } from "./drawRangeDetection";
 import { drawDonchianBand } from "./drawDonchian";
 import { drawSrBounce } from "./drawSrBounce";
@@ -518,7 +520,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
             ctx.fillText(p.value.label, x, y + (p.value.kind === "high" ? -5 : 5));
           }
         }
-      } else if (indicator.kind === "supertrend") {
+      } else if (indicator.kind === "supertrend" || indicator.kind === "supertrendStrategy") {
         // One stroke per same-trend run (the chart's own up/down colors unless overridden by the
         // indicator's own supertrendUpColor/supertrendDownColor): at a flip the old band stops and
         // the new one starts at the flip bar, with no stroke joining them (see supertrendGeometry).
@@ -546,6 +548,14 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
             const y = zoomedPriceScale(f.value);
             drawPillLabel(ctx, x, isBuy ? y + 14 : y - 14, isBuy ? "▲B" : "▼S", isBuy ? stUpColor : stDownColor, colorBg, fontFamily, "center", colorBg);
           }
+        }
+        if (indicator.kind === "supertrendStrategy") {
+          // Trades de la stratégie (zones, SL, entrée, TP1-3, étiquettes du dernier trade), sous les étiquettes ▲B / ▼S.
+          const priceText = (v: number) => {
+            const abs = Math.abs(v);
+            return String(Number(v.toFixed(abs >= 100 ? 2 : abs >= 1 ? 4 : 6)));
+          };
+          drawSupertrendStrategy(ctx, points as { i: number; value: IndicatorSupertrendStrategyPoint }[], indicator, params, style, priceText);
         }
       } else if (indicator.kind === "chandelierExit") {
         // Two *broken* lines (only one active per bar, selected by `dir` — see

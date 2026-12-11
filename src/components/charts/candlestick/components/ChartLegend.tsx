@@ -599,7 +599,7 @@ export function ChartLegend({
               {/* « Vol. jour ATR » : ATR et SMA toujours lisibles ici, ses lignes ne les écrivent qu'en étiquettes. */}
               {unavailableForSymbol(indicator, symbolIsEquity) ? (
                 <span className="lq-chart__indicator-legend-value lq-chart__indicator-unavailable">{showIndicatorTitles ? " " : ""}{UNAVAILABLE_FOR_SYMBOL}</span>
-              ) : (showIndicatorValues || ((isPriceOverlay(indicator) || indicator.kind === "expectedVolatility") && indicatorLegendValue)) && (() => {
+              ) : (showIndicatorValues || ((isPriceOverlay(indicator) || indicator.kind === "expectedVolatility" || indicator.kind === "supertrendStrategy") && indicatorLegendValue)) && (() => {
                 const value = indicatorLegendValue!(indicator);
                 return value ? <span className="lq-chart__indicator-legend-value">{showIndicatorTitles ? " " : ""}{value}</span> : null;
               })()}
@@ -773,7 +773,7 @@ export interface IndicatorQuickToggle {
  *  fenêtre de paramètres, enregistré avec l'indicateur). */
 export function indicatorQuickToggles(indicator: Indicator, patchIndicator?: (id: string, patch: Partial<Indicator>) => void): IndicatorQuickToggle[] | undefined {
   if (!patchIndicator) return undefined;
-  if (indicator.kind === "supertrend") {
+  if (indicator.kind === "supertrend" || indicator.kind === "supertrendStrategy") {
     const on = indicator.supertrendShowLabels ?? true;
     return [
       {

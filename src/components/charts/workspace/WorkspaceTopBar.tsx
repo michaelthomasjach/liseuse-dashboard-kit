@@ -9,6 +9,8 @@ import type { ChartWorkspaceGridLayout } from "./gridLayouts";
 import type { ChartTemplateSnapshot } from "../candlestick/interfaces/ChartTemplate.interface";
 import type { ChartStyleSettings } from "../candlestick/chartStyle";
 import { WorkspaceLayoutMenu } from "./WorkspaceLayoutMenu";
+import { GridLayoutIcon } from "./GridLayoutIcon";
+import { resolveGridLayout } from "./gridLayouts";
 import { CaptureMenuButton } from "./WorkspaceSideRail";
 import { WorkspaceLayoutsMenu, type WorkspaceLayoutsControls } from "./WorkspaceLayoutsMenu";
 
@@ -20,6 +22,15 @@ export interface WorkspaceTab {
   hint?: string;
   /** Infobulle au survol : symboles affichés (avec leur unité de temps), nombre de graphiques, dernière modification. */
   info?: { symbols: { symbol: string; timeframe?: string }[]; panels?: number; updated?: string };
+  /** Disposition des fenêtres de cet onglet (`ChartWorkspaceGridLayout.id`) : l'icône de l'onglet la dessine, comme le
+   *  menu de disposition. Absent : la disposition par défaut pour `info.panels`, sinon la grille générique. */
+  gridLayoutId?: string;
+}
+
+/** L'icône d'un onglet : sa propre disposition (une fenêtre, deux côte à côte, quatre…), pas celle de l'onglet actif. */
+function TabLayoutIcon({ tab }: { tab: WorkspaceTab }) {
+  if (tab.gridLayoutId === undefined && tab.info?.panels === undefined) return <GridIcon size={13} />;
+  return <GridLayoutIcon layout={resolveGridLayout(tab.gridLayoutId, tab.info?.panels)} width={16} height={12} />;
 }
 
 /** Un setup : la configuration d'une fenêtre (indicateurs et leurs réglages, panneaux, volume, scripts affichés, type et
@@ -198,7 +209,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
               >
                 {editing?.id === t.id ? (
                   <span className="lq-ws-top__tab-button">
-                    <GridIcon size={13} />
+                    <TabLayoutIcon tab={t} />
                     <input
                       className="lq-ws-top__tab-input"
                       autoFocus
@@ -237,7 +248,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                     }
                     aria-label={[t.label, onRenameTab && uiText("double-clic pour renommer", "double-click to rename", "doble clic para renombrar")].filter(Boolean).join(" · ")}
                   >
-                    <GridIcon size={13} />
+                    <TabLayoutIcon tab={t} />
                     <span className="lq-ws-top__tab-label">{t.label}</span>
                     {t.hint && <span className="lq-ws-top__tab-hint">{t.hint}</span>}
                   </button>

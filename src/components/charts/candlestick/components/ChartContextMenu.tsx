@@ -185,7 +185,7 @@ function ChartContextMenuList({
             key={`${i}-${item.label}`}
             type="button"
             role="menuitem"
-            className={["lq-chart__context-menu-item", dimmed(i) && "lq-chart__context-menu-item--dimmed"].filter(Boolean).join(" ")}
+            className={["lq-chart__context-menu-item", dimmed(i) && "lq-chart__context-menu-item--dimmed", "family" in item && item.family === "exit" && "lq-chart__context-menu-item--exit"].filter(Boolean).join(" ")}
             disabled={item.disabled}
             onPointerEnter={(e) => {
               if (e.pointerType === "mouse") setOpenIndex(null);

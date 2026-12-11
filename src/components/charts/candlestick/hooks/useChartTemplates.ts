@@ -184,6 +184,13 @@ export function useChartTemplates({
     if (startupTemplateId === id) setStartupTemplateId(null);
   }
 
+  /** Renomme un modèle, sans toucher à son contenu. */
+  function renameTemplate(id: string, name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    commitTemplates(templatesRef.current.map((t) => (t.id === id ? { ...t, name: trimmed } : t)));
+  }
+
   /** « Modèle au démarrage » : le même modèle une seconde fois l'enlève. */
   function toggleStartupTemplate(id: string) {
     setStartupTemplateId(startupTemplateId === id ? null : id);
@@ -213,6 +220,7 @@ export function useChartTemplates({
     overwriteTemplate,
     loadTemplate,
     deleteTemplate,
+    renameTemplate,
     toggleStartupTemplate,
     currentSnapshot,
     applySnapshot,

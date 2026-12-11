@@ -1473,6 +1473,7 @@ function CandlestickChartBody({
     overwriteTemplate,
     loadTemplate,
     deleteTemplate,
+    renameTemplate,
     toggleStartupTemplate,
     currentSnapshot: templateSnapshot,
     applySnapshot: applyTemplateSnapshot,
@@ -2425,7 +2426,7 @@ function CandlestickChartBody({
       setChartDisplayMode(mode as typeof chartDisplayMode);
       onChartDisplayModeChange?.(mode as typeof chartDisplayMode);
     },
-    templates: templates.map((t) => ({ id: t.id, name: t.name })), activeTemplateId: activeTemplateId ?? null, loadTemplate, saveTemplateAs, overwriteTemplate,
+    templates: templates.map((t) => ({ id: t.id, name: t.name })), activeTemplateId: activeTemplateId ?? null, loadTemplate, saveTemplateAs, overwriteTemplate, deleteTemplate, renameTemplate,
     templateSnapshot, applyTemplateSnapshot,
     drawingsHidden, setDrawingsHidden, drawingsLocked, setDrawingsLocked, drawings: currentDrawings,
     selectedDrawingIds: selectedDrawingIds.length > 0 ? selectedDrawingIds : selectedDrawingId ? [selectedDrawingId] : [],

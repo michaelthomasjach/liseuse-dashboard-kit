@@ -1496,6 +1496,16 @@ function ChartWorkspaceBody({
                     activePanelContext()?.controls?.overwriteTemplate(id);
                     storeLayoutState(id);
                   },
+                  remove: (id: string) => {
+                    // Les fenêtres restent telles quelles : seul le modèle (et l'état enregistré de la disposition) part.
+                    activePanelContext()?.controls?.deleteTemplate?.(id);
+                    if (layoutStatesRef.current?.[id] && topBar.onLayoutStatesChange) {
+                      const { [id]: _gone, ...rest } = layoutStatesRef.current;
+                      layoutStatesRef.current = rest;
+                      topBar.onLayoutStatesChange(rest);
+                    }
+                  },
+                  rename: (id: string, name: string) => activePanelContext()?.controls?.renameTemplate?.(id, name),
                   ...(topBar.onShareLayout ? { onShare: topBar.onShareLayout } : {}),
                   ...(topBar.onExploreLayouts ? { onExplore: topBar.onExploreLayouts } : {}),
                   ...(topBar.onSetupsChange

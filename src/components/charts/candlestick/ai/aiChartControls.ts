@@ -109,6 +109,9 @@ export interface AiChartControls {
   saveTemplateAs: (name: string) => void;
   /** Remplace le contenu d'un modèle existant par l'état du graphique, sans confirmation. */
   overwriteTemplate: (id: string) => void;
+  /** Supprime un modèle ; supprimer le modèle actif laisse le graphique tel quel, sans modèle actif. */
+  deleteTemplate?: (id: string) => void;
+  renameTemplate?: (id: string, name: string) => void;
   /** Indicateurs, panneaux (ordre, hauteurs), volume et scripts affichés : ce qu'un modèle ou un setup en retient. */
   templateSnapshot: () => ChartTemplateSnapshot;
   /** Remplace indicateurs, panneaux, volume et scripts par ceux de `snapshot`, sans changer de modèle actif. */
@@ -229,6 +232,8 @@ export interface AiControlsState {
   saveTemplateAs: (name: string) => void;
   /** Remplace le contenu d'un modèle existant par l'état du graphique, sans confirmation. */
   overwriteTemplate: (id: string) => void;
+  deleteTemplate?: (id: string) => void;
+  renameTemplate?: (id: string, name: string) => void;
   templateSnapshot: () => ChartTemplateSnapshot;
   applyTemplateSnapshot: (snapshot: ChartTemplateSnapshot) => void;
 
@@ -475,6 +480,8 @@ export function buildAiChartControls(get: () => AiControlsState): AiChartControl
     loadTemplate: (id) => get().loadTemplate(id),
     saveTemplateAs: (name) => get().saveTemplateAs(name),
     overwriteTemplate: (id) => get().overwriteTemplate(id),
+    deleteTemplate: (id) => get().deleteTemplate?.(id),
+    renameTemplate: (id, name) => get().renameTemplate?.(id, name),
     templateSnapshot: () => get().templateSnapshot(),
     applyTemplateSnapshot: (snapshot) => get().applyTemplateSnapshot(snapshot),
 

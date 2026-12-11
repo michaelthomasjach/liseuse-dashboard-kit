@@ -57,7 +57,7 @@
 }
 /* Écart entre groupes de colonnes : une bordure transparente, pas un trait. */
 .lq-tcalc__table .lq-tcalc__grp-start {
-  border-left: 8px solid transparent;
+  border-left: 22px solid transparent;
 }
 .lq-tcalc__head-btn {
   all: unset;

@@ -39,6 +39,8 @@ export interface ChartWorkspaceLayoutState {
   /** `ChartWorkspaceGridLayout.id`. */
   layoutId: string;
   windows: { symbol?: string; timeframe?: string; setup: Omit<ChartSetup, "id" | "name"> }[];
+  /** Dernière ouverture (ms), mise à jour à l'ouverture et à l'enregistrement. Absent : disposition enregistrée avant. */
+  openedAt?: number;
 }
 
 /** Barre du haut de l'espace de travail : onglets, recherche (Ctrl+K), puis alertes, capture et disposition. */

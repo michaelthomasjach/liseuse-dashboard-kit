@@ -94,6 +94,7 @@ import { anthropicSend } from "./candlestick/ai/anthropicSend";
 import { askScriptDocsWithSend, type AskScriptDocs } from "./candlestick/scripting/docsSearch/scriptDocsAnswer";
 import { ColorPreferencesProvider, type ColorPreferences } from "../forms/ColorPreferences";
 import { getIndicatorLanguage, indicatorLanguageOf, setIndicatorLanguage, type IndicatorLanguage } from "./candlestick/indicatorLanguage";
+import { indicatorCatalogEntry } from "./candlestick/indicatorCatalog";
 import { uiText } from "./candlestick/uiText";
 import { normalizeFutureCandlesSettings, type FutureCandlesSettings, type ProjectedCandlesBySymbol } from "./candlestick/futureCandles";
 
@@ -1264,13 +1265,18 @@ function ChartWorkspaceBody({
   const storeLayoutState = (id: string) => {
     if (!topBar?.onLayoutStatesChange) return;
     const windows = aiWorkspace.panels!().map((p) => ({ ...(p.symbol ? { symbol: p.symbol } : {}), ...(p.timeframe ? { timeframe: p.timeframe } : {}), setup: windowSetup(p.index) ?? { indicators: [], volumePaneOrder: 0, volumePaneState: "expanded" as const, paneHeightFractions: {} } }));
-    const next = { ...(layoutStatesRef.current ?? {}), [id]: { layoutId: aiWorkspace.layoutId!(), windows } };
+    const next = { ...(layoutStatesRef.current ?? {}), [id]: { layoutId: aiWorkspace.layoutId!(), windows, openedAt: Date.now() } };
     layoutStatesRef.current = next;
     topBar.onLayoutStatesChange(next);
   };
   const restoreLayoutState = (id: string) => {
     const state = layoutStatesRef.current?.[id];
     if (!state || state.windows.length === 0) return;
+    if (topBar?.onLayoutStatesChange) {
+      const next = { ...(layoutStatesRef.current ?? {}), [id]: { ...state, openedAt: Date.now() } };
+      layoutStatesRef.current = next;
+      topBar.onLayoutStatesChange(next);
+    }
     aiWorkspace.setLayout!(state.layoutId);
     const current = aiWorkspace.panels!();
     state.windows.forEach((w, i) => {
@@ -1477,6 +1483,16 @@ function ChartWorkspaceBody({
             ? {
                 layouts: {
                   templates: () => activePanelContext()?.controls?.templates() ?? [],
+                  describe: (id: string) => {
+                    const state = layoutStatesRef.current?.[id];
+                    if (!state) return undefined;
+                    const logos = new Map<string, string>();
+                    for (const list of watchlists ?? []) for (const row of [...list.rows, ...(list.sections ?? []).flatMap((x) => x.rows)]) if (row.logoUrl && !logos.has(row.ticker)) logos.set(row.ticker, row.logoUrl);
+                    return {
+                      windows: state.windows.map((w) => ({ ...(w.symbol ? { symbol: w.symbol } : {}), ...(w.timeframe ? { timeframe: w.timeframe } : {}), ...(w.symbol && logos.get(w.symbol) ? { logoUrl: logos.get(w.symbol) } : {}) })),
+                      ...(state.openedAt ? { openedAt: state.openedAt } : {}),
+                    };
+                  },
                   activeTemplateId: () => activePanelContext()?.controls?.activeTemplateId() ?? null,
                   load: (id: string) => {
                     activePanelContext()?.controls?.loadTemplate(id);
@@ -1511,7 +1527,21 @@ function ChartWorkspaceBody({
                   ...(topBar.onSetupsChange
                     ? {
                         setups: {
-                          list: () => (setupsRef.current ?? []).map((t) => ({ id: t.id, name: t.name })),
+                          list: () => {
+                            const modes = activePanelContext()?.controls?.displayModes() ?? [];
+                            const scriptNames = new Map(workspaceScripting.scripts.map((x) => [x.id, x.name]));
+                            return (setupsRef.current ?? []).map((t) => {
+                              const indicators = t.indicators ?? [];
+                              const items = [
+                                ...indicators.map((ind) => (ind.customData ? ind.customData.label : indicatorCatalogEntry(ind).shortLabel)),
+                                ...(t.scripts ?? []).map((x) => scriptNames.get(x.id)).filter((x): x is string => !!x),
+                              ];
+                              const ownPanes = indicators.filter((ind) => !ind.customData && indicatorCatalogEntry(ind).pane === "own").length;
+                              const volumePane = t.volumePaneState !== "hidden" && !t.volumeOverlay ? 1 : 0;
+                              const chartType = t.displayMode ? modes.find((m) => m.mode === t.displayMode)?.label : undefined;
+                              return { id: t.id, name: t.name, items: [...new Set(items)], panes: 1 + ownPanes + volumePane, ...(chartType ? { chartType } : {}) };
+                            });
+                          },
                           apply: (id: string) => {
                             const setup = setupsRef.current?.find((t) => t.id === id);
                             const c = activePanelContext()?.controls;

@@ -4,12 +4,16 @@ import { Popover } from "../../forms/Popover";
 import { Modal } from "../../primitives/Modal";
 import { InputDropdown } from "../../forms/InputDropdown";
 import { uiText } from "../candlestick/uiText";
+import { defaultSymbolLogoColor } from "../candlestick/symbolSearchCatalog";
 import type { WorkspaceTab } from "./WorkspaceTopBar";
 
 /** Ce que le menu « Dispositions » sait faire : les modèles de la fenêtre active (enregistrés sur le compte). */
 export interface WorkspaceLayoutsControls {
   /** Lu à l'ouverture du menu : la liste change quand on enregistre. */
   templates: () => { id: string; name: string }[];
+  /** Résumé d'une disposition pour la fenêtre « Mes dispositions » : ses fenêtres (symbole, unité de temps, logo) et sa
+   *  dernière ouverture. Absent, ou `undefined` (disposition enregistrée avant) : ligne réduite au nom. */
+  describe?: (id: string) => WorkspaceLayoutSummary | undefined;
   activeTemplateId: () => string | null;
   load: (id: string) => void;
   saveAs: (name: string) => void;
@@ -30,8 +34,25 @@ export interface WorkspaceLayoutsControls {
 
 /** Les setups du menu « Dispositions » : appliquer l'un d'eux remplace les indicateurs et panneaux de la fenêtre
  *  active, sans changer son symbole ni ses dessins. */
+export interface WorkspaceLayoutSummary {
+  windows: { symbol?: string; timeframe?: string; logoUrl?: string }[];
+  /** Dernière ouverture (ms). */
+  openedAt?: number;
+}
+
+export interface WorkspaceSetupSummary {
+  id: string;
+  name: string;
+  /** Indicateurs et scripts du setup, par nom court (« RSI », « MACD »). */
+  items?: string[];
+  /** Nombre de panneaux (graphique des prix compris). */
+  panes?: number;
+  /** Type de graphique, en clair (« Bougies »). */
+  chartType?: string;
+}
+
 export interface WorkspaceSetupsControls {
-  list: () => { id: string; name: string }[];
+  list: () => WorkspaceSetupSummary[];
   apply: (id: string) => void;
   save: (name: string) => void;
   rename: (id: string, name: string) => void;
@@ -46,7 +67,7 @@ export interface WorkspaceLayoutsMenuProps extends WorkspaceLayoutsControls {
 
 /** Menu « Dispositions », à droite du logo : onglets ouverts, dispositions enregistrées, nouvelle, sauvegarder, partager,
  *  ouvrir, explorer. Remplace les boutons de modèles de l'en-tête de chaque fenêtre. */
-export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs, overwrite, remove, rename, onShare, onExplore, setups, tabs, activeTabId, onSelectTab }: WorkspaceLayoutsMenuProps) {
+export function WorkspaceLayoutsMenu({ templates, describe, activeTemplateId, load, saveAs, overwrite, remove, rename, onShare, onExplore, setups, tabs, activeTabId, onSelectTab }: WorkspaceLayoutsMenuProps) {
   const [setupNaming, setSetupNaming] = useState<string | null>(null);
   const [setupBrowse, setSetupBrowse] = useState(false);
   const [setupQuery, setSetupQuery] = useState("");
@@ -93,6 +114,7 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
   const [naming, setNaming] = useState<string | null>(null);
   const [browse, setBrowse] = useState(false);
   const [browseQuery, setBrowseQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"opened" | "name">("opened");
   const ref = useRef<HTMLButtonElement>(null);
 
   const list = open || browse || naming !== null ? templates() : [];
@@ -131,10 +153,6 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
       </button>
       <Popover open={open} onClose={close} anchorRef={ref} placement="bottom">
         <div className="lq-ws-layouts" role="menu">
-          <label className="lq-ws-layouts__search">
-            <SearchIcon size={13} />
-            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={uiText("Chercher une disposition", "Search a layout", "Buscar una disposición")} />
-          </label>
           {tabs && tabs.filter((t) => match(t.label)).length > 0 && (
             <>
               <div className="lq-ws-layouts__title">{uiText("Onglets ouverts", "Open tabs", "Pestañas abiertas")}</div>
@@ -147,26 +165,8 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
               ))}
             </>
           )}
-          {list.filter((t) => match(t.name)).length > 0 && (
-            <>
-              <div className="lq-ws-layouts__title">{uiText("Dispositions enregistrées", "Saved layouts", "Disposiciones guardadas")}</div>
-              {list.filter((t) => match(t.name)).slice(0, 6).map((t) =>
-                isConfirming("layout", t.id) ? (
-                  confirmRow(t.id, t.name)
-                ) : (
-                  <div key={t.id} className="lq-ws-layouts__row lq-ws-layouts__row--hover">
-                    <button type="button" role="menuitem" className={["lq-ws-layouts__item", t.id === activeId && "lq-ws-layouts__item--on"].filter(Boolean).join(" ")} onClick={() => { openLayout(t.id); close(); }}>
-                      <FolderIcon size={13} />
-                      <span className="lq-ws-layouts__name">{t.name}</span>
-                      {t.id === activeId && <span className="lq-ws-layouts__muted">{uiText("Ouverte", "Open", "Abierta")}</span>}
-                    </button>
-                    {remove && trash("layout", t.id, true)}
-                  </div>
-                ),
-              )}
-            </>
-          )}
-          <div className="lq-ws-layouts__sep" />
+          {tabs && tabs.length > 0 && <div className="lq-ws-layouts__sep" />}
+          <div className="lq-ws-layouts__title">{uiText("Dispositions", "Layouts", "Disposiciones")}</div>
           {/* Plus de « Nouvelle disposition » : « Sauvegarder une disposition » ouvre la fenêtre de nom, avec la liste des
               dispositions existantes pour en remplacer une (la disposition ouverte est proposée d'emblée). */}
           <button
@@ -197,24 +197,7 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
           {setups && (
             <>
               <div className="lq-ws-layouts__sep" />
-              {setupList.filter((t) => match(t.name)).length > 0 && (
-                <>
-                  <div className="lq-ws-layouts__title">{uiText("Setups enregistrés", "Saved setups", "Setups guardados")}</div>
-                  {setupList.filter((t) => match(t.name)).slice(0, 6).map((t) =>
-                    isConfirming("setup", t.id) ? (
-                      confirmRow(t.id, t.name)
-                    ) : (
-                      <div key={t.id} className="lq-ws-layouts__row lq-ws-layouts__row--hover">
-                        <button type="button" role="menuitem" className="lq-ws-layouts__item" title={uiText("Appliquer à la fenêtre active", "Apply to the active window", "Aplicar a la ventana activa")} onClick={() => { setups.apply(t.id); close(); }}>
-                          <LayersIcon size={13} />
-                          <span className="lq-ws-layouts__name">{t.name}</span>
-                        </button>
-                        {trash("setup", t.id, true)}
-                      </div>
-                    ),
-                  )}
-                </>
-              )}
+              <div className="lq-ws-layouts__title">{uiText("Setups", "Setups", "Setups")}</div>
               <button type="button" role="menuitem" className="lq-ws-layouts__item" onClick={() => { close(); setSetupNaming(""); }}>
                 <SaveIcon size={13} /> <span className="lq-ws-layouts__name">{uiText("Sauvegarder un setup", "Save a setup", "Guardar un setup")}</span>
               </button>
@@ -256,20 +239,31 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
           />
         </form>
       </Modal>
-      <Modal open={browse} onClose={() => { setBrowse(false); setLayoutRenaming(null); setConfirming(null); }} title={uiText("Mes dispositions", "My layouts", "Mis disposiciones")} footer={null}>
-        <label className="lq-ws-layouts__search">
-          <SearchIcon size={13} />
-          <input value={browseQuery} onChange={(e) => setBrowseQuery(e.target.value)} placeholder={uiText("Chercher une disposition", "Search a layout", "Buscar una disposición")} />
-        </label>
+      <Modal open={browse} onClose={() => { setBrowse(false); setLayoutRenaming(null); setConfirming(null); }} title={uiText("Mes dispositions", "My layouts", "Mis disposiciones")} footer={null} className="lq-ws-layouts__modal">
+        <div className="lq-ws-layouts__toolbar">
+          <label className="lq-ws-layouts__search">
+            <SearchIcon size={13} />
+            <input value={browseQuery} onChange={(e) => setBrowseQuery(e.target.value)} placeholder={uiText("Chercher une disposition", "Search a layout", "Buscar una disposición")} />
+          </label>
+          <select className="lq-ws-layouts__sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as "opened" | "name")} aria-label={uiText("Trier par", "Sort by", "Ordenar por")}>
+            <option value="opened">{uiText("Dernière ouverture", "Last opened", "Última apertura")}</option>
+            <option value="name">{uiText("Nom", "Name", "Nombre")}</option>
+          </select>
+        </div>
         <div className="lq-ws-layouts__browse">
           {(() => {
             const q = browseQuery.trim().toLowerCase();
-            const match = list.filter((t) => !q || t.name.toLowerCase().includes(q));
             const opened = readOpened();
-            const weekAgo = Date.now() - 7 * 86_400_000;
-            const recent = match.filter((t) => (opened[t.id] ?? 0) >= weekAgo).sort((a, b) => (opened[b.id] ?? 0) - (opened[a.id] ?? 0));
-            const row = (t: { id: string; name: string }, when?: number) => {
-              const key = `${when ? "r" : "a"}-${t.id}`;
+            const info = (id: string) => {
+              const d = describe?.(id);
+              return { windows: d?.windows ?? [], openedAt: d?.openedAt ?? opened[id] };
+            };
+            const rows = list
+              .filter((t) => !q || t.name.toLowerCase().includes(q))
+              .map((t) => ({ ...t, ...info(t.id) }))
+              .sort((a, b) => (sortBy === "name" ? a.name.localeCompare(b.name) : (b.openedAt ?? 0) - (a.openedAt ?? 0) || a.name.localeCompare(b.name)));
+            return rows.map((t) => {
+              const key = t.id;
               if (isConfirming("layout", t.id)) return confirmRow(key, t.name);
               if (layoutRenaming?.id === t.id) {
                 const commit = () => {
@@ -296,34 +290,39 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
                   </div>
                 );
               }
+              const main = t.windows.find((w) => w.symbol);
+              const n = t.windows.length;
+              const detail = n
+                ? [
+                    n > 1 ? uiText(`${n} graphiques`, `${n} charts`, `${n} gráficos`) : uiText("1 graphique", "1 chart", "1 gráfico"),
+                    t.windows.filter((w) => w.symbol).map((w) => `${w.symbol}${w.timeframe ? ` ${shortTimeframe(w.timeframe)}` : ""}`).join(", "),
+                  ].filter(Boolean).join(" · ")
+                : null;
               return (
-                <div key={key} className="lq-ws-layouts__row">
-                  <button type="button" className={["lq-ws-layouts__item", t.id === activeId && "lq-ws-layouts__item--on"].filter(Boolean).join(" ")} onClick={() => { openLayout(t.id); setBrowse(false); }}>
-                    <FolderIcon size={13} />
-                    <span className="lq-ws-layouts__name">{t.name}</span>
+                <div key={key} className="lq-ws-layouts__row lq-ws-layouts__row--hover">
+                  <button type="button" className={["lq-ws-layouts__item lq-ws-layouts__entry", t.id === activeId && "lq-ws-layouts__item--on"].filter(Boolean).join(" ")} onClick={() => { openLayout(t.id); setBrowse(false); }}>
+                    <span className="lq-ws-layouts__logo" style={main?.logoUrl ? undefined : { backgroundColor: main?.symbol ? defaultSymbolLogoColor(hashOf(main.symbol)) : undefined }}>
+                      {main?.logoUrl ? <img src={main.logoUrl} alt="" /> : main?.symbol ? initialsOf(main.symbol) : <FolderIcon size={14} />}
+                    </span>
+                    <span className="lq-ws-layouts__text">
+                      <span className="lq-ws-layouts__name lq-ws-layouts__strong">{t.name}</span>
+                      {detail && <span className="lq-ws-layouts__sub" title={detail}>{detail}</span>}
+                    </span>
                     {t.id === activeId ? (
                       <span className="lq-ws-layouts__muted">{uiText("Ouverte", "Open", "Abierta")}</span>
-                    ) : when ? (
-                      <span className="lq-ws-layouts__muted">{new Date(when).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                    ) : t.openedAt ? (
+                      <span className="lq-ws-layouts__muted" title={new Date(t.openedAt).toLocaleString()}>{relativeDay(t.openedAt)}</span>
                     ) : null}
                   </button>
                   {rename && (
-                    <button type="button" className="lq-ws-layouts__icon" aria-label={uiText("Renommer", "Rename", "Renombrar")} title={uiText("Renommer", "Rename", "Renombrar")} onClick={() => setLayoutRenaming({ id: t.id, name: t.name })}>
+                    <button type="button" className="lq-ws-layouts__icon lq-ws-layouts__icon--hover" aria-label={uiText("Renommer", "Rename", "Renombrar")} title={uiText("Renommer", "Rename", "Renombrar")} onClick={() => setLayoutRenaming({ id: t.id, name: t.name })}>
                       <PencilIcon size={13} />
                     </button>
                   )}
-                  {remove && trash("layout", t.id, false)}
+                  {remove && trash("layout", t.id, true)}
                 </div>
               );
-            };
-            return (
-              <>
-                {recent.length > 0 && <div className="lq-ws-layouts__title">{uiText("Ouvertes ces 7 derniers jours", "Opened in the last 7 days", "Abiertas en los últimos 7 días")}</div>}
-                {recent.map((t) => row(t, opened[t.id]))}
-                {recent.length > 0 && <div className="lq-ws-layouts__title">{uiText("Toutes les dispositions", "All layouts", "Todas las disposiciones")}</div>}
-                {match.map((t) => row(t))}
-              </>
-            );
+            });
           })()}
           {list.length === 0 && <p className="lq-ws-layouts__muted">{uiText("Aucune disposition enregistrée pour l'instant.", "No saved layout yet.", "Aún no hay disposiciones guardadas.")}</p>}
         </div>
@@ -362,7 +361,7 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
               />
             </form>
           </Modal>
-          <Modal open={setupBrowse} onClose={() => { setSetupBrowse(false); setRenaming(null); setConfirming(null); }} title={uiText("Mes setups", "My setups", "Mis setups")} footer={null}>
+          <Modal open={setupBrowse} onClose={() => { setSetupBrowse(false); setRenaming(null); setConfirming(null); }} title={uiText("Mes setups", "My setups", "Mis setups")} footer={null} className="lq-ws-layouts__modal">
             <label className="lq-ws-layouts__search">
               <SearchIcon size={13} />
               <input value={setupQuery} onChange={(e) => setSetupQuery(e.target.value)} placeholder={uiText("Chercher un setup", "Search a setup", "Buscar un setup")} />
@@ -370,6 +369,7 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
             <div className="lq-ws-layouts__browse">
               {setupList
                 .filter((t) => !setupQuery.trim() || t.name.toLowerCase().includes(setupQuery.trim().toLowerCase()))
+                .sort((a, b) => a.name.localeCompare(b.name))
                 .map((t) =>
                   renaming?.id === t.id ? (
                     <div key={t.id} className="lq-ws-layouts__row">
@@ -398,15 +398,19 @@ export function WorkspaceLayoutsMenu({ templates, activeTemplateId, load, saveAs
                   ) : isConfirming("setup", t.id) ? (
                     confirmRow(t.id, t.name)
                   ) : (
-                    <div key={t.id} className="lq-ws-layouts__row">
-                      <button type="button" className="lq-ws-layouts__item" title={uiText("Appliquer à la fenêtre active", "Apply to the active window", "Aplicar a la ventana activa")} onClick={() => { setups.apply(t.id); setSetupBrowse(false); }}>
-                        <LayersIcon size={13} />
-                        <span className="lq-ws-layouts__name">{t.name}</span>
+                    <div key={t.id} className="lq-ws-layouts__row lq-ws-layouts__row--hover">
+                      <button type="button" className="lq-ws-layouts__item lq-ws-layouts__entry" title={uiText("Appliquer à la fenêtre active", "Apply to the active window", "Aplicar a la ventana activa")} onClick={() => { setups.apply(t.id); setSetupBrowse(false); }}>
+                        <span className="lq-ws-layouts__logo lq-ws-layouts__logo--icon"><LayersIcon size={14} /></span>
+                        <span className="lq-ws-layouts__text">
+                          <span className="lq-ws-layouts__name lq-ws-layouts__strong">{t.name}</span>
+                          {setupDetail(t) && <span className="lq-ws-layouts__sub" title={setupDetail(t)}>{setupDetail(t)}</span>}
+                        </span>
+                        {t.chartType && <span className="lq-ws-layouts__muted">{t.chartType}</span>}
                       </button>
-                      <button type="button" className="lq-ws-layouts__icon" aria-label={uiText("Renommer", "Rename", "Renombrar")} title={uiText("Renommer", "Rename", "Renombrar")} onClick={() => setRenaming({ id: t.id, name: t.name })}>
+                      <button type="button" className="lq-ws-layouts__icon lq-ws-layouts__icon--hover" aria-label={uiText("Renommer", "Rename", "Renombrar")} title={uiText("Renommer", "Rename", "Renombrar")} onClick={() => setRenaming({ id: t.id, name: t.name })}>
                         <PencilIcon size={13} />
                       </button>
-                      {trash("setup", t.id, false)}
+                      {trash("setup", t.id, true)}
                     </div>
                   ),
                 )}
@@ -437,4 +441,49 @@ function noteOpened(id: string): void {
   } catch {
     /* stockage indisponible */
   }
+}
+
+
+/** « RSI, MACD · 3 panneaux » : contenu d'un setup en une ligne. */
+function setupDetail(t: WorkspaceSetupSummary): string {
+  const parts: string[] = [];
+  if (t.items?.length) parts.push(t.items.join(", "));
+  if (t.panes) parts.push(t.panes > 1 ? uiText(`${t.panes} panneaux`, `${t.panes} panes`, `${t.panes} paneles`) : uiText("1 panneau", "1 pane", "1 panel"));
+  return parts.join(" · ");
+}
+
+function hashOf(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+/** Dernière ouverture en clair : « aujourd'hui », « hier », le jour de la semaine dans les 7 derniers jours, sinon
+ *  la date courte (« 3 déc. », avec l'année si ce n'est pas l'année en cours). */
+export function relativeDay(at: number, now = Date.now()): string {
+  const day = (t: number) => {
+    const d = new Date(t);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  };
+  const diff = Math.round((day(now) - day(at)) / 86_400_000);
+  if (diff <= 0) return uiText("aujourd'hui", "today", "hoy");
+  if (diff === 1) return uiText("hier", "yesterday", "ayer");
+  const locale = uiText("fr-FR", "en-US", "es-ES");
+  if (diff < 7) return new Date(at).toLocaleDateString(locale, { weekday: "long" });
+  const sameYear = new Date(at).getFullYear() === new Date(now).getFullYear();
+  return new Date(at).toLocaleDateString(locale, { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
+}
+
+/** « 1hour » → « 1h », « 15min » → « 15m », « 1day » → « 1J »… ; une valeur inconnue reste telle quelle. */
+function shortTimeframe(tf: string): string {
+  const m = /^(\d+)\s*(min|minute|m|hour|h|day|d|week|w|month|mo)s?$/i.exec(tf.trim());
+  if (!m) return tf;
+  const unit = m[2].toLowerCase();
+  const u = unit.startsWith("mi") || unit === "m" ? "m" : unit.startsWith("h") ? "h" : unit.startsWith("d") ? uiText("J", "D", "D") : unit.startsWith("w") ? uiText("S", "W", "S") : "M";
+  return `${m[1]}${u}`;
+}
+
+/** Deux premiers caractères alphanumériques du ticker (« S&P 500 » → « SP »). */
+function initialsOf(symbol: string): string {
+  return symbol.replace(/^[^:]*:/, "").replace(/[^\p{L}\p{N}]/gu, "").slice(0, 2).toUpperCase() || "?";
 }

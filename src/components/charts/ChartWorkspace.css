@@ -3028,6 +3028,20 @@
 .lq-ws-layouts__btn { padding: 6px 14px; font: inherit; font-weight: 600; color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 8%, transparent); border: none; border-radius: var(--lq-radius-md); cursor: pointer; }
 .lq-ws-layouts__btn--primary { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }
 .lq-ws-layouts__btn:disabled { opacity: 0.45; cursor: default; }
+/* Fenêtres « Mes dispositions » / « Mes setups » : plus larges, une ligne riche par entrée (pastille, nom, détail, date). */
+.lq-modal.lq-ws-layouts__modal { width: min(620px, 94vw); max-width: none; }
+.lq-ws-layouts__modal .lq-ws-layouts__browse { max-height: min(60vh, 560px); font-size: 0.84rem; }
+.lq-ws-layouts__toolbar { display: flex; align-items: center; gap: 8px; }
+.lq-ws-layouts__toolbar .lq-ws-layouts__search { flex: 1; margin-bottom: 0; }
+.lq-ws-layouts__sort { padding: 6px 8px; font: inherit; font-size: 0.8rem; color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 6%, transparent); border: none; border-radius: var(--lq-radius-md); cursor: pointer; }
+.lq-ws-layouts__entry { gap: 12px; padding: 8px 10px; }
+.lq-ws-layouts__entry.lq-ws-layouts__item--on { font-weight: inherit; }
+.lq-ws-layouts__logo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; overflow: hidden; font-size: 0.7rem; font-weight: 700; color: #fff; background: color-mix(in srgb, var(--lq-color-text) 10%, transparent); border-radius: 50%; }
+.lq-ws-layouts__logo img { width: 100%; height: 100%; object-fit: cover; }
+.lq-ws-layouts__logo--icon, .lq-ws-layouts__logo:has(svg) { color: var(--lq-color-text-muted); }
+.lq-ws-layouts__text { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 2px; }
+.lq-ws-layouts__strong { font-weight: 700; }
+.lq-ws-layouts__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.74rem; color: var(--lq-color-text-muted); }
 
 /* Arrondis inversés de l'onglet actif, recalés (mesurés) : l'anneau rejoint exactement la bordure latérale de l'onglet. */
 .lq-ws-top__tab--active::before,

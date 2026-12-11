@@ -4,14 +4,44 @@
 .lq-chart__context-menu {
   position: absolute;
   z-index: 1200;
-  min-width: 210px;
-  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 230px;
+  /* Marge intérieure : le fond d'une ligne survolée ne touche jamais le bord du menu. */
+  padding: 6px;
   border: 1px solid var(--lq-color-border);
-  border-radius: var(--lq-radius-sm, 4px);
+  border-radius: var(--lq-radius-md, 8px);
   background-color: var(--lq-color-panel);
   box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
   font-size: var(--lq-text-sm);
   user-select: none;
+  /* Plus haut que le graphique (voir ChartContextMenu) : défile à l'intérieur, barre cachée hors défilement. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.lq-chart__context-menu:not(.lq-chart__context-menu--scroll) {
+  overflow: visible;
+}
+.lq-chart__context-menu--scrolling {
+  scrollbar-width: thin;
+}
+
+/* Titre d'un groupe (« DESSINER », « COPIER »…), comme ceux du menu des dispositions : petit, en capitales, atténué.
+   Pas une commande : ni survol, ni focus. Un écart le sépare du groupe précédent, sans filet. */
+.lq-chart__context-menu-heading {
+  padding: 4px 10px 2px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lq-color-text-muted);
+  white-space: nowrap;
+  cursor: default;
+}
+.lq-chart__context-menu-heading:not(:first-child) {
+  margin-top: 8px;
 }
 
 .lq-chart__context-menu-item {
@@ -20,9 +50,10 @@
   justify-content: space-between;
   gap: var(--lq-space-4);
   width: 100%;
-  padding: 5px var(--lq-space-2);
+  min-height: 30px;
+  padding: 6px 10px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--lq-radius-md, 6px);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -48,8 +79,9 @@
 }
 
 .lq-chart__context-menu-separator {
+  flex: none;
   height: 1px;
-  margin: 4px 2px;
+  margin: 6px 4px;
   background-color: var(--lq-color-border-subtle);
 }
 
@@ -64,7 +96,7 @@
 }
 
 .lq-chart__context-menu--sub {
-  top: -5px;
+  top: -7px;
   left: calc(100% + 2px);
 }
 
@@ -81,6 +113,20 @@
     min-width: 0;
     margin: 2px 0 2px 10px;
     box-shadow: none;
+  }
+}
+/* Menu qui défile : un sous-menu flottant serait coupé par le défilement, il s'ouvre donc sous sa ligne. */
+.lq-chart__context-menu--scroll .lq-chart__context-menu--sub,
+.lq-chart__context-menu--scroll .lq-chart__context-menu--sub-left {
+  position: static;
+  min-width: 0;
+  margin: 2px 0 2px 10px;
+  box-shadow: none;
+}
+/* Appui long sur écran tactile : des lignes un peu plus hautes, faciles à toucher. */
+@media (pointer: coarse) {
+  .lq-chart__context-menu-item {
+    min-height: 38px;
   }
 }
 

@@ -10,9 +10,10 @@ export interface ChartMenuTarget {
   drawingId?: string;
 }
 
-/** One row. A separator is `{ separator: true }`; everything else is a command. */
+/** One row. A separator is `{ separator: true }`; with a `heading`, it is the small title of the group below it
+ *  (« DESSINER », « COPIER »…) — never focusable nor clickable. Everything else is a command. */
 export type ChartContextMenuItem =
-  | { separator: true }
+  | { separator: true; heading?: string }
   | {
       separator?: false;
       /** Stable key, and the accessible name. */
@@ -58,17 +59,26 @@ export function ChartContextMenu({ x, y, bounds, items, onClose, onTargetChange 
   onTargetChangeRef.current = onTargetChange;
   useEffect(() => () => onTargetChangeRef.current?.(null), []);
   const ref = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState({ left: x, top: y });
+  const [pos, setPos] = useState<{ left: number; top: number; maxHeight?: number }>({ left: x, top: y });
+  // Barre de défilement visible seulement pendant un défilement (menu plus haut que le graphique).
+  const [scrolling, setScrolling] = useState(false);
+  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (scrollTimer.current) clearTimeout(scrollTimer.current);
+  }, []);
 
   // Measured after mount, before paint: the menu's own size depends on its longest label, which
-  // nothing here can know ahead of time.
+  // nothing here can know ahead of time. Plus haut que le graphique : collé en haut, il défile à l'intérieur.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const { width, height } = el.getBoundingClientRect();
+    const width = el.getBoundingClientRect().width;
+    const height = el.scrollHeight + (el.offsetHeight - el.clientHeight);
+    const tooTall = height > bounds.height;
     setPos({
       left: x + width > bounds.width ? Math.max(0, x - width) : x,
-      top: y + height > bounds.height ? Math.max(0, y - height) : y,
+      top: tooTall ? 0 : y + height > bounds.height ? Math.max(0, y - height) : y,
+      maxHeight: tooTall ? bounds.height : undefined,
     });
   }, [x, y, bounds.width, bounds.height]);
 
@@ -93,12 +103,30 @@ export function ChartContextMenu({ x, y, bounds, items, onClose, onTargetChange 
   return (
     <div
       ref={ref}
-      className="lq-chart__context-menu"
-      style={{ left: pos.left, top: pos.top }}
+      className={["lq-chart__context-menu", pos.maxHeight !== undefined && "lq-chart__context-menu--scroll", scrolling && "lq-chart__context-menu--scrolling"].filter(Boolean).join(" ")}
+      style={{ left: pos.left, top: pos.top, maxHeight: pos.maxHeight }}
+      onScroll={() => {
+        setScrolling(true);
+        if (scrollTimer.current) clearTimeout(scrollTimer.current);
+        scrollTimer.current = setTimeout(() => setScrolling(false), 900);
+      }}
       role="menu"
       // Right-clicking the menu itself must not summon the browser's own on top of it.
       onContextMenu={(e) => e.preventDefault()}
       onPointerLeave={() => onTargetChange?.(null)}
+      // Flèches haut / bas : d'une commande à l'autre du menu où est le focus ; les titres de groupe ne sont pas des
+      // commandes, ils sont sautés.
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        const menu = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[role='menu']") ?? ref.current;
+        if (!menu) return;
+        const rows = Array.from(menu.querySelectorAll<HTMLButtonElement>("button[role='menuitem']:not(:disabled)")).filter((b) => b.closest("[role='menu']") === menu);
+        if (rows.length === 0) return;
+        e.preventDefault();
+        const at = rows.indexOf(document.activeElement as HTMLButtonElement);
+        const next = e.key === "ArrowDown" ? (at + 1) % rows.length : (at <= 0 ? rows.length : at) - 1;
+        rows[next].focus();
+      }}
     >
       <ChartContextMenuList items={items} onClose={onClose} openLeft={pos.left + 2 * MENU_WIDTH_GUESS > bounds.width} onTargetChange={onTargetChange} />
     </div>
@@ -141,7 +169,14 @@ function ChartContextMenuList({
     <>
       {items.map((item, i) =>
         item.separator ? (
-          <div key={`sep-${i}`} className="lq-chart__context-menu-separator" role="separator" />
+          item.heading ? (
+            // Titre de groupe : pas un élément du menu (ni focus, ni clic), les flèches et Tab le sautent.
+            <div key={`head-${i}`} className="lq-chart__context-menu-heading" role="presentation">
+              {item.heading}
+            </div>
+          ) : (
+            <div key={`sep-${i}`} className="lq-chart__context-menu-separator" role="separator" />
+          )
         ) : item.submenu ? (
           <div
             key={`${i}-${item.label}`}

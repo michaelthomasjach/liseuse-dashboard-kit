@@ -42,20 +42,22 @@ function tint(dir: number, alpha: number, color?: string): CSSProperties | undef
 }
 
 /** Titre de colonne : bulle d'aide au survol, et au toucher (épinglée dans un panneau). */
-function Head({ children, tip, colSpan, rowSpan, className }: { children: ReactNode; tip?: string; colSpan?: number; rowSpan?: number; className?: string }) {
+function Head({ children, tip, colSpan, rowSpan, className }: { children: ReactNode; tip?: TrendTip; colSpan?: number; rowSpan?: number; className?: string }) {
   const [pinned, setPinned] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   return (
     <th colSpan={colSpan} rowSpan={rowSpan} className={className} scope="col">
       {tip ? (
         <>
-          <Tooltip content={pinned ? null : <span className="lq-tcalc__tip">{tip}</span>} placement="bottom">
+          <Tooltip content={pinned ? null : <TrendTipCard tip={tip} />} placement="bottom" className="lq-tcalc__bubble">
             <button ref={ref} type="button" className="lq-tcalc__head-btn" onClick={() => setPinned((p) => !p)} aria-expanded={pinned}>
               {children}
             </button>
           </Tooltip>
           <DropdownPanel open={pinned} onClose={() => setPinned(false)} anchorRef={ref} width={320}>
-            <p className="lq-tcalc__tip lq-tcalc__tip--panel">{tip}</p>
+            <div className="lq-tcalc__tip--panel">
+              <TrendTipCard tip={tip} />
+            </div>
           </DropdownPanel>
         </>
       ) : (
@@ -71,9 +73,9 @@ function Head({ children, tip, colSpan, rowSpan, className }: { children: ReactN
  * tape sur la case l'affiche, une autre tape ailleurs la ferme ; un glissé du tableau n'ouvre rien (clic absorbé
  * par useDragPan, défilement natif au doigt sans clic).
  */
-function useCellTip(resolve: (cell: HTMLTableCellElement) => { text: string; value: string } | null) {
+function useCellTip(resolve: (cell: HTMLTableCellElement) => { tip: TrendTip; value: string } | null) {
   const theme = useLqThemeOptional();
-  const [tip, setTip] = useState<{ cell: HTMLTableCellElement; text: string; value: string } | null>(null);
+  const [tip, setTip] = useState<{ cell: HTMLTableCellElement; tip: TrendTip; value: string } | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -137,9 +139,8 @@ function useCellTip(resolve: (cell: HTMLTableCellElement) => { text: string; val
       ? createPortal(
           (() => {
             const el = (
-              <div ref={bubbleRef} role="tooltip" className="lq-tooltip lq-tcalc__cell-tip" style={pos ?? { top: 0, left: 0, visibility: "hidden" }}>
-                {tip.value && <strong className="lq-tcalc__tip-val">{tip.value}</strong>}
-                <span className="lq-tcalc__tip">{tip.text}</span>
+              <div ref={bubbleRef} role="tooltip" className="lq-tooltip lq-tcalc__bubble" style={pos ?? { top: 0, left: 0, visibility: "hidden" }}>
+                <TrendTipCard tip={tip.tip} value={tip.value} />
               </div>
             );
             return theme ? (
@@ -156,53 +157,327 @@ function useCellTip(resolve: (cell: HTMLTableCellElement) => { text: string; val
   return { handlers, bubble };
 }
 
-const HIST = " Historique : avant-dernier état, dernier état, état ACTUEL (à droite) ; seuls les changements d'état sont mémorisés.";
+/** Couleur d'une ligne « Couleurs » de bulle : pastille verte / rouge du thème, vide, ou neutre (gris / bleu). */
+export type TrendTipTone = "up" | "down" | "none" | "flat" | "info";
+/**
+ * Contenu structuré d'une bulle d'aide : titre (colonne et réglages), « Ce que c'est », « Calcul », « Couleurs »,
+ * puis des remarques. Dans les textes, `**mot**` est mis en gras et `__mot__` souligné.
+ */
+export interface TrendTip {
+  title: string;
+  what: string;
+  calc?: string;
+  colors?: { tone: TrendTipTone; label: string; text: string }[];
+  notes?: string[];
+}
+
+/** Texte brut d'une bulle (tests, recherche, lecteurs d'écran). */
+export function trendTipText(t: TrendTip): string {
+  const parts = [t.title, t.what, t.calc ?? "", ...(t.colors ?? []).map((c) => `${c.label} : ${c.text}`), ...(t.notes ?? [])];
+  return parts.filter(Boolean).join(" ").replace(/\*\*|__/g, "");
+}
+
+/** Met en forme `**gras**` et `__souligné__`. */
+function rich(s: string): ReactNode {
+  const out: ReactNode[] = [];
+  const re = /\*\*(.+?)\*\*|__(.+?)__/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) {
+    if (m.index > last) out.push(s.slice(last, m.index));
+    out.push(m[1] !== undefined ? <strong key={m.index}>{m[1]}</strong> : <u key={m.index}>{m[2]}</u>);
+    last = re.lastIndex;
+  }
+  if (last < s.length) out.push(s.slice(last));
+  return out;
+}
+
+/** Corps d'une bulle d'aide du tableau (titre de colonne, case ou ligne). */
+export function TrendTipCard({ tip, value }: { tip: TrendTip; value?: string }) {
+  return (
+    <div className="lq-tcalc__tipcard">
+      {value ? (
+        <div className="lq-tcalc__tip-val">
+          <span className="lq-tcalc__tip-val-k">Valeur actuelle</span>
+          <span className="lq-tcalc__tip-val-v">{value}</span>
+        </div>
+      ) : null}
+      <div className="lq-tcalc__tip-title">{tip.title}</div>
+      <p className="lq-tcalc__tip-what">{rich(tip.what)}</p>
+      {tip.calc ? (
+        <div className="lq-tcalc__tip-sec">
+          <div className="lq-tcalc__tip-h">Calcul</div>
+          <p className="lq-tcalc__tip-calc">{rich(tip.calc)}</p>
+        </div>
+      ) : null}
+      {tip.colors?.length ? (
+        <div className="lq-tcalc__tip-sec">
+          <div className="lq-tcalc__tip-h">Couleurs</div>
+          <ul className="lq-tcalc__tip-list">
+            {tip.colors.map((c, i) => (
+              <li key={i} className={`lq-tcalc__tip-c is-${c.tone}`}>
+                <span className="lq-tcalc__tip-dot" aria-hidden="true">{c.tone === "none" ? "○" : "●"}</span>
+                <span>
+                  <strong className="lq-tcalc__tip-cl">{c.label}</strong> : {rich(c.text)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {tip.notes?.map((n, i) => (
+        <p key={i} className="lq-tcalc__tip-note">
+          {rich(n)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+const HIST = "**Historique** (de gauche à droite) : avant-dernier état, dernier état, état __actuel__ ; seuls les changements d'état sont mémorisés.";
+const NOT_PRED = "Statistique historique, __pas une prédiction__.";
 
 export function trendCalcTips(cfg: TrendCalcSettings) {
-  const filt = cfg.trFilt === "Non" ? "" : ` FILTRE ACTIF (${cfg.trFilt}) : seules les tendances terminées classées dans la même tendance des moyennes mobiles que la tendance actuelle sont retenues.`;
-  const rsiCol = ` Fond : Liss. ${cfg.smaLen2} et Liss. ${cfg.smaLen} en VERT si Liss. ${cfg.smaLen2} > Liss. ${cfg.smaLen} et Liss. ${cfg.smaLen} > ${cfg.lvl} ; en ROUGE dans le cas inverse. RSI en VERT si les lissages sont verts ET RSI > Liss. ${cfg.smaLen}, en ROUGE si les lissages sont rouges ET RSI < Liss. ${cfg.smaLen}.`;
-  const maVal = (a: string) => `${a} : moyenne mobile ${a.startsWith("EMA") ? "exponentielle" : "simple"} des ${a.split(" ")[1]} dernières clôtures de cette UT, en prix.`;
-  const maTip = (a: string, b: string) => `${maVal(a)} Fond VERT si ${a} > ${b} ET prix > ${a} (tendance haussière alignée) ; ROUGE si ${a} < ${b} ET prix < ${a} ; sans couleur sinon.`;
+  const filt = cfg.trFilt === "Non" ? [] : [`**Filtre actif (${cfg.trFilt})** : seules les tendances terminées classées dans la même tendance des moyennes mobiles que la tendance actuelle sont retenues.`];
   const mn = (t: string, l: number) => `${t} ${l}`;
   const srcTxt = `source « ${cfg.src} »`;
-  return {
-    maGrp: `Moyennes mobiles de la clôture, calculées sur les bougies de chaque UT : ${mn(cfg.maT1, cfg.maL1)}, ${mn(cfg.maT2, cfg.maL2)}, ${mn(cfg.maT3, cfg.maL3)}, ${mn(cfg.maT4, cfg.maL4)}, ${mn(cfg.maT5, cfg.maL5)}. Une moyenne est en vert quand elle est au-dessus de la suivante et que le prix est au-dessus d'elle, en rouge dans le cas inverse.`,
-    rsiGrp: `RSI ${cfg.rsiLen} (${srcTxt}), ses deux lissages ${cfg.maType} ${cfg.smaLen2} et ${cfg.smaLen}, la pente du lissage et l'état acheteur / vendeur, pour chaque UT. Le Signal entre dans le Score.`,
-    macdGrp: `MACD ${cfg.fastLen}/${cfg.slowLen} (${srcTxt}), sa ligne de signal ${cfg.sigLenM}, la pente du signal et l'état acheteur / vendeur, pour chaque UT. Pente et Signal entrent dans le Score.`,
-    stGrp: `Supertrend (facteur ${cfg.stFactor}, ATR ${cfg.stAtrLen}) de chaque UT : niveau, durée de la tendance en cours en bougies et mouvement en points, comparés aux tendances passées du même sens.`,
-    atrGrp: `Volatilité de chaque UT : ATR ${cfg.atrLen} (amplitude moyenne d'une bougie, vraie étendue lissée), sa SMA ${cfg.atrMaLen} et la pente de cette SMA.`,
-    scoreGrp: "Clôture estimée de la prochaine bougie et Score d'accord des indicateurs (haussier ▲ / neutre ► / baissier ▼) pour chaque UT.",
-    sumShort: `Consensus des UT courtes (1m, 2m, 3m, 5m, 10m, 15m, 30m). Signal RSI et Signal MACD : ▲ si TOUTES ces UT sont acheteuses, ▼ si toutes sont vendeuses, ► sinon ; à gauche, les 2 états précédents mémorisés pendant la session. Score : moyenne des scores de ces UT. Fond clignotant : variation du score net depuis la mise à jour précédente (vert = il s'améliore, rouge = il se dégrade).`,
-    sumAll: `Consensus de TOUTES les UT du tableau. Signal RSI et Signal MACD : ▲ si toutes les UT sont acheteuses, ▼ si toutes sont vendeuses, ► sinon ; à gauche, les 2 états précédents mémorisés pendant la session. Score : moyenne des scores de toutes les UT. Fond clignotant : variation du score net depuis la mise à jour précédente.`,
-    ut: "Unité de temps analysée, calculée sur SES PROPRES bougies, quelle que soit l'échelle du graphique. Entre parenthèses : décompte avant la prochaine bougie de cette UT. Pour les UT supérieures à celle du graphique, avec l'option anti-repaint, les valeurs viennent de la dernière bougie CLÔTURÉE. Clignotement : la cellule se colore selon la variation du score net depuis la mise à jour précédente (vert = il s'améliore, rouge = il se dégrade).",
-    rsi: `RSI ${cfg.rsiLen} de cette UT (${srcTxt}) : 100 − 100 / (1 + moyenne des hausses / moyenne des baisses), lissage de Wilder. Au-dessus de ${cfg.lvl} : momentum haussier ; en dessous : baissier. Vers 70 et plus : surachat ; vers 30 et moins : survente.${rsiCol}`,
-    liss: `Moyenne mobile (${cfg.maType} ${cfg.smaLen}) appliquée au RSI : version lissée qui filtre le bruit. RSI au-dessus : le momentum accélère ; en dessous : il ralentit.${rsiCol}`,
-    liss2: `Lissage RAPIDE du RSI (${cfg.maType} ${cfg.smaLen2}), même type que le lissage principal ; il réagit plus vite que le lissage ${cfg.smaLen}.${rsiCol}`,
-    pente: `Direction du lissage du RSI : ↗ hausse depuis ${cfg.riseLen} bougie(s) consécutive(s), ↘ baisse, → plat.${HIST}`,
-    signal: `État du RSI (constat, pas une prédiction). ▲ ACHETEUR : RSI > ${cfg.lvl}, lissage > ${cfg.lvl}, RSI > lissage, lissage en hausse. ▼ VENDEUR : conditions inverses. ► NEUTRE sinon.${HIST}`,
-    macd: `Ligne MACD = EMA ${cfg.fastLen} − EMA ${cfg.slowLen} (${srcTxt}). Positive : tendance haussière ; négative : baissière. En unité de prix.`,
-    macdSig: `Ligne de signal = EMA ${cfg.sigLenM} du MACD. MACD au-dessus : le momentum accélère ; en dessous : il ralentit.`,
-    macdPente: `Direction de la ligne de signal : ↗ hausse, ↘ baisse, → plat (${cfg.riseLenM} bougie(s)).${HIST}`,
-    macdState: `État du MACD. ▲ ACHETEUR : MACD > 0, signal > 0, MACD > signal, signal en hausse. ▼ VENDEUR : conditions inverses. ► NEUTRE sinon.${HIST}`,
+  const L2 = `Liss. ${cfg.smaLen2}`, L1 = `Liss. ${cfg.smaLen}`;
+  const rsiColors: TrendTip["colors"] = [
+    { tone: "up", label: "Vert", text: `lissages : ${L2} > ${L1} et ${L1} > ${cfg.lvl} ; RSI : lissages verts **et** RSI > ${L1}.` },
+    { tone: "down", label: "Rouge", text: `cas inverse : ${L2} < ${L1} et ${L1} < ${cfg.lvl} ; RSI : lissages rouges **et** RSI < ${L1}.` },
+    { tone: "none", label: "Sans couleur", text: "sinon." },
+  ];
+  const maWhat = (a: string) => `Moyenne mobile **${a.startsWith("EMA") ? "exponentielle" : "simple"}** des ${a.split(" ")[1]} dernières clôtures de cette UT, en prix.`;
+  const maCalc = (a: string) => (a.startsWith("EMA") ? `EMA = clôture × k + EMA préc. × (1 − k), k = 2 / (${a.split(" ")[1]} + 1)` : `SMA = somme des ${a.split(" ")[1]} dernières clôtures / ${a.split(" ")[1]}`);
+  const maTip = (a: string, b: string): TrendTip => ({
+    title: a,
+    what: maWhat(a),
+    calc: maCalc(a),
+    colors: [
+      { tone: "up", label: "Vert", text: `${a} > ${b} **et** prix > ${a} : tendance haussière alignée.` },
+      { tone: "down", label: "Rouge", text: `${a} < ${b} **et** prix < ${a} : tendance baissière alignée.` },
+      { tone: "none", label: "Sans couleur", text: "sinon." },
+    ],
+  });
+  const maRef = (a: string, of: string): TrendTip => ({
+    title: a,
+    what: maWhat(a),
+    calc: maCalc(a),
+    colors: [{ tone: "none", label: "Sans couleur", text: `moyenne de **référence** de ${of}.` }],
+  });
+  const stateColors = (buy: string, sell: string): TrendTip["colors"] => [
+    { tone: "up", label: "▲ Acheteur", text: buy },
+    { tone: "down", label: "▼ Vendeur", text: sell },
+    { tone: "flat", label: "► Neutre", text: "sinon." },
+  ];
+  const slopeColors = (subject: string): TrendTip["colors"] => [
+    { tone: "up", label: "↗ Hausse", text: `${subject} monte.` },
+    { tone: "down", label: "↘ Baisse", text: `${subject} descend.` },
+    { tone: "flat", label: "→ Plat", text: "ni l'un ni l'autre." },
+  ];
+  const consensus = (scope: string, list: string): TrendTip => ({
+    title: `Consensus : ${scope}`,
+    what: `Accord des UT ${list}.`,
+    calc: `Signal RSI et Signal MACD : ▲ si **toutes** les UT sont acheteuses, ▼ si toutes sont vendeuses, ► sinon. Score = moyenne des scores des UT.`,
+    colors: [
+      { tone: "up", label: "Clignotement vert", text: "le score net s'améliore depuis la mise à jour précédente." },
+      { tone: "down", label: "Clignotement rouge", text: "il se dégrade." },
+    ],
+    notes: ["À gauche des signaux : les **2 états précédents** mémorisés pendant la session."],
+  });
+  const tips = {
+    maGrp: {
+      title: "Moyennes mobiles",
+      what: `Moyennes mobiles de la clôture, sur les bougies de chaque UT : ${mn(cfg.maT1, cfg.maL1)}, ${mn(cfg.maT2, cfg.maL2)}, ${mn(cfg.maT3, cfg.maL3)}, ${mn(cfg.maT4, cfg.maL4)}, ${mn(cfg.maT5, cfg.maL5)}.`,
+      colors: [
+        { tone: "up", label: "Vert", text: "la moyenne est au-dessus de la suivante **et** le prix au-dessus d'elle." },
+        { tone: "down", label: "Rouge", text: "cas inverse." },
+      ],
+    },
+    rsiGrp: {
+      title: `RSI ${cfg.rsiLen}`,
+      what: `RSI (${srcTxt}), ses deux lissages ${cfg.maType} ${cfg.smaLen2} et ${cfg.smaLen}, la pente du lissage et l'état acheteur / vendeur, pour chaque UT.`,
+      notes: ["Le **Signal** entre dans le Score."],
+    },
+    macdGrp: {
+      title: `MACD ${cfg.fastLen}/${cfg.slowLen}`,
+      what: `MACD (${srcTxt}), sa ligne de signal ${cfg.sigLenM}, la pente du signal et l'état acheteur / vendeur, pour chaque UT.`,
+      notes: ["**Pente** et **Signal** entrent dans le Score."],
+    },
+    stGrp: {
+      title: `Supertrend ${cfg.stFactor}/${cfg.stAtrLen}`,
+      what: `Supertrend (facteur ${cfg.stFactor}, ATR ${cfg.stAtrLen}) de chaque UT : niveau, durée de la tendance en cours en bougies et mouvement en points, comparés aux tendances passées du même sens.`,
+    },
+    atrGrp: {
+      title: `ATR ${cfg.atrLen}`,
+      what: `Volatilité de chaque UT : ATR ${cfg.atrLen} (amplitude moyenne d'une bougie), sa SMA ${cfg.atrMaLen} et la pente de cette SMA.`,
+    },
+    scoreGrp: {
+      title: "Clôture et score",
+      what: "Clôture estimée de la prochaine bougie et **Score** d'accord des indicateurs (haussier ▲ / neutre ► / baissier ▼) pour chaque UT.",
+    },
+    sumShort: consensus("UT courtes", "courtes (1m, 2m, 3m, 5m, 10m, 15m, 30m)"),
+    sumAll: consensus("toutes les UT", "de **toutes** les UT du tableau"),
+    ut: {
+      title: "UT (unité de temps)",
+      what: "Unité de temps analysée, calculée sur **ses propres bougies**, quelle que soit l'échelle du graphique.",
+      colors: [
+        { tone: "up", label: "Clignotement vert", text: "le score net s'améliore depuis la mise à jour précédente." },
+        { tone: "down", label: "Clignotement rouge", text: "il se dégrade." },
+      ],
+      notes: [
+        "Entre parenthèses : **décompte** avant la prochaine bougie de cette UT.",
+        "UT supérieures à celle du graphique, avec l'option __anti-repaint__ : valeurs de la dernière bougie **clôturée**.",
+      ],
+    },
+    rsi: {
+      title: `RSI ${cfg.rsiLen}`,
+      what: `Momentum de cette UT (${srcTxt}) : au-dessus de ${cfg.lvl} haussier, en dessous baissier ; vers 70 et plus **surachat**, vers 30 et moins **survente**.`,
+      calc: "RSI = 100 − 100 / (1 + moyenne des hausses / moyenne des baisses), lissage de Wilder",
+      colors: rsiColors,
+    },
+    liss: {
+      title: `Lissage ${cfg.maType} ${cfg.smaLen}`,
+      what: "Version lissée du RSI, qui filtre le bruit. RSI au-dessus : le momentum **accélère** ; en dessous : il **ralentit**.",
+      calc: `${cfg.maType} ${cfg.smaLen} du RSI`,
+      colors: rsiColors,
+    },
+    liss2: {
+      title: `Lissage rapide ${cfg.maType} ${cfg.smaLen2}`,
+      what: `Lissage **rapide** du RSI, même type que le principal ; il réagit plus vite que le lissage ${cfg.smaLen}.`,
+      calc: `${cfg.maType} ${cfg.smaLen2} du RSI`,
+      colors: rsiColors,
+    },
+    pente: {
+      title: "Pente du lissage RSI",
+      what: "Direction du lissage du RSI.",
+      calc: `sens constant depuis ${cfg.riseLen} bougie(s) consécutive(s)`,
+      colors: slopeColors("le lissage"),
+      notes: [HIST],
+    },
+    signal: {
+      title: "Signal RSI",
+      what: "État du RSI : un **constat**, pas une prédiction.",
+      colors: stateColors(`RSI > ${cfg.lvl}, lissage > ${cfg.lvl}, RSI > lissage, lissage en hausse.`, "conditions inverses."),
+      notes: [HIST],
+    },
+    macd: {
+      title: `MACD ${cfg.fastLen}/${cfg.slowLen}`,
+      what: `Écart entre deux moyennes exponentielles (${srcTxt}), en unité de prix. Positif : tendance **haussière** ; négatif : **baissière**.`,
+      calc: `MACD = EMA ${cfg.fastLen} − EMA ${cfg.slowLen}`,
+    },
+    macdSig: {
+      title: `Ligne de signal ${cfg.sigLenM}`,
+      what: "Moyenne du MACD. MACD au-dessus : le momentum **accélère** ; en dessous : il **ralentit**.",
+      calc: `Signal = EMA ${cfg.sigLenM} du MACD`,
+    },
+    macdPente: {
+      title: "Pente du signal MACD",
+      what: "Direction de la ligne de signal.",
+      calc: `sens constant depuis ${cfg.riseLenM} bougie(s)`,
+      colors: slopeColors("la ligne de signal"),
+      notes: [HIST],
+    },
+    macdState: {
+      title: "Signal MACD",
+      what: "État du MACD : un **constat**, pas une prédiction.",
+      colors: stateColors("MACD > 0, signal > 0, MACD > signal, signal en hausse.", "conditions inverses."),
+      notes: [HIST],
+    },
     ma1: maTip(mn(cfg.maT1, cfg.maL1), mn(cfg.maT2, cfg.maL2)),
+    ma2: maRef(mn(cfg.maT2, cfg.maL2), mn(cfg.maT1, cfg.maL1)),
     ma3: maTip(mn(cfg.maT3, cfg.maL3), mn(cfg.maT4, cfg.maL4)),
     ma4: maTip(mn(cfg.maT4, cfg.maL4), mn(cfg.maT5, cfg.maL5)),
-    ma2: `${maVal(mn(cfg.maT2, cfg.maL2))} Moyenne de référence de ${mn(cfg.maT1, cfg.maL1)} : sans couleur.`,
-    ma5: `${maVal(mn(cfg.maT5, cfg.maL5))} Moyenne de référence de ${mn(cfg.maT4, cfg.maL4)} : sans couleur.`,
-    st: `Niveau du Supertrend (facteur ${cfg.stFactor} × ATR ${cfg.stAtrLen} autour du milieu (haut + bas) / 2), en prix. Fond VERT : tendance haussière, le niveau est un SUPPORT sous le prix. Fond ROUGE : tendance baissière, c'est une RÉSISTANCE au-dessus. La tendance s'inverse quand le prix clôture de l'autre côté. Pas d'état neutre.`,
-    stDur: `Bougies de l'UT depuis le début de la tendance Supertrend en cours (bougie actuelle incluse) ; ⚠ = plus que la moyenne. % : part des tendances terminées (${cfg.stProbLen} dernières bougies, même sens) qui ont duré AU MOINS autant. (moy/med) : moyenne et médiane des ${cfg.stAvgLen} dernières tendances terminées du même sens. En gras : au-delà de la moyenne ou de la médiane. Statistique historique, pas une prédiction.${filt}`,
-    stPts: `Variation du prix depuis la clôture de la bougie où le Supertrend a changé de direction (signe = sens réel du prix). (moy/med) des ${cfg.stAvgLen} dernières tendances terminées du même sens (clôture la plus favorable − clôture de départ). En gras : mouvement déjà plus grand que la moyenne ou la médiane.${filt}`,
-    lb: `3 Line Break sur les clôtures : ▲ N lignes haussières / ▼ N lignes baissières consécutives ; ⚠ = au niveau de la médiane ou au-delà. % : part des tendances terminées (${cfg.lbProbLen} dernières bougies, même sens) qui ont atteint AU MOINS N lignes. (moy/med) des ${cfg.lbAvgLen} dernières tendances terminées du même sens. Statistique historique, pas une prédiction.${filt}`,
-    lbRev: "Niveau de retournement du 3 Line Break : la CLÔTURE à franchir pour inverser la tendance (plus bas des 3 dernières lignes en hausse, plus haut en baisse).",
-    lbDur: `Bougies de l'UT depuis le début de la tendance 3 Line Break (toutes les bougies, y compris celles qui n'ont créé aucune ligne). (moy/med) des ${cfg.lbAvgLen} dernières tendances terminées du même sens. En gras : au-delà de la moyenne ou de la médiane.${filt}`,
-    lbPts: `Variation du prix depuis le prix de départ de la 1re ligne de la tendance. (moy/med) des tendances terminées du même sens (extrême de leur dernière ligne − prix de départ). En gras : mouvement déjà plus grand que la moyenne ou la médiane, dans le sens de la tendance.${filt}`,
-    atr: `ATR ${cfg.atrLen} de cette UT, en prix (moyenne de Wilder de la vraie étendue : max(haut − bas, |haut − clôture préc.|, |bas − clôture préc.|)) : ordre de grandeur de l'amplitude de la prochaine bougie, sans direction.`,
-    atrMa: `SMA ${cfg.atrMaLen} de l'ATR : la volatilité « habituelle ». ATR au-dessus : elle augmente ; en dessous : elle diminue.`,
-    atrPente: `Direction de la SMA de l'ATR : ↗ la volatilité augmente, ↘ elle diminue, → plat. N'entre pas dans le Score.${HIST}`,
-    close: "Clôture estimée de la prochaine bougie : prix actuel × (1 + variation moyenne de la bougie suivante quand l'UT était dans le même état RSI). Statistique historique, pas une prédiction ; vert au-dessus du prix, rouge en dessous.",
-    score: "Répartition des indicateurs actifs (Pente RSI, Signal RSI, Pente MACD, Signal MACD, Supertrend, 3 Line Break) entre haussier ▲, neutre ► et baissier ▼ (total 100 %), chacun avec son facteur et les pondérations dynamiques des réglages « Score global ». Fond vert : le haussier domine ; rouge : le baissier ; plus intense = écart plus grand. C'est un ACCORD entre indicateurs, pas une probabilité. Lignes de consensus : moyenne des UT concernées.",
-    ct: `Indice (0 à 100 %) de conditions favorables à un trade CONTRE la tendance de l'UT. ▼ = vendre contre une tendance haussière, ▲ = acheter contre une baissière ; « -- » si l'écart de score est inférieur à ${cfg.ctMin}. Composantes : UT supérieures (${cfg.wCtH}), maturité 3LB (${cfg.wCtM}), proximité du retournement 3LB (${cfg.wCtR}). Fond plus bleu = indice plus élevé. Ce n'est PAS une probabilité de gain.`,
-  };
+    ma5: maRef(mn(cfg.maT5, cfg.maL5), mn(cfg.maT4, cfg.maL4)),
+    st: {
+      title: `Supertrend ${cfg.stFactor}/${cfg.stAtrLen}`,
+      what: "Niveau du Supertrend, en prix. La tendance s'**inverse** quand le prix clôture de l'autre côté ; pas d'état neutre.",
+      calc: `(haut + bas) / 2 ± ${cfg.stFactor} × ATR ${cfg.stAtrLen}`,
+      colors: [
+        { tone: "up", label: "Vert", text: "tendance haussière : le niveau est un **support** sous le prix." },
+        { tone: "down", label: "Rouge", text: "tendance baissière : c'est une **résistance** au-dessus." },
+      ],
+    },
+    stDur: {
+      title: "Supertrend : durée (bougies)",
+      what: "Bougies de l'UT depuis le début de la tendance Supertrend en cours (bougie actuelle incluse) ; **⚠** = plus que la moyenne.",
+      calc: `% = part des tendances terminées (${cfg.stProbLen} dernières bougies, même sens) qui ont duré **au moins** autant ; (moy/med) = moyenne et médiane des ${cfg.stAvgLen} dernières tendances terminées du même sens`,
+      notes: ["**En gras** : au-delà de la moyenne ou de la médiane.", NOT_PRED, ...filt],
+    },
+    stPts: {
+      title: "Supertrend : mouvement (points)",
+      what: "Variation du prix depuis la clôture de la bougie où le Supertrend a changé de direction (signe = sens réel du prix).",
+      calc: `(moy/med) des ${cfg.stAvgLen} dernières tendances terminées du même sens : clôture la plus favorable − clôture de départ`,
+      notes: ["**En gras** : mouvement déjà plus grand que la moyenne ou la médiane.", ...filt],
+    },
+    lb: {
+      title: "3 Line Break",
+      what: "Lignes consécutives du 3 Line Break sur les clôtures : ▲ N lignes haussières, ▼ N lignes baissières ; **⚠** = au niveau de la médiane ou au-delà.",
+      calc: `% = part des tendances terminées (${cfg.lbProbLen} dernières bougies, même sens) qui ont atteint **au moins** N lignes ; (moy/med) des ${cfg.lbAvgLen} dernières tendances terminées du même sens`,
+      notes: [NOT_PRED, ...filt],
+    },
+    lbRev: {
+      title: "3 Line Break : retournement",
+      what: "La **clôture** à franchir pour inverser la tendance du 3 Line Break.",
+      calc: "plus bas des 3 dernières lignes en hausse, plus haut en baisse",
+    },
+    lbDur: {
+      title: "3 Line Break : durée (bougies)",
+      what: "Bougies de l'UT depuis le début de la tendance 3 Line Break, y compris celles qui n'ont créé aucune ligne.",
+      calc: `(moy/med) des ${cfg.lbAvgLen} dernières tendances terminées du même sens`,
+      notes: ["**En gras** : au-delà de la moyenne ou de la médiane.", ...filt],
+    },
+    lbPts: {
+      title: "3 Line Break : mouvement (points)",
+      what: "Variation du prix depuis le prix de départ de la 1re ligne de la tendance.",
+      calc: "(moy/med) des tendances terminées du même sens : extrême de leur dernière ligne − prix de départ",
+      notes: ["**En gras** : mouvement déjà plus grand que la moyenne ou la médiane, dans le sens de la tendance.", ...filt],
+    },
+    atr: {
+      title: `ATR ${cfg.atrLen}`,
+      what: "Ordre de grandeur de l'amplitude de la prochaine bougie, en prix, **sans direction**.",
+      calc: "moyenne de Wilder de max(haut − bas, |haut − clôture préc.|, |bas − clôture préc.|)",
+    },
+    atrMa: {
+      title: `SMA ${cfg.atrMaLen} de l'ATR`,
+      what: "La volatilité « habituelle ». ATR au-dessus : elle **augmente** ; en dessous : elle **diminue**.",
+      calc: `SMA ${cfg.atrMaLen} de l'ATR ${cfg.atrLen}`,
+    },
+    atrPente: {
+      title: "Pente de la SMA de l'ATR",
+      what: "Direction de la volatilité habituelle. N'entre **pas** dans le Score.",
+      colors: slopeColors("la volatilité"),
+      notes: [HIST],
+    },
+    close: {
+      title: "Clôture estimée",
+      what: "Clôture estimée de la prochaine bougie.",
+      calc: "prix actuel × (1 + variation moyenne de la bougie suivante quand l'UT était dans le même état RSI)",
+      colors: [
+        { tone: "up", label: "Vert", text: "au-dessus du prix actuel." },
+        { tone: "down", label: "Rouge", text: "en dessous." },
+      ],
+      notes: [NOT_PRED],
+    },
+    score: {
+      title: "Score",
+      what: "Répartition des indicateurs actifs entre haussier ▲, neutre ► et baissier ▼ (total 100 %). C'est un **accord** entre indicateurs, __pas une probabilité__.",
+      calc: "Pente RSI, Signal RSI, Pente MACD, Signal MACD, Supertrend, 3 Line Break, chacun avec son facteur et les pondérations « Score global »",
+      colors: [
+        { tone: "up", label: "Vert", text: "le haussier domine ; plus intense = écart plus grand." },
+        { tone: "down", label: "Rouge", text: "le baissier domine." },
+      ],
+      notes: ["Lignes de consensus : moyenne des UT concernées."],
+    },
+    ct: {
+      title: "Contre-tendance",
+      what: `Indice (0 à 100 %) de conditions favorables à un trade **contre** la tendance de l'UT. ▼ = vendre contre une hausse, ▲ = acheter contre une baisse ; « -- » si l'écart de score est inférieur à ${cfg.ctMin}.`,
+      calc: `UT supérieures (${cfg.wCtH}) + maturité 3LB (${cfg.wCtM}) + proximité du retournement 3LB (${cfg.wCtR})`,
+      colors: [{ tone: "info", label: "Bleu", text: "plus intense = indice plus élevé." }],
+      notes: ["Ce n'est __pas une probabilité de gain__."],
+    },
+  } satisfies Record<string, TrendTip>;
+  return tips;
 }
 
 /** Historique des 2 derniers états distincts d'un consensus, mémorisé pendant la session (f_hist). */
@@ -400,7 +675,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
     const key = own ?? (row && !row.classList.contains("lq-tcalc__sum") && cell.cellIndex > 0 ? colKeys[cell.cellIndex - 1] : undefined);
     if (!key || !t[key]) return null;
     const val = (cell.textContent ?? "").trim();
-    return { text: t[key], value: key === "ut" || key.startsWith("sum") ? "" : val };
+    return { tip: t[key], value: key === "ut" || key.startsWith("sum") ? "" : val };
   });
 
   return (
@@ -492,7 +767,16 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
               {cfg.showCt && <Head tip={t.ct} className="lq-tcalc__grp-start">{h("Contre-t.", "Contre-tendance")}</Head>}
             </tr>
           </thead>
-          <tbody {...cellTip.handlers}>
+          <tbody
+            {...cellTip.handlers}
+            onClick={(e) => {
+              cellTip.handlers.onClick(e);
+              // Au toucher, la ligne touchée reste surlignée (le survol n'existe pas au doigt).
+              const tr = (e.target as HTMLElement).closest?.("tr");
+              e.currentTarget.querySelectorAll("tr.is-hot").forEach((r) => r !== tr && r.classList.remove("is-hot"));
+              if (tr && !tr.classList.contains("lq-tcalc__gap")) tr.classList.add("is-hot");
+            }}
+          >
             {result.rows.map(renderRow)}
             {cfg.showGrp && (
               <tr className="lq-tcalc__gap" aria-hidden="true">

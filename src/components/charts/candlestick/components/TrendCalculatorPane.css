@@ -73,17 +73,8 @@
   outline: 2px solid var(--lq-color-accent, #2962ff);
   outline-offset: 1px;
 }
-.lq-tcalc__tip {
-  display: block;
-  max-width: 320px;
-  white-space: normal;
-  font-size: var(--lq-text-xs, 0.72rem);
-  line-height: 1.45;
-}
 .lq-tcalc__tip--panel {
-  margin: 0;
-  padding: var(--lq-space-3, 10px);
-  font-size: var(--lq-text-sm, 0.8rem);
+  padding: var(--lq-space-3, 10px) var(--lq-space-3, 12px);
   color: var(--lq-color-text);
 }
 /* Colonne UT figée à gauche pendant le défilement horizontal. */
@@ -136,12 +127,133 @@
 .lq-tcalc__sum td {
   font-weight: 600;
 }
-/* Bulle d'aide d'une case : la valeur de la case en tête, puis l'explication de la colonne. */
-.lq-tooltip.lq-tcalc__cell-tip {
+/* Bulles d'aide du tableau (titres, cases, lignes) : fond du panneau et texte du thème, donc blanche en mode jour
+   et noire en mode nuit (Minimal, Liquid, Liseuse), au lieu de la bulle inversée générique. Sélecteur renforcé :
+   le kit Liquid repeint `.lgk .lq-tooltip` aux couleurs d'accent. */
+.lq-root .lq-tooltip.lq-tcalc__bubble,
+.lq-tooltip.lq-tcalc__bubble.lq-tcalc__bubble {
   max-width: min(340px, calc(100vw - 12px));
+  padding: 10px 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--lq-color-text, CanvasText);
+  background: var(--lq-color-panel, Canvas);
+  border: 1px solid color-mix(in srgb, var(--lq-color-text, CanvasText) 12%, transparent);
+  border-radius: var(--lq-tooltip-radius, 10px);
+  box-shadow: 0 6px 20px color-mix(in srgb, #000 18%, transparent);
+}
+.lq-root[data-lq-surface="dark"] .lq-tooltip.lq-tcalc__bubble {
+  box-shadow: 0 6px 20px color-mix(in srgb, #000 55%, transparent);
+}
+.lq-root[data-lq-palette="eink"] .lq-tooltip.lq-tcalc__bubble {
+  border-radius: 0;
+  box-shadow: none;
+}
+.lq-tcalc__tipcard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--lq-text-xs, 0.74rem);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.lq-tcalc__tipcard p {
+  margin: 0;
 }
 .lq-tcalc__tip-val {
-  display: block;
-  margin-bottom: 3px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--lq-color-text, CanvasText) 7%, transparent);
+}
+.lq-tcalc__tip-val-k {
+  color: var(--lq-color-text-muted, GrayText);
+  font-size: 0.92em;
+}
+.lq-tcalc__tip-val-v {
+  font-weight: 700;
+  font-size: 1.15em;
   font-variant-numeric: tabular-nums;
+}
+.lq-tcalc__tip-title {
+  font-weight: 700;
+  font-size: 1.08em;
+}
+.lq-tcalc__tip-what {
+  color: var(--lq-color-text, CanvasText);
+}
+.lq-tcalc__tip-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lq-tcalc__tip-h {
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lq-color-text-muted, GrayText);
+}
+.lq-tcalc__tip-calc {
+  font-family: var(--lq-font-mono, ui-monospace, "SFMono-Regular", Consolas, monospace);
+  font-size: 0.95em;
+}
+.lq-tcalc__tip-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lq-tcalc__tip-c {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.lq-tcalc__tip-dot {
+  flex: none;
+  color: var(--lq-color-text-muted, GrayText);
+}
+.lq-tcalc__tip-c.is-up .lq-tcalc__tip-dot,
+.lq-tcalc__tip-c.is-up .lq-tcalc__tip-cl {
+  color: var(--lq-color-up, #089981);
+}
+.lq-tcalc__tip-c.is-down .lq-tcalc__tip-dot,
+.lq-tcalc__tip-c.is-down .lq-tcalc__tip-cl {
+  color: var(--lq-color-down, #f23645);
+}
+.lq-tcalc__tip-c.is-info .lq-tcalc__tip-dot,
+.lq-tcalc__tip-c.is-info .lq-tcalc__tip-cl {
+  color: var(--lq-color-accent, #2962ff);
+}
+.lq-tcalc__tip-note {
+  color: var(--lq-color-text-muted, GrayText);
+}
+/* Ligne survolée (souris) ou touchée (doigt) : toutes ses cases prennent un voile teinté par-dessus leur propre fond
+   (les cases vertes / rouges gardent leur couleur), la case UT passe en gras. Rien pendant le glisser du tableau. */
+.lq-tcalc__table tbody tr.is-hot:not(.lq-tcalc__gap) > * {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--lq-color-text, #000) 10%, transparent),
+    color-mix(in srgb, var(--lq-color-text, #000) 10%, transparent)
+  );
+}
+@media (hover: hover) {
+  .lq-tcalc__scroll:not(.is-dragging) .lq-tcalc__table tbody tr:not(.lq-tcalc__gap):hover > * {
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--lq-color-text, #000) 10%, transparent),
+      color-mix(in srgb, var(--lq-color-text, #000) 10%, transparent)
+    );
+  }
+  .lq-tcalc__scroll:not(.is-dragging) .lq-tcalc__table tbody tr:hover > .lq-tcalc__ut {
+    font-weight: 700 !important;
+    color: var(--lq-color-text, #000);
+  }
+}
+.lq-tcalc__table tbody tr.is-hot > .lq-tcalc__ut {
+  font-weight: 700 !important;
 }

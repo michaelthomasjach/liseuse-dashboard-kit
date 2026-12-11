@@ -357,6 +357,7 @@ function CandlestickChartBody({
   tape,
   symbolSearch = false,
   symbolSearchResults,
+  symbolSearchPending,
   symbolLists,
   recentSymbols,
   onAddToSymbolList,
@@ -4495,6 +4496,7 @@ function CandlestickChartBody({
         symbolSearchCategory={symbolSearchCategory}
         setSymbolSearchCategory={setSymbolSearchCategory}
         symbolSearchResults={symbolSearchResults}
+        symbolSearchPending={symbolSearchPending}
         symbolLists={symbolLists}
         recentSymbols={recentSymbols}
         onAddToSymbolList={onAddToSymbolList}

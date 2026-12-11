@@ -715,6 +715,10 @@ export interface CandlestickChartProps {
    *  the "Favoris" pill, see `defaultFavoriteSymbolIds` — is entirely the caller's job: this is
    *  only what actually renders, driven by `onSymbolSearchChange`. */
   symbolSearchResults?: SymbolSearchResult[];
+  /** Vrai tant que la recherche de l'hôte lancée par `onSymbolSearchChange` n'a pas répondu (pause de frappe
+   *  comprise). Avec l'assistant dans la recherche, un texte sans aucun symbole bascule sur « Assistant IA » une fois
+   *  la recherche terminée seulement, sans clignoter pendant qu'elle tourne. */
+  symbolSearchPending?: boolean;
   /** Listes de l'utilisateur proposées dans la recherche de symbole, sous les catégories (« Favoris »,
    *  « Symboles surveillés »…) : en choisir une montre ses symboles. `ChartWorkspace` passe les siennes
    *  (ses `watchlists`) à chaque fenêtre qui n'en a pas. */

@@ -28,6 +28,8 @@ export interface SymbolSearchModalProps {
   symbolSearchCategory: SymbolSearchCategory;
   setSymbolSearchCategory: (category: SymbolSearchCategory) => void;
   symbolSearchResults: SymbolSearchResult[] | undefined;
+  /** Voir `CandlestickChartProps.symbolSearchPending` : recherche de l'hôte en cours (pas encore de réponse). */
+  symbolSearchPending?: boolean;
   /** Listes de l'utilisateur, proposées sous les catégories (voir `CandlestickChartProps.symbolLists`). */
   symbolLists?: SymbolSearchList[];
   /** Voir `CandlestickChartProps.recentSymbols`. */
@@ -63,6 +65,26 @@ export interface SymbolSearchAi {
   busy?: boolean;
 }
 
+/** Bascule automatique vers « Assistant IA » quand le texte saisi ne trouve aucun symbole (recherche terminée), et
+ *  retour sur « Symboles » quand le texte est effacé ou retrouve des symboles, seulement si c'est cette bascule
+ *  automatique qui avait ouvert l'IA (un choix manuel n'est jamais écrasé). Renvoie le nouvel état, ou null. */
+export function nextAutoAiMode(s: {
+  enabled: boolean;
+  query: string;
+  pending: boolean;
+  /** Nombre de symboles montrés ; undefined : pas encore de résultats. */
+  resultCount: number | undefined;
+  mode: "symbols" | "ai";
+  auto: boolean;
+}): { mode: "symbols" | "ai"; auto: boolean } | null {
+  if (!s.enabled) return null;
+  const q = s.query.trim();
+  const settled = !s.pending && s.resultCount !== undefined;
+  if (s.mode === "symbols" && q && settled && s.resultCount === 0) return { mode: "ai", auto: true };
+  if (s.mode === "ai" && s.auto && (!q || (settled && s.resultCount! > 0))) return { mode: "symbols", auto: false };
+  return null;
+}
+
 /** Une phrase plutôt qu'un symbole : plusieurs mots, ou une question. */
 export function looksLikeAiRequest(text: string): boolean {
   const t = text.trim();
@@ -87,6 +109,7 @@ export function SymbolSearchModal({
   symbolSearchCategory,
   setSymbolSearchCategory,
   symbolSearchResults,
+  symbolSearchPending = false,
   symbolLists,
   recentSymbols,
   onAddToSymbolList,
@@ -124,6 +147,34 @@ export function SymbolSearchModal({
       setListPickerFor(null);
     }
   }, [symbolSearchOpen]);
+  // Bascule automatique « Symboles » ⇄ « Assistant IA » (voir `nextAutoAiMode`) : résultats de l'hôte seulement (pas
+  // une liste de l'utilisateur), fenêtre de choix du symbole avec l'IA disponible.
+  const autoAiRef = useRef(false);
+  // Texte pour lequel l'utilisateur a choisi lui-même l'onglet : pas de bascule automatique tant qu'il ne change pas.
+  const manualQueryRef = useRef<string | null>(null);
+  const autoEnabled = symbolSearchOpen && Boolean(ai) && symbolSearchMode === "select" && !activeListId;
+  const autoMode = ai?.mode ?? "symbols";
+  const autoCount = symbolSearchResults?.length;
+  const onModeChange = ai?.onModeChange;
+  useEffect(() => {
+    if (!onModeChange) return;
+    const next = nextAutoAiMode({ enabled: autoEnabled, query: symbolSearchQuery, pending: symbolSearchPending, resultCount: autoCount, mode: autoMode, auto: autoAiRef.current });
+    if (!next || (next.mode === "ai" && manualQueryRef.current === symbolSearchQuery.trim())) return;
+    manualQueryRef.current = null;
+    autoAiRef.current = next.auto;
+    onModeChange(next.mode);
+  }, [autoEnabled, symbolSearchQuery, symbolSearchPending, autoCount, autoMode, onModeChange]);
+  useEffect(() => {
+    if (symbolSearchOpen) return;
+    autoAiRef.current = false;
+    manualQueryRef.current = null;
+  }, [symbolSearchOpen]);
+  /** Choix de l'utilisateur (bascule, Entrée) : la bascule automatique ne le défait plus. */
+  const chooseMode = (mode: "symbols" | "ai") => {
+    autoAiRef.current = false;
+    manualQueryRef.current = symbolSearchQuery.trim();
+    ai?.onModeChange(mode);
+  };
   const listsEnabled = Boolean(symbolLists?.length && onAddToSymbolList);
   const listsOf = (ticker: string) => (symbolLists ?? []).filter((l) => l.symbols.some((s) => s.ticker === ticker));
   if (!symbolSearchOpen) return null;
@@ -188,7 +239,7 @@ export function SymbolSearchModal({
               if (!q || (ai.mode !== "ai" && !looksLikeAiRequest(q))) return;
               e.preventDefault();
               ai.onAsk(q);
-              ai.onModeChange("ai");
+              chooseMode("ai");
               setSymbolSearchQuery("");
             }}
           />
@@ -257,10 +308,10 @@ export function SymbolSearchModal({
         <div className={["lq-chart__modal-split-content lq-chart__symbol-search-results", showAi && "lq-chart__symbol-search-results--ai"].filter(Boolean).join(" ")}>
           {aiEnabled && (
             <div className="lq-chart__symbol-search-mode" role="tablist" aria-label={uiText("Afficher", "Show", "Mostrar")}>
-              <button type="button" role="tab" aria-selected={!showAi} className={["lq-chart__symbol-search-mode-btn", !showAi && "lq-chart__symbol-search-mode-btn--active"].filter(Boolean).join(" ")} onClick={() => ai!.onModeChange("symbols")}>
+              <button type="button" role="tab" aria-selected={!showAi} className={["lq-chart__symbol-search-mode-btn", !showAi && "lq-chart__symbol-search-mode-btn--active"].filter(Boolean).join(" ")} onClick={() => chooseMode("symbols")}>
                 <SearchIcon size={12} /> {uiText("Symboles", "Symbols", "Símbolos")}
               </button>
-              <button type="button" role="tab" aria-selected={showAi} className={["lq-chart__symbol-search-mode-btn", showAi && "lq-chart__symbol-search-mode-btn--active"].filter(Boolean).join(" ")} onClick={() => ai!.onModeChange("ai")}>
+              <button type="button" role="tab" aria-selected={showAi} className={["lq-chart__symbol-search-mode-btn", showAi && "lq-chart__symbol-search-mode-btn--active"].filter(Boolean).join(" ")} onClick={() => chooseMode("ai")}>
                 <SparkleIcon size={11} /> {uiText("Assistant IA", "AI assistant", "Asistente IA")}
                 {ai!.busy && <span className="lq-chart__symbol-search-mode-busy" aria-hidden="true" />}
               </button>

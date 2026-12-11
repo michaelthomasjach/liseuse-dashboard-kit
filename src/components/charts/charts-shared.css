@@ -6194,6 +6194,9 @@ button.lq-chart__legend-item {
 /* Recherche de symbole avec l'assistant : champ sur toute la largeur, bascule Symboles / Assistant IA en haut des
    résultats, conversation à la place de la liste. */
 .lq-chart__symbol-search-top { margin-bottom: 10px; }
+/* Colonne des catégories : le bouton « Tous » commence sur la même ligne que la bascule « Symboles / Assistant IA »
+   (pas de marge au-dessus du premier groupe de la colonne). */
+.lq-chart__symbol-search-split .lq-chart__modal-split-sidebar > .lq-chart__symbol-search-categories:first-child { margin-top: 0; }
 .lq-chart__symbol-search-mode { display: flex; gap: 2px; padding: 4px; margin: 0 0 6px; border-radius: var(--lq-radius-md, 9px); background: color-mix(in srgb, currentColor 5%, transparent); align-self: flex-start; }
 .lq-chart__symbol-search-mode-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 0; border-radius: var(--lq-radius-sm, 6px); background: transparent; color: var(--lq-color-text-muted); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
 .lq-chart__symbol-search-mode-btn:hover { color: var(--lq-color-text); }

@@ -40,7 +40,8 @@ const signTone = (v: number): Tone => (Number.isNaN(v) ? 0 : v > 0 ? 1 : v < 0 ?
 function tint(dir: number, alpha: number, color?: string): CSSProperties | undefined {
   if (alpha <= 0) return undefined;
   const c = color ?? (dir === 1 ? "var(--lq-color-up, #089981)" : dir === -1 ? "var(--lq-color-down, #f23645)" : "var(--lq-color-text-muted, #888)");
-  return { background: `color-mix(in srgb, ${c} ${Math.round(alpha * 100)}%, transparent)` } as { background: string };
+  // backgroundColor, pas background : le raccourci remettrait background-clip à border-box et peindrait l'écart de groupe.
+  return { backgroundColor: `color-mix(in srgb, ${c} ${Math.round(alpha * 100)}%, transparent)` };
 }
 
 /** Suite d'états (« ▼►▲ », « ↘↗ ») : l'état courant en pastille colorée, les 2 précédents en petits repères estompés. */

@@ -1,6 +1,6 @@
 import { calendarTickValues } from "../timeTicks";
 import { sessionExtrapolation } from "../sessionExtrapolation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import type { RefObject } from "react";
 import { useD3Zoom } from "../../internal/useD3Zoom";
@@ -874,7 +874,11 @@ export function useZoomAndScales({
   // initial scope again — exactly what a remount would have done, minus losing everything else.
   // Declared before that effect so it runs first in the same commit.
   const viewResetKeyRef = useRef(viewResetKey);
-  useEffect(() => {
+  // Effets de mise en page (et non passifs), comme la vue initiale juste après : ils passent avant que le navigateur
+  // peigne. En effet passif, le premier rendu avec les bougies était peint avec la transformation identité, c'est-à-dire
+  // tout l'historique écrasé, séparateurs de séance, news et marqueurs compris ; sur un téléphone, le temps de dessiner
+  // ces milliers de bougies, cet état restait visible au chargement de la page Chart.
+  useLayoutEffect(() => {
     if (viewResetKeyRef.current === viewResetKey) return;
     viewResetKeyRef.current = viewResetKey;
     initialViewAppliedRef.current = false;
@@ -893,7 +897,7 @@ export function useZoomAndScales({
   const prevBoundedWidthRef = useRef(dims.boundedWidth);
   const initialVisibleRangeRef = useRef(initialVisibleRange);
   initialVisibleRangeRef.current = initialVisibleRange;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (initialViewAppliedRef.current) return;
     if (dims.boundedWidth <= 0 || data.length === 0) return;
     initialViewAppliedRef.current = true;

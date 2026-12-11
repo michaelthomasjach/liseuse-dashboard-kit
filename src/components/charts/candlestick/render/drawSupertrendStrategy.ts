@@ -95,5 +95,10 @@ export function drawSupertrendStrategy(
       color: colors.target,
     })),
   ];
-  for (const l of labels) drawPillLabel(ctx, xEnd, zoomedPriceScale(l.price), l.text, l.color, style.colorBg, style.fontFamily, "right", style.colorBg);
+  // À gauche du bout des lignes (le trade en cours finit sur la dernière bougie, au bord de l'axe), écartées d'au moins
+  // une hauteur d'étiquette quand deux niveaux sont proches.
+  const gap = textPx(17) + 2;
+  const placed = labels.map((l) => ({ ...l, y: zoomedPriceScale(l.price) })).sort((a, b) => a.y - b.y);
+  for (let k = 1; k < placed.length; k++) if (placed[k].y - placed[k - 1].y < gap) placed[k].y = placed[k - 1].y + gap;
+  for (const l of placed) drawPillLabel(ctx, xEnd, l.y, l.text, l.color, style.colorBg, style.fontFamily, "left", style.colorBg);
 }

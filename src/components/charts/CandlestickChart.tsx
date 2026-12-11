@@ -3492,7 +3492,7 @@ function CandlestickChartBody({
         {yAxisWidth > 0 && plotBoundedHeight > 0 && (
           <div
             className="lq-chart__axis-corner"
-            style={{ left: yAxisOnLeft ? dims.margin.left - yAxisWidth : dims.margin.left + dims.boundedWidth, top: dims.margin.top + plotBoundedHeight + Math.max(0, ((dims.margin.bottom ?? 24) - 20) / 2), width: yAxisWidth }}
+            style={{ left: yAxisOnLeft ? dims.margin.left - yAxisWidth : dims.margin.left + dims.boundedWidth, top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom ?? 24, width: yAxisWidth }}
           >
             {/* Horaires étendus / séance régulière : à gauche de « A », sur l'axe du temps (le coin n'a la largeur que de
                 l'échelle des prix). */}

@@ -1887,20 +1887,23 @@ button.lq-chart__legend-item {
   padding-right: 118px;
 }
 
-/* Ligne sélectionnée (fond clair plein) : libellé, interrupteur et roue dentée prennent la couleur du texte de cette
-   ligne, en teintes douces, au lieu du blanc invisible ou d'un interrupteur noir sur blanc. */
+/* Ligne sélectionnée (fond clair plein) : le libellé et la roue dentée prennent la couleur du texte de cette ligne. */
 .lq-chart__display-mode-row--selected { color: var(--lq-color-accent-contrast); }
 .lq-chart__display-mode-row--selected .lq-chart__display-mode-switch-label { color: color-mix(in srgb, var(--lq-color-accent-contrast) 70%, transparent); }
-.lq-chart__display-mode-row--selected .lq-toggle {
-  background-color: color-mix(in srgb, var(--lq-color-accent-contrast) 12%, transparent);
-  border-color: color-mix(in srgb, var(--lq-color-accent-contrast) 30%, transparent);
-}
-.lq-chart__display-mode-row--selected .lq-toggle__knob { background-color: color-mix(in srgb, var(--lq-color-accent-contrast) 45%, transparent); }
-.lq-chart__display-mode-row--selected .lq-toggle--on {
-  background-color: color-mix(in srgb, var(--lq-color-accent-contrast) 55%, transparent);
+
+/* Interrupteurs du menu des types (Pleine / Creuse, Aire) : vert vif façon iOS quand ils sont activés, gris clair
+   sinon, bouton rond blanc dans les deux cas. Couleurs fixes, lisibles sur la ligne sélectionnée comme sur les autres,
+   dans les trois thèmes. Limité à ce menu : le Toggle générique du kit garde ses couleurs. */
+.lq-chart__display-mode-switch .lq-toggle {
+  background-color: #d9d9de;
   border-color: transparent;
 }
-.lq-chart__display-mode-row--selected .lq-toggle--on .lq-toggle__knob { background-color: var(--lq-color-fill); }
+.lq-chart__display-mode-switch .lq-toggle__knob {
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+.lq-chart__display-mode-switch .lq-toggle--on { background-color: #34c759; }
+.lq-chart__display-mode-switch .lq-toggle--on .lq-toggle__knob { background-color: #ffffff; }
 
 .lq-toggle.lq-toggle--compact {
   --lq-toggle-w: 28px;

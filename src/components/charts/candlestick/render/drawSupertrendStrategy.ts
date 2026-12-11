@@ -2,6 +2,7 @@ import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlesti
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorSupertrendStrategyPoint, SupertrendStrategyTrade } from "../supertrendStrategy";
+import { supertrendTradeFillRange } from "../supertrendStrategy";
 import { withAlpha } from "../../../forms/colorUtils";
 import { snapPixel } from "../drawingGeometry";
 import { drawPillLabel } from "../drawingRender";
@@ -101,4 +102,43 @@ export function drawSupertrendStrategy(
   const placed = labels.map((l) => ({ ...l, y: zoomedPriceScale(l.price) })).sort((a, b) => a.y - b.y);
   for (let k = 1; k < placed.length; k++) if (placed[k].y - placed[k - 1].y < gap) placed[k].y = placed[k - 1].y + gap;
   for (const l of placed) drawPillLabel(ctx, xEnd, l.y, l.text, l.color, style.colorBg, style.fontFamily, "left", style.colorBg);
+}
+
+/** Remplissage entre la clôture de chaque bougie et la ligne Supertrend tant qu'un trade est actif (bornes :
+ *  supertrendTradeFillRange), vert teinté à l'achat, rouge teinté à la vente (couleurs de la ligne, thème jour / nuit).
+ *  Appelé avant les bougies, donc dessous, et avant les zones SL / TP. Fond teinté seulement, aucun trait. */
+export function drawSupertrendStrategyTradeFill(ctx: CanvasRenderingContext2D, params: RenderCandlestickChartParams, style: ChartCanvasStyle) {
+  const { visibleIndicators, zoomedXScale, zoomedPriceScale, data } = params;
+  const lastIndex = Math.max(0, data.length - 1);
+  for (const { indicator, points } of visibleIndicators) {
+    if (indicator.kind !== "supertrendStrategy" || indicator.hidden || indicator.strategyTradeFill === false) continue;
+    const opacity = Math.max(0, Math.min(100, indicator.strategyTradeFillOpacity ?? 18)) / 100;
+    if (opacity === 0 || points.length === 0) continue;
+    const pts = points as { i: number; value: IndicatorSupertrendStrategyPoint }[];
+    const byIndex = new Map(pts.map((p) => [p.i, p.value]));
+    const trades: SupertrendStrategyTrade[] = [];
+    for (const p of pts) if (p.value.trade && !trades.includes(p.value.trade)) trades.push(p.value.trade);
+    const up = indicator.supertrendUpColor ?? style.colorUp;
+    const down = indicator.supertrendDownColor ?? style.colorDown;
+    ctx.save();
+    for (const t of trades) {
+      const range = supertrendTradeFillRange(t, lastIndex);
+      if (!range) continue;
+      const seg: { x: number; yc: number; ys: number }[] = [];
+      for (let i = range[0]; i <= range[1]; i++) {
+        const v = byIndex.get(i);
+        const bar = data[i];
+        if (!v || !bar) continue;
+        seg.push({ x: zoomedXScale(i + 0.5), yc: zoomedPriceScale(bar.close), ys: zoomedPriceScale(v.value) });
+      }
+      if (seg.length < 2) continue;
+      ctx.fillStyle = withAlpha(t.side === "long" ? up : down, opacity);
+      ctx.beginPath();
+      seg.forEach((s, k) => (k === 0 ? ctx.moveTo(s.x, s.yc) : ctx.lineTo(s.x, s.yc)));
+      for (let k = seg.length - 1; k >= 0; k--) ctx.lineTo(seg[k].x, seg[k].ys);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 }

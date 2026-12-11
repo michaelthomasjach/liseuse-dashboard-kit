@@ -29,7 +29,7 @@ import { drawCandleRecognitionMatches } from "./drawCandleRecognition";
 import { drawCandleDetectionMatches } from "./drawCandleDetection";
 import { drawIndicatorBoxes, drawIndicatorZones } from "./drawIndicatorZones";
 import { drawExpectedVolatility } from "./drawExpectedVolatility";
-import { drawSupertrendStrategy } from "./drawSupertrendStrategy";
+import { drawSupertrendStrategy, drawSupertrendStrategyTradeFill } from "./drawSupertrendStrategy";
 import { drawMaRibbon } from "./drawMaRibbon";
 import type { IndicatorMaRibbonPoint } from "../maRibbon";
 import type { IndicatorSupertrendStrategyPoint } from "../supertrendStrategy";
@@ -138,6 +138,9 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
 
     // Volume affiché sur le graphique des prix (paramètres du panneau Volume) : barres en bas, sous les bougies.
     drawVolumeOnPrice(ctx, params, style);
+
+    // Stratégie Supertrend : remplissage clôture / ligne pendant chaque trade, sous les bougies et les zones SL / TP.
+    drawSupertrendStrategyTradeFill(ctx, params, style);
 
     // The "0%" baseline while comparing against a symbol overlay (see compareMode/
     // overlayProjections) — every overlay projects onto the same mainReference price, so any one

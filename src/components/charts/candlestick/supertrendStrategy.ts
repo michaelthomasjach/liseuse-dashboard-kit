@@ -167,6 +167,14 @@ export function computeSupertrendStrategy(
   return { line, trades, tradeAt, stats };
 }
 
+/** Bougies remplies entre la clôture et la ligne Supertrend pour un trade : de l'entrée jusqu'à la sortie (stop ou
+ *  TP3 : bougie de sortie comprise ; signal inverse : jusqu'à la bougie d'avant, la ligne ayant déjà basculé du côté
+ *  du trade suivant), ou jusqu'à `lastIndex` pour le trade en cours. null si rien à remplir. */
+export function supertrendTradeFillRange(trade: SupertrendStrategyTrade, lastIndex: number): [number, number] | null {
+  const end = trade.exitIndex === null ? lastIndex : trade.exitReason === "reverse" ? trade.exitIndex - 1 : trade.exitIndex;
+  return end > trade.entryIndex ? [trade.entryIndex, end] : null;
+}
+
 /** Les valeurs par bougie de l'indicateur « supertrendStrategy ». */
 export function computeSupertrendStrategyValues(data: Candle[], options: SupertrendStrategyOptions): (IndicatorSupertrendStrategyPoint | null)[] {
   const { line, tradeAt, stats } = computeSupertrendStrategy(data, options);

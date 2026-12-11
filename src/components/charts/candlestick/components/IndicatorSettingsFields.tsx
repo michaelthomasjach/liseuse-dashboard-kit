@@ -1035,6 +1035,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
   }
   if (d.kind === "supertrendStrategy") {
     traceSettings.push(<NumberSetting key="stsop" label={uiText("Opacité des zones", "Zone opacity", "Opacidad de las zonas")} suffix="%" min={0} max={100} value={d.strategyOpacity} def={12} onSet={(v) => set({ strategyOpacity: v })} />);
+    traceSettings.push(<NumberSetting key="stsfop" label={uiText("Opacité du remplissage clôture / Supertrend", "Close / Supertrend fill opacity", "Opacidad del relleno cierre / Supertrend")} suffix="%" min={0} max={100} value={d.strategyTradeFillOpacity} def={18} onSet={(v) => set({ strategyTradeFillOpacity: v })} />);
   }
   if (d.kind === "expectedVolatility") {
     traceSettings.push(<NumberSetting key="evw" label={uiText("Épaisseur des lignes", "Line width", "Grosor de las líneas")} suffix="px" min={1} max={5} value={d.lineWidth} def={EV.lineWidth} onSet={(v) => set({ lineWidth: v })} />);
@@ -1064,6 +1065,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
   if (d.kind === "supertrendStrategy") {
     check("stsl", uiText("Étiquettes Achat / Vente (▲B / ▼S)", "Buy / Sell labels (▲B / ▼S)", "Etiquetas Compra / Venta (▲B / ▼S)"), d.supertrendShowLabels ?? true, (c) => set({ supertrendShowLabels: c }));
     check("stsp", uiText("Étiquettes SL / TP1-3 du dernier trade", "SL / TP1-3 labels of the last trade", "Etiquetas SL / TP1-3 de la última operación"), d.strategyShowLabels ?? true, (c) => set({ strategyShowLabels: c }));
+    check("stsf", uiText("Remplir entre clôture et Supertrend pendant le trade", "Fill between close and Supertrend during the trade", "Rellenar entre cierre y Supertrend durante la operación"), d.strategyTradeFill ?? true, (c) => set({ strategyTradeFill: c }));
   }
   if (d.kind === "maRibbon") {
     check("ribtc", uiText("Couleurs selon la tendance (verts alignés en hausse, rouges en baisse)", "Colors by trend (greens when aligned up, reds when aligned down)", "Colores según la tendencia (verdes alineados al alza, rojos a la baja)"), d.ribbonTrendColors ?? RIB.trendColors, (c) => set({ ribbonTrendColors: c }));

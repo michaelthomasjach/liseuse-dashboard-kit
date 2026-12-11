@@ -64,6 +64,10 @@ export interface Indicator {
   strategyShowLabels?: boolean;
   /** "supertrendStrategy" only — opacité (%) des zones risque / objectif. Défaut 12. */
   strategyOpacity?: number;
+  /** "supertrendStrategy" only — remplissage entre la clôture et la ligne Supertrend tant que le trade est actif
+   *  (vert à l'achat, rouge à la vente : couleurs de la ligne). Défaut vrai ; opacité (%) défaut 18. */
+  strategyTradeFill?: boolean;
+  strategyTradeFillOpacity?: number;
   /** "maRibbon" only — les six longueurs (8, 13, 21, 34, 55, 89 par défaut), le type de moyenne (EMA par défaut),
    *  les six couleurs (absentes : arc-en-ciel du thème jour / nuit), l'opacité (%) des bandes (25), les couleurs selon
    *  l'alignement (faux) et les triangles ▲ / ▼ aux alignements complets (vrai). Voir maRibbon.ts. */

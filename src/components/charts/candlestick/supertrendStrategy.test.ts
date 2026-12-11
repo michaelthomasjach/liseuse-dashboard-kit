@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Candle } from "./interfaces/Candle.interface";
 import { computeSupertrendValues } from "./indicators";
-import { computeSupertrendStrategy, computeSupertrendStrategyValues, supertrendStrategySummary } from "./supertrendStrategy";
+import { computeSupertrendStrategy, computeSupertrendStrategyValues, supertrendStrategySummary, supertrendTradeFillRange } from "./supertrendStrategy";
 
 const candle = (i: number, o: number, h: number, l: number, c: number): Candle =>
   ({ date: new Date(Date.UTC(2026, 0, 1 + i)), open: o, high: h, low: l, close: c, volume: 0 }) as Candle;
@@ -106,5 +106,28 @@ describe("computeSupertrendStrategy", () => {
     expect(withTrade.length).toBeGreaterThan(0);
     const summary = supertrendStrategySummary(values[values.length - 1]!.stats);
     expect(summary).toMatch(/trades? · TP1 .* · SL .* · moy\./);
+  });
+});
+
+describe("supertrendTradeFillRange", () => {
+  const base = { side: "long" as const, entryIndex: 10, entryPrice: 1, stop: 0, distance: 1, targets: [2, 3, 4] as [number, number, number], targetHitIndex: [null, null, null] as [null, null, null], stopHitIndex: null, exitPrice: null, resultR: null };
+  it("du début du trade à la bougie de sortie (stop, TP3), comprise", () => {
+    expect(supertrendTradeFillRange({ ...base, exitIndex: 15, exitReason: "stop" }, 50)).toEqual([10, 15]);
+    expect(supertrendTradeFillRange({ ...base, exitIndex: 18, exitReason: "tp3" }, 50)).toEqual([10, 18]);
+  });
+  it("signal inverse : s'arrête la bougie d'avant ; trade en cours : jusqu'à la dernière bougie", () => {
+    expect(supertrendTradeFillRange({ ...base, exitIndex: 20, exitReason: "reverse" }, 50)).toEqual([10, 19]);
+    expect(supertrendTradeFillRange({ ...base, exitIndex: null, exitReason: null }, 50)).toEqual([10, 50]);
+    expect(supertrendTradeFillRange({ ...base, exitIndex: 11, exitReason: "reverse" }, 50)).toBeNull();
+  });
+  it("sur une vraie série, chaque trade commence à son entrée et ne déborde pas sur le suivant", () => {
+    const data = series();
+    const { trades } = computeSupertrendStrategy(data, opts);
+    for (let k = 0; k < trades.length; k++) {
+      const r = supertrendTradeFillRange(trades[k], data.length - 1);
+      if (!r) continue;
+      expect(r[0]).toBe(trades[k].entryIndex);
+      if (trades[k + 1]) expect(r[1]).toBeLessThan(trades[k + 1].entryIndex);
+    }
   });
 });

@@ -280,6 +280,8 @@ function CandlestickChartBody({
   defaultPaneHeightFraction,
   YAutoScaling = true,
   onYAutoScalingChange,
+  extendedHours = true,
+  onExtendedHoursChange,
   defaultAppearance,
   chartStyleDefaults,
   onAppearanceChange,
@@ -3492,6 +3494,22 @@ function CandlestickChartBody({
             className="lq-chart__axis-corner"
             style={{ left: yAxisOnLeft ? dims.margin.left - yAxisWidth : dims.margin.left + dims.boundedWidth, top: dims.margin.top + plotBoundedHeight + Math.max(0, ((dims.margin.bottom ?? 24) - 20) / 2), width: yAxisWidth }}
           >
+            {/* Horaires étendus / séance régulière : à gauche de « A », sur l'axe du temps (le coin n'a la largeur que de
+                l'échelle des prix). */}
+            {onExtendedHoursChange && (
+              <button
+                type="button"
+                className={["lq-chart__log-toggle", "lq-chart__session-toggle", extendedHours && "lq-chart__log-toggle--on"].filter(Boolean).join(" ")}
+                onClick={() => onExtendedHoursChange(!extendedHours)}
+                aria-pressed={extendedHours}
+                aria-label={extendedHours ? uiText("Horaires étendus", "Extended hours", "Horario extendido") : uiText("Séance régulière", "Regular session", "Sesión regular")}
+                title={extendedHours
+                  ? uiText("Horaires étendus (journée de 24 h) : passer à la séance régulière", "Extended hours (24-hour day): switch to the regular session", "Horario extendido (día de 24 h): pasar a la sesión regular")
+                  : uiText("Séance régulière : passer aux horaires étendus", "Regular session: switch to extended hours", "Sesión regular: pasar al horario extendido")}
+              >
+                {extendedHours ? "ETH" : "RTH"}
+              </button>
+            )}
             <button
               type="button"
               className={["lq-chart__log-toggle", yAutoScalingState && "lq-chart__log-toggle--on"].filter(Boolean).join(" ")}

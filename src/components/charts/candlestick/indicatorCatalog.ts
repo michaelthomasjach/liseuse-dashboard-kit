@@ -1,4 +1,5 @@
 import type { IndicatorKind } from "./interfaces/IndicatorKind.interface";
+import { maRibbonLengths } from "./maRibbon";
 import type { Indicator } from "./interfaces/Indicator.interface";
 import { formatCompactNumber, valueFormatter } from "./formatting";
 import { getIndicatorLanguage, translatedIndicatorNames, type IndicatorLanguage } from "./indicatorLanguage";
@@ -116,6 +117,18 @@ export const INDICATOR_CATALOG: IndicatorCatalogEntry[] = [
     shortLabel: "WMA",
     defaultPeriod: 20,
     hasPeriod: true,
+    hasStdDev: false,
+    pane: "price",
+    category: "Moyennes mobiles",
+  },
+  // « Ruban arc-en-ciel (6 MM) » : six moyennes et cinq bandes remplies (maRibbon.ts) ; ses longueurs sont ses propres
+  // réglages (ribbonLengths), d'où hasPeriod faux.
+  {
+    kind: "maRibbon",
+    label: "Ruban arc-en-ciel (6 MM)",
+    shortLabel: "Ruban MM",
+    defaultPeriod: 0,
+    hasPeriod: false,
     hasStdDev: false,
     pane: "price",
     category: "Moyennes mobiles",
@@ -578,6 +591,8 @@ export function indicatorLabel(indicator: Indicator): string {
   if (indicator.kind === "zigzag") return `${entry.shortLabel}(${indicator.zigzagDeviation ?? 5}%)`;
   if (indicator.kind === "supertrendStrategy")
     return `${entry.shortLabel}(${indicator.period},${indicator.supertrendMultiplier ?? 3} · ${indicator.strategyTp1 ?? 1}/${indicator.strategyTp2 ?? 1.5}/${indicator.strategyTp3 ?? 2})`;
+  if (indicator.kind === "maRibbon")
+    return `${entry.shortLabel}(${(indicator.ribbonMaType ?? "ema").toUpperCase()} ${maRibbonLengths(indicator.ribbonLengths).join(",")})`;
   if (indicator.kind === "supertrend") return `${entry.shortLabel}(${indicator.period},${indicator.supertrendMultiplier ?? 3})`;
   if (indicator.kind === "chandelierExit") return `${entry.shortLabel}(${indicator.period},${indicator.chandelierMultiplier ?? 3})`;
   if (indicator.kind === "parabolicSar") return `${entry.shortLabel}(${indicator.sarStep ?? 0.02},${indicator.sarMax ?? 0.2})`;

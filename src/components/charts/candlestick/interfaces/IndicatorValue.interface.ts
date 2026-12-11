@@ -3,6 +3,7 @@ import type { IndicatorMACD } from "./IndicatorMACD.interface";
 import type { IndicatorZigZagPoint } from "./IndicatorZigZagPoint.interface";
 import type { IndicatorSupertrendPoint } from "./IndicatorSupertrendPoint.interface";
 import type { IndicatorSupertrendStrategyPoint } from "../supertrendStrategy";
+import type { IndicatorMaRibbonPoint } from "../maRibbon";
 import type { IndicatorIchimokuPoint } from "./IndicatorIchimokuPoint.interface";
 import type { IndicatorGapPoint } from "./IndicatorGapPoint.interface";
 import type { IndicatorPivotPointsPoint } from "./IndicatorPivotPointsPoint.interface";
@@ -41,6 +42,7 @@ export type IndicatorValue =
   | IndicatorZigZagPoint
   | IndicatorSupertrendPoint
   | IndicatorSupertrendStrategyPoint
+  | IndicatorMaRibbonPoint
   | IndicatorIchimokuPoint
   | IndicatorGapPoint
   | IndicatorPivotPointsPoint

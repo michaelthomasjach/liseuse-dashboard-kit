@@ -7,6 +7,7 @@ import { IndicatorWatermarkField } from "./IndicatorWatermarkField";
 import { InputNumber } from "../../../forms/InputNumber";
 import { Input } from "../../../forms/Input";
 import { SUPERTREND_STRATEGY_DEFAULTS as STS } from "../supertrendStrategy";
+import { MA_RIBBON_DEFAULTS as RIB, maRibbonLengths, type MaRibbonType } from "../maRibbon";
 import { EXPECTED_VOLATILITY_DEFAULTS as EV, EXPECTED_VOLATILITY_TIMEFRAMES } from "../expectedVolatility";
 import { RANGE_DETECTION_DEFAULTS as RD } from "../rangeDetection";
 import { TREND_CALC_DEFAULTS } from "../trendCalculator";
@@ -216,6 +217,39 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   }
   if (d.kind === "zigzag") {
     calc.push(<NumberSetting key="zz" label={uiText("Déviation", "Deviation", "Desviación")} suffix="%" min={0.5} max={50} step={0.5} value={d.zigzagDeviation} def={5} onSet={(v) => set({ zigzagDeviation: v })} />);
+  }
+  if (d.kind === "maRibbon") {
+    const lengths = maRibbonLengths(d.ribbonLengths);
+    calc.push(
+      <SelectSetting<MaRibbonType>
+        key="ribt"
+        label={uiText("Type de moyenne", "Average type", "Tipo de media")}
+        value={d.ribbonMaType ?? RIB.maType}
+        onChange={(v) => set({ ribbonMaType: v })}
+        options={[
+          { value: "ema", label: uiText("Exponentielle (EMA)", "Exponential (EMA)", "Exponencial (EMA)") },
+          { value: "sma", label: uiText("Simple (SMA)", "Simple (SMA)", "Simple (SMA)") },
+          { value: "wma", label: uiText("Pondérée (WMA)", "Weighted (WMA)", "Ponderada (WMA)") },
+          { value: "hma", label: "Hull (HMA)" },
+        ]}
+      />,
+      ...lengths.map((n, k) => (
+        <NumberSetting
+          key={`ribl${k}`}
+          label={`${uiText("Longueur MM", "Length MA", "Longitud MM")}${k + 1}`}
+          suffix={uiText("bougies", "candles", "velas")}
+          min={1}
+          max={1000}
+          value={n}
+          def={RIB.lengths[k]}
+          onSet={(v) => {
+            const next = [...lengths];
+            next[k] = v;
+            set({ ribbonLengths: next });
+          }}
+        />
+      ))
+    );
   }
   if (d.kind === "supertrendStrategy") {
     const tpHint = uiText("Multiple de la distance entre l'entrée et le stop (la ligne Supertrend à l'entrée).", "Multiple of the distance between the entry and the stop (the Supertrend line at entry).", "Múltiplo de la distancia entre la entrada y el stop (la línea Supertrend en la entrada).");
@@ -800,6 +834,24 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
         );
       }
     });
+  } else if (d.kind === "maRibbon") {
+    const names = [uiText("rouge", "red", "rojo"), uiText("orange", "orange", "naranja"), uiText("jaune", "yellow", "amarillo"), uiText("vert", "green", "verde"), uiText("bleu", "blue", "azul"), uiText("violet", "purple", "violeta")];
+    const lengths = maRibbonLengths(d.ribbonLengths);
+    const setColor = (k: number, c: string | undefined) => {
+      const next = Array.from({ length: 6 }, (_, j) => d.ribbonColors?.[j]);
+      next[k] = c;
+      set({ ribbonColors: next.some((x) => x !== undefined) ? next : undefined });
+    };
+    lengths.forEach((n, k) =>
+      trace.push(
+        <TraceRow
+          key={`rib${k}`}
+          name={`MM${k + 1} (${n}) · ${uiText("bande", "band", "banda")} ${names[k]}`}
+          visible={k === 0 ? shown : undefined}
+          colors={[{ value: d.ribbonColors?.[k] ?? RIB.colorsLight[k], onChange: (c: string) => setColor(k, c), onReset: () => setColor(k, undefined) }]}
+        />
+      )
+    );
   } else if (d.kind === "supertrendStrategy") {
     const one = (key: keyof Indicator, fallback: string) => [{ value: (d[key] as string | undefined) ?? fallback, onChange: (c: string) => set({ [key]: c } as Partial<Indicator>), onReset: () => set({ [key]: undefined } as Partial<Indicator>) }];
     trace.push(
@@ -978,6 +1030,9 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
   if (d.kind === "rangeDetection") {
     traceSettings.push(<NumberSetting key="rdop" label={uiText("Opacité du fond", "Background opacity", "Opacidad del fondo")} suffix="%" min={0} max={100} value={d.rangeOpacity} def={RD.opacity} onSet={(v) => set({ rangeOpacity: v })} />);
   }
+  if (d.kind === "maRibbon") {
+    traceSettings.push(<NumberSetting key="ribop" label={uiText("Opacité des bandes", "Band opacity", "Opacidad de las bandas")} suffix="%" min={0} max={100} value={d.ribbonOpacity} def={RIB.opacity} onSet={(v) => set({ ribbonOpacity: v })} />);
+  }
   if (d.kind === "supertrendStrategy") {
     traceSettings.push(<NumberSetting key="stsop" label={uiText("Opacité des zones", "Zone opacity", "Opacidad de las zonas")} suffix="%" min={0} max={100} value={d.strategyOpacity} def={12} onSet={(v) => set({ strategyOpacity: v })} />);
   }
@@ -1009,6 +1064,10 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
   if (d.kind === "supertrendStrategy") {
     check("stsl", uiText("Étiquettes Achat / Vente (▲B / ▼S)", "Buy / Sell labels (▲B / ▼S)", "Etiquetas Compra / Venta (▲B / ▼S)"), d.supertrendShowLabels ?? true, (c) => set({ supertrendShowLabels: c }));
     check("stsp", uiText("Étiquettes SL / TP1-3 du dernier trade", "SL / TP1-3 labels of the last trade", "Etiquetas SL / TP1-3 de la última operación"), d.strategyShowLabels ?? true, (c) => set({ strategyShowLabels: c }));
+  }
+  if (d.kind === "maRibbon") {
+    check("ribtc", uiText("Couleurs selon la tendance (verts alignés en hausse, rouges en baisse)", "Colors by trend (greens when aligned up, reds when aligned down)", "Colores según la tendencia (verdes alineados al alza, rojos a la baja)"), d.ribbonTrendColors ?? RIB.trendColors, (c) => set({ ribbonTrendColors: c }));
+    check("ribsig", uiText("Triangles ▲ / ▼ aux alignements complets", "▲ / ▼ triangles on full alignments", "Triángulos ▲ / ▼ en las alineaciones completas"), d.ribbonShowSignals ?? RIB.showSignals, (c) => set({ ribbonShowSignals: c }));
   }
   if (d.kind === "chandelierExit") {
     check("cel", uiText("Libellés Achat / Vente", "Buy / Sell labels", "Etiquetas Compra / Venta"), d.chandelierShowLabels ?? true, (c) => set({ chandelierShowLabels: c }));

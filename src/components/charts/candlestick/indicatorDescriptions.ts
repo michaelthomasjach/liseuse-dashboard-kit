@@ -1280,6 +1280,23 @@ Le changement de sens se décide sur les clôtures : en cours de bougie, le prix
 Chaque rangée est calculée sur **les bougies de son unité de temps**, quelle que soit l'échelle affichée : le tableau est le même sur un graphique en 5 minutes ou en journalier. Pour chaque unité : RSI et ses deux lissages, MACD, cinq moyennes mobiles, Supertrend, 3 Line Break (avec la durée et l'ampleur des tendances passées), ATR, clôture estimée, un **score** haussier / neutre / baissier et un indice de **contre-tendance**. Deux lignes de consensus résument les unités courtes (1 à 30 minutes) et l'ensemble.
 
 Porté du script Pine « Calculateur tendance MTF ». Chaque titre de colonne a sa bulle d'aide. Statistiques et score sont des indications, pas des prédictions.`,
+  maRibbon: `**Six moyennes mobiles tracées ensemble sur les prix, avec un remplissage aux couleurs de l'arc-en-ciel entre chacune**, de la plus courte (rouge) à la plus longue (violet).
+
+Par défaut, six moyennes exponentielles de la clôture sur 8, 13, 21, 34, 55 et 89 bougies (suite de Fibonacci). Le type de moyenne (EMA, SMA, WMA ou Hull), chaque longueur, chaque couleur et l'opacité des bandes se règlent.
+
+## Lecture
+
+- **Haussier aligné** : chaque moyenne est au-dessus de la suivante, la plus courte en haut. Le ruban s'ouvre en éventail sous les prix : la tendance est installée à toutes les échelles.
+- **Baissier aligné** : l'ordre inverse, la plus courte en bas.
+- **Mixte** : les moyennes se croisent, le ruban se resserre ou s'emmêle : range, essoufflement ou retournement en cours.
+
+Un ruban large signale une tendance forte ; un ruban qui se pince annonce souvent une pause. Un petit triangle ▲ marque la bougie où l'alignement devient complètement haussier, ▼ complètement baissier.
+
+## Couleurs selon la tendance
+
+Avec l'option « Couleurs selon la tendance », les bandes passent en dégradé de verts quand les six moyennes sont rangées en hausse, en dégradé de rouges quand elles le sont en baisse, et l'arc-en-ciel s'atténue tant que l'alignement est mixte. La légende donne les six valeurs et l'état.
+
+Comme toute moyenne mobile, le ruban suit les prix avec retard : il confirme une tendance plus qu'il ne l'anticipe.`,
   supertrendStrategy: `**Cette stratégie prend un trade à chaque retournement du Supertrend**, avec un stop et trois objectifs posés dès l'entrée.
 
 ## Les règles

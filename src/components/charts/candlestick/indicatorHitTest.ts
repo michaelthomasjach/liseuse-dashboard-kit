@@ -110,6 +110,8 @@ export function indicatorSeries(
       // Only the active stop is stroked, and the line breaks when the trend flips — pushing the
       // inactive one would let a click select the indicator by hitting a line that is not there.
       push("stop", i, v.dir === 1 ? v.longStop : v.shortStop);
+    } else if ("ribbon" in v) {
+      v.ribbon.forEach((m, k) => push(`ribbon${k}`, i, m));
     } else if ("conversion" in v) {
       push("conversion", i, v.conversion);
       push("base", i, v.base);

@@ -64,6 +64,15 @@ export interface Indicator {
   strategyShowLabels?: boolean;
   /** "supertrendStrategy" only — opacité (%) des zones risque / objectif. Défaut 12. */
   strategyOpacity?: number;
+  /** "maRibbon" only — les six longueurs (8, 13, 21, 34, 55, 89 par défaut), le type de moyenne (EMA par défaut),
+   *  les six couleurs (absentes : arc-en-ciel du thème jour / nuit), l'opacité (%) des bandes (25), les couleurs selon
+   *  l'alignement (faux) et les triangles ▲ / ▼ aux alignements complets (vrai). Voir maRibbon.ts. */
+  ribbonLengths?: number[];
+  ribbonMaType?: "ema" | "sma" | "wma" | "hma";
+  ribbonColors?: (string | undefined)[];
+  ribbonOpacity?: number;
+  ribbonTrendColors?: boolean;
+  ribbonShowSignals?: boolean;
   /** "parabolicSar" only — the acceleration factor's own starting value/step per extreme-point
    *  update, and its cap. Defaults 0.02/0.2, the conventional parameters. */
   sarStep?: number;

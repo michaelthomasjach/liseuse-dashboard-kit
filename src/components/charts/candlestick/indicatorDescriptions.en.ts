@@ -1260,6 +1260,23 @@ The change of direction is decided on closes: during a candle, price can dip bel
 Each row is computed on **the candles of its own timeframe**, whatever the chart's scale: the table is the same on a 5-minute or a daily chart. For each timeframe: RSI and its two smoothings, MACD, five moving averages, Supertrend, 3 Line Break (with the length and size of past trends), ATR, estimated close, a bullish / neutral / bearish **score** and a **counter-trend** index. Two consensus rows sum up the short timeframes (1 to 30 minutes) and all of them.
 
 Ported from the Pine script "Calculateur tendance MTF". Every column title has its own help bubble. Statistics and score are indications, not predictions.`,
+  maRibbon: `**Six moving averages drawn together on the price chart, with a rainbow-colored fill between each one**, from the shortest (red) to the longest (purple).
+
+By default, six exponential moving averages of the close over 8, 13, 21, 34, 55 and 89 candles (Fibonacci sequence). The average type (EMA, SMA, WMA or Hull), each length, each color and the band opacity can be changed.
+
+## Reading
+
+- **Bullish aligned**: each average sits above the next one, the shortest on top. The ribbon fans out below price: the trend holds at every scale.
+- **Bearish aligned**: the reverse order, the shortest at the bottom.
+- **Mixed**: the averages cross, the ribbon narrows or tangles: range, fading momentum or a reversal underway.
+
+A wide ribbon signals a strong trend; a pinching ribbon often announces a pause. A small ▲ triangle marks the candle where the alignment becomes fully bullish, ▼ fully bearish.
+
+## Colors by trend
+
+With the "Colors by trend" option, the bands turn into a gradient of greens when the six averages are stacked upward, a gradient of reds when stacked downward, and the rainbow fades while the alignment is mixed. The legend shows the six values and the state.
+
+Like any moving average, the ribbon lags price: it confirms a trend more than it anticipates it.`,
   supertrendStrategy: `**This strategy takes a trade at every Supertrend flip**, with a stop and three targets set at entry.
 
 ## The rules

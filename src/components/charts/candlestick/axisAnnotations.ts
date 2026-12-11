@@ -17,6 +17,7 @@ import type { IndicatorExpectedVolatilityPoint } from "./interfaces/IndicatorExp
 import type { IndicatorRangeDetectionPoint } from "./interfaces/IndicatorRangeDetectionPoint.interface";
 import { rangeStateLabel } from "./rangeDetection";
 import { indicatorCatalogEntry } from "./indicatorCatalog";
+import { maRibbonAlignmentLabel, type IndicatorMaRibbonPoint } from "./maRibbon";
 import { supertrendStrategySummary, type IndicatorSupertrendStrategyPoint } from "./supertrendStrategy";
 import { getIndicatorLanguage } from "./indicatorLanguage";
 import { formatCompactNumber, formatPlainNumber } from "./formatting";
@@ -273,6 +274,9 @@ function isIchimoku(v: IndicatorValue): v is IndicatorIchimokuPoint {
 function isPivot(v: IndicatorValue): v is IndicatorPivotPointsPoint {
   return typeof v === "object" && v !== null && !Array.isArray(v) && "pp" in v;
 }
+function isMaRibbon(v: IndicatorValue): v is IndicatorMaRibbonPoint {
+  return typeof v === "object" && v !== null && !Array.isArray(v) && "ribbon" in v;
+}
 function isSupertrendStrategy(v: IndicatorValue): v is IndicatorSupertrendStrategyPoint {
   return typeof v === "object" && v !== null && !Array.isArray(v) && "strategy" in v && "trend" in v;
 }
@@ -520,6 +524,17 @@ export function indicatorAxisAnnotations(
       ]),
       x: compact([label("ev-xs", v.periodStart, AXIS_LABEL_PRIORITY_DEFINING), label("ev-xe", first.index, AXIS_LABEL_PRIORITY_DEFINING)]),
       legend: `ATR ${fmt(v.atr)}${v.sma === null ? "" : ` · SMA ${fmt(v.sma)}`}`,
+    };
+  }
+
+  if (isMaRibbon(v)) {
+    // « Ruban arc-en-ciel » : les six moyennes sur l'axe, et dans la légende leurs valeurs puis l'alignement.
+    const fmt = (x: number) => String(Number(x.toFixed(Math.abs(x) >= 100 ? 2 : Math.abs(x) >= 1 ? 4 : 6)));
+    return {
+      ...base,
+      y: compact(v.ribbon.map((m, k) => (m === null ? null : label(`rb${k}`, m, k === 0 ? AXIS_LABEL_PRIORITY_DEFINING : AXIS_LABEL_PRIORITY_DERIVED, `MM${k + 1}`)))),
+      x: [],
+      legend: `${v.ribbon.map((m) => (m === null ? "–" : fmt(m))).join(" ")} · ${maRibbonAlignmentLabel(v.alignment, getIndicatorLanguage())}`,
     };
   }
 

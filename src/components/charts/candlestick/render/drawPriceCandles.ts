@@ -30,6 +30,8 @@ import { drawCandleDetectionMatches } from "./drawCandleDetection";
 import { drawIndicatorBoxes, drawIndicatorZones } from "./drawIndicatorZones";
 import { drawExpectedVolatility } from "./drawExpectedVolatility";
 import { drawSupertrendStrategy } from "./drawSupertrendStrategy";
+import { drawMaRibbon } from "./drawMaRibbon";
+import type { IndicatorMaRibbonPoint } from "../maRibbon";
 import type { IndicatorSupertrendStrategyPoint } from "../supertrendStrategy";
 import { drawRangeDetection } from "./drawRangeDetection";
 import { drawDonchianBand } from "./drawDonchian";
@@ -520,6 +522,8 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
             ctx.fillText(p.value.label, x, y + (p.value.kind === "high" ? -5 : 5));
           }
         }
+      } else if (indicator.kind === "maRibbon") {
+        drawMaRibbon(ctx, points as { i: number; value: IndicatorMaRibbonPoint }[], indicator, params, style);
       } else if (indicator.kind === "supertrend" || indicator.kind === "supertrendStrategy") {
         // One stroke per same-trend run (the chart's own up/down colors unless overridden by the
         // indicator's own supertrendUpColor/supertrendDownColor): at a flip the old band stops and

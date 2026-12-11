@@ -34,6 +34,7 @@ const NAMES: Partial<Record<IndicatorKind, Partial<Record<IndicatorLanguage, Nam
   sma: { en: { label: "Simple Moving Average (SMA)" }, es: { label: "Media móvil simple (SMA)" } },
   ema: { en: { label: "Exponential Moving Average (EMA)" }, es: { label: "Media móvil exponencial (EMA)" } },
   wma: { en: { label: "Weighted Moving Average (WMA)" }, es: { label: "Media móvil ponderada (WMA)" } },
+  maRibbon: { en: { label: "Rainbow ribbon (6 MAs)", shortLabel: "MA ribbon" }, es: { label: "Cinta arcoíris (6 MM)", shortLabel: "Cinta MM" } },
   bollinger: { en: { label: "Bollinger Bands" }, es: { label: "Bandas de Bollinger" } },
   donchian: { en: { label: "Donchian Channels (DC)" }, es: { label: "Canales de Donchian (DC)" } },
   rsiZones: {

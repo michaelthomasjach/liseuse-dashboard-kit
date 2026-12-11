@@ -26,6 +26,7 @@ import { computePatternRecognitionValues } from "./patternRecognition";
 import { computeCandleRecognitionValues } from "./candleRecognition";
 import { computeCandleDetectionValues, candleDetectionSettingsOf } from "./candleDetection";
 import { computeSupertrendStrategyValues, SUPERTREND_STRATEGY_DEFAULTS } from "./supertrendStrategy";
+import { computeMaRibbonValues } from "./maRibbon";
 import { computeExpectedVolatilityValues, EXPECTED_VOLATILITY_DEFAULTS } from "./expectedVolatility";
 import { computeRangeDetectionValues, rangeDetectionSettingsOf } from "./rangeDetection";
 import { computeSrBounceValues, srBounceSettingsOf } from "./srBounce";
@@ -910,6 +911,8 @@ export function computeIndicatorValues(
           indicator.strategyTp3 ?? SUPERTREND_STRATEGY_DEFAULTS.tp3,
         ],
       });
+    case "maRibbon":
+      return computeMaRibbonValues(data, { lengths: indicator.ribbonLengths, maType: indicator.ribbonMaType });
     case "chandelierExit":
       return computeChandelierExitValues(data, period, indicator.chandelierMultiplier ?? 3, indicator.chandelierUseClose ?? true);
     case "adx":

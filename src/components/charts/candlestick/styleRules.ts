@@ -85,6 +85,7 @@ const NOT_A_LINE = new Set<string>([
   "chandelierExit",
   "expectedVolatility",
   "supertrendStrategy",
+  "maRibbon",
   "trendCalculator",
   "rangeDetection",
   "srBounce",

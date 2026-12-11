@@ -133,3 +133,6 @@ export const SIDE_DOCK_HEADER_GAP = 10;
  *  column's outer edge) rather than along the stack's vertical one, so the band it leaves behind
  *  is vertical — its label rendered rotated inside it, see SideDockCollapsedStrip.tsx. */
 export const SIDE_DOCK_COLLAPSED_WIDTH = 40;
+/** Délai (ms) pendant lequel les pastilles d'axe (prix et « + », date) restent affichées après la levée du doigt,
+ *  le temps de toucher le « + ». Ensuite elles disparaissent comme le réticule. */
+export const TOUCH_LIFTED_BADGE_MS = 2500;

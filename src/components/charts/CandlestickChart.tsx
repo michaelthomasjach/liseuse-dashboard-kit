@@ -162,7 +162,7 @@ import { paneValueFormatter } from "./candlestick/indicatorCatalog";
 import { indicatorLanguageOf, setIndicatorLanguage, volumeLabel } from "./candlestick/indicatorLanguage";
 import { uiLocale, uiText } from "./candlestick/uiText";
 import { formatCompactNumber } from "./candlestick/formatting";
-import { DEFAULT_MARGIN, MOBILE_LAYOUT_BREAKPOINT, NARROW_EMBED_BREAKPOINT, PRICE_AXIS_WIDTH_MOBILE, SUB_PANE_COLLAPSED_HEIGHT, TOOLS_RAIL_HEIGHT_MOBILE, TOOLS_RAIL_WIDTH } from "./candlestick/constants";
+import { DEFAULT_MARGIN, TOUCH_LIFTED_BADGE_MS, MOBILE_LAYOUT_BREAKPOINT, NARROW_EMBED_BREAKPOINT, PRICE_AXIS_WIDTH_MOBILE, SUB_PANE_COLLAPSED_HEIGHT, TOOLS_RAIL_HEIGHT_MOBILE, TOOLS_RAIL_WIDTH } from "./candlestick/constants";
 import { formatPercentFromReference, computeOhlcReadout, resolveDayOpen, toDayInputValue, candleIndexForDay, formatVolumeValue } from "./candlestick/formatting";
 import { supportsProjection, projectionSettingsOf } from "./candlestick/indicatorProjection";
 import { bindDepthToBars, packDepth } from "./candlestick/marketDepth";
@@ -633,6 +633,29 @@ function CandlestickChartBody({
   // que les pastilles de l'axe (prix, « + ») restent touchables juste après. Le prochain toucher ou mouvement de
   // souris le fait revenir.
   const [touchLifted, setTouchLifted] = useState(false);
+  // Doigt levé : les pastilles d'axe (prix et « + », date) restent touchables un court instant, puis
+  // disparaissent comme le réticule. Un toucher hors du graphique les efface tout de suite.
+  useEffect(() => {
+    if (!touchLifted) return;
+    const clear = () => {
+      setHoverIndex(null);
+      setHoverY(null);
+      setHoverVolumeY(null);
+      setHoverIndicatorPaneId(null);
+      setHoverIndicatorPaneY(null);
+    };
+    const timer = window.setTimeout(clear, TOUCH_LIFTED_BADGE_MS);
+    const onOutside = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (target && mainRef.current?.contains(target)) return;
+      clear();
+    };
+    document.addEventListener("pointerdown", onOutside, true);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", onOutside, true);
+    };
+  }, [touchLifted, setHoverY, setHoverVolumeY, setHoverIndicatorPaneId, setHoverIndicatorPaneY]);
   const tfAnchorRef = useRef<HTMLButtonElement>(null);
   const { menuAnchorRefFor } = useDrawingToolMenuAnchors();
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(

@@ -639,8 +639,8 @@ function CandlestickChartBody({
   // que les pastilles de l'axe (prix, « + ») restent touchables juste après. Le prochain toucher ou mouvement de
   // souris le fait revenir.
   const [touchLifted, setTouchLifted] = useState(false);
-  // Doigt levé : les pastilles d'axe (prix et « + », date) restent touchables un court instant, puis
-  // disparaissent comme le réticule. Un toucher hors du graphique les efface tout de suite.
+  // Doigt levé : les pastilles d'axe (prix et « + », date) disparaissent aussitôt, comme le réticule
+  // (TOUCH_LIFTED_BADGE_MS = 0). Un toucher hors du graphique les efface aussi.
   useEffect(() => {
     if (!touchLifted) return;
     const clear = () => {

@@ -8,9 +8,8 @@ import { TOUCH_LIFTED_BADGE_MS } from "./candlestick/constants";
 const src = readFileSync(resolve(__dirname, "CandlestickChart.tsx"), "utf8");
 
 describe("pastilles d'axe après un toucher", () => {
-  it("disparaissent après un court délai", () => {
-    expect(TOUCH_LIFTED_BADGE_MS).toBeGreaterThan(1000);
-    expect(TOUCH_LIFTED_BADGE_MS).toBeLessThanOrEqual(4000);
+  it("disparaissent dès la levée du doigt", () => {
+    expect(TOUCH_LIFTED_BADGE_MS).toBe(0);
     expect(src).toMatch(/if \(!touchLifted\) return;[\s\S]{0,400}setHoverIndex\(null\);\s*setHoverY\(null\);[\s\S]{0,300}setTimeout\(clear, TOUCH_LIFTED_BADGE_MS\)/);
   });
 

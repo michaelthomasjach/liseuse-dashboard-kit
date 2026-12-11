@@ -625,6 +625,14 @@ export interface CandlestickChartProps {
    *  juste à côté du sélecteur de timeframe, ouvrant un menu des six modes. Uncontrolled, like
    *  `drawings`/`indicators` — see `defaultChartDisplayMode`/`onChartDisplayModeChange`. */
   defaultChartDisplayMode?: ChartDisplayMode;
+  /** Mode tenu par l'application (un par graphique, par exemple par onglet ou fenêtre) : le graphique le suit à
+   *  chaque changement. Les choix de l'utilisateur passent toujours par `onChartDisplayModeChange`. */
+  chartDisplayMode?: ChartDisplayMode;
+  /** Interrupteurs du type de graphique (bougie creuse, aire sous la courbe…) tenus par l'application, un jeu par
+   *  graphique : ils l'emportent sur ceux de l'apparence commune, et chaque changement passe par
+   *  `onChartTypeStyleChange` au lieu de `onAppearanceChange`. Absent : ils restent dans l'apparence. */
+  chartTypeStyle?: import("../chartStyle").ChartTypeStyle;
+  onChartTypeStyleChange?: (style: import("../chartStyle").ChartTypeStyle) => void;
   /** Fired when the display mode changes (candles, Heikin-Ashi, Renko, line…), from the header popover or
    *  the settings modal alike. */
   onChartDisplayModeChange?: (mode: ChartDisplayMode) => void;

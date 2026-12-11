@@ -320,6 +320,9 @@ function CandlestickChartBody({
   timeframe,
   onTimeframeChange,
   defaultChartDisplayMode,
+  chartDisplayMode: chartDisplayModeProp,
+  chartTypeStyle,
+  onChartTypeStyleChange,
   onChartDisplayModeChange, renkoAtrPeriod = 14,
   denseCandleThreshold,
   symbol,
@@ -606,6 +609,8 @@ function CandlestickChartBody({
     candleColorRules: candleColorRulesProp,
     onCandleColorRulesChange,
     hostColorScheme,
+    chartTypeStyle,
+    onChartTypeStyleChange,
     // Same shape and same condition as `useFullscreen`'s own controlled argument below: the pair
     // only takes over once a caller has supplied the callback to report changes back through.
     controlledSettings: onSettingsOpenChange ? { open: settingsOpenProp ?? false, onChange: onSettingsOpenChange } : undefined,
@@ -1764,7 +1769,7 @@ function CandlestickChartBody({
   });
 
   const { chartDisplayMode, setChartDisplayMode, displayModeOpen, setDisplayModeOpen, displayModeAnchorRef, visible, heikinAshiCandles, renkoBricks, lineBreakBricks } =
-    useChartDisplayMode({ data, visibleRange, renkoAtrPeriod: chartStyle.renkoAtrPeriod ?? renkoAtrPeriod, lineBreakLines: chartStyle.lineBreakLines, defaultChartDisplayMode });
+    useChartDisplayMode({ data, visibleRange, renkoAtrPeriod: chartStyle.renkoAtrPeriod ?? renkoAtrPeriod, lineBreakLines: chartStyle.lineBreakLines, defaultChartDisplayMode, chartDisplayMode: chartDisplayModeProp });
   const tpoOverlays = useTpoOverlay(data, visibleRange, indicators);
 
 

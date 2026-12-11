@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface";
 import { computeHeikinAshiCandles, computeRenkoBrickSize, computeRenkoBricks, computeLineBreakBricks } from "../chartModes";
@@ -10,13 +10,18 @@ export interface UseChartDisplayModeArgs {
   /** Line Break : lignes à dépasser pour un renversement (défaut 3). */
   lineBreakLines?: number;
   defaultChartDisplayMode: ChartDisplayMode | undefined;
+  /** Mode tenu par l'application (prop `chartDisplayMode`) : suivi à chaque changement (onglet, fenêtre). */
+  chartDisplayMode?: ChartDisplayMode;
 }
 
 /** How the price series itself is drawn (candle/line/Heikin Ashi/Renko/Line Break) — see
  *  `CandlestickChartProps.defaultChartDisplayMode`/`onChartDisplayModeChange` — plus every
  *  display-mode-specific transform of `data` the canvas draw effect actually paints from. */
-export function useChartDisplayMode({ data, visibleRange, renkoAtrPeriod, lineBreakLines = 3, defaultChartDisplayMode }: UseChartDisplayModeArgs) {
-  const [chartDisplayMode, setChartDisplayMode] = useState<ChartDisplayMode>(defaultChartDisplayMode ?? "candle");
+export function useChartDisplayMode({ data, visibleRange, renkoAtrPeriod, lineBreakLines = 3, defaultChartDisplayMode, chartDisplayMode: controlledMode }: UseChartDisplayModeArgs) {
+  const [chartDisplayMode, setChartDisplayMode] = useState<ChartDisplayMode>(controlledMode ?? defaultChartDisplayMode ?? "candle");
+  useEffect(() => {
+    if (controlledMode) setChartDisplayMode(controlledMode);
+  }, [controlledMode]);
   const [displayModeOpen, setDisplayModeOpen] = useState(false);
   const displayModeAnchorRef = useRef<HTMLButtonElement>(null);
 

@@ -216,6 +216,7 @@ export { encodeCapture, MAX_CAPTURE_BYTES, CAPTURE_TOOL } from "./candlestick/ai
 export type { WorkspaceRailAction } from "./workspace/WorkspaceSideRail";
 export type { DaySeparatorSettings } from "./candlestick/daySeparators";
 export type { ChartAppearanceSettings } from "./candlestick/hooks/useChartAppearance";
+export { CHART_TYPE_STYLE_KEYS, pickChartTypeStyle, type ChartTypeStyle } from "./candlestick/chartStyle";
 // Derniers styles des dessins par outil (props `defaultDrawingStyles` / `onDrawingStylesChange`).
 export type { DrawingStylesByTool } from "./candlestick/hooks/useLastDrawingStyles";
 // Styles de dessin enregistrés, par outil (props `defaultDrawingStylePresets` / `onDrawingStylePresetsChange`).

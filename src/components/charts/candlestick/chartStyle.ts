@@ -3,6 +3,17 @@ import { blendColors, resolveThemedColor, resolveThemedDeep, surfaceModeOf, type
 import type { ChartFontDevice, ChartFontScales } from "./chartFontScales";
 import { getIndicatorLanguage, type IndicatorLanguage } from "./indicatorLanguage";
 
+/** Interrupteurs propres au type de graphique (menu des types) : bougie creuse, aires sous la courbe. */
+export const CHART_TYPE_STYLE_KEYS = ["hollowCandles", "lineFill", "lineMarkersArea", "stepLineArea"] as const;
+export type ChartTypeStyle = Partial<Record<(typeof CHART_TYPE_STYLE_KEYS)[number], boolean>>;
+
+/** Interrupteurs du type de graphique lus dans un style (absents ou faux : omis). */
+export function pickChartTypeStyle(style: ChartStyleSettings | undefined): ChartTypeStyle {
+  const out: ChartTypeStyle = {};
+  for (const k of CHART_TYPE_STYLE_KEYS) if (style?.[k] === true) out[k] = true;
+  return out;
+}
+
 /** Style d'un trait réglable (grille, réticule, ligne du dernier prix). */
 export type ChartLineStyle = "solid" | "dashed" | "dotted";
 

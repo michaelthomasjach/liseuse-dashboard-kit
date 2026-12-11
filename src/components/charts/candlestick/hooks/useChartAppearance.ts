@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CandleColorRule } from "../interfaces/CandleColorRule.interface";
-import type { ChartColorMode, ChartStyleSettings, ChartStyleTemplate } from "../chartStyle";
+import type { ChartColorMode, ChartStyleSettings, ChartStyleTemplate, ChartTypeStyle } from "../chartStyle";
+import { CHART_TYPE_STYLE_KEYS } from "../chartStyle";
 import { migrateLegacyColors, resetModeColors, resolveChartStyle, storeChartStyle, storeModeCandleColor } from "../chartStyle";
 import { useHostColorScheme } from "./useHostColorScheme";
 import type { ChartSettingsPage } from "../components/ChartSettingsDialog";
@@ -61,6 +62,9 @@ export interface UseChartAppearanceArgs {
   onCandleColorRulesChange?: (rules: CandleColorRule[]) => void;
   /** Thème jour / nuit du site (prop `hostColorScheme` du graphique) ; absent : la surface du thème du kit. */
   hostColorScheme?: ChartColorMode;
+  /** Interrupteurs du type de graphique tenus par l'application (un jeu par graphique) : voir la prop du même nom. */
+  chartTypeStyle?: ChartTypeStyle;
+  onChartTypeStyleChange?: (style: ChartTypeStyle) => void;
 }
 
 /** Chart-settings-modal state: up/down bar color overrides (candles and, independently, volume),
@@ -69,7 +73,7 @@ export interface UseChartAppearanceArgs {
  *  countdown badge (a plain DOM element, not part of the canvas draw effect) a reason to
  *  re-render. None of this reads or writes `drawings`/`indicators`/zoom state, so it's cheap to
  *  keep fully separate from every other concern in this file. */
-export function useChartAppearance({ YAutoScaling, livePrice, controlledSettings, defaultAppearance, onAppearanceChange, candleColorRules: candleColorRulesProp, onCandleColorRulesChange, hostColorScheme }: UseChartAppearanceArgs) {
+export function useChartAppearance({ YAutoScaling, livePrice, controlledSettings, defaultAppearance, onAppearanceChange, candleColorRules: candleColorRulesProp, onCandleColorRulesChange, hostColorScheme, chartTypeStyle, onChartTypeStyleChange }: UseChartAppearanceArgs) {
   const [internalSettingsOpen, setInternalSettingsOpen] = useState(false);
   const settingsOpen = controlledSettings?.open ?? internalSettingsOpen;
   const setSettingsOpen: (open: boolean) => void = controlledSettings?.onChange ?? setInternalSettingsOpen;
@@ -128,9 +132,43 @@ export function useChartAppearance({ YAutoScaling, livePrice, controlledSettings
   const [styleTemplates, setStyleTemplates] = useState<ChartStyleTemplate[]>(defaultAppearance?.styleTemplates ?? []);
   const host = useHostColorScheme(hostColorScheme);
   const colorMode: ChartColorMode = rawStyle.colorMode ?? host.scheme;
-  const chartStyle = useMemo(() => resolveChartStyle(rawStyle, host.scheme, host.palette), [rawStyle, host.scheme, host.palette]);
+  const resolvedStyle = useMemo(() => resolveChartStyle(rawStyle, host.scheme, host.palette), [rawStyle, host.scheme, host.palette]);
+  // Interrupteurs du type de graphique tenus par l'application : ils remplacent ceux de l'apparence commune.
+  const typeStyleKey = chartTypeStyle ? CHART_TYPE_STYLE_KEYS.map((k) => (chartTypeStyle[k] ? "1" : "0")).join("") : null;
+  const chartStyle = useMemo(() => {
+    if (typeStyleKey === null) return resolvedStyle;
+    const out: ChartStyleSettings = { ...resolvedStyle };
+    CHART_TYPE_STYLE_KEYS.forEach((k, i) => {
+      if (typeStyleKey[i] === "1") out[k] = true;
+      else delete out[k];
+    });
+    return out;
+  }, [resolvedStyle, typeStyleKey]);
+  const onChartTypeStyleChangeRef = useRef(onChartTypeStyleChange);
+  onChartTypeStyleChangeRef.current = onChartTypeStyleChange;
+  const typeStyleRef = useRef(typeStyleKey);
+  typeStyleRef.current = typeStyleKey;
   const setChartStyle = useCallback(
-    (next: ChartStyleSettings) => setRawStyle((raw) => storeChartStyle(raw, next, host.scheme, host.palette)),
+    (next: ChartStyleSettings) => {
+      const current = typeStyleRef.current;
+      if (current === null) {
+        setRawStyle((raw) => storeChartStyle(raw, next, host.scheme, host.palette));
+        return;
+      }
+      // Les interrupteurs du type vont à l'application ; le reste, à l'apparence commune (inchangée pour eux).
+      const typeStyle: ChartTypeStyle = {};
+      for (const k of CHART_TYPE_STYLE_KEYS) if (next[k] === true) typeStyle[k] = true;
+      const nextKey = CHART_TYPE_STYLE_KEYS.map((k) => (typeStyle[k] ? "1" : "0")).join("");
+      if (nextKey !== current) onChartTypeStyleChangeRef.current?.(typeStyle);
+      setRawStyle((raw) => {
+        const rest: ChartStyleSettings = { ...next };
+        for (const k of CHART_TYPE_STYLE_KEYS) {
+          if (raw[k] === undefined) delete rest[k];
+          else rest[k] = raw[k];
+        }
+        return storeChartStyle(raw, rest, host.scheme, host.palette);
+      });
+    },
     [host.scheme, host.palette],
   );
   // Couleurs du corps des bougies : celles du mode affiché, enregistrées par mode.

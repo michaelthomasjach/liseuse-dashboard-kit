@@ -13,6 +13,10 @@ import { GridLayoutIcon } from "./GridLayoutIcon";
 import { resolveGridLayout } from "./gridLayouts";
 import { CaptureMenuButton } from "./WorkspaceSideRail";
 import { WorkspaceLayoutsMenu, type WorkspaceLayoutsControls } from "./WorkspaceLayoutsMenu";
+import { useDragPan } from "../../primitives/useDragPan";
+
+/** Appui tenu (ms) avant qu'un glisser d'onglet le déplace, quand la bande d'onglets déborde : un glisser rapide la fait défiler. */
+export const TAB_REORDER_HOLD_MS = 300;
 
 /** Un onglet de la barre du haut : un graphique ou un espace de travail ouvert. */
 export interface WorkspaceTab {
@@ -144,6 +148,32 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
     if (editing && editing.value.trim()) onRenameTab?.(editing.id, editing.value.trim());
     setEditing(null);
   };
+  // Bande d'onglets trop longue : glisser (souris, doigt), molette ou pavé la font défiler, fondu sur le(s) bord(s) coupé(s).
+  const stripRef = useRef<HTMLDivElement>(null);
+  const pan = useDragPan(stripRef, `${activeTabId}|${tabs?.map((t) => t.id + t.label).join("|")}`);
+  const [edges, setEdges] = useState({ start: false, end: false });
+  const pressAt = useRef(0);
+  useEffect(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    const update = () => {
+      const next = { start: el.scrollLeft > 1, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 };
+      setEdges((p) => (p.start === next.start && p.end === next.end ? p : next));
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro?.disconnect();
+    };
+  }, [pan.x, tabs?.length, activeTabId]);
+  // L'onglet actif reste visible quand il change.
+  useEffect(() => {
+    const el = stripRef.current?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(activeTabId ?? "")}"]`);
+    el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [activeTabId]);
   const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   return (
     <div className="lq-ws-top">
@@ -151,7 +181,11 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
       {layouts && <WorkspaceLayoutsMenu {...layouts} tabs={tabs} activeTabId={activeTabId} onSelectTab={onSelectTab} />}
       {tabs && tabs.length > 0 && (
         <div
-          className={["lq-ws-top__tabs", dragId && "lq-ws-top__tabs--dragging", dragId && dropBefore === "__end" && "lq-ws-top__tabs--drop-end"].filter(Boolean).join(" ")}
+          ref={stripRef}
+          onPointerDownCapture={() => {
+            pressAt.current = Date.now();
+          }}
+          className={["lq-ws-top__tabs", pan.x && "lq-ws-top__tabs--pannable", pan.dragging && "lq-ws-top__tabs--panning", pan.x && edges.start && "lq-ws-top__tabs--fade-start", pan.x && edges.end && "lq-ws-top__tabs--fade-end", dragId && "lq-ws-top__tabs--dragging", dragId && dropBefore === "__end" && "lq-ws-top__tabs--drop-end"].filter(Boolean).join(" ")}
           style={dragId ? ({ "--lq-drop-gap": `${Math.round(dragWidth)}px` } as CSSProperties) : undefined}
           // Toute la barre accepte le dépôt (sinon le navigateur montre le signe « interdit » entre deux onglets).
           onDragOver={(e) => {
@@ -177,6 +211,11 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                 data-tab-id={t.id}
                 draggable={Boolean(onReorderTabs) && tabs.length > 1 && editing?.id !== t.id}
                 onDragStart={(e) => {
+                  // Bande qui déborde : un glisser rapide la fait défiler (useDragPan) ; seul un appui tenu déplace l'onglet.
+                  if (pan.x && Date.now() - pressAt.current < TAB_REORDER_HOLD_MS) {
+                    e.preventDefault();
+                    return;
+                  }
                   e.dataTransfer.effectAllowed = "move";
                   e.dataTransfer.setData("text/plain", t.label);
                   // L'onglet suit la souris : image de glisser = copie de l'onglet (posée hors écran le temps que le
@@ -292,7 +331,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
         </div>
       )}
       {onSearch && (
-        <button type="button" className={["lq-ws-top__search", onAssistant && "lq-ws-top__search--ai"].filter(Boolean).join(" ")} onClick={onSearch}>
+        <button type="button" className={["lq-ws-top__search", onAssistant && "lq-ws-top__search--ai"].filter(Boolean).join(" ")} onClick={onSearch} title={`${searchPlaceholder ?? (onAssistant ? uiText("Rechercher un symbole, ou poser une question…", "Search a symbol, or ask a question…", "Buscar un símbolo, o hacer una pregunta…") : uiText("Rechercher un symbole…", "Search a symbol…", "Buscar un símbolo…"))} (${mac ? "⌘K" : "Ctrl K"})`}>
           <SearchIcon size={14} />
           <span className="lq-ws-top__search-text">{searchPlaceholder ?? (onAssistant ? uiText("Rechercher un symbole, ou poser une question…", "Search a symbol, or ask a question…", "Buscar un símbolo, o hacer una pregunta…") : uiText("Rechercher un symbole…", "Search a symbol…", "Buscar un símbolo…"))}</span>
           <kbd className="lq-ws-top__kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>

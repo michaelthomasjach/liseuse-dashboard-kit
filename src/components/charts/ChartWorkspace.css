@@ -2296,8 +2296,9 @@
   z-index: 60;
 }
 
-/* Chargement (ChartWorkspace.loadingLabel) : graphiques masqués, indicateur au centre de la grille. */
-.lq-chart-workspace__grid--loading {
+/* Chargement (ChartWorkspace.loadingLabel) : seul le tracé des graphiques est masqué, indicateur au centre de la
+   grille. L'en-tête du graphique, la barre d'outils de dessin et tout l'espace de travail restent affichés. */
+.lq-chart-workspace__grid--loading .lq-chart__plot > :not(.lq-chart__tools-rail) {
   visibility: hidden;
 }
 .lq-chart-workspace__loading {
@@ -2310,7 +2311,6 @@
   z-index: 5;
   font-size: 0.9rem;
   color: var(--lq-color-text);
-  /* La grille est masquée (visibility) ; l'indicateur, lui, reste visible. */
   visibility: visible;
   pointer-events: none;
 }
@@ -3185,3 +3185,19 @@
    graphique prend sa largeur. */
 .lq-chart-workspace__side-rail:not(:has(button, [role="button"])) { display: none; }
 .lq-ws-status__panel-button { position: relative; }
+
+/* Bande d'onglets qui déborde : défilement au glisser (sans barre), fondu du côté où il reste des onglets. */
+.lq-ws-top__tabs { touch-action: pan-x; overscroll-behavior-x: contain; }
+.lq-ws-top__tabs::-webkit-scrollbar { display: none; }
+.lq-ws-top__tabs--pannable { cursor: grab; }
+.lq-ws-top__tabs--panning, .lq-ws-top__tabs--panning * { cursor: grabbing; user-select: none; }
+.lq-ws-top__tabs--fade-start { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px); mask-image: linear-gradient(to right, transparent 0, #000 32px); }
+.lq-ws-top__tabs--fade-end { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 32px); mask-image: linear-gradient(to left, transparent 0, #000 32px); }
+.lq-ws-top__tabs--fade-start.lq-ws-top__tabs--fade-end { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%); }
+
+/* Barre du haut étroite (place disponible, pas l'écran) : la recherche se réduit à la loupe (infobulle = libellé complet). */
+.lq-ws-top { container: lq-ws-top / inline-size; }
+@container lq-ws-top (max-width: 1000px) {
+  .lq-ws-top__search, .lq-ws-top__search.lq-ws-top__search--ai { flex: 0 0 auto; width: 30px; min-width: 30px; height: 28px; padding: 0; justify-content: center; }
+  .lq-ws-top__search .lq-ws-top__search-text, .lq-ws-top__search .lq-ws-top__kbd { display: none; }
+}

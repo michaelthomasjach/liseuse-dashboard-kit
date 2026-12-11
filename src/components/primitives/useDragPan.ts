@@ -24,7 +24,8 @@ export const dragPanStarted = (dx: number, dy: number, threshold = DRAG_PAN_THRE
  * aucun geste commencé dans la zone ne remonte au graphique (pas de zoom ni de défilement du graphique en même temps).
  * Rend les sens de dépassement, pour l'affichage (curseur « main », fondu sur les bords).
  */
-export function useDragPan(ref: RefObject<HTMLElement | null>): DragPanOverflow & { dragging: boolean } {
+/** `remeasure` : valeur qui change quand les enfants changent (ajout d'un onglet…), pour recompter le dépassement. */
+export function useDragPan(ref: RefObject<HTMLElement | null>, remeasure?: unknown): DragPanOverflow & { dragging: boolean } {
   const [overflow, setOverflow] = useState<DragPanOverflow>({ x: false, y: false });
   const [dragging, setDragging] = useState(false);
 
@@ -41,7 +42,7 @@ export function useDragPan(ref: RefObject<HTMLElement | null>): DragPanOverflow 
     ro.observe(el);
     for (const child of Array.from(el.children)) ro.observe(child);
     return () => ro.disconnect();
-  }, [ref]);
+  }, [ref, remeasure]);
 
   useEffect(() => {
     const el = ref.current;
@@ -89,11 +90,12 @@ export function useDragPan(ref: RefObject<HTMLElement | null>): DragPanOverflow 
     };
     const wheel = (e: WheelEvent) => {
       e.stopPropagation();
-      const dx = overflow.x ? (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) : 0;
+      // Zone qui ne déborde qu'en largeur : la molette verticale la fait défiler de côté.
+      const dx = overflow.x ? ((e.shiftKey || !overflow.y) && !e.deltaX ? e.deltaY : e.deltaX) : 0;
       const dy = overflow.y && !(e.shiftKey && !e.deltaX) ? e.deltaY : 0;
       if (dx || dy) {
         e.preventDefault();
-        el.scrollLeft += overflow.x && !overflow.y && !e.deltaX ? e.deltaY : dx;
+        el.scrollLeft += dx;
         el.scrollTop += dy;
       }
     };
@@ -115,7 +117,7 @@ export function useDragPan(ref: RefObject<HTMLElement | null>): DragPanOverflow 
       el.removeEventListener("touchstart", stop);
       el.removeEventListener("touchmove", stop);
     };
-  }, [ref, overflow.x, overflow.y]);
+  }, [ref, overflow.x, overflow.y, remeasure]);
 
   return { ...overflow, dragging };
 }

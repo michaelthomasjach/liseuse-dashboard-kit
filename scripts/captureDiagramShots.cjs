@@ -17,6 +17,11 @@
  *   node scripts/captureDiagramShots.cjs                                 # starts its own Storybook
  *   node scripts/captureDiagramShots.cjs --url http://localhost:6006     # reuses a running one
  *   node scripts/captureDiagramShots.cjs --only drawing-pin,indicator-rsi
+ *   node scripts/captureDiagramShots.cjs --dark                          # night set: <id>-dark.jpg
+ *
+ * --dark captures the same variants on the kit's dark surface (lqSurface:dark, so the chart follows
+ * `data-lq-surface` into its night colours) and writes `<id>-dark.jpg` plus their own registry,
+ * `diagramShotImagesDark.ts` — a separate lazy chunk, only downloaded when the site is in night mode.
  *
  * On Windows, or anywhere `which` cannot find Chrome, pass --chrome <path> or set CHROME_PATH.
  */
@@ -29,6 +34,8 @@ const ROOT = path.resolve(__dirname, "..");
 const DIAGRAMS_DIR = path.join(ROOT, "src/components/charts/candlestick/diagrams");
 const IMAGES_DIR = path.join(DIAGRAMS_DIR, "images");
 const STORY_TITLE = "Charts/CandlestickChart/Captures de diagrammes";
+const DARK = process.argv.includes("--dark");
+const SUFFIX = DARK ? "-dark" : "";
 const STORY_ID_FALLBACK = "charts-candlestickchart-captures-de-diagrammes--shot";
 
 /** JPEG quality and the widest output we keep.
@@ -77,7 +84,7 @@ function shotUrl(baseUrl, storyId, id) {
   return (
     `${baseUrl}/iframe.html?id=${storyId}&viewMode=story` +
     `&args=variant:${encodeURIComponent(id)}` +
-    `&globals=lqPalette:color;lqSurface:light`
+    `&globals=lqPalette:color;lqSurface:${DARK ? "dark" : "light"}`
   );
 }
 
@@ -366,7 +373,7 @@ async function main() {
         clip,
         captureBeyondViewport: true,
       });
-      const file = path.join(IMAGES_DIR, `${id}.jpg`);
+      const file = path.join(IMAGES_DIR, `${id}${SUFFIX}.jpg`);
       fs.writeFileSync(file, Buffer.from(data, "base64"));
       const kb = (fs.statSync(file).size / 1024).toFixed(1);
       console.log(`  ${id.padEnd(34)} ${Math.round(clip.width * clip.scale)}x${Math.round(clip.height * clip.scale)}  ${kb} KB`);
@@ -400,21 +407,22 @@ async function main() {
 /** The module both diagram registries read: one static import per JPEG, keyed by variant id.
  *  Generated rather than hand-maintained so a captured variant cannot be forgotten. */
 function writeRegistry(ids) {
-  const identifier = (id) => id.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase()).replace(/-/g, "_");
-  const file = path.join(DIAGRAMS_DIR, "diagramShotImages.ts");
+  const identifier = (id) =>
+    id.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase()).replace(/-/g, "_") + (DARK ? "Dark" : "");
+  const file = path.join(DIAGRAMS_DIR, DARK ? "diagramShotImagesDark.ts" : "diagramShotImages.ts");
   const lines = [
     "/* GENERATED FILE — do not edit by hand.",
-    " * Run `node scripts/captureDiagramShots.cjs` to regenerate it and the images it points at.",
+    ` * Run \`node scripts/captureDiagramShots.cjs${DARK ? " --dark" : ""}\` to regenerate it and the images it points at.`,
     " *",
     " * One real screenshot per indicator and per drawing tool, shown at the top of that thing's own",
     " * info modal. Every entry is a capture of the component actually rendering it — see",
     " * `diagramShots/diagramShotVariants.ts` for the configuration behind each one, and that file's",
     " * own doc for why these are captures rather than drawings. */",
     "",
-    ...ids.map((id) => `import ${identifier(id)} from "./images/${id}.jpg";`),
+    ...ids.map((id) => `import ${identifier(id)} from "./images/${id}${SUFFIX}.jpg";`),
     "",
     "/** Keyed by `indicator-<kind>` / `drawing-<tool>`, matching the capture script's own ids. */",
-    "export const DIAGRAM_SHOT_IMAGES: Record<string, string> = {",
+    `export const DIAGRAM_SHOT_IMAGES${DARK ? "_DARK" : ""}: Record<string, string> = {`,
     ...ids.map((id) => `  ${JSON.stringify(id)}: ${identifier(id)},`),
     "};",
     "",

@@ -1,8 +1,9 @@
 import { useRef, useState, type MouseEvent } from "react";
-import { ChevronDownIcon, FolderIcon, GridIcon, LayersIcon, PencilIcon, SaveIcon, SearchIcon, TrashIcon, UploadCloudIcon } from "../../icons";
+import { ChevronDownIcon, FolderIcon, LayersIcon, MenuIcon, PencilIcon, SaveIcon, SearchIcon, TrashIcon, UploadCloudIcon } from "../../icons";
 import { Popover } from "../../forms/Popover";
 import { Modal } from "../../primitives/Modal";
 import { InputDropdown } from "../../forms/InputDropdown";
+import { TabLayoutIcon, TabTickerLabel } from "./tabTicker";
 import { uiText } from "../candlestick/uiText";
 import { defaultSymbolLogoColor } from "../candlestick/symbolSearchCatalog";
 import type { WorkspaceTab } from "./WorkspaceTopBar";
@@ -148,7 +149,7 @@ export function WorkspaceLayoutsMenu({ templates, describe, activeTemplateId, lo
   return (
     <>
       <button ref={ref} type="button" className={["lq-ws-layouts__trigger", open && "lq-ws-layouts__trigger--open"].filter(Boolean).join(" ")} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label}>
-        <GridIcon size={14} />
+        <MenuIcon size={14} />
         <ChevronDownIcon size={11} />
       </button>
       <Popover open={open} onClose={close} anchorRef={ref} placement="bottom">
@@ -158,8 +159,8 @@ export function WorkspaceLayoutsMenu({ templates, describe, activeTemplateId, lo
               <div className="lq-ws-layouts__title">{uiText("Onglets ouverts", "Open tabs", "Pestañas abiertas")}</div>
               {tabs.filter((t) => match(t.label)).map((t) => (
                 <button key={t.id} type="button" role="menuitem" className={["lq-ws-layouts__item", t.id === activeTabId && "lq-ws-layouts__item--on"].filter(Boolean).join(" ")} onClick={() => { onSelectTab?.(t.id); close(); }}>
-                  <GridIcon size={13} />
-                  <span className="lq-ws-layouts__name">{t.label}</span>
+                  <TabLayoutIcon tab={t} />
+                  <span className="lq-ws-layouts__name"><TabTickerLabel tab={t} /></span>
                   {t.info?.symbols[0] && <span className="lq-ws-layouts__muted">{t.info.symbols.map((x) => `${x.symbol}${x.timeframe ? ` · ${x.timeframe}` : ""}`).join(", ")}</span>}
                 </button>
               ))}

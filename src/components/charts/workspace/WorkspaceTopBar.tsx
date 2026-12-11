@@ -9,8 +9,7 @@ import type { ChartWorkspaceGridLayout } from "./gridLayouts";
 import type { ChartTemplateSnapshot } from "../candlestick/interfaces/ChartTemplate.interface";
 import type { ChartStyleSettings } from "../candlestick/chartStyle";
 import { WorkspaceLayoutMenu } from "./WorkspaceLayoutMenu";
-import { GridLayoutIcon } from "./GridLayoutIcon";
-import { resolveGridLayout } from "./gridLayouts";
+import { SymbolLogo, TabLayoutIcon, TabTickerLabel } from "./tabTicker";
 import { CaptureMenuButton } from "./WorkspaceSideRail";
 import { WorkspaceLayoutsMenu, type WorkspaceLayoutsControls } from "./WorkspaceLayoutsMenu";
 import { useDragPan } from "../../primitives/useDragPan";
@@ -25,17 +24,15 @@ export interface WorkspaceTab {
   /** Petite ligne sous le nom ou à côté (unité de temps, nombre de fenêtres). */
   hint?: string;
   /** Infobulle au survol : symboles affichés (avec leur unité de temps), nombre de graphiques, dernière modification. */
-  info?: { symbols: { symbol: string; timeframe?: string }[]; panels?: number; updated?: string };
+  info?: { symbols: { symbol: string; timeframe?: string; logoUrl?: string }[]; panels?: number; updated?: string };
+  /** Cours de ses symboles, affichés à tour de rôle avec le nom de l'onglet (« CAC 40 : 8 207,8 »), en phase avec la
+   *  ligne du menu « Onglets ouverts ». `dir` : sens de la variation du jour (teinte discrète). */
+  tickerLabels?: { label: string; price: string; dir?: 1 | -1 | 0 }[];
   /** Disposition des fenêtres de cet onglet (`ChartWorkspaceGridLayout.id`) : l'icône de l'onglet la dessine, comme le
    *  menu de disposition. Absent : la disposition par défaut pour `info.panels`, sinon la grille générique. */
   gridLayoutId?: string;
 }
 
-/** L'icône d'un onglet : sa propre disposition (une fenêtre, deux côte à côte, quatre…), pas celle de l'onglet actif. */
-function TabLayoutIcon({ tab }: { tab: WorkspaceTab }) {
-  if (tab.gridLayoutId === undefined && tab.info?.panels === undefined) return <GridIcon size={13} />;
-  return <GridLayoutIcon layout={resolveGridLayout(tab.gridLayoutId, tab.info?.panels)} width={16} height={12} />;
-}
 
 /** Un setup : la configuration d'une fenêtre (indicateurs et leurs réglages, panneaux, volume, scripts affichés, type et
  *  style du graphique), sans symbole ni dessins. Appliqué à une autre fenêtre, il remplace ses indicateurs et panneaux. */
@@ -128,6 +125,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
   // Écran tactile : le double-clic n'arrive pas toujours (zoom du navigateur) ; deux touchers rapprochés sur le même
   // onglet le remplacent.
   const lastTap = useRef<{ id: string; at: number } | null>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropBefore, setDropBefore] = useState<string | null>(null);
   // Milieux des onglets figés au début du glisser : l'espace ouvert ne décale pas la cible (pas de clignotement).
@@ -209,6 +207,8 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                 key={t.id}
                 className={["lq-ws-top__tab", active && "lq-ws-top__tab--active", dragId === t.id && "lq-ws-top__tab--dragging", dropBefore === t.id && dragId !== t.id && "lq-ws-top__tab--drop"].filter(Boolean).join(" ")}
                 data-tab-id={t.id}
+                onMouseEnter={() => setHoverId(t.id)}
+                onMouseLeave={() => setHoverId((h) => (h === t.id ? null : h))}
                 draggable={Boolean(onReorderTabs) && tabs.length > 1 && editing?.id !== t.id}
                 onDragStart={(e) => {
                   // Bande qui déborde : un glisser rapide la fait défiler (useDragPan) ; seul un appui tenu déplace l'onglet.
@@ -288,7 +288,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                     aria-label={[t.label, onRenameTab && uiText("double-clic pour renommer", "double-click to rename", "doble clic para renombrar")].filter(Boolean).join(" · ")}
                   >
                     <TabLayoutIcon tab={t} />
-                    <span className="lq-ws-top__tab-label">{t.label}</span>
+                    <span className="lq-ws-top__tab-label"><TabTickerLabel tab={t} paused={hoverId === t.id} /></span>
                     {t.hint && <span className="lq-ws-top__tab-hint">{t.hint}</span>}
                   </button>
                 )}
@@ -296,8 +296,10 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                   <div className="lq-ws-top__tab-card" role="tooltip">
                     <div className="lq-ws-top__tab-card-title">{t.label}</div>
                     <div className="lq-ws-top__tab-card-row">
+                      <span className="lq-ws-top__tab-card-symbols">
                       {t.info.symbols.map((x) => (
                         <span key={x.symbol} className="lq-ws-top__tab-card-item">
+                          <SymbolLogo url={x.logoUrl} />
                           <strong>{x.symbol}</strong>
                           {x.timeframe && (
                             <span className="lq-ws-top__tab-card-muted">
@@ -306,6 +308,7 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                           )}
                         </span>
                       ))}
+                      </span>
                       {t.info.panels !== undefined && (
                         <span className="lq-ws-top__tab-card-muted">
                           <GridIcon size={11} /> {uiText(`${t.info.panels} graphique${t.info.panels > 1 ? "s" : ""}`, `${t.info.panels} chart${t.info.panels > 1 ? "s" : ""}`, `${t.info.panels} gráfico${t.info.panels > 1 ? "s" : ""}`)}

@@ -3201,3 +3201,17 @@
   .lq-ws-top__search, .lq-ws-top__search.lq-ws-top__search--ai { flex: 0 0 auto; width: 30px; min-width: 30px; height: 28px; padding: 0; justify-content: center; }
   .lq-ws-top__search .lq-ws-top__search-text, .lq-ws-top__search .lq-ws-top__kbd { display: none; }
 }
+
+/* Onglets : nom qui alterne avec le cours de chaque symbole, en fondu, sans changer la largeur de l'onglet. */
+.lq-ws-top__tab .lq-ws-top__tab-label { max-width: 24ch; }
+.lq-ws-tick { display: inline-grid; min-width: 0; max-width: 100%; vertical-align: bottom; }
+.lq-ws-tick__item { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transform: translateY(35%); transition: opacity 0.35s ease, transform 0.35s ease; }
+.lq-ws-tick__item.is-on { opacity: 1; transform: none; }
+.lq-ws-tick__up { color: color-mix(in srgb, var(--lq-color-success, #16a34a) 75%, currentColor); }
+.lq-ws-tick__down { color: color-mix(in srgb, var(--lq-color-danger, #dc2626) 75%, currentColor); }
+@media (prefers-reduced-motion: reduce) { .lq-ws-tick__item { transition: none; transform: none; } }
+/* Logo rond du symbole (onglet à une fenêtre, infobulle, menu des onglets ouverts). */
+.lq-ws-tab-logo { flex: none; width: 14px; height: 14px; border-radius: 50%; object-fit: cover; background: #fff; }
+.lq-ws-top__tab-card-row { justify-content: space-between; flex-wrap: nowrap; align-items: flex-start; }
+.lq-ws-top__tab-card-symbols { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lq-ws-top__tab-card-row > .lq-ws-top__tab-card-muted { flex: none; margin-left: auto; }

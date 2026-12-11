@@ -628,7 +628,7 @@ export function ChartHeader({
             <button
               ref={replayMenuAnchorRef}
               type="button"
-              className={["lq-chart__timeframe-trigger", replayArmed && "lq-chart__replay-trigger--armed"].filter(Boolean).join(" ")}
+              className={["lq-chart__icon-button", replayArmed && "lq-chart__replay-trigger--armed", replayMenuOpen && !replayArmed && "lq-chart__icon-button--active"].filter(Boolean).join(" ")}
               onClick={() => (replayArmed ? onReplayTriggerClick() : setReplayMenuOpen((o) => !o))}
               aria-label="Replay"
               aria-haspopup={replayArmed ? undefined : "menu"}
@@ -640,12 +640,10 @@ export function ChartHeader({
                       "Click on the chart to choose the starting point (or here to cancel)",
                       "Haga clic en el gráfico para elegir el punto de partida (o aquí para cancelar)",
                     )
-                  : uiText("Rejouer l'historique bougie par bougie", "Replay the history candle by candle", "Reproducir el histórico vela a vela")
+                  : "Replay"
               }
             >
-              <PrevTrackIcon size={14} />
-              {!compact && <span className="lq-chart__timeframe-trigger-label">Replay</span>}
-              {!replayArmed && <ChevronDownIcon size={12} />}
+              <PrevTrackIcon size={16} />
             </button>
             <Popover open={replayMenuOpen && !replayArmed} onClose={() => setReplayMenuOpen(false)} anchorRef={replayMenuAnchorRef} placement="bottom">
               <div className="lq-chart__timeframe-menu" role="menu">

@@ -19,6 +19,7 @@ import type { IndicatorPatternMatch } from "../interfaces/IndicatorPatternMatch.
 import type { IndicatorCandleMatch } from "../interfaces/IndicatorCandleMatch.interface";
 import { snapPixel } from "../drawingGeometry";
 import { drawPillLabel } from "../drawingRender";
+import { supertrendGeometry } from "./supertrendGeometry";
 import { indicatorCatalogEntry, defaultIndicatorColor } from "../indicatorCatalog";
 import { drawCandleIcons } from "./drawCandleIcons";
 import { drawIndicatorStyleRules, type StyleRulePane } from "./drawIndicatorStyleRules";
@@ -518,25 +519,33 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
           }
         }
       } else if (indicator.kind === "supertrend") {
-        // Colored per-segment by trend (the chart's own up/down colors unless overridden by the
-        // indicator's own supertrendUpColor/supertrendDownColor — not `indicator.color`, see that
-        // field's own doc) rather than one continuous stroke — each tiny 2-point segment takes
-        // the color of the bar it's arriving *at*, which both reads correctly moment-to-moment
-        // and keeps every segment connected to its neighbors (including right across a flip,
-        // where the value itself genuinely jumps from one band to the other — that's the real
-        // Supertrend "flip line" every trading platform shows, not a rendering artifact).
+        // One stroke per same-trend run (the chart's own up/down colors unless overridden by the
+        // indicator's own supertrendUpColor/supertrendDownColor): at a flip the old band stops and
+        // the new one starts at the flip bar, with no stroke joining them (see supertrendGeometry).
         const stPoints = points as { i: number; value: IndicatorSupertrendPoint }[];
         const stUpColor = indicator.supertrendUpColor ?? colorUp;
         const stDownColor = indicator.supertrendDownColor ?? colorDown;
+        const st = supertrendGeometry(stPoints);
         ctx.lineWidth = 1.5;
-        for (let k = 1; k < stPoints.length; k++) {
-          const from = stPoints[k - 1];
-          const to = stPoints[k];
-          ctx.strokeStyle = to.value.trend === "up" ? stUpColor : stDownColor;
+        for (const run of st.runs) {
+          if (run.points.length < 2) continue;
+          ctx.strokeStyle = run.trend === "up" ? stUpColor : stDownColor;
           ctx.beginPath();
-          ctx.moveTo(zoomedXScale(from.i + 0.5), zoomedPriceScale(from.value.value));
-          ctx.lineTo(zoomedXScale(to.i + 0.5), zoomedPriceScale(to.value.value));
+          run.points.forEach((p, k) => {
+            const x = zoomedXScale(p.i + 0.5);
+            const y = zoomedPriceScale(p.value);
+            if (k === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
           ctx.stroke();
+        }
+        if (indicator.supertrendShowLabels ?? true) {
+          for (const f of st.flips) {
+            const isBuy = f.kind === "buy";
+            const x = zoomedXScale(f.i + 0.5);
+            const y = zoomedPriceScale(f.value);
+            drawPillLabel(ctx, x, isBuy ? y + 14 : y - 14, isBuy ? "▲B" : "▼S", isBuy ? stUpColor : stDownColor, colorBg, fontFamily, "center", colorBg);
+          }
         }
       } else if (indicator.kind === "chandelierExit") {
         // Two *broken* lines (only one active per bar, selected by `dir` — see

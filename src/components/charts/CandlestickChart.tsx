@@ -3753,6 +3753,7 @@ function CandlestickChartBody({
             priceHeight={priceHeight}
             indicatorLabel={indicatorLabel}
             toggleIndicatorHidden={toggleIndicatorHidden}
+            patchIndicator={patchIndicator}
             onToggleIndicatorLegend={toggleIndicatorLegend}
             removeIndicator={removeIndicator}
             copyIndicator={(id) => {

@@ -9,7 +9,7 @@ import type { Dispatch, MouseEvent as ReactMouseEvent, PointerEvent as ReactPoin
 import { useLegendIndicatorDrag } from "../hooks/useLegendIndicatorDrag";
 import { useMemo, useRef, useState } from "react";
 import { Popover } from "../../../forms/Popover";
-import { StarIcon, ActivityIcon, CodeIcon, CopyIcon, EyeIcon, EyeOffIcon, TrashIcon, SettingsIcon, AlarmClockIcon, ChevronUpIcon, ChevronDownIcon, CursorArrowIcon, MoreHorizontalIcon, InfoIcon, LayersIcon, MaximizeIcon, MinimizeIcon } from "../../../icons";
+import { StarIcon, ActivityIcon, CodeIcon, CopyIcon, EyeIcon, EyeOffIcon, TrashIcon, SettingsIcon, AlarmClockIcon, ChevronUpIcon, ChevronDownIcon, CursorArrowIcon, MoreHorizontalIcon, InfoIcon, LayersIcon, MaximizeIcon, MinimizeIcon, TagIcon } from "../../../icons";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import type { ChartStyleSettings } from "../chartStyle";
@@ -113,6 +113,8 @@ export interface ChartLegendProps {
   hoveredIndicatorId: string | null;
   indicatorLabel: (indicator: Indicator) => string;
   toggleIndicatorHidden: (id: string) => void;
+  /** Change des réglages d'un indicateur depuis son menu « … » (bascules rapides, ex. étiquettes du Supertrend). Absent : pas de bascule. */
+  patchIndicator?: (id: string, patch: Partial<Indicator>) => void;
   /** Réaffiche la légende d'un indicateur masquée par le menu contextuel (`Indicator.legendHidden`). */
   onToggleIndicatorLegend?: (id: string) => void;
   removeIndicator: (id: string) => void;
@@ -198,6 +200,7 @@ export function ChartLegend({
   hoveredIndicatorId,
   indicatorLabel,
   toggleIndicatorHidden,
+  patchIndicator,
   onToggleIndicatorLegend,
   removeIndicator,
   copyIndicator,
@@ -677,6 +680,7 @@ export function ChartLegend({
                 onAlert={() => onOpenIndicatorAlert(indicator)}
                 onCopy={copyIndicator ? () => copyIndicator(indicator.id) : undefined}
                 onToggleHidden={() => toggleIndicatorHidden(indicator.id)}
+                quickToggles={indicatorQuickToggles(indicator, patchIndicator)}
                 onRemove={() => removeIndicator(indicator.id)}
                 onSettings={() => openIndicatorSettings(indicator.id)}
                 onInfo={infoAction(indicator, () => infoTargetFor(indicator))}
@@ -758,6 +762,33 @@ export function useIndicatorInfoAction(onOpenIndicatorInfo: ((target: IndicatorI
   };
 }
 
+export interface IndicatorQuickToggle {
+  key: string;
+  icon: ReactNode;
+  label: string;
+  onToggle: () => void;
+}
+
+/** Bascules rapides du menu « … » d'un indicateur : les étiquettes Achat / Vente du Supertrend (même réglage que sa
+ *  fenêtre de paramètres, enregistré avec l'indicateur). */
+export function indicatorQuickToggles(indicator: Indicator, patchIndicator?: (id: string, patch: Partial<Indicator>) => void): IndicatorQuickToggle[] | undefined {
+  if (!patchIndicator) return undefined;
+  if (indicator.kind === "supertrend") {
+    const on = indicator.supertrendShowLabels ?? true;
+    return [
+      {
+        key: "st-labels",
+        icon: <TagIcon size={14} />,
+        label: on
+          ? uiText("Masquer les étiquettes Achat / Vente", "Hide Buy / Sell labels", "Ocultar las etiquetas Compra / Venta")
+          : uiText("Afficher les étiquettes Achat / Vente", "Show Buy / Sell labels", "Mostrar las etiquetas Compra / Venta"),
+        onToggle: () => patchIndicator(indicator.id, { supertrendShowLabels: !on }),
+      },
+    ];
+  }
+  return undefined;
+}
+
 /** Le bouton « … » d'une ligne d'indicateur et son menu : alerte, copier, afficher ou masquer, supprimer, paramètres,
  *  informations, « Object tree » (arborescence des objets du graphique, pour les réordonner). Aussi dans l'en-tête d'un panneau d'indicateur (PaneHeaders). */
 export function IndicatorLegendMenu({
@@ -774,8 +805,11 @@ export function IndicatorLegendMenu({
   onObjectTree,
   paneCollapsed,
   onTogglePaneCollapsed,
+  quickToggles,
   className = "lq-chart__indicator-legend-action",
 }: {
+  /** Bascules rapides propres à l'indicateur (voir indicatorQuickToggles), sous « Masquer ». */
+  quickToggles?: IndicatorQuickToggle[];
   label: string;
   canAlert: boolean;
   hasAlert: boolean;
@@ -828,6 +862,7 @@ export function IndicatorLegendMenu({
           {canAlert && item("alert", <AlarmClockIcon size={14} />, hasAlert ? `${uiText("Alertes sur", "Alerts on", "Alertas en")} ${label}` : `${uiText("Ajouter une alerte sur", "Add alert on", "Añadir una alerta en")} ${label}`, onAlert)}
           {onCopy && item("copy", <CopyIcon size={14} />, uiText("Copier", "Copy", "Copiar"), onCopy, uiText("Ctrl+V pour coller", "Ctrl+V to paste", "Ctrl+V para pegar"))}
           {item("toggle", hidden ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />, hidden ? uiText("Afficher", "Show", "Mostrar") : uiText("Masquer", "Hide", "Ocultar"), onToggleHidden)}
+          {quickToggles?.map((t) => item(t.key, t.icon, t.label, t.onToggle))}
           {onTogglePaneCollapsed &&
             item("collapse", paneCollapsed ? <ChevronUpIcon size={14} /> : <ChevronDownIcon size={14} />, paneCollapsed ? uiText("Déplier le panneau", "Expand pane", "Desplegar el panel") : uiText("Replier le panneau", "Collapse pane", "Plegar el panel"), onTogglePaneCollapsed)}
           {item("remove", <TrashIcon size={14} />, uiText("Supprimer", "Remove", "Eliminar"), onRemove)}

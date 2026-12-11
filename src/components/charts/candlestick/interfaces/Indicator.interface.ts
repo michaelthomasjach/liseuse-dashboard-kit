@@ -47,6 +47,8 @@ export interface Indicator {
    *  prior behavior. */
   supertrendUpColor?: string;
   supertrendDownColor?: string;
+  /** "supertrend" only — « ▲B » / « ▼S » labels at each flip. Default true. */
+  supertrendShowLabels?: boolean;
   /** "parabolicSar" only — the acceleration factor's own starting value/step per extreme-point
    *  update, and its cap. Defaults 0.02/0.2, the conventional parameters. */
   sarStep?: number;

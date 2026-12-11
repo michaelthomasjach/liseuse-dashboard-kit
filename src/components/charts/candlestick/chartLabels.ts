@@ -12,6 +12,7 @@ export function hideIndicatorLabels(ind: Indicator): Indicator {
     ...ind,
     zigzagShowLabels: false,
     chandelierShowLabels: false,
+    supertrendShowLabels: false,
     expVolShowLabels: false,
     srbShowLabels: false,
     rangeShowLabels: false,

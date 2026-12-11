@@ -984,6 +984,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
       </SettingCheckRow>
     );
   if (d.kind === "zigzag") check("zz", uiText("Libellés HH / HL / LH / LL", "HH / HL / LH / LL labels", "Etiquetas HH / HL / LH / LL"), d.zigzagShowLabels ?? true, (c) => set({ zigzagShowLabels: c }));
+  if (d.kind === "supertrend") check("stl", uiText("Afficher les étiquettes Achat / Vente", "Show Buy / Sell labels", "Mostrar las etiquetas Compra / Venta"), d.supertrendShowLabels ?? true, (c) => set({ supertrendShowLabels: c }));
   if (d.kind === "chandelierExit") {
     check("cel", uiText("Libellés Achat / Vente", "Buy / Sell labels", "Etiquetas Compra / Venta"), d.chandelierShowLabels ?? true, (c) => set({ chandelierShowLabels: c }));
     check("ceh", uiText("Surligner l'état (remplissage)", "Highlight the state (fill)", "Resaltar el estado (relleno)"), d.chandelierHighlightState ?? true, (c) => set({ chandelierHighlightState: c }));

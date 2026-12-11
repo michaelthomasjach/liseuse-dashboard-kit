@@ -948,24 +948,48 @@ export function usePaneLayout({
     const othersTotal = Object.entries(eff).reduce((sum, [k, v]) => (k === paneKey || k === above ? sum : sum + v), 0);
     const room = Math.max(MIN_PANE_HEIGHT_FRACTION, MAX_SUB_PANES_TOTAL_FRACTION - fixedPx / H - othersTotal);
     const startClientY = e.clientY;
-    const onMove = (ev: PointerEvent) => {
-      const delta = (ev.clientY - startClientY) / H;
+    // Pendant le glisser, rien ne bouge : une ligne guide montre où sera la séparation, et la nouvelle hauteur
+    // n'est appliquée qu'au relâchement (Échap annule).
+    const handle = e.currentTarget as HTMLElement | null;
+    const guide = createPaneResizeGuide(handle, startClientY);
+    const nextHeight = (clientY: number) => {
+      const delta = (clientY - startClientY) / H;
       if (above) {
         const total = startA + startB;
-        const b = Math.min(total - MIN_PANE_HEIGHT_FRACTION, Math.max(MIN_PANE_HEIGHT_FRACTION, startB - delta));
-        setPaneHeightFractions((prev) => ({ ...prev, [paneKey]: b, [above!]: total - b }));
-      } else {
-        // Juste sous les prix : le panneau grandit en prenant sur les prix, sans toucher aux autres.
-        const b = Math.min(room, Math.max(MIN_PANE_HEIGHT_FRACTION, startB - delta));
-        setPaneHeightFractions((prev) => ({ ...prev, [paneKey]: b }));
+        return Math.min(total - MIN_PANE_HEIGHT_FRACTION, Math.max(MIN_PANE_HEIGHT_FRACTION, startB - delta));
       }
+      // Juste sous les prix : le panneau grandit en prenant sur les prix, sans toucher aux autres.
+      return Math.min(room, Math.max(MIN_PANE_HEIGHT_FRACTION, startB - delta));
     };
-    const onUp = () => {
+    let lastClientY = startClientY;
+    const onMove = (ev: PointerEvent) => {
+      lastClientY = ev.clientY;
+      guide?.move((startB - nextHeight(ev.clientY)) * H);
+    };
+    const cleanup = () => {
+      guide?.remove();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey, true);
+    };
+    const onUp = (ev: PointerEvent) => {
+      cleanup();
+      const b = nextHeight(Number.isFinite(ev.clientY) ? ev.clientY : lastClientY);
+      if (above) setPaneHeightFractions((prev) => ({ ...prev, [paneKey]: b, [above!]: startA + startB - b }));
+      else setPaneHeightFractions((prev) => ({ ...prev, [paneKey]: b }));
+    };
+    const onCancel = () => cleanup();
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      cleanup();
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey, true);
   }
 
   // Reorders the "own"-pane indicators (RSI/CHOP/MACD) among themselves, leaving every
@@ -1293,5 +1317,30 @@ export function usePaneLayout({
     rightPaneStackOrder,
     toggleSidePaneCollapsed,
     extraIndicators,
+  };
+}
+
+/** Ligne guide du redimensionnement d'un panneau : posée dans le graphique (ou, à défaut, l'en-tête du panneau) sur
+ *  toute sa largeur, axe des prix compris, à la hauteur de la séparation ; `move` la décale de `offsetPx`. */
+export function createPaneResizeGuide(handle: HTMLElement | null, startClientY: number) {
+  if (!handle || typeof document === "undefined") return null;
+  const host = (handle.closest(".lq-chart__plot") as HTMLElement | null) ?? handle.parentElement;
+  if (!host) return null;
+  const top0 = startClientY - host.getBoundingClientRect().top;
+  const line = document.createElement("div");
+  line.className = "lq-chart__pane-resize-guide";
+  line.setAttribute("aria-hidden", "true");
+  line.style.top = `${top0}px`;
+  host.appendChild(line);
+  const root = document.documentElement;
+  root.classList.add("lq-pane-resizing");
+  return {
+    move(offsetPx: number) {
+      line.style.top = `${top0 + offsetPx}px`;
+    },
+    remove() {
+      line.remove();
+      root.classList.remove("lq-pane-resizing");
+    },
   };
 }

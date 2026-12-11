@@ -3007,6 +3007,35 @@ button.lq-chart__legend-item {
   touch-action: none;
 }
 
+/* Ligne guide du redimensionnement (voir createPaneResizeGuide) : où sera la séparation au relâchement, sur toute la
+   largeur du graphique, axe des prix compris. Trait plein clair en thème sombre, couleur du texte en thème clair, plus
+   un trait pointillé juste dessous. */
+.lq-chart__pane-resize-guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  margin-top: -1px;
+  border-top: 2px solid var(--lq-color-text, #fff);
+  z-index: 50;
+  pointer-events: none;
+}
+
+.lq-chart__pane-resize-guide::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  border-top: 1px dashed var(--lq-color-text, #fff);
+  opacity: 0.7;
+}
+
+.lq-pane-resizing,
+.lq-pane-resizing * {
+  cursor: ns-resize !important;
+}
+
 /* A taller hit strip on a coarse (touch) pointer — still centered on the same divider line
    (top moves out by exactly half the extra height), just easier to land a fingertip on than an
    8px band. */

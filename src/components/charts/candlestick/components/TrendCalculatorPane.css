@@ -58,6 +58,9 @@
 /* Écart entre groupes de colonnes : une bordure transparente, pas un trait. */
 .lq-tcalc__table .lq-tcalc__grp-start {
   border-left: 22px solid transparent;
+  /* Rayon horizontal élargi de la largeur de la bordure : le fond (coupé au padding-box) garde ses coins arrondis à gauche. */
+  border-top-left-radius: calc(22px + var(--lq-radius-sm, 4px)) var(--lq-radius-sm, 4px);
+  border-bottom-left-radius: calc(22px + var(--lq-radius-sm, 4px)) var(--lq-radius-sm, 4px);
 }
 .lq-tcalc__head-btn {
   all: unset;
@@ -420,6 +423,8 @@
 }
 .lq-tcalc__table.is-visual tbody td.lq-tcalc__grp-start {
   border-left-width: 14px;
+  border-top-left-radius: 19px 5px;
+  border-bottom-left-radius: 19px 5px;
 }
 .lq-tcalc__table.is-visual tbody td.is-up { background-color: color-mix(in srgb, var(--lq-color-up, #089981) 85%, transparent); }
 .lq-tcalc__table.is-visual tbody td.is-down { background-color: color-mix(in srgb, var(--lq-color-down, #f23645) 85%, transparent); }
@@ -443,7 +448,7 @@
   font-size: 0.78em;
   height: 6.2em;
 }
-.lq-tcalc__table.is-visual thead th.lq-tcalc__grp-start { border-left-width: 14px; box-sizing: content-box; }
+.lq-tcalc__table.is-visual thead th.lq-tcalc__grp-start { border-left-width: 14px; box-sizing: content-box; border-top-left-radius: calc(14px + var(--lq-radius-sm, 4px)) var(--lq-radius-sm, 4px); border-bottom-left-radius: calc(14px + var(--lq-radius-sm, 4px)) var(--lq-radius-sm, 4px); }
 .lq-tcalc__table.is-visual thead tr + tr th { box-sizing: content-box; min-width: 18px; }
 .lq-tcalc__table.is-visual thead tr:first-child th:not(.lq-tcalc__ut):not(.lq-tcalc__verdict) {
   padding: 2px 4px;

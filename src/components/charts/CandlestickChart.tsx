@@ -2752,7 +2752,9 @@ function CandlestickChartBody({
   const emptyWithChrome = data.length === 0 && emptyLabel !== undefined && emptyLabel !== null;
   if (dims.width === 0 || (data.length === 0 && !emptyWithChrome)) {
     return (
-      <div className={["lq-chart", isFullscreen && "lq-chart--fullscreen", className].filter(Boolean).join(" ")} style={{ width: isFullscreen ? undefined : width, height: isFullscreen ? undefined : height }}>
+      // Mêmes classes de toile (translucide, bord à bord) que le graphique dessiné : pendant un chargement (aucune bougie
+      // encore), l'application qui s'en sert pour sa mise en page (plein écran bord à bord) ne saute pas.
+      <div className={["lq-chart", isFullscreen && "lq-chart--fullscreen", isTranslucentChart(appliedStyle) && "lq-chart--translucent", appliedStyle.edgeToEdge && "lq-chart--edge", className].filter(Boolean).join(" ")} style={{ width: isFullscreen ? undefined : width, height: isFullscreen ? undefined : height }}>
         <div ref={ref} className="lq-chart__main">
           {data.length === 0 && <div className="lq-chart__empty">{emptyWithChrome ? emptyLabel : uiText("Aucune donnée", "No data", "Sin datos")}</div>}
         </div>

@@ -99,6 +99,7 @@ export type {
   ChartWorkspaceWatchlistRow,
   ChartWorkspaceSidePanelTab,
   ChartWorkspaceAppPanel,
+  ChartWorkspaceMobileNavAction,
   ChartWorkspaceGridArea,
   ChartWorkspaceGridLayout,
   ChartWorkspaceGridLayoutId,

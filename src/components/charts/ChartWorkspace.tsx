@@ -128,6 +128,17 @@ export interface ChartWorkspaceAppPanel {
   closeLabel?: string;
 }
 
+/** Une action de l'application dans la barre du bas sur téléphone (voir `ChartWorkspaceProps.mobileNavActions`). */
+export interface ChartWorkspaceMobileNavAction {
+  id: string;
+  label: string;
+  icon: import("react").ReactNode;
+  /** Appelée au toucher : l'application ouvre ce qu'elle veut (une fenêtre…). */
+  onSelect: () => void;
+  /** Libellé court sous l'icône (sinon `label`). */
+  mobileLabel?: string;
+}
+
 export interface ChartWorkspaceProps {
   /** Uncontrolled initial panel count, for a caller that only cares how many panels there are —
    *  the grid is that count's default layout (`DEFAULT_GRID_LAYOUT_BY_PANELS`): 1 is a plain single
@@ -234,6 +245,9 @@ export interface ChartWorkspaceProps {
    *  juste au-dessus de l'appareil photo (sur téléphone, dans la barre du haut du panneau). `content` est rendu sous
    *  un en-tête portant `label` ; `badge` : un nombre sur le bouton (messages non lus…). */
   appPanels?: ChartWorkspaceAppPanel[];
+  /** Téléphone : actions de l'application dans la barre du bas, juste à gauche de « Paramètres » (ex. ouvrir une
+   *  fenêtre). Contrairement à `appPanels`, elles n'ouvrent pas de panneau : `onSelect` est simplement appelée. */
+  mobileNavActions?: ChartWorkspaceMobileNavAction[];
   /** Boutons de l'application tout en bas du rail de droite, sous l'aide (ex. une croix qui ferme le graphique). */
   railBottomActions?: WorkspaceRailAction[];
   /** Sur téléphone seulement : un bouton rouge « Quitter le graphique » (`exitLabel`) fixé en bas de la fenêtre des
@@ -480,6 +494,7 @@ function ChartWorkspaceBody({
   statusBar,
   topBar,
   appPanels,
+  mobileNavActions,
   railBottomActions,
   onExit,
   exitLabel,
@@ -2312,6 +2327,18 @@ function ChartWorkspaceBody({
                 </button>
               );
             })}
+          {mobileNavActions?.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              className="lq-chart-workspace__mobile-bottomnav-item"
+              onClick={a.onSelect}
+              aria-label={a.label}
+            >
+              <span className="lq-chart-workspace__mobile-bottomnav-icon">{a.icon}</span>
+              {a.mobileLabel ?? a.label}
+            </button>
+          ))}
           <button
             type="button"
             className="lq-chart-workspace__mobile-bottomnav-item"

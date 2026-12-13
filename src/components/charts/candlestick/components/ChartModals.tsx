@@ -33,6 +33,9 @@ export type ChartModalsProps = DrawingEditModalProps &
     indicatorTabEnabled?: boolean;
     /** Voir `CandlestickChartProps.hiddenIndicatorKinds`. */
     hiddenIndicatorKinds?: IndicatorKind[];
+    /** Voir `IndicatorPickerPanelProps.recentIndicatorIds` / `onIndicatorUsed`. */
+    recentIndicatorIds?: string[];
+    onIndicatorUsed?: (key: string) => void;
   };
 
 /** Every modal `CandlestickChart` itself owns (drawing edit, indicator picker/manager/settings,
@@ -94,6 +97,8 @@ export function ChartModals(props: ChartModalsProps) {
             openCorrelationSetup={props.openCorrelationSetup}
             favoriteIndicatorIds={props.favoriteIndicatorIds}
             toggleFavoriteIndicator={props.toggleFavoriteIndicator}
+            recentIndicatorIds={props.recentIndicatorIds}
+            onIndicatorUsed={props.onIndicatorUsed}
             onDeleteScript={props.onDeleteScript}
             onCreateStrategyFromIndicator={props.onCreateStrategyFromIndicator}
             onDuplicate={setDuplicatePrompt}

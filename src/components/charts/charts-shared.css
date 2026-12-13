@@ -6191,6 +6191,43 @@ button.lq-chart__legend-item {
 .lq-chart__symbol-search-mode-btn:hover { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 5%, transparent); }
 .lq-chart__symbol-search-mode-btn--active,
 .lq-chart__symbol-search-mode-btn--active:hover { background: color-mix(in srgb, var(--lq-color-accent, var(--lq-color-text)) 16%, var(--lq-color-panel)); color: var(--lq-color-text); }
+/* Fond de l'onglet actif : un seul élément qui glisse d'un onglet à l'autre (même mécanisme que l'indicateur de `Tabs`),
+   placé dans la marge intérieure de la barre. Pas de transition au premier placement ni au redimensionnement
+   (`data-animate`), aucune avec `prefers-reduced-motion`. */
+.lq-chart__symbol-search-mode { position: relative; }
+.lq-chart__symbol-search-mode-thumb { position: absolute; top: 0; left: 0; width: 0; height: 0; border-radius: var(--lq-radius-sm, 6px); background: color-mix(in srgb, var(--lq-color-accent, var(--lq-color-text)) 16%, var(--lq-color-panel)); opacity: 0; pointer-events: none; }
+.lq-chart__symbol-search-mode-thumb[data-animate="true"] { transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), width 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+.lq-chart__symbol-search-mode--sliding .lq-chart__symbol-search-mode-btn { position: relative; z-index: 1; }
+.lq-chart__symbol-search-mode--sliding .lq-chart__symbol-search-mode-btn--active,
+.lq-chart__symbol-search-mode--sliding .lq-chart__symbol-search-mode-btn--active:hover { background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .lq-chart__symbol-search-mode-thumb[data-animate="true"] { transition: none; }
+}
+
+/* Titre de la recherche qui fait défiler « Rechercher un symbole / un indicateur / Poser une question » (RotatingTitle) :
+   la place du plus long libellé est réservée (sizer), le texte visible est posé par-dessus ; la fin qui change sort en
+   fondu vers le haut pendant que la nouvelle entre par le bas, avec un léger flou. */
+.lq-chart__rotating-title { position: relative; display: inline-grid; vertical-align: top; }
+.lq-chart__rotating-title-sizer { display: inline-grid; visibility: hidden; white-space: nowrap; }
+.lq-chart__rotating-title-sizer > span { grid-area: 1 / 1; }
+.lq-chart__rotating-title-sizer > span::before { content: attr(data-label); }
+.lq-chart__rotating-title-live { position: absolute; inset: 0; white-space: nowrap; }
+.lq-chart__rotating-title-swap { display: inline-grid; }
+.lq-chart__rotating-title-word { grid-area: 1 / 1; }
+.lq-chart__rotating-title-word--in { animation: lq-rotating-title-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lq-chart__rotating-title-word--out { animation: lq-rotating-title-out 300ms ease-in both; pointer-events: none; }
+@keyframes lq-rotating-title-in { from { opacity: 0; transform: translateY(0.45em); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lq-rotating-title-out { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: translateY(-0.45em); filter: blur(4px); } }
+@keyframes lq-rotating-title-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lq-rotating-title-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .lq-chart__rotating-title-word--in { animation: lq-rotating-title-fade-in 200ms linear both; }
+  .lq-chart__rotating-title-word--out { animation: lq-rotating-title-fade-out 200ms linear both; }
+}
+@media (max-width: 640px) {
+  /* Sur téléphone le titre peut passer à la ligne : pas de place réservée sur une seule ligne. */
+  .lq-chart__rotating-title-sizer, .lq-chart__rotating-title-live { white-space: normal; }
+}
 .lq-chart__symbol-search-mode-busy { width: 6px; height: 6px; border-radius: 50%; background: var(--lq-color-accent, currentColor); animation: lq-sym-ai-pulse 1s ease-in-out infinite; }
 @keyframes lq-sym-ai-pulse { 50% { opacity: 0.3; } }
 .lq-chart__symbol-search-results--ai { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
@@ -6211,6 +6248,11 @@ button.lq-chart__legend-item {
 .lq-chart__symbol-search-split .lq-chart__modal-filter-list--vertical { gap: 2px; padding: 4px; }
 .lq-chart__symbol-search-split .lq-chart__modal-split-sidebar { padding-right: var(--lq-space-3); }
 .lq-chart__indicator-picker-sidebar .lq-chart__indicator-category-filters { margin: 0; }
+/* Section « Mes indicateurs » sous les catégories intégrées : même écart et même titre que « Mes listes » de l'onglet
+   Symboles, sans filet ; compteur à droite de chaque entrée. */
+.lq-chart__indicator-picker-sidebar .lq-chart__indicator-category-strip + .lq-chart__indicator-category-strip { margin-top: var(--lq-space-3); }
+.lq-chart__symbol-search-lists .lq-chart__indicator-category-filter { display: flex; align-items: center; justify-content: space-between; gap: var(--lq-space-2); }
+.lq-chart__indicator-category-filter-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lq-chart__indicator-picker-body > .lq-chart__indicator-picker { flex: 1 1 0; padding: 4px; }
 .lq-chart__indicator-preview {
   flex: 0 0 340px;

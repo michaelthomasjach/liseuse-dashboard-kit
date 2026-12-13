@@ -738,6 +738,14 @@ export interface CandlestickChartProps {
   /** Derniers symboles consultés, du plus récent au plus ancien : section « Recherches récentes » en tête de la
    *  recherche de symbole tant que rien n'est saisi (catégorie « Toutes »). */
   recentSymbols?: SymbolSearchResult[];
+  /** Derniers indicateurs ajoutés depuis l'onglet « Indicateurs » de la recherche, le plus récent d'abord, par la clé
+   *  de leur ligne (`IndicatorKind` d'un intégré, id d'un indicateur de l'application ou d'un script, `community:<id>`
+   *  d'un indicateur partagé) : section « Utilisés récemment » en tête de la liste tant que rien n'est saisi (catégorie
+   *  « Toutes »), sans les indicateurs masqués. Absent : liste tenue par le graphique, perdue au rechargement. */
+  recentIndicatorIds?: string[];
+  /** La liste mise à jour après un ajout (en tête, sans doublon, 8 au plus — voir `pushRecentIndicator`), à
+   *  enregistrer par l'application. */
+  onRecentIndicatorIdsChange?: (ids: string[]) => void;
   /** Ajout et retrait d'un symbole dans une des `symbolLists`, depuis la recherche : l'étoile d'un résultat ouvre
    *  alors « Ajouter à une liste » (chaque liste, cochée si elle contient déjà le symbole) au lieu des favoris propres
    *  au graphique. `ChartWorkspace` les relie à ses `onAddWatchlistSymbol` / `onRemoveWatchlistSymbol`. */

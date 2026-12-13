@@ -10,6 +10,8 @@ import type { SymbolSearchList } from "../interfaces/SymbolSearchList.interface"
 import type { TrendLineDrawing, OverlayDataPoint } from "../interfaces/TrendLineDrawing.interface";
 import { symbolSearchCategories, symbolSearchText, defaultSymbolLogoColor } from "../symbolSearchCatalog";
 import { uiText } from "../uiText";
+import { observeElementSize } from "../../../../internal/observeElementSize";
+import { RotatingTitle } from "./RotatingTitle";
 
 export interface SymbolSearchModalProps {
   /** Default "Symbol search" (CandlestickChart's own usage) — override for a differently-purposed
@@ -221,6 +223,42 @@ export function SymbolSearchModal({
     setSymbolSearchQuery("");
     searchInputRef.current?.focus();
   };
+  // Fond de l'onglet actif qui glisse d'un onglet à l'autre (même mécanisme que l'indicateur de `Tabs`) : un seul
+  // élément placé par transform / largeur sous l'onglet actif. Premier placement (ouverture) et redimensionnement sans
+  // transition ; changement d'onglet, manuel ou automatique, en glissant.
+  const modeBarRef = useRef<HTMLDivElement>(null);
+  const modeThumbRef = useRef<HTMLSpanElement>(null);
+  const modeThumbPlacedRef = useRef(false);
+  const modeTabCount = symbolSearchOpen ? tabs.length : 0;
+  useLayoutEffect(() => {
+    const bar = modeBarRef.current;
+    const thumb = modeThumbRef.current;
+    if (!bar || !thumb) {
+      modeThumbPlacedRef.current = false;
+      return;
+    }
+    const place = (animate: boolean) => {
+      const active = bar.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!active) {
+        thumb.style.opacity = "0";
+        return;
+      }
+      const transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+      const width = `${active.offsetWidth}px`;
+      const height = `${active.offsetHeight}px`;
+      // Rien n'a bougé (premier rappel du ResizeObserver, juste après un changement d'onglet) : ne pas couper la
+      // transition en cours.
+      if (thumb.style.transform === transform && thumb.style.width === width && thumb.style.height === height) return;
+      thumb.dataset.animate = animate && modeThumbPlacedRef.current ? "true" : "false";
+      thumb.style.transform = transform;
+      thumb.style.width = width;
+      thumb.style.height = height;
+      thumb.style.opacity = "1";
+      modeThumbPlacedRef.current = true;
+    };
+    place(true);
+    return observeElementSize(bar, () => place(false));
+  }, [tab, modeTabCount]);
   const listsEnabled = Boolean(symbolLists?.length && onAddToSymbolList);
   const listsOf = (ticker: string) => (symbolLists ?? []).filter((l) => l.symbols.some((s) => s.ticker === ticker));
   if (!symbolSearchOpen) return null;
@@ -307,12 +345,24 @@ export function SymbolSearchModal({
           />
   );
   const replacedLabel = replaceOverlay ? [replaceOverlay.overlaySymbol, replaceOverlay.overlaySymbolName].filter(Boolean).join(" · ") : "";
+  // Titre animé (plusieurs onglets, titre par défaut) : il fait défiler ce que la fenêtre sait faire, un libellé par
+  // onglet. Sur l'onglet « Symboles » (celui par défaut) il tourne ; sur « Indicateurs » ou « Assistant IA », choisis à
+  // la main ou par la bascule automatique, il se fixe sur le libellé de cet onglet, qui dit ce que fait le champ.
+  const tabTitle = (t: SymbolSearchTab) =>
+    t === "symbols"
+      ? uiText("Rechercher un symbole", "Search a symbol", "Buscar un símbolo")
+      : t === "indicators"
+        ? uiText("Rechercher un indicateur", "Search an indicator", "Buscar un indicador")
+        : uiText("Poser une question", "Ask a question", "Hacer una pregunta");
+  const rotatingTitle = !replacing && !adding && title === undefined && showTabs && tabs.includes("symbols");
   return (
     <Modal
       open
       onClose={() => setSymbolSearchOpen(false)}
       title={
-        replacing
+        rotatingTitle ? (
+          <RotatingTitle labels={tabs.map(tabTitle)} pinned={tab === "symbols" ? null : tabTitle(tab)} accessibleLabel={tabTitle(tab)} />
+        ) : replacing
           ? `${uiText("Remplacer", "Replace", "Reemplazar")} ${replacedLabel}`
           : adding
             ? uiText("Ajouter un symbole", "Add symbol", "Añadir un símbolo")
@@ -335,7 +385,8 @@ export function SymbolSearchModal({
       {/* Onglets sur toute la largeur, sous le champ et au-dessus des colonnes : ils ne bougent pas quand la colonne de
           gauche change ou disparaît (Assistant IA). */}
       {showTabs && (
-        <div className="lq-chart__symbol-search-mode" role="tablist" aria-label={uiText("Afficher", "Show", "Mostrar")}>
+        <div ref={modeBarRef} className="lq-chart__symbol-search-mode lq-chart__symbol-search-mode--sliding" role="tablist" aria-label={uiText("Afficher", "Show", "Mostrar")}>
+          <span ref={modeThumbRef} className="lq-chart__symbol-search-mode-thumb" aria-hidden="true" />
           {tabs.map((t) => (
             <button
               key={t}

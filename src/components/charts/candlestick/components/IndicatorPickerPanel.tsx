@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
   TrashIcon, InfoIcon, OverlayBadgeIcon, PaneBadgeIcon, CheckIcon, CodeIcon,
   TrendLineIcon, StarIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon,
@@ -21,6 +21,7 @@ import { uiText } from "../uiText";
 import { indicatorDescription } from "../indicatorDescriptions";
 import { INDICATOR_DIAGRAMS } from "../diagrams/indicatorDiagramRegistry";
 import { InfoText } from "./InfoText";
+import { visibleRecentIndicators } from "../recentIndicators";
 
 /** Indicateur montré dans le volet d'aperçu (colonne de droite) : celui survolé ou focalisé dans la liste. */
 interface PickerPreview {
@@ -95,6 +96,71 @@ function equityOnlyNote(): string {
   return uiText(EQUITY_ONLY_NOTE, "Stocks only", "Solo acciones");
 }
 
+/** Entrées propres à l'utilisateur, listées sous le titre « Mes indicateurs » après les catégories intégrées (comme
+ *  « Mes listes » sous les catégories de l'onglet Symboles). */
+const MY_CATEGORIES = [FAVORITES_CATEGORY, SCRIPTS_CATEGORY, STRATEGIES_CATEGORY, QUANT_CATEGORY, REPORT_CATEGORY];
+
+/** Une bande de filtres de la colonne de gauche. On a phone (see `.lq-chart__symbol-search-split` in charts-shared.css)
+ *  it stops being a column and becomes a row you drag sideways — deliberately, since the category count is open-ended.
+ *  What it did not do was *say so*: with a dozen categories the last of them sat 268px past the edge with no scrollbar
+ *  (hidden on purpose) and no other hint. Same chevron-where-there-is-more treatment `ScriptFileTabs` gives its strip. */
+function CategoryStrip({ className, label, measureKey, children }: { className?: string; label?: string; measureKey: number; children: ReactNode }) {
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState({ left: false, right: false });
+  const measure = useCallback(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    // 1px of slack, or a fractional scroll width leaves the right chevron permanently lit.
+    setOverflow({ left: el.scrollLeft > 1, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+  }, []);
+  useEffect(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    measure();
+    // The strip and each of its items: its own box can stay put while its contents change
+    // width. Through the element's own document — see observeElementSizes.
+    return observeElementSizes([el, ...Array.from(el.children)], measure);
+  }, [measure, measureKey]);
+  function scroll(direction: -1 | 1) {
+    stripRef.current?.scrollBy({ left: direction * stripRef.current.clientWidth * 0.66, behavior: "smooth" });
+  }
+  return (
+    <div className="lq-chart__indicator-category-strip">
+      <div
+        className={["lq-chart__indicator-category-filters lq-chart__modal-filter-list--vertical", className].filter(Boolean).join(" ")}
+        ref={stripRef}
+        onScroll={measure}
+        role={label ? "group" : undefined}
+        aria-label={label}
+      >
+        {children}
+      </div>
+      {overflow.left && (
+        <button
+          type="button"
+          className="lq-chart__indicator-category-more lq-chart__indicator-category-more--left"
+          aria-label={uiText("Catégories précédentes", "Previous categories", "Categorías anteriores")}
+          title={uiText("Catégories précédentes", "Previous categories", "Categorías anteriores")}
+          onClick={() => scroll(-1)}
+        >
+          <ChevronLeftIcon size={12} />
+        </button>
+      )}
+      {overflow.right && (
+        <button
+          type="button"
+          className="lq-chart__indicator-category-more lq-chart__indicator-category-more--right"
+          aria-label={uiText("Catégories suivantes", "Next categories", "Categorías siguientes")}
+          title={uiText("Catégories suivantes", "Next categories", "Categorías siguientes")}
+          onClick={() => scroll(1)}
+        >
+          <ChevronRightIcon size={12} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 const SCRIPT_CATEGORY_BY_KIND: Record<ReturnType<typeof analyzeScriptKind>["kind"], string> = {
   indicator: SCRIPTS_CATEGORY,
   strategy: STRATEGIES_CATEGORY,
@@ -145,6 +211,11 @@ export interface IndicatorPickerPanelProps {
   openCorrelationSetup: () => void;
   favoriteIndicatorIds: string[];
   toggleFavoriteIndicator: (key: string) => void;
+  /** Clés des derniers indicateurs ajoutés depuis la fenêtre, le plus récent d'abord : section « Utilisés récemment »
+   *  en tête de la liste (champ vide, catégorie « Toutes »). Voir `CandlestickChartProps.recentIndicatorIds`. */
+  recentIndicatorIds?: string[];
+  /** Un indicateur vient d'être ajouté depuis la liste (sa clé de ligne). */
+  onIndicatorUsed?: (key: string) => void;
   onDeleteScript?: (scriptId: string) => void;
   onCreateStrategyFromIndicator?: (scriptId: string) => void;
   /** Raised instead of silently adding a second instance of an indicator already on the chart —
@@ -193,6 +264,8 @@ export function IndicatorPickerPanel({
   openCorrelationSetup,
   favoriteIndicatorIds,
   toggleFavoriteIndicator,
+  recentIndicatorIds,
+  onIndicatorUsed,
   onDeleteScript,
   onCreateStrategyFromIndicator,
   onDuplicate,
@@ -209,30 +282,6 @@ export function IndicatorPickerPanel({
   const [preview, setPreview] = useState<PickerPreview | null>(null);
   const firstPreviewRef = useRef<PickerPreview | null>(null);
   const [previewExpanded, setPreviewExpanded] = useState(false);
-  // On a phone (see `.lq-chart__symbol-search-split` in charts-shared.css) the category strip stops being a column and
-  // becomes a row you drag sideways — deliberately, since the category count is open-ended. What it
-  // did not do was *say so*: with a dozen categories the last of them sat 268px past the edge with
-  // no scrollbar (hidden on purpose) and no other hint, so "Mes stratégies" was simply unfindable.
-  // Same chevron-where-there-is-more treatment `ScriptFileTabs` already gives its own strip.
-  const categoryStripRef = useRef<HTMLDivElement>(null);
-  const [categoryOverflow, setCategoryOverflow] = useState({ left: false, right: false });
-  const measureCategoryOverflow = useCallback(() => {
-    const el = categoryStripRef.current;
-    if (!el) return;
-    // 1px of slack, or a fractional scroll width leaves the right chevron permanently lit.
-    setCategoryOverflow({ left: el.scrollLeft > 1, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
-  }, []);
-  useEffect(() => {
-    const el = categoryStripRef.current;
-    if (!el) return;
-    measureCategoryOverflow();
-    // The strip and each of its items: its own box can stay put while its contents change
-    // width. Through the element's own document — see observeElementSizes.
-    return observeElementSizes([el, ...Array.from(el.children)], measureCategoryOverflow);
-  }, [measureCategoryOverflow, scripts.length]);
-  function scrollCategories(direction: -1 | 1) {
-    categoryStripRef.current?.scrollBy({ left: direction * categoryStripRef.current.clientWidth * 0.66, behavior: "smooth" });
-  }
   // The list's own scroll position, restored when the panel mounts again (tab switch, close and
   // reopen) instead of resetting to the top — held by the caller (`scrollTopRef`), since this
   // panel is unmounted in between. useLayoutEffect so it is already in place at first paint.
@@ -252,81 +301,69 @@ export function IndicatorPickerPanel({
               doesn't reshuffle as the user types, only the results below it do. A second click
               on the already-selected one clears back to "Toutes", same toggle convention the
               category filter buttons elsewhere in this library already use. */}
-          <div className="lq-chart__indicator-category-strip">
-          <div
-            className="lq-chart__indicator-category-filters lq-chart__modal-filter-list--vertical"
-            ref={categoryStripRef}
-            onScroll={measureCategoryOverflow}
-          >
-            <button
-              type="button"
-              className={["lq-chart__indicator-category-filter", categoryFilter === null && "lq-chart__indicator-category-filter--selected"]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={() => setCategoryFilter(null)}
-            >
-              {uiText("Toutes", "All", "Todas")}
-            </button>
-            {Array.from(
+          {(() => {
+            const filterButton = (category: string | null, label: string, count?: number) => (
+              <button
+                key={category ?? ""}
+                type="button"
+                className={["lq-chart__indicator-category-filter", categoryFilter === category && "lq-chart__indicator-category-filter--selected"]
+                  .filter(Boolean)
+                  .join(" ")}
+                aria-pressed={categoryFilter === category}
+                onClick={() => setCategoryFilter((c) => (category === null || c === category ? null : category))}
+              >
+                {count === undefined ? label : (
+                  <>
+                    <span className="lq-chart__indicator-category-filter-name">{label}</span>
+                    <span className="lq-chart__symbol-search-list-count">{count}</span>
+                  </>
+                )}
+              </button>
+            );
+            // Catégories intégrées en haut ; les entrées propres à l'utilisateur (favoris, scripts) dessous, sous un titre
+            // « Mes indicateurs », comme « Mes listes » dans l'onglet Symboles.
+            const builtInCategories = Array.from(
               new Set([
-                FAVORITES_CATEGORY,
                 ...INDICATOR_CATALOG.filter((entry) => !entry.community && !hiddenIndicatorKinds?.includes(entry.kind)).map((entry) => entry.category),
                 ...(communityIndicators === undefined ? INDICATOR_CATALOG.filter((entry) => entry.community && !hiddenIndicatorKinds?.includes(entry.kind)).map((entry) => entry.fallbackCategory ?? entry.category) : []),
                 ...(customIndicators ?? []).map((def) => def.section),
                 // L'onglet des indicateurs partagés, quand l'application en fournit un (même vide : on y découvre
                 // qu'il existe). Les indicateurs « communauté » du catalogue n'ont pas d'autre catégorie alors.
                 ...(communityIndicators !== undefined ? [COMMUNITY_CATEGORY] : []),
-                // Always present, even with no scripts at all — the tab is how someone finds
-                // out scripts *exist* as a thing this chart does. Hiding it until the first
-                // one is written means it can only ever be discovered by someone who already
-                // knew; selecting it with an empty list shows an explanatory empty state
-                // instead of the generic "aucun indicateur ne correspond" (see below).
-                SCRIPTS_CATEGORY,
-                STRATEGIES_CATEGORY,
-                QUANT_CATEGORY,
-                REPORT_CATEGORY,
               ])
-            ).map(
-              (category) => (
-                <button
-                  key={category}
-                  type="button"
-                  className={[
-                    "lq-chart__indicator-category-filter",
-                    categoryFilter === category && "lq-chart__indicator-category-filter--selected",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  onClick={() => setCategoryFilter((c) => (c === category ? null : category))}
-                >
-                  {pickerCategoryLabel(category)}
-                </button>
-              )
-            )}
-          </div>
-          {categoryOverflow.left && (
-            <button
-              type="button"
-              className="lq-chart__indicator-category-more lq-chart__indicator-category-more--left"
-              aria-label={uiText("Catégories précédentes", "Previous categories", "Categorías anteriores")}
-              title={uiText("Catégories précédentes", "Previous categories", "Categorías anteriores")}
-              onClick={() => scrollCategories(-1)}
-            >
-              <ChevronLeftIcon size={12} />
-            </button>
-          )}
-          {categoryOverflow.right && (
-            <button
-              type="button"
-              className="lq-chart__indicator-category-more lq-chart__indicator-category-more--right"
-              aria-label={uiText("Catégories suivantes", "Next categories", "Categorías siguientes")}
-              title={uiText("Catégories suivantes", "Next categories", "Categorías siguientes")}
-              onClick={() => scrollCategories(1)}
-            >
-              <ChevronRightIcon size={12} />
-            </button>
-          )}
-          </div>
+            ).filter((category) => !MY_CATEGORIES.includes(category));
+            // Compteurs de la section « Mes indicateurs » : favoris qui existent encore, scripts de l'utilisateur par sorte.
+            // Always present, even at zero — the entry is how someone finds out scripts *exist* as a thing this chart
+            // does; selecting an empty one shows an explanatory empty state (see below).
+            const knownKeys = new Set<string>([
+              ...INDICATOR_CATALOG.filter((entry) => !hiddenIndicatorKinds?.includes(entry.kind)).map((entry) => entry.kind as string),
+              ...(customIndicators ?? []).map((def) => def.id),
+              ...scripts.filter((s) => !s.community).map((s) => s.id),
+              ...scripts.filter((s) => s.community).map((s) => `community:${s.community!.entryId}`),
+              ...(communityIndicators ?? []).map((entry) => `community:${entry.id}`),
+            ]);
+            const counts: Record<string, number> = {
+              [FAVORITES_CATEGORY]: favoriteIndicatorIds.filter((key) => knownKeys.has(key)).length,
+              [SCRIPTS_CATEGORY]: 0,
+              [STRATEGIES_CATEGORY]: 0,
+              [QUANT_CATEGORY]: 0,
+              [REPORT_CATEGORY]: 0,
+            };
+            for (const s of scripts) if (!s.community) counts[SCRIPT_CATEGORY_BY_KIND[analyzeScriptKind(s.code).kind]]! += 1;
+            const myTitle = uiText("Mes indicateurs", "My indicators", "Mis indicadores");
+            return (
+              <>
+                <CategoryStrip measureKey={builtInCategories.length}>
+                  {filterButton(null, uiText("Toutes", "All", "Todas"))}
+                  {builtInCategories.map((category) => filterButton(category, pickerCategoryLabel(category)))}
+                </CategoryStrip>
+                <CategoryStrip measureKey={scripts.length} className="lq-chart__symbol-search-lists" label={myTitle}>
+                  <span className="lq-chart__symbol-search-lists-title">{myTitle}</span>
+                  {MY_CATEGORIES.map((category) => filterButton(category, pickerCategoryLabel(category), counts[category]))}
+                </CategoryStrip>
+              </>
+            );
+          })()}
         </div>
         <div className="lq-chart__indicator-picker-body">
         <div
@@ -600,46 +637,20 @@ export function IndicatorPickerPanel({
               }
               return <p className="lq-chart__indicator-picker-empty">{uiText(`Aucun indicateur ne correspond à « ${indicatorSearchQuery} ».`, `No indicator matches "${indicatorSearchQuery}".`, `Ningún indicador coincide con «${indicatorSearchQuery}».`)}</p>;
             }
-            return (
-              <>
-                {/* Volume isn't part of INDICATOR_CATALOG — it's the caller's own data (not
-                    something computed), driven by `showVolume`/the volume pane's own header
-                    rather than an `Indicator` entry — but it's still just as valid an "add a
-                    pane" choice as RSI/CHOP/MACD, so it gets a slot here too, re-showing the
-                    pane if it was previously collapsed or removed. */}
-                {showVolumeOption && (
-                  <div className="lq-chart__indicator-picker-group">
-                    <div className="lq-chart__indicator-picker-group-label">{volumeLabel()}</div>
-                    <div className="lq-chart__indicator-picker-option">
-                      <button
-                        type="button"
-                        className="lq-chart__indicator-picker-select"
-                        onClick={() => setVolumePaneState("expanded")}
-                      >
-                        <span className="lq-chart__indicator-picker-name">{volumeLabel()}</span>
-                        <span className="lq-chart__indicators-manager-badge" title={uiText("Panneau séparé", "Separate pane", "Panel separado")}>
-                          <PaneBadgeIcon size={13} />
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="lq-chart__pane-header-action"
-                        onClick={() => setInfoKind("volume")}
-                        aria-label={uiText(`À propos de ${volumeLabel()}`, `About ${volumeLabel()}`, `Acerca de ${volumeLabel()}`)}
-                      >
-                        <InfoIcon size={13} />
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {groups.map((group) => (
-                  <div className="lq-chart__indicator-picker-group" key={group.category}>
-                    <div className="lq-chart__indicator-picker-group-label">
-                      {pickerCategoryLabel(group.category)}
-                      {/* Toute la catégorie réservée aux actions (Fondamentaux sur un indice) : la mention dès son titre. */}
-                      {group.options.every((o) => o.reserved) && <span className="lq-chart__indicator-picker-group-reserved"> · {equityOnlyNote()}</span>}
-                    </div>
-                    {group.options.map((option) => {
+            // Ajout depuis la fenêtre : l'indicateur remonte en tête de « Utilisés récemment » (pas quand un clic éteint un
+            // script déjà actif).
+            const select = (option: PickerOption) => {
+              option.onSelect();
+              if (option.enabled !== true) onIndicatorUsed?.(option.key);
+            };
+            // « Utilisés récemment » : champ vide, catégorie « Toutes », hors ouverture depuis un panneau.
+            const optionByKey = new Map(allOptions.map((o) => [o.key, o]));
+            const recentOptions =
+              !query && categoryFilter === null && !onPane
+                ? visibleRecentIndicators(recentIndicatorIds ?? [], (key) => optionByKey.has(key), hiddenIndicatorKinds).map((key) => optionByKey.get(key)!)
+                : [];
+            // Une ligne du catalogue (rendue aussi dans « Utilisés récemment », d'où `rowKey`).
+            const renderOption = (option: PickerOption, rowKey: string) => {
                       const data: PickerPreview = {
                         key: option.key,
                         label: option.label,
@@ -653,14 +664,14 @@ export function IndicatorPickerPanel({
                         ...(option.busy ? { busy: true } : {}),
                         ...(option.scriptId !== undefined ? { scriptId: option.scriptId } : {}),
                         pick: () => {
-                          if ((option.presentCount ?? 0) > 0) onDuplicate({ label: option.label, onAdd: option.onSelect, onRemove: option.onRemoveExisting! });
-                          else option.onSelect();
+                          if ((option.presentCount ?? 0) > 0) onDuplicate({ label: option.label, onAdd: () => select(option), onRemove: option.onRemoveExisting! });
+                          else select(option);
                         },
                       };
                       if (!firstPreviewRef.current) firstPreviewRef.current = data;
                       return (
                       <div
-                        key={option.key}
+                        key={rowKey}
                         onMouseEnter={() => setPreview(data)}
                         onFocusCapture={() => setPreview(data)}
                         className={[
@@ -679,8 +690,8 @@ export function IndicatorPickerPanel({
                           // the double-add this exists to prevent.
                           disabled={option.busy === true || option.reserved === true}
                           onClick={() => {
-                            if ((option.presentCount ?? 0) > 0) onDuplicate({ label: option.label, onAdd: option.onSelect, onRemove: option.onRemoveExisting! });
-                            else option.onSelect();
+                            if ((option.presentCount ?? 0) > 0) onDuplicate({ label: option.label, onAdd: () => select(option), onRemove: option.onRemoveExisting! });
+                            else select(option);
                             // Indicateur choisi : la recherche se vide et le champ reprend le focus, prêt pour le
                             // suivant (la liste revient sur la catégorie sélectionnée).
                             onPicked();
@@ -820,7 +831,55 @@ export function IndicatorPickerPanel({
                         {option.descriptionKind && <IndicatorHelpButton kind={option.descriptionKind} />}
                       </div>
                       );
-                    })}
+            };
+            return (
+              <>
+                {/* Comme « Recherches récentes » / « Tous les symboles » de l'onglet Symboles. */}
+                {recentOptions.length > 0 && (
+                  <>
+                    <p className="lq-chart__symbol-search-section">{uiText("Utilisés récemment", "Recently used", "Usados recientemente")}</p>
+                    <div className="lq-chart__indicator-picker-group">{recentOptions.map((option) => renderOption(option, `recent:${option.key}`))}</div>
+                    <p className="lq-chart__symbol-search-section">{uiText("Tous les indicateurs", "All indicators", "Todos los indicadores")}</p>
+                  </>
+                )}
+                {/* Volume isn't part of INDICATOR_CATALOG — it's the caller's own data (not
+                    something computed), driven by `showVolume`/the volume pane's own header
+                    rather than an `Indicator` entry — but it's still just as valid an "add a
+                    pane" choice as RSI/CHOP/MACD, so it gets a slot here too, re-showing the
+                    pane if it was previously collapsed or removed. */}
+                {showVolumeOption && (
+                  <div className="lq-chart__indicator-picker-group">
+                    <div className="lq-chart__indicator-picker-group-label">{volumeLabel()}</div>
+                    <div className="lq-chart__indicator-picker-option">
+                      <button
+                        type="button"
+                        className="lq-chart__indicator-picker-select"
+                        onClick={() => setVolumePaneState("expanded")}
+                      >
+                        <span className="lq-chart__indicator-picker-name">{volumeLabel()}</span>
+                        <span className="lq-chart__indicators-manager-badge" title={uiText("Panneau séparé", "Separate pane", "Panel separado")}>
+                          <PaneBadgeIcon size={13} />
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="lq-chart__pane-header-action"
+                        onClick={() => setInfoKind("volume")}
+                        aria-label={uiText(`À propos de ${volumeLabel()}`, `About ${volumeLabel()}`, `Acerca de ${volumeLabel()}`)}
+                      >
+                        <InfoIcon size={13} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {groups.map((group) => (
+                  <div className="lq-chart__indicator-picker-group" key={group.category}>
+                    <div className="lq-chart__indicator-picker-group-label">
+                      {pickerCategoryLabel(group.category)}
+                      {/* Toute la catégorie réservée aux actions (Fondamentaux sur un indice) : la mention dès son titre. */}
+                      {group.options.every((o) => o.reserved) && <span className="lq-chart__indicator-picker-group-reserved"> · {equityOnlyNote()}</span>}
+                    </div>
+                    {group.options.map((option) => renderOption(option, option.key))}
                   </div>
                 ))}
               </>

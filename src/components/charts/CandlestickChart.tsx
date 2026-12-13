@@ -170,6 +170,7 @@ import { formatPercentFromReference, computeOhlcReadout, resolveDayOpen, toDayIn
 import { supportsProjection, projectionSettingsOf } from "./candlestick/indicatorProjection";
 import { bindDepthToBars, packDepth } from "./candlestick/marketDepth";
 import { stableMemo } from "./candlestick/stableMemo";
+import { pushRecentIndicator } from "./candlestick/recentIndicators";
 import { resolveIndicatorWatermark } from "./candlestick/indicatorWatermark";
 import { ChartMenuTargetHighlight } from "./candlestick/components/ChartMenuTargetHighlight";
 import type { ChartMenuTarget } from "./candlestick/components/ChartContextMenu";
@@ -367,6 +368,8 @@ function CandlestickChartBody({
   symbolSearchPending,
   symbolLists,
   recentSymbols,
+  recentIndicatorIds: recentIndicatorIdsProp,
+  onRecentIndicatorIdsChange,
   onAddToSymbolList,
   onRemoveFromSymbolList,
   onCreateSymbolList,
@@ -882,6 +885,21 @@ function CandlestickChartBody({
   // caller's to own, the same way `favoriteSymbolIds` already is for symbol search, and this can be
   // lifted to a prop pair the day someone needs it to.
   const [favoriteIndicatorIds, setFavoriteIndicatorIds] = useState<string[]>([]);
+  // « Utilisés récemment » de l'onglet Indicateurs : tenus par l'application quand elle les fournit (enregistrés sur le
+  // compte), sinon par le graphique.
+  const [ownRecentIndicatorIds, setOwnRecentIndicatorIds] = useState<string[]>([]);
+  const recentIndicatorIds = recentIndicatorIdsProp ?? ownRecentIndicatorIds;
+  const recentIndicatorIdsRef = useRef(recentIndicatorIds);
+  recentIndicatorIdsRef.current = recentIndicatorIds;
+  const onIndicatorUsed = useCallback(
+    (key: string) => {
+      const next = pushRecentIndicator(recentIndicatorIdsRef.current, key, undefined, hiddenIndicatorKinds);
+      recentIndicatorIdsRef.current = next;
+      if (recentIndicatorIdsProp === undefined) setOwnRecentIndicatorIds(next);
+      onRecentIndicatorIdsChange?.(next);
+    },
+    [recentIndicatorIdsProp, onRecentIndicatorIdsChange, hiddenIndicatorKinds]
+  );
   // Where the right-click landed, in both coordinate spaces the menu needs: `menuX/menuY` against
   // the chart's own positioned root (to place the menu), `price`/`index` against the plot's own
   // scales (to say what the commands will act on). Captured at click time rather than read from
@@ -4436,6 +4454,8 @@ function CandlestickChartBody({
         onEditScript={onEditScript} onCreateScript={onCreateScript} onDeleteScript={onDeleteScript}
         onCreateStrategyFromIndicator={onCreateStrategyFromIndicator}
         favoriteIndicatorIds={favoriteIndicatorIds}
+        recentIndicatorIds={recentIndicatorIds}
+        onIndicatorUsed={onIndicatorUsed}
         toggleFavoriteIndicator={(key) =>
           setFavoriteIndicatorIds((ids) => (ids.includes(key) ? ids.filter((id) => id !== key) : [...ids, key]))
         }

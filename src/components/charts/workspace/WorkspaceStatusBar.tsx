@@ -3,6 +3,7 @@ import { MicIcon, PlugIcon, RedoIcon, RobotIcon, UndoIcon, CodeIcon } from "../.
 import { Popover } from "../../forms/Popover";
 import { speechRecognition } from "../../forms/Dictation";
 import { uiText } from "../candlestick/uiText";
+import { TypingDots } from "../../feedback/TypingDots";
 import { formatCountdown, marketSessionStatus, sessionSegmentsUtc, utcHHMM, type MarketSession } from "./marketSessions";
 
 /** Une connexion listée dans la fenêtre « Connexions » de la barre d'état. */
@@ -101,7 +102,7 @@ export interface WorkspaceStatusBarProps extends ChartWorkspaceStatusBar {
   /** Éditeur de scripts : bouton « <> » du groupe de gauche. */
   scripts?: { open: boolean; onToggle: () => void };
   /** Panneaux de l'application (discussion…) : un bouton chacun à la fin du groupe de gauche, qui ouvre le panneau de droite. */
-  panels?: { id: string; label: string; icon: ReactNode; open: boolean; onToggle: () => void; live?: boolean; attention?: boolean; badge?: number }[];
+  panels?: { id: string; label: string; icon: ReactNode; open: boolean; onToggle: () => void; live?: boolean; attention?: boolean; badge?: number; typing?: boolean }[];
 }
 
 function useNow(periodMs: number): Date {
@@ -269,12 +270,19 @@ export function WorkspaceStatusBar({ plan, onAgents, connections, history = true
             className={["lq-ws-status__button", "lq-ws-status__panel-button", p.open && "lq-ws-status__button--on", p.attention && !p.open && "lq-chart-workspace__app-panel-button--attention"].filter(Boolean).join(" ")}
             onClick={p.onToggle}
             aria-pressed={p.open}
-            aria-label={p.badge ? `${p.label} (${p.badge})` : p.label}
+            aria-label={[p.badge ? `${p.label} (${p.badge})` : p.label, p.typing && !p.open ? uiText("quelqu'un écrit", "someone is typing", "alguien está escribiendo") : null].filter(Boolean).join(", ")}
             title={p.label}
           >
             {p.icon}
-            {p.badge ? <span className="lq-chart-workspace__rail-badge" aria-hidden="true">{p.badge > 99 ? "99+" : p.badge}</span> : null}
-            {p.live ? <span className="lq-chart-workspace__rail-live" aria-hidden="true" /> : null}
+            {/* Quelqu'un écrit (panneau fermé) : trois points qui ondulent, à la place de la pastille « en ligne ». */}
+            {p.typing && !p.open ? (
+              <TypingDots variant="badge" size={3} />
+            ) : (
+              <>
+                {p.badge ? <span className="lq-chart-workspace__rail-badge" aria-hidden="true">{p.badge > 99 ? "99+" : p.badge}</span> : null}
+                {p.live ? <span className="lq-chart-workspace__rail-live" aria-hidden="true" /> : null}
+              </>
+            )}
           </button>
         ))}
       </div>

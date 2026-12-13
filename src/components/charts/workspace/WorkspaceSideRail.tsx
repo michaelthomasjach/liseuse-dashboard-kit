@@ -6,6 +6,7 @@ import type { ChartWorkspaceSidePanelTab } from "./useWorkspaceSidePanelState";
 import type { ChartWorkspaceGridLayout } from "./gridLayouts";
 import { WorkspaceLayoutMenu } from "./WorkspaceLayoutMenu";
 import { uiText } from "../candlestick/uiText";
+import { TypingDots } from "../../feedback/TypingDots";
 
 /** Noms accessibles des boutons du rail, dans la langue de l'interface (aussi lus par la visite guidée). */
 export const railLabels = () => ({
@@ -52,7 +53,7 @@ export interface WorkspaceSideRailProps {
   /** Boutons de l'application juste sous l'appareil photo (ex. graphique collaboratif). */
   captureActions?: WorkspaceRailAction[];
   /** Panneaux de l'application (ex. discussion) : un bouton chacun, juste au-dessus de l'appareil photo. */
-  appPanels?: { id: string; label: string; icon: ReactNode; badge?: number; live?: boolean; attention?: boolean }[];
+  appPanels?: { id: string; label: string; icon: ReactNode; badge?: number; live?: boolean; attention?: boolean; typing?: boolean }[];
   /** Boutons de l'application tout en bas du rail, sous l'aide (ex. fermer le graphique). */
   bottomActions?: WorkspaceRailAction[];
   onOpenHelp: () => void;
@@ -281,13 +282,19 @@ export function WorkspaceSideRail({
             type="button"
             className={["lq-chart__icon-button lq-chart-workspace__app-panel-button", on && "lq-chart__icon-button--active", p.attention && !on && "lq-chart-workspace__app-panel-button--attention"].filter(Boolean).join(" ")}
             onClick={() => onToggleTab(tab)}
-            aria-label={p.badge ? uiText(`${p.label} (${p.badge} nouveau${p.badge > 1 ? "x" : ""})`, `${p.label} (${p.badge} new)`, `${p.label} (${p.badge} nuevo${p.badge > 1 ? "s" : ""})`) : p.label}
+            aria-label={[p.badge ? uiText(`${p.label} (${p.badge} nouveau${p.badge > 1 ? "x" : ""})`, `${p.label} (${p.badge} new)`, `${p.label} (${p.badge} nuevo${p.badge > 1 ? "s" : ""})`) : p.label, p.typing && !on ? uiText("quelqu'un écrit", "someone is typing", "alguien está escribiendo") : null].filter(Boolean).join(", ")}
             aria-pressed={on}
             title={p.label}
           >
             {p.icon}
-            {p.badge ? <span className="lq-chart-workspace__rail-badge" aria-hidden="true">{p.badge > 99 ? "99+" : p.badge}</span> : null}
-            {p.live ? <span className="lq-chart-workspace__rail-live" aria-hidden="true" /> : null}
+            {p.typing && !on ? (
+              <TypingDots variant="badge" size={3} />
+            ) : (
+              <>
+                {p.badge ? <span className="lq-chart-workspace__rail-badge" aria-hidden="true">{p.badge > 99 ? "99+" : p.badge}</span> : null}
+                {p.live ? <span className="lq-chart-workspace__rail-live" aria-hidden="true" /> : null}
+              </>
+            )}
           </button>
         );
       })}

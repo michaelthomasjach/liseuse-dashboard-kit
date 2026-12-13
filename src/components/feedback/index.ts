@@ -19,3 +19,6 @@ export type { AlertListProps, AlertListItem, AlertLevel } from "./AlertList";
 export { ProgressCircle } from "./ProgressCircle";
 export type { ProgressCircleProps } from "./ProgressCircle";
 export type { ProgressCircleSize } from "./ProgressCircle";
+
+export { TypingDots } from "./TypingDots";
+export type { TypingDotsProps } from "./TypingDots";

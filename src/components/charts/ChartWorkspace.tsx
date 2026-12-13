@@ -96,6 +96,7 @@ import { ColorPreferencesProvider, type ColorPreferences } from "../forms/ColorP
 import { getIndicatorLanguage, indicatorLanguageOf, setIndicatorLanguage, type IndicatorLanguage } from "./candlestick/indicatorLanguage";
 import { indicatorCatalogEntry } from "./candlestick/indicatorCatalog";
 import { uiText } from "./candlestick/uiText";
+import { TypingDots } from "../feedback/TypingDots";
 import { normalizeFutureCandlesSettings, type FutureCandlesSettings, type ProjectedCandlesBySymbol } from "./candlestick/futureCandles";
 
 /** A stable empty list, so a workspace given no brokers does not hand `useBrokerState` a fresh
@@ -117,6 +118,8 @@ export interface ChartWorkspaceAppPanel {
   live?: boolean;
   /** Le bouton clignote une fois toutes les 10 secondes pour attirer l'œil (messages non lus…). */
   attention?: boolean;
+  /** Trois points qui ondulent sur le bouton, panneau fermé : quelqu'un écrit dans la discussion. */
+  typing?: boolean;
   /** Information affichée à droite du titre, dans l'en-tête du panneau ouvert (« 3 en ligne »…). */
   headerInfo?: import("react").ReactNode;
   /** Téléphone : le panneau a aussi son onglet dans la barre du bas, juste à gauche de « Paramètres ». */
@@ -1915,6 +1918,7 @@ function ChartWorkspaceBody({
                   ...(p.badge !== undefined ? { badge: p.badge } : {}),
                   ...(p.live ? { live: true } : {}),
                   ...(p.attention ? { attention: true } : {}),
+                  ...(p.typing ? { typing: true } : {}),
                 })),
               }
             : {})}
@@ -2194,7 +2198,7 @@ function ChartWorkspaceBody({
           onCapture={(action) => void captureFrontPanel(action)}
           actions={railActions}
           captureActions={railCaptureActions}
-          appPanels={showStatusBar && statusBar ? undefined : appPanels?.map(({ id, label, icon, badge, live, attention }) => ({ id, label, icon, ...(badge !== undefined ? { badge } : {}), ...(live ? { live } : {}), ...(attention ? { attention } : {}) }))}
+          appPanels={showStatusBar && statusBar ? undefined : appPanels?.map(({ id, label, icon, badge, live, attention, typing }) => ({ id, label, icon, ...(badge !== undefined ? { badge } : {}), ...(live ? { live } : {}), ...(attention ? { attention } : {}), ...(typing ? { typing } : {}) }))}
           bottomActions={railBottomActions}
           movedToTopBar={showTopBar && topBar !== undefined}
           onOpenHelp={() => {
@@ -2317,11 +2321,15 @@ function ChartWorkspaceBody({
                   className={["lq-chart-workspace__mobile-bottomnav-item", on && "lq-chart-workspace__mobile-bottomnav-item--active"].filter(Boolean).join(" ")}
                   onClick={() => toggleTab(`app:${p.id}`)}
                   aria-current={on ? "page" : undefined}
-                  aria-label={p.label}
+                  aria-label={p.typing && !on ? `${p.label}, ${uiText("quelqu'un écrit", "someone is typing", "alguien está escribiendo")}` : p.label}
                 >
                   <span className="lq-chart-workspace__mobile-bottomnav-icon">
                     {p.icon}
-                    {p.badge ? <span className="lq-chart-workspace__mobile-bottomnav-badge">{p.badge > 99 ? "99+" : p.badge}</span> : null}
+                    {p.typing && !on ? (
+                      <TypingDots variant="badge" size={3} />
+                    ) : p.badge ? (
+                      <span className="lq-chart-workspace__mobile-bottomnav-badge">{p.badge > 99 ? "99+" : p.badge}</span>
+                    ) : null}
                   </span>
                   {p.mobileLabel ?? p.label}
                 </button>

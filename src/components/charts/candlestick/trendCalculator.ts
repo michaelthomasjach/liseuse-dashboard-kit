@@ -427,6 +427,49 @@ export function maState(mm: number, ref: number, price: number): number {
  * Toutes les valeurs d'une UT, bougie par bougie (f_all). `shift` : l'objet de l'avant-dernière bougie (dernière
  * clôturée) au lieu de la dernière ; `tc` reste celui de la bougie en cours. `tfMs` : durée d'une bougie de l'UT.
  */
+/** Three Line Break sur les clôtures (f_lb), avec `lines` lignes de retournement (3 par défaut). La première bougie
+ *  pose la première brique (ouverture → clôture) ; ensuite une clôture au-delà de la dernière brique la prolonge dans
+ *  le même sens, et une clôture au-delà de l'extrême des `lines` dernières briques la retourne. `next` calcule la
+ *  brique de la bougie sans l'appliquer (l'appelant peut lire l'état d'avant), `apply` l'applique. */
+export class LineBreak {
+  /** Sens de la dernière brique : 1 haussière, -1 baissière, 0 avant la première bougie. */
+  dir = 0;
+  /** Briques de suite dans le sens `dir`. */
+  cnt = 0;
+  /** Hauts et bas des dernières briques, la plus récente en tête. */
+  highs: number[] = [];
+  lows: number[] = [];
+  /** Briques haussières posées depuis le début, hors la brique de départ de la première bougie. */
+  upBricks = 0;
+  constructor(readonly lines = 3) {}
+  /** Niveau de clôture qui retournerait la tendance : plus bas (ou plus haut) des `lines` dernières briques. */
+  reversalLevel(): number {
+    if (this.highs.length === 0) return NaN;
+    return this.dir === 1 ? Math.min(...this.lows) : Math.max(...this.highs);
+  }
+  next(open: number, close: number): { first: boolean; dir: number; high: number; low: number } {
+    if (this.highs.length === 0) return { first: true, dir: close >= open ? 1 : -1, high: Math.max(open, close), low: Math.min(open, close) };
+    const h1 = this.highs[0], l1 = this.lows[0];
+    if (this.dir === 1) {
+      if (close > h1) return { first: false, dir: 1, high: close, low: h1 };
+      if (close < Math.min(...this.lows)) return { first: false, dir: -1, high: l1, low: close };
+    } else {
+      if (close < l1) return { first: false, dir: -1, high: l1, low: close };
+      if (close > Math.max(...this.highs)) return { first: false, dir: 1, high: close, low: h1 };
+    }
+    return { first: false, dir: 0, high: NaN, low: NaN };
+  }
+  apply(step: { first: boolean; dir: number; high: number; low: number }): void {
+    if (step.dir === 0) return;
+    this.highs.unshift(step.high);
+    this.lows.unshift(step.low);
+    if (this.highs.length > Math.max(1, this.lines)) { this.highs.pop(); this.lows.pop(); }
+    this.cnt = step.first || step.dir !== this.dir ? 1 : this.cnt + 1;
+    this.dir = step.dir;
+    if (step.dir === 1 && !step.first) this.upBricks++;
+  }
+}
+
 export function computeUtData(c: Candle[], cfg: TrendCalcSettings, shift: boolean, tfMs: number): UtData {
   const n = c.length;
   if (n === 0) return emptyUtData();
@@ -455,9 +498,9 @@ export function computeUtData(c: Candle[], cfg: TrendCalcSettings, shift: boolea
   let stStart = NaN, stBase = NaN, stExt = NaN, stPrev = 0, stFull = false, sRgU = 0, sRgD = 0;
   const stHs = trNew();
   // f_lb
-  let lbDir = 0, lbCnt = 0, h1 = NaN, l1 = NaN, h2 = NaN, l2 = NaN, h3 = NaN, l3 = NaN, lbStart = NaN, lbBase = NaN, lRgU = 0, lRgD = 0;
+  const lb = new LineBreak(3);
+  let lbStart = NaN, lbBase = NaN, lRgU = 0, lRgD = 0;
   const lbHs = trNew();
-  const nz = (v: number, d: number) => (isNa(v) ? d : v);
 
   const want = shift ? n - 2 : n - 1;
   let out: UtData | null = null;
@@ -508,36 +551,18 @@ export function computeUtData(c: Candle[], cfg: TrendCalcSettings, shift: boolea
     const [uA, uB] = hU.push(dirA0);
 
     // 3 Line Break (f_lb)
-    if (isNa(h1)) {
-      h1 = Math.max(k.open, k.close);
-      l1 = Math.min(k.open, k.close);
-      lbDir = k.close >= k.open ? 1 : -1;
-      lbCnt = 1;
+    const lbStep = lb.next(k.open, k.close);
+    if (lbStep.first) {
       lbStart = i;
       lbBase = k.open;
-    } else {
-      const lowest3 = Math.min(l1, nz(l2, l1), nz(l3, l1));
-      const highest3 = Math.max(h1, nz(h2, h1), nz(h3, h1));
-      let newH = NaN, newL = NaN, newDir = 0;
-      const cc = k.close;
-      if (lbDir === 1) {
-        if (cc > h1) { newL = h1; newH = cc; newDir = 1; } else if (cc < lowest3) { newH = l1; newL = cc; newDir = -1; }
-      } else {
-        if (cc < l1) { newH = l1; newL = cc; newDir = -1; } else if (cc > highest3) { newL = h1; newH = cc; newDir = 1; }
-      }
-      if (newDir !== 0) {
-        if (newDir !== lbDir) {
-          const dLen = i - lbStart;
-          trAdd(lbHs[trIdx(lbDir, regDom(lRgU, lRgD, dLen))], lbCnt, dLen, lbDir === 1 ? h1 - lbBase : l1 - lbBase, cfg.lbAvgLen, i);
-          lbStart = i;
-          lbBase = newDir === 1 ? newL : newH;
-          lRgU = 0; lRgD = 0;
-        }
-        h3 = h2; l3 = l2; h2 = h1; l2 = l1; h1 = newH; l1 = newL;
-        lbCnt = newDir === lbDir ? lbCnt + 1 : 1;
-        lbDir = newDir;
-      }
+    } else if (lbStep.dir !== 0 && lbStep.dir !== lb.dir) {
+      const dLen = i - lbStart;
+      trAdd(lbHs[trIdx(lb.dir, regDom(lRgU, lRgD, dLen))], lb.cnt, dLen, lb.dir === 1 ? lb.highs[0] - lbBase : lb.lows[0] - lbBase, cfg.lbAvgLen, i);
+      lbStart = i;
+      lbBase = lbStep.dir === 1 ? lbStep.low : lbStep.high;
+      lRgU = 0; lRgD = 0;
     }
+    lb.apply(lbStep);
     lRgU += trReg === 1 ? 1 : 0;
     lRgD += trReg === -1 ? 1 : 0;
 
@@ -562,8 +587,8 @@ export function computeUtData(c: Candle[], cfg: TrendCalcSettings, shift: boolea
     if (i < want) continue;
     if (i > want) break;
 
-    const rev = lbDir === 1 ? Math.min(l1, nz(l2, l1), nz(l3, l1)) : Math.max(h1, nz(h2, h1), nz(h3, h1));
-    const lbS = trStats(lbHs[trIdx(lbDir, trReg)], lbCnt, cfg.lbProbLen, i);
+    const rev = lb.reversalLevel();
+    const lbS = trStats(lbHs[trIdx(lb.dir, trReg)], lb.cnt, cfg.lbProbLen, i);
     const nNow = dirNow === 0 || isNa(stStart) ? NaN : i - stStart + 1;
     const stS = trStats(stHs[trIdx(dirNow, trReg)], nNow, cfg.stProbLen, i);
     const okSt = dirNow !== 0;
@@ -576,7 +601,7 @@ export function computeUtData(c: Candle[], cfg: TrendCalcSettings, shift: boolea
       sav: okSt ? stS.aAvg : NaN, smd: okSt ? stS.aMed : NaN, sp: okSt ? stS.prob : NaN,
       spt: dirNow === 0 || isNa(stBase) ? NaN : k.close - stBase,
       spav: okSt ? stS.pAvg : NaN, spmd: okSt ? stS.pMed : NaN,
-      ld: lbDir, lc: lbCnt, lr: rev, la: lbS.aAvg, lm: lbS.aMed, lp: lbS.prob, lq: lbS.probMed,
+      ld: lb.dir, lc: lb.cnt, lr: rev, la: lbS.aAvg, lm: lbS.aMed, lp: lbS.prob, lq: lbS.probMed,
       bn: isNa(lbStart) ? NaN : i - lbStart + 1, bav: lbS.dAvg, bmd: lbS.dMed,
       pt: isNa(lbBase) ? NaN : k.close - lbBase, pav: lbS.pAvg, pmd: lbS.pMed,
       cl: k.close, am: atrMa0[i], dam: dirA0, uA, uB,

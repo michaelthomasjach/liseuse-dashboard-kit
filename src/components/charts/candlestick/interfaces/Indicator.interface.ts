@@ -68,6 +68,20 @@ export interface Indicator {
    *  (vert à l'achat, rouge à la vente : couleurs de la ligne). Défaut vrai ; opacité (%) défaut 18. */
   strategyTradeFill?: boolean;
   strategyTradeFillOpacity?: number;
+  /** "longSignal" only (« Signal Long RSI/MACD/3LB ») — `period` est la période du RSI (14). SMA rapide et lente du
+   *  RSI (14 / 50), MACD (12 / 26 / 9), lignes du Three Line Break (3), seuil du RSI (50), décalage du RSI comparé
+   *  (3 bougies), couleur de la pastille (vert) et pastille sur chaque bougie valide (faux : la première de chaque
+   *  série seulement). Voir `LONG_SIGNAL_DEFAULTS` (longSignal.ts). */
+  lsigSmaFast?: number;
+  lsigSmaSlow?: number;
+  lsigMacdFast?: number;
+  lsigMacdSlow?: number;
+  lsigMacdSignal?: number;
+  lsigLines?: number;
+  lsigLevel?: number;
+  lsigLookback?: number;
+  lsigColor?: string;
+  lsigEveryBar?: boolean;
   /** "maRibbon" only — les six longueurs (8, 13, 21, 34, 55, 89 par défaut), le type de moyenne (EMA par défaut),
    *  les six couleurs (absentes : arc-en-ciel du thème jour / nuit), l'opacité (%) des bandes (25), les couleurs selon
    *  l'alignement (faux) et les triangles ▲ / ▼ aux alignements complets (vrai). Voir maRibbon.ts. */

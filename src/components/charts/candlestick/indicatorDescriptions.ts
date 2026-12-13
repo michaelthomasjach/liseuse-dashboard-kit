@@ -1297,6 +1297,30 @@ Un ruban large signale une tendance forte ; un ruban qui se pince annonce souven
 Avec l'option « Couleurs selon la tendance », les bandes passent en dégradé de verts quand les six moyennes sont rangées en hausse, en dégradé de rouges quand elles le sont en baisse, et l'arc-en-ciel s'atténue tant que l'alignement est mixte. La légende donne les six valeurs et l'état.
 
 Comme toute moyenne mobile, le ruban suit les prix avec retard : il confirme une tendance plus qu'il ne l'anticipe.`,
+  longSignal: `**Cet indicateur pose une pastille verte « L » sous la bougie où six conditions haussières sont réunies à la clôture**, calculées sur les bougies du graphique : RSI, deux moyennes du RSI, MACD et Three Line Break.
+
+## Les six critères
+
+Une bougie N est LONG quand, à sa clôture :
+
+1. **Three Line Break haussier** : la brique en cours du 3 Line Break (sur les clôtures, 3 lignes) est haussière, et au moins une brique haussière a été posée.
+2. **SMA 14 du RSI au-dessus de la SMA 50 du RSI.**
+3. **SMA 14 du RSI en hausse** : plus haute que sur la bougie précédente.
+4. **RSI 14 au-dessus de 50.**
+5. **RSI 14 plus haut qu'il y a 3 bougies.**
+6. **MACD 12/26/9 au-dessus de sa ligne de signal.**
+
+## Lecture du graphique
+
+Par défaut, la pastille n'apparaît que sur **la première bougie** où les six critères deviennent vrais, quand la précédente ne les réunissait pas : un départ de série, pas chaque bougie d'une tendance déjà installée. L'option « Pastille sur chaque bougie valide » marque toutes les bougies où les conditions sont vraies. Le survol d'une pastille rappelle les six critères.
+
+## Réglages
+
+Les périodes du RSI, des deux SMA et du MACD, le nombre de lignes du Line Break, le seuil de 50, le décalage de 3 bougies et la couleur de la pastille se règlent.
+
+## Ce qu'il ne dit pas
+
+Le signal confirme un élan haussier déjà en cours : tous ses composants suivent le prix. Il ne donne ni stop ni objectif, et une pastille n'est définitive qu'à la clôture de sa bougie.`,
   supertrendStrategy: `**Cette stratégie prend un trade à chaque retournement du Supertrend**, avec un stop et trois objectifs posés dès l'entrée.
 
 ## Les règles

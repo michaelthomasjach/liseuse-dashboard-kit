@@ -15,6 +15,9 @@ export type IndicatorKind =
   /** « Stratégie Supertrend » : un trade à chaque retournement du Supertrend, stop sur la ligne, TP1-3 à 1 / 1,5 / 2 fois
    *  la distance entrée-stop — voir `computeSupertrendStrategy` (supertrendStrategy.ts). */
   | "supertrendStrategy"
+  /** « Signal Long RSI/MACD/3LB » : une pastille L sous les bougies où RSI, SMA du RSI, MACD et Three Line Break
+   *  sont tous haussiers — voir `computeLongSignal` (longSignal.ts). */
+  | "longSignal"
   /** « Ruban arc-en-ciel (6 MM) » : six moyennes mobiles et cinq bandes remplies entre elles — voir maRibbon.ts. */
   | "maRibbon"
   | "parabolicSar"

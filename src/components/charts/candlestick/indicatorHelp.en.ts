@@ -394,6 +394,31 @@ export const INDICATOR_HELP_DETAILS_EN: Partial<Record<IndicatorKind, IndicatorH
     ],
     related: ["supertrend", "chandelierExit", "bollinger", "chop"],
   },
+  longSignal: {
+    formula: [
+      "RSI = Wilder RSI of closes over N candles (14); SMAf = SMA(RSI, 14); SMAs = SMA(RSI, 50)",
+      "MACD = EMA(C, 12) − EMA(C, 26); signal = EMA(MACD, 9)",
+      "3 Line Break on closes: bullish brick if C > high of the last brick (uptrend) or C > highest of the last 3 bricks (reversal); mirror on the way down",
+      "1. current 3LB brick bullish, at least one bullish brick drawn",
+      "2. SMAf(t) > SMAs(t); 3. SMAf(t) > SMAf(t−1)",
+      "4. RSI(t) > 50; 5. RSI(t) > RSI(t−3)",
+      "6. MACD(t) > signal(t)",
+      "LONG(t) = all six true; badge if LONG(t) and not LONG(t−1)",
+    ],
+    formulaNotes: "The first candle draws the starting Line Break brick, which does not count as a bullish brick. While a value is warming up (fewer than 50 RSI candles for the slow SMA), its criterion is false.",
+    params: [
+      PERIOD(14, "RSI period."),
+      { label: "Fast and slow SMA of the RSI", defaultValue: "14 / 50", range: "1 to 500 candles", description: "Criteria 2 and 3: the fast one above the slow one, and rising.", tab: "Entrées" },
+      { label: "MACD", defaultValue: "12 / 26 / 9", range: "1 to 500 candles", description: "Fast EMA, slow EMA and signal of criterion 6.", tab: "Entrées" },
+      { label: "Line Break lines", defaultValue: "3", range: "1 to 10", description: "Number of bricks whose extreme must be exceeded to reverse the trend.", tab: "Entrées" },
+      { label: "RSI threshold", defaultValue: "50", range: "0 to 100", description: "Criterion 4.", tab: "Entrées" },
+      { label: "RSI compared with N candles earlier", defaultValue: "3", range: "1 to 100", description: "Criterion 5.", tab: "Entrées" },
+      { label: "L badge", defaultValue: "Green", description: "Badge color; the checkbox hides it.", tab: "Style" },
+      { label: "Badge on every valid candle", defaultValue: "No", description: "No: one badge on the first candle of each LONG run. Yes: one on every LONG candle.", tab: "Style" },
+      LEGEND_HELP_PARAM,
+    ],
+    related: ["rsi", "macd", "trendCalculator"],
+  },
   supertrend: {
     formula: [
       "Mid(t) = (H(t) + L(t)) / 2 ; ATR(t) over N periods (see ATR)",

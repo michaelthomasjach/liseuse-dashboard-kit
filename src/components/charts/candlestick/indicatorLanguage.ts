@@ -45,6 +45,10 @@ const NAMES: Partial<Record<IndicatorKind, Partial<Record<IndicatorLanguage, Nam
     en: { label: "Expected Daily Volatility (ATR)", shortLabel: "Daily vol. ATR" },
     es: { label: "Volatilidad diaria esperada (ATR)", shortLabel: "Vol. diaria ATR" },
   },
+  longSignal: {
+    en: { label: "Long Signal RSI/MACD/3LB", shortLabel: "Long Signal" },
+    es: { label: "Señal Long RSI/MACD/3LB", shortLabel: "Señal Long" },
+  },
   trendCalculator: {
     en: { label: "MTF Trend Calculator", shortLabel: "MTF trend" },
     es: { label: "Calculadora de tendencia MTF", shortLabel: "Tendencia MTF" },

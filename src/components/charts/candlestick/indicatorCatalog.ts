@@ -297,6 +297,18 @@ export const INDICATOR_CATALOG: IndicatorCatalogEntry[] = [
     pane: "price",
     category: "Stratégies",
   },
+  // « Signal Long RSI/MACD/3LB » : pastille L sous la bougie quand RSI, SMA14/50 du RSI, MACD et Three Line Break sont
+  // tous haussiers (six critères, longSignal.ts) ; `period` est la période du RSI.
+  {
+    kind: "longSignal",
+    label: "Signal Long RSI/MACD/3LB",
+    shortLabel: "Signal Long",
+    defaultPeriod: 14,
+    hasPeriod: true,
+    hasStdDev: false,
+    pane: "price",
+    category: "Stratégies",
+  },
   {
     kind: "parabolicSar",
     label: "Parabolic SAR",
@@ -591,6 +603,8 @@ export function indicatorLabel(indicator: Indicator): string {
   if (indicator.kind === "zigzag") return `${entry.shortLabel}(${indicator.zigzagDeviation ?? 5}%)`;
   if (indicator.kind === "supertrendStrategy")
     return `${entry.shortLabel}(${indicator.period},${indicator.supertrendMultiplier ?? 3} · ${indicator.strategyTp1 ?? 1}/${indicator.strategyTp2 ?? 1.5}/${indicator.strategyTp3 ?? 2})`;
+  if (indicator.kind === "longSignal")
+    return `${entry.shortLabel}(${indicator.period},${indicator.lsigSmaFast ?? 14}/${indicator.lsigSmaSlow ?? 50} · ${indicator.lsigMacdFast ?? 12}/${indicator.lsigMacdSlow ?? 26}/${indicator.lsigMacdSignal ?? 9} · ${indicator.lsigLines ?? 3}LB)`;
   if (indicator.kind === "maRibbon")
     return `${entry.shortLabel}(${(indicator.ribbonMaType ?? "ema").toUpperCase()} ${maRibbonLengths(indicator.ribbonLengths).join(",")})`;
   if (indicator.kind === "supertrend") return `${entry.shortLabel}(${indicator.period},${indicator.supertrendMultiplier ?? 3})`;

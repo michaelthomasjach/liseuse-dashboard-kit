@@ -4,6 +4,7 @@ import type * as d3 from "d3";
 import { PlusIcon } from "../../../icons";
 import { ChartEventTooltip } from "../../EventTooltip";
 import { CandleDetectionHoverTip } from "./CandleDetectionHoverTip";
+import { LongSignalHoverTip } from "./LongSignalHoverTip";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import type { ChartEvent } from "../interfaces/ChartEvent.interface";
@@ -274,6 +275,16 @@ export function ChartHoverBadges({
 
   return (
     <>
+      <LongSignalHoverTip
+        hoverIndex={outsideData ? null : hoverIndex}
+        hoverY={hoverY}
+        data={data}
+        indicatorValues={indicatorValues}
+        zoomedXScale={zoomedXScale}
+        zoomedPriceScale={zoomedPriceScale}
+        dims={dims}
+        priceHeight={priceHeight}
+      />
       <CandleDetectionHoverTip
         hoverIndex={outsideData ? null : hoverIndex}
         hoverY={hoverY}

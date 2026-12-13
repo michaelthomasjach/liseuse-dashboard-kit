@@ -7,6 +7,7 @@ import { IndicatorWatermarkField } from "./IndicatorWatermarkField";
 import { InputNumber } from "../../../forms/InputNumber";
 import { Input } from "../../../forms/Input";
 import { SUPERTREND_STRATEGY_DEFAULTS as STS } from "../supertrendStrategy";
+import { LONG_SIGNAL_DEFAULTS as LSIG } from "../longSignal";
 import { MA_RIBBON_DEFAULTS as RIB, maRibbonLengths, type MaRibbonType } from "../maRibbon";
 import { EXPECTED_VOLATILITY_DEFAULTS as EV, EXPECTED_VOLATILITY_TIMEFRAMES } from "../expectedVolatility";
 import { RANGE_DETECTION_DEFAULTS as RD } from "../rangeDetection";
@@ -138,7 +139,7 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
     );
   }
   if (entry.hasPeriod) {
-    calc.push(<NumberSetting key="period" label={d.kind === "supertrendStrategy" ? uiText("Période de l'ATR", "ATR period", "Período del ATR") : uiText("Période", "Period", "Período")} suffix={uiText("bougies", "candles", "velas")} min={1} max={500} value={d.period} def={defaults.period} onSet={(v) => set({ period: v })} />);
+    calc.push(<NumberSetting key="period" label={d.kind === "supertrendStrategy" ? uiText("Période de l'ATR", "ATR period", "Período del ATR") : d.kind === "longSignal" ? uiText("Période du RSI", "RSI period", "Período del RSI") : uiText("Période", "Period", "Período")} suffix={uiText("bougies", "candles", "velas")} min={1} max={500} value={d.period} def={defaults.period} onSet={(v) => set({ period: v })} />);
   }
   if (d.kind === "donchian") {
     calc.push(
@@ -249,6 +250,19 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
           }}
         />
       ))
+    );
+  }
+  if (d.kind === "longSignal") {
+    const c = uiText("bougies", "candles", "velas");
+    calc.push(
+      <NumberSetting key="lsf" label={uiText("SMA rapide du RSI", "Fast SMA of the RSI", "SMA rápida del RSI")} suffix={c} min={1} max={500} value={d.lsigSmaFast} def={LSIG.smaFast} onSet={(v) => set({ lsigSmaFast: v })} />,
+      <NumberSetting key="lss" label={uiText("SMA lente du RSI", "Slow SMA of the RSI", "SMA lenta del RSI")} suffix={c} min={1} max={500} value={d.lsigSmaSlow} def={LSIG.smaSlow} onSet={(v) => set({ lsigSmaSlow: v })} />,
+      <NumberSetting key="lmf" label={uiText("MACD : EMA rapide", "MACD: fast EMA", "MACD: EMA rápida")} suffix={c} min={1} max={500} value={d.lsigMacdFast} def={LSIG.macdFast} onSet={(v) => set({ lsigMacdFast: v })} />,
+      <NumberSetting key="lms" label={uiText("MACD : EMA lente", "MACD: slow EMA", "MACD: EMA lenta")} suffix={c} min={1} max={500} value={d.lsigMacdSlow} def={LSIG.macdSlow} onSet={(v) => set({ lsigMacdSlow: v })} />,
+      <NumberSetting key="lmg" label={uiText("MACD : signal", "MACD: signal", "MACD: señal")} suffix={c} min={1} max={500} value={d.lsigMacdSignal} def={LSIG.macdSignal} onSet={(v) => set({ lsigMacdSignal: v })} />,
+      <NumberSetting key="llb" label={uiText("Lignes du Line Break", "Line Break lines", "Líneas del Line Break")} min={1} max={10} value={d.lsigLines} def={LSIG.lines} hint={uiText("Briques à dépasser pour retourner la tendance (Three Line Break : 3).", "Bricks to exceed to reverse the trend (Three Line Break: 3).", "Ladrillos que superar para invertir la tendencia (Three Line Break: 3).")} onSet={(v) => set({ lsigLines: v })} />,
+      <NumberSetting key="llv" label={uiText("Seuil du RSI", "RSI threshold", "Umbral del RSI")} min={0} max={100} value={d.lsigLevel} def={LSIG.level} onSet={(v) => set({ lsigLevel: v })} />,
+      <NumberSetting key="llk" label={uiText("RSI comparé à N bougies avant", "RSI compared with N candles earlier", "RSI comparado con N velas antes")} suffix={c} min={1} max={100} value={d.lsigLookback} def={LSIG.lookback} onSet={(v) => set({ lsigLookback: v })} />
     );
   }
   if (d.kind === "supertrendStrategy") {
@@ -852,6 +866,10 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
         />
       )
     );
+  } else if (d.kind === "longSignal") {
+    trace.push(
+      <TraceRow key="lsig" name={uiText("Pastille L", "L badge", "Pastilla L")} visible={shown} colors={[{ value: d.lsigColor ?? LSIG.color, onChange: (c: string) => set({ lsigColor: c }), onReset: () => set({ lsigColor: undefined }) }]} />
+    );
   } else if (d.kind === "supertrendStrategy") {
     const one = (key: keyof Indicator, fallback: string) => [{ value: (d[key] as string | undefined) ?? fallback, onChange: (c: string) => set({ [key]: c } as Partial<Indicator>), onReset: () => set({ [key]: undefined } as Partial<Indicator>) }];
     trace.push(
@@ -1067,6 +1085,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
     check("stsp", uiText("Étiquettes SL / TP1-3 du dernier trade", "SL / TP1-3 labels of the last trade", "Etiquetas SL / TP1-3 de la última operación"), d.strategyShowLabels ?? true, (c) => set({ strategyShowLabels: c }));
     check("stsf", uiText("Remplir entre clôture et Supertrend pendant le trade", "Fill between close and Supertrend during the trade", "Rellenar entre cierre y Supertrend durante la operación"), d.strategyTradeFill ?? true, (c) => set({ strategyTradeFill: c }));
   }
+  if (d.kind === "longSignal") check("lsev", uiText("Pastille sur chaque bougie valide", "Badge on every valid candle", "Pastilla en cada vela válida"), d.lsigEveryBar ?? LSIG.everyBar, (c) => set({ lsigEveryBar: c }));
   if (d.kind === "maRibbon") {
     check("ribtc", uiText("Couleurs selon la tendance (verts alignés en hausse, rouges en baisse)", "Colors by trend (greens when aligned up, reds when aligned down)", "Colores según la tendencia (verdes alineados al alza, rojos a la baja)"), d.ribbonTrendColors ?? RIB.trendColors, (c) => set({ ribbonTrendColors: c }));
     check("ribsig", uiText("Triangles ▲ / ▼ aux alignements complets", "▲ / ▼ triangles on full alignments", "Triángulos ▲ / ▼ en las alineaciones completas"), d.ribbonShowSignals ?? RIB.showSignals, (c) => set({ ribbonShowSignals: c }));

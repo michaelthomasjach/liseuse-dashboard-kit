@@ -1277,6 +1277,30 @@ A wide ribbon signals a strong trend; a pinching ribbon often announces a pause.
 With the "Colors by trend" option, the bands turn into a gradient of greens when the six averages are stacked upward, a gradient of reds when stacked downward, and the rainbow fades while the alignment is mixed. The legend shows the six values and the state.
 
 Like any moving average, the ribbon lags price: it confirms a trend more than it anticipates it.`,
+  longSignal: `**This indicator places a green “L” badge under the candle where six bullish conditions are all met at the close**, computed on the chart's candles: RSI, two moving averages of the RSI, MACD and Three Line Break.
+
+## The six criteria
+
+A candle N is LONG when, at its close:
+
+1. **Three Line Break up**: the current 3 Line Break brick (on closes, 3 lines) is bullish, and at least one bullish brick has been drawn.
+2. **SMA 14 of the RSI above the SMA 50 of the RSI.**
+3. **SMA 14 of the RSI rising**: higher than on the previous candle.
+4. **RSI 14 above 50.**
+5. **RSI 14 higher than 3 candles earlier.**
+6. **MACD 12/26/9 above its signal line.**
+
+## Reading the chart
+
+By default, the badge only appears on **the first candle** where the six criteria become true, when the previous one did not meet them: the start of a run, not every candle of an established trend. The “Badge on every valid candle” option marks every candle where the conditions are true. Hovering a badge recalls the six criteria.
+
+## Settings
+
+The periods of the RSI, of both SMAs and of the MACD, the number of Line Break lines, the threshold of 50, the 3-candle offset and the badge color can be set.
+
+## What it doesn't tell you
+
+The signal confirms bullish momentum already under way: all its components follow price. It gives no stop or target, and a badge is only final at the close of its candle.`,
   supertrendStrategy: `**This strategy takes a trade at every Supertrend flip**, with a stop and three targets set at entry.
 
 ## The rules

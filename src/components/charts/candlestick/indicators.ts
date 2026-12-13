@@ -26,6 +26,7 @@ import { computePatternRecognitionValues } from "./patternRecognition";
 import { computeCandleRecognitionValues } from "./candleRecognition";
 import { computeCandleDetectionValues, candleDetectionSettingsOf } from "./candleDetection";
 import { computeSupertrendStrategyValues, SUPERTREND_STRATEGY_DEFAULTS } from "./supertrendStrategy";
+import { computeLongSignalValues, longSignalOptionsOf } from "./longSignal";
 import { computeMaRibbonValues } from "./maRibbon";
 import { computeExpectedVolatilityValues, EXPECTED_VOLATILITY_DEFAULTS } from "./expectedVolatility";
 import { computeRangeDetectionValues, rangeDetectionSettingsOf } from "./rangeDetection";
@@ -911,6 +912,8 @@ export function computeIndicatorValues(
           indicator.strategyTp3 ?? SUPERTREND_STRATEGY_DEFAULTS.tp3,
         ],
       });
+    case "longSignal":
+      return computeLongSignalValues(data, longSignalOptionsOf(indicator), indicator.lsigEveryBar ?? false);
     case "maRibbon":
       return computeMaRibbonValues(data, { lengths: indicator.ribbonLengths, maType: indicator.ribbonMaType });
     case "chandelierExit":

@@ -450,6 +450,31 @@ export const INDICATOR_HELP_DETAILS: Partial<Record<IndicatorKind, IndicatorHelp
     ],
     related: ["supertrend", "chandelierExit", "bollinger", "chop"],
   },
+  longSignal: {
+    formula: [
+      "RSI = RSI de Wilder des clôtures sur N bougies (14) ; SMAr = SMA(RSI, 14) ; SMAl = SMA(RSI, 50)",
+      "MACD = EMA(C, 12) − EMA(C, 26) ; signal = EMA(MACD, 9)",
+      "3 Line Break sur les clôtures : brique haussière si C > haut de la dernière brique (tendance haussière) ou C > plus haut des 3 dernières briques (retournement) ; miroir en baisse",
+      "1. brique 3LB en cours haussière, au moins une brique haussière posée",
+      "2. SMAr(t) > SMAl(t) ; 3. SMAr(t) > SMAr(t−1)",
+      "4. RSI(t) > 50 ; 5. RSI(t) > RSI(t−3)",
+      "6. MACD(t) > signal(t)",
+      "LONG(t) = les six vrais ; pastille si LONG(t) et non LONG(t−1)",
+    ],
+    formulaNotes: "La première bougie pose la brique de départ du Line Break, qui ne compte pas comme brique haussière. Tant qu'une valeur est en amorçage (moins de 50 bougies de RSI pour la SMA lente), son critère est faux.",
+    params: [
+      PERIOD(14, "Période du RSI."),
+      { label: "SMA rapide et lente du RSI", defaultValue: "14 / 50", range: "1 à 500 bougies", description: "Critères 2 et 3 : la rapide au-dessus de la lente, et en hausse.", tab: "Entrées" },
+      { label: "MACD", defaultValue: "12 / 26 / 9", range: "1 à 500 bougies", description: "EMA rapide, EMA lente et signal du critère 6.", tab: "Entrées" },
+      { label: "Lignes du Line Break", defaultValue: "3", range: "1 à 10", description: "Nombre de briques dont il faut dépasser l'extrême pour retourner la tendance.", tab: "Entrées" },
+      { label: "Seuil du RSI", defaultValue: "50", range: "0 à 100", description: "Critère 4.", tab: "Entrées" },
+      { label: "RSI comparé à N bougies avant", defaultValue: "3", range: "1 à 100", description: "Critère 5.", tab: "Entrées" },
+      { label: "Pastille L", defaultValue: "Vert", description: "Couleur de la pastille ; la case la masque.", tab: "Style" },
+      { label: "Pastille sur chaque bougie valide", defaultValue: "Non", description: "Non : une pastille sur la première bougie de chaque série LONG. Oui : une sur chaque bougie LONG.", tab: "Style" },
+      LEGEND_HELP_PARAM,
+    ],
+    related: ["rsi", "macd", "trendCalculator"],
+  },
   supertrend: {
     formula: [
       "Milieu(t) = (H(t) + L(t)) / 2 ; ATR(t) sur N périodes (voir ATR)",

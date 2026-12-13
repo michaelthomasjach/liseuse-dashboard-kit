@@ -41,6 +41,8 @@ export interface CustomToolbarCatalogContext {
   canChangeTimeframe: boolean;
   /** Types d'indicateurs mis en favori dans le catalogue des indicateurs : proposés en premier. */
   favoriteIndicatorKinds: string[];
+  /** Voir `CandlestickChartProps.hiddenIndicatorKinds`. */
+  hiddenIndicatorKinds?: string[];
   zoomable: boolean;
   replay: boolean;
   fullscreenToggle: boolean;
@@ -89,7 +91,7 @@ export function buildCustomToolbarCatalog(ctx: CustomToolbarCatalogContext): Cus
   const timeframes: CustomToolbarToolDef[] = ctx.canChangeTimeframe
     ? (ctx.timeframes ?? []).flatMap((e) => (isTimeframeGroup(e) ? e.options : [e])).map((o) => ({ id: `tf:${o.value}`, label: `${uiText("Unité de temps :", "Timeframe:", "Temporalidad:")} ${o.label}`, group: uiText("Unités de temps", "Timeframes", "Temporalidades"), text: o.shortLabel ?? shortTimeframeLabel(o.label) }))
     : [];
-  const indicatorEntries = INDICATOR_CATALOG.filter((e) => e.pane !== "attached" && e.kind !== "correlation" && !isFundamentalKind(e.kind));
+  const indicatorEntries = INDICATOR_CATALOG.filter((e) => e.pane !== "attached" && e.kind !== "correlation" && !isFundamentalKind(e.kind) && !ctx.hiddenIndicatorKinds?.includes(e.kind));
   const toIndicator = (group: string) => (e: (typeof indicatorEntries)[number]): CustomToolbarToolDef => ({ id: `ind:${e.kind}`, label: e.label, group, text: e.shortLabel });
   const favorites = indicatorEntries.filter((e) => ctx.favoriteIndicatorKinds.includes(e.kind)).map(toIndicator(uiText("Indicateurs favoris", "Favorite indicators", "Indicadores favoritos")));
   const others = indicatorEntries.filter((e) => !ctx.favoriteIndicatorKinds.includes(e.kind)).map(toIndicator(uiText("Indicateurs", "Indicators", "Indicadores")));

@@ -359,6 +359,7 @@ function CandlestickChartBody({
   dayOpen,
   rangeLabels,
   communityIndicators,
+  hiddenIndicatorKinds,
   depth,
   tape,
   symbolSearch = false,
@@ -2396,8 +2397,11 @@ function CandlestickChartBody({
   // L'assistant ne propose que ce que le catalogue montre : un indicateur « communauté » que l'application ne cite pas
   // dans `communityIndicators` (réservé à une autre offre) lui reste inconnu.
   const aiIndicatorCatalog = useMemo(
-    () => (communityIndicators === undefined ? INDICATOR_CATALOG : INDICATOR_CATALOG.filter((e) => !e.community || communityIndicators.some((c) => c.kind === e.kind))),
-    [communityIndicators]
+    () =>
+      (communityIndicators === undefined ? INDICATOR_CATALOG : INDICATOR_CATALOG.filter((e) => !e.community || communityIndicators.some((c) => c.kind === e.kind))).filter(
+        (e) => !hiddenIndicatorKinds?.includes(e.kind)
+      ),
+    [communityIndicators, hiddenIndicatorKinds]
   );
   const aiChartBase = useAiChartContext({
     indicatorCatalog: aiIndicatorCatalog,
@@ -2777,7 +2781,7 @@ function CandlestickChartBody({
     onCustomToolbarsChange,
     plotLeft: dims.margin.left,
     plotWidth: dims.boundedWidth,
-    catalogContext: { timeframes, canChangeTimeframe: !!onTimeframeChange, favoriteIndicatorKinds: favoriteIndicatorIds, zoomable, replay, fullscreenToggle, futureCandlesTool },
+    catalogContext: { timeframes, canChangeTimeframe: !!onTimeframeChange, favoriteIndicatorKinds: favoriteIndicatorIds, hiddenIndicatorKinds, zoomable, replay, fullscreenToggle, futureCandlesTool },
     actions: {
       activeTool,
       toggleDrawingTool: (tool) => {
@@ -4424,6 +4428,7 @@ function CandlestickChartBody({
         addIndicator={addIndicator}
         customIndicators={customIndicators} addCustomIndicator={addCustomIndicator} symbolIsEquity={symbolIsEquity}
         communityIndicators={communityIndicators}
+        hiddenIndicatorKinds={hiddenIndicatorKinds}
         addCommunityScript={scripts !== undefined ? scriptingState.addCommunityScript : undefined}
         scripts={scriptingState.scripts} toggleScriptEnabled={scriptingState.toggleScriptEnabled}
         scriptPlacements={scriptPlacements}

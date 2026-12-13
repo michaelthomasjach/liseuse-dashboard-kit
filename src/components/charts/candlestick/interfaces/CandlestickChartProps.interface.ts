@@ -337,6 +337,10 @@ export interface CandlestickChartProps {
    *  (`IndicatorCatalogEntry.community`) ne sont proposés que s'ils y figurent ; absente, pas d'onglet, et ces
    *  indicateurs sont rangés dans leur catégorie de repli. */
   communityIndicators?: CommunityIndicatorEntry[];
+  /** Types d'indicateurs intégrés à ne pas proposer (onglet « Indicateurs » de la recherche, bascule automatique,
+   *  assistant) : un indicateur pas encore ouvert à tous, ou retiré d'une offre. Ceux déjà sur le graphique restent
+   *  affichés. */
+  hiddenIndicatorKinds?: IndicatorKind[];
   /** App-defined tools appended to the tools rail (see `ChartCustomTool`): one click arms a tool, the next click on
    *  the chart reports its price/date to that tool's `onPlace`. Requires `drawingTools`. */
   customTools?: ChartCustomTool[];

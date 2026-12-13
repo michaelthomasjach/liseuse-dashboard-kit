@@ -19,6 +19,7 @@ import { IndicatorPickerPanel } from "./IndicatorPickerPanel";
 import type { IndicatorPickerPrompts } from "./IndicatorModals";
 import { INDICATOR_CATALOG, localizedIndicatorCatalog } from "../indicatorCatalog";
 import { indicatorQueryMatch } from "../symbolSearchTabs";
+import type { IndicatorKind } from "../interfaces/IndicatorKind.interface";
 
 export type ChartModalsProps = DrawingEditModalProps &
   IndicatorModalsProps &
@@ -30,6 +31,8 @@ export type ChartModalsProps = DrawingEditModalProps &
   DrawingToolInfoModalProps & {
     /** Onglet « Indicateurs » dans la fenêtre de recherche (le catalogue « Ajouter un indicateur »). */
     indicatorTabEnabled?: boolean;
+    /** Voir `CandlestickChartProps.hiddenIndicatorKinds`. */
+    hiddenIndicatorKinds?: IndicatorKind[];
   };
 
 /** Every modal `CandlestickChart` itself owns (drawing edit, indicator picker/manager/settings,
@@ -45,18 +48,20 @@ export function ChartModals(props: ChartModalsProps) {
   const prompts: IndicatorPickerPrompts = { duplicatePrompt, setDuplicatePrompt, scriptToDelete, setScriptToDelete };
   // Défilement de la liste des indicateurs, gardé d'un onglet à l'autre et d'une ouverture à l'autre.
   const indicatorScrollTopRef = useRef(0);
-  const { customIndicators, scripts, communityIndicators, pickerTargetPane, addOnPane } = props;
+  const { customIndicators, scripts, communityIndicators, pickerTargetPane, addOnPane, hiddenIndicatorKinds } = props;
   // Noms qui font basculer la recherche sur « Indicateurs » : nom (langue de l'interface et nom de référence),
   // abréviation et identifiant de chaque indicateur proposé, indicateurs de l'application, scripts.
   const indicatorNames = useMemo(
     () => [
-      ...INDICATOR_CATALOG.filter((e) => e.kind !== "tpo").flatMap((e) => [e.label, e.shortLabel, e.kind]),
-      ...localizedIndicatorCatalog().flatMap((e) => [e.label, e.shortLabel]),
+      ...INDICATOR_CATALOG.filter((e) => e.kind !== "tpo" && !hiddenIndicatorKinds?.includes(e.kind)).flatMap((e) => [e.label, e.shortLabel, e.kind]),
+      ...localizedIndicatorCatalog()
+        .filter((e) => e.kind !== "tpo" && !hiddenIndicatorKinds?.includes(e.kind))
+        .flatMap((e) => [e.label, e.shortLabel]),
       ...(customIndicators ?? []).flatMap((d) => [d.label, d.shortLabel ?? ""]),
       ...scripts.map((s) => s.name),
       ...(communityIndicators ?? []).map((e) => e.label),
     ],
-    [customIndicators, scripts, communityIndicators]
+    [customIndicators, scripts, communityIndicators, hiddenIndicatorKinds]
   );
   const close = () => props.setSymbolSearchOpen(false);
   const indicatorTab = props.indicatorTabEnabled
@@ -80,6 +85,7 @@ export function ChartModals(props: ChartModalsProps) {
             symbolIsEquity={props.symbolIsEquity}
             addCustomIndicator={props.addCustomIndicator}
             communityIndicators={communityIndicators}
+            hiddenIndicatorKinds={hiddenIndicatorKinds}
             addCommunityScript={props.addCommunityScript}
             scripts={scripts}
             scriptPlacements={props.scriptPlacements}

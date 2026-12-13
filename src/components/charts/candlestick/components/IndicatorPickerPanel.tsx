@@ -128,6 +128,8 @@ export interface IndicatorPickerPanelProps {
   addCustomIndicator: (def: CustomIndicatorDef) => void;
   /** Onglet « Communauté » (voir `CandlestickChartProps.communityIndicators`) : absent, pas d'onglet. */
   communityIndicators?: CommunityIndicatorEntry[];
+  /** Voir `CandlestickChartProps.hiddenIndicatorKinds` : absents du catalogue et de ses catégories. */
+  hiddenIndicatorKinds?: IndicatorKind[];
   /** Ajoute le script d'un autre membre (copie en lecture seule). Absent : ses lignes ne sont pas proposées. */
   addCommunityScript?: (entry: CommunityIndicatorEntry) => void;
   scripts: ScriptDef[];
@@ -182,6 +184,7 @@ export function IndicatorPickerPanel({
   symbolIsEquity,
   addCustomIndicator,
   communityIndicators,
+  hiddenIndicatorKinds,
   addCommunityScript,
   scripts,
   scriptPlacements,
@@ -267,8 +270,8 @@ export function IndicatorPickerPanel({
             {Array.from(
               new Set([
                 FAVORITES_CATEGORY,
-                ...INDICATOR_CATALOG.filter((entry) => !entry.community).map((entry) => entry.category),
-                ...(communityIndicators === undefined ? INDICATOR_CATALOG.filter((entry) => entry.community).map((entry) => entry.fallbackCategory ?? entry.category) : []),
+                ...INDICATOR_CATALOG.filter((entry) => !entry.community && !hiddenIndicatorKinds?.includes(entry.kind)).map((entry) => entry.category),
+                ...(communityIndicators === undefined ? INDICATOR_CATALOG.filter((entry) => entry.community && !hiddenIndicatorKinds?.includes(entry.kind)).map((entry) => entry.fallbackCategory ?? entry.category) : []),
                 ...(customIndicators ?? []).map((def) => def.section),
                 // L'onglet des indicateurs partagés, quand l'application en fournit un (même vide : on y découvre
                 // qu'il existe). Les indicateurs « communauté » du catalogue n'ont pas d'autre catégorie alors.
@@ -412,7 +415,7 @@ export function IndicatorPickerPanel({
             // un (elle décide lesquels proposer) ; sinon dans leur catégorie de repli.
             // Noms dans la langue de l'interface ; la recherche trouve aussi le nom de référence (français) du catalogue.
             const referenceLabel = new Map(INDICATOR_CATALOG.map((entry) => [entry.kind, entry.label]));
-            const catalog = localizedIndicatorCatalog().filter((entry) => entry.kind !== "tpo" /* TPO : type de graphique désormais, plus un indicateur à ajouter */ && (!entry.community || communityIndicators === undefined)).map((entry) =>
+            const catalog = localizedIndicatorCatalog().filter((entry) => entry.kind !== "tpo" /* TPO : type de graphique désormais, plus un indicateur à ajouter */ && !hiddenIndicatorKinds?.includes(entry.kind) && (!entry.community || communityIndicators === undefined)).map((entry) =>
               entry.community && entry.fallbackCategory ? { ...entry, category: entry.fallbackCategory } : entry
             );
             const builtinOptions: PickerOption[] = (onPane ? catalog.filter((entry) => ATTACHABLE_KINDS.some((k) => k.kind === entry.kind)) : catalog).filter(

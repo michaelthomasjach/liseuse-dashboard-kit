@@ -3,8 +3,9 @@ import { blendColors, resolveThemedColor, resolveThemedDeep, surfaceModeOf, type
 import type { ChartFontDevice, ChartFontScales } from "./chartFontScales";
 import { getIndicatorLanguage, type IndicatorLanguage } from "./indicatorLanguage";
 
-/** Interrupteurs propres au type de graphique (menu des types) : bougie creuse, aires sous la courbe. */
-export const CHART_TYPE_STYLE_KEYS = ["hollowCandles", "lineFill", "lineMarkersArea", "stepLineArea"] as const;
+/** Interrupteurs propres au type de graphique (menu des types) : bougie creuse, aires sous la courbe, statistiques des
+ *  séries (Heikin Ashi, Renko, Line Break). */
+export const CHART_TYPE_STYLE_KEYS = ["hollowCandles", "lineFill", "lineMarkersArea", "stepLineArea", "heikinAshiRunStats", "renkoRunStats", "lineBreakRunStats"] as const;
 export type ChartTypeStyle = Partial<Record<(typeof CHART_TYPE_STYLE_KEYS)[number], boolean>>;
 
 /** Interrupteurs du type de graphique lus dans un style (absents ou faux : omis). */
@@ -205,6 +206,11 @@ export interface ChartStyleSettings {
   renkoAtrPeriod?: number;
   /** Line Break : nombre de lignes à dépasser pour un renversement. Défaut 3. */
   lineBreakLines?: number;
+  /** Interrupteur « Stats » du menu des types : bandeau des séries de même couleur (longueur moyenne, médiane, maximum,
+   *  série en cours) en bas du tracé, pour Heikin Ashi, Renko et Line Break. Défaut faux. */
+  heikinAshiRunStats?: boolean;
+  renkoRunStats?: boolean;
+  lineBreakRunStats?: boolean;
   /** TPO : minutes par lettre (1 à 60, défaut 30), durée d'un profil (défaut la séance), zone de valeur en % (défaut 70). */
   tpoBlockMinutes?: number;
   tpoPeriod?: "session" | "week" | "month";

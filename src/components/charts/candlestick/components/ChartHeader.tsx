@@ -465,13 +465,16 @@ export function ChartHeader({
               </button>
               {chartTypeSwitches?.[entry.mode] && (
                 <span className="lq-chart__display-mode-switch" title={chartTypeSwitches[entry.mode]!.label}>
-                  {/* Libellé court à côté de l'interrupteur : « Pleine / Creuse » pour les bougies, « Aire » pour les lignes. */}
+                  {/* Libellé court à côté de l'interrupteur : « Pleine / Creuse » pour les bougies, « Stats » pour Heikin Ashi,
+                      Renko et Line Break (bandeau des séries), « Aire » pour les lignes. */}
                   <span className="lq-chart__display-mode-switch-label" aria-hidden="true">
                     {entry.mode === "candle"
                       ? chartTypeSwitches[entry.mode]!.checked
                         ? uiText("Creuse", "Hollow", "Hueca")
                         : uiText("Pleine", "Filled", "Llena")
-                      : uiText("Aire", "Area", "Área")}
+                      : entry.mode === "heikinAshi" || entry.mode === "renko" || entry.mode === "lineBreak"
+                        ? "Stats"
+                        : uiText("Aire", "Area", "Área")}
                   </span>
                   <Toggle
                     className="lq-toggle--compact"

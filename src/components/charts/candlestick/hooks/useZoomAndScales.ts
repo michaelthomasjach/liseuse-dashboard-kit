@@ -162,6 +162,9 @@ export interface UseZoomAndScalesArgs {
   /** Marges au-dessus du plus haut et sous le plus bas visibles quand l'axe des prix s'ajuste aux bougies
    *  (fractions de l'amplitude, réglage « Toile » des paramètres). Défaut 0,08 chacune. */
   pricePadding?: { top: number; bottom: number };
+  /** Hauteur (px) laissée libre en bas du tracé des prix par l'ajustement automatique de l'axe : celle du bandeau des
+   *  séries (Line Break, Renko, Heikin Ashi), pour qu'il ne couvre jamais les bougies. Défaut 0. */
+  priceBottomInset?: number;
 }
 
 /** The chart's whole coordinate system: X/Y transforms (pan/zoom), the index-based X scale and
@@ -206,6 +209,7 @@ export function useZoomAndScales({
   onXZoom,
   resetSubPaneYAxes,
   pricePadding,
+  priceBottomInset = 0,
   dateLabelScale = 1,
   projectedCandles,
 }: UseZoomAndScalesArgs) {
@@ -584,7 +588,7 @@ export function useZoomAndScales({
     const targetMax = logTop !== null ? max * logTop : max + padTop;
     const denom = priceScale(targetMin) - priceScale(targetMax);
     if (denom <= 0) return;
-    const k = priceHeight / denom;
+    const k = Math.max(1, priceHeight - priceBottomInset) / denom;
     const y = -k * priceScale(targetMax);
     setYTransform(new d3.ZoomTransform(k, 0, y));
   }, [
@@ -604,6 +608,7 @@ export function useZoomAndScales({
     logPrice,
     pricePadding?.top,
     pricePadding?.bottom,
+    priceBottomInset,
     fitLength,
   ]);
 

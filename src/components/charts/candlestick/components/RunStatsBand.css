@@ -1,0 +1,32 @@
+/* Bandeau des séries de même couleur (Line Break, Renko, Heikin Ashi) : barre fine en bas du tracé des prix, sur toute
+   sa largeur. Fond légèrement teinté du fond du thème, aucun filet ni bordure ; vert / rouge des bougies pour les sens. */
+.lq-chart__run-stats {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--lq-color-text-muted);
+  background: color-mix(in srgb, var(--lq-color-bg) 82%, transparent);
+  border-radius: var(--lq-radius-sm, 4px);
+  pointer-events: none;
+}
+
+.lq-chart__run-stats b { font-weight: 600; }
+.lq-chart__run-stats-side--up b,
+.lq-chart__run-stats-up { color: var(--lq-run-up); }
+.lq-chart__run-stats-side--down b,
+.lq-chart__run-stats-down { color: var(--lq-run-down); }
+.lq-chart__run-stats-sep { opacity: 0.45; }
+.lq-chart__run-stats-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

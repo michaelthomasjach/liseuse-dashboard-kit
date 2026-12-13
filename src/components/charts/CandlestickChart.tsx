@@ -3,7 +3,9 @@ import { ThemedColorContext } from "../forms/themedColor";
 import { resolveRegressionDrawings } from "./candlestick/regressionTrend";
 import { CHANNEL_MARGIN_TYPES, clampChannelMarginPct } from "./candlestick/channelMargin";
 import { ChartStyleDefaultsContext } from "./candlestick/chartStyle";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { RunStatsBand, RUN_STATS_BAND_HEIGHT } from "./candlestick/components/RunStatsBand";
+import { computeColorRunStats, heikinAshiDirection, type RunDirection } from "./candlestick/runStats";
 import type { ChartTemplateSnapshot } from "./candlestick/interfaces/ChartTemplate.interface";
 import { createPortal } from "react-dom";
 import type { IndicatorKind } from "./candlestick/interfaces/IndicatorKind.interface";
@@ -1542,6 +1544,8 @@ function CandlestickChartBody({
   // The last bar the user can actually see. Under replay that is the cutoff, not the end of the
   // data — every feature that reports "the current value" of anything reads this one definition,
   // so none of them can quietly leak a number computed from candles the replay is hiding.
+  // Hauteur réservée au bandeau des séries en bas du tracé des prix (voir `runStats`, plus bas).
+  const [runStatsInset, setRunStatsInset] = useState(0);
   const lastRevealedIndex = useMemo(
     () => Math.min(replayState.active && replayState.cutoffIndex !== null ? replayState.cutoffIndex : data.length - 1, data.length - 1),
     [data.length, replayState.active, replayState.cutoffIndex],
@@ -1750,6 +1754,8 @@ function CandlestickChartBody({
     onXZoom: () => rangeXZoomRef.current?.(),
     resetSubPaneYAxes: resetAllPaneYAxes,
     pricePadding,
+    // Bandeau des séries (Line Break, Renko, Heikin Ashi) : l'ajustement de l'axe des prix lui laisse sa hauteur.
+    priceBottomInset: runStatsInset,
     // Bougies futures : l'axe du temps reste celui des bougies réelles, l'échelle des prix ignore l'aperçu.
     projectedCandles: projection.from !== null ? { realLength: projection.realLength, fitLength: futureCandles.committed.data.length } : undefined,
   });
@@ -1784,6 +1790,21 @@ function CandlestickChartBody({
   const { chartDisplayMode, setChartDisplayMode, displayModeOpen, setDisplayModeOpen, displayModeAnchorRef, visible, heikinAshiCandles, renkoBricks, lineBreakBricks } =
     useChartDisplayMode({ data, visibleRange, renkoAtrPeriod: chartStyle.renkoAtrPeriod ?? renkoAtrPeriod, lineBreakLines: chartStyle.lineBreakLines, defaultChartDisplayMode, chartDisplayMode: chartDisplayModeProp });
   const tpoOverlays = useTpoOverlay(data, visibleRange, indicators);
+  // Statistiques des séries de même couleur (interrupteur « Stats » du menu des types) : sur les briques ou bougies
+  // transformées du type affiché, jusqu'à la dernière bougie révélée (replay compris).
+  const runStatsOn =
+    (chartDisplayMode === "heikinAshi" && chartStyle.heikinAshiRunStats === true) ||
+    (chartDisplayMode === "renko" && chartStyle.renkoRunStats === true) ||
+    (chartDisplayMode === "lineBreak" && chartStyle.lineBreakRunStats === true);
+  const runStats = useMemo(() => {
+    if (!runStatsOn) return null;
+    let dirs: RunDirection[] = [];
+    if (chartDisplayMode === "heikinAshi") dirs = (heikinAshiCandles ?? []).slice(0, lastRevealedIndex + 1).map(heikinAshiDirection);
+    else dirs = (chartDisplayMode === "renko" ? renkoBricks : lineBreakBricks).filter((b) => b.endIndex <= lastRevealedIndex).map((b) => b.direction);
+    return computeColorRunStats(dirs);
+  }, [runStatsOn, chartDisplayMode, heikinAshiCandles, renkoBricks, lineBreakBricks, lastRevealedIndex]);
+  const runStatsShown = runStats !== null && data.length > 0;
+  useLayoutEffect(() => setRunStatsInset(runStatsShown ? RUN_STATS_BAND_HEIGHT : 0), [runStatsShown]);
 
 
   // The ripple on the close line's own last point. `useClosePulse` fires on a *change* of the last
@@ -3352,6 +3373,9 @@ function CandlestickChartBody({
             line: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.lineFill === true, onToggle: () => setChartStyle({ ...chartStyle, lineFill: chartStyle.lineFill ? undefined : true }) },
             lineMarkers: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.lineMarkersArea === true, onToggle: () => setChartStyle({ ...chartStyle, lineMarkersArea: chartStyle.lineMarkersArea ? undefined : true }) },
             stepLine: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.stepLineArea === true, onToggle: () => setChartStyle({ ...chartStyle, stepLineArea: chartStyle.stepLineArea ? undefined : true }) },
+            heikinAshi: { label: uiText("Statistiques des séries", "Run statistics", "Estadísticas de series"), checked: chartStyle.heikinAshiRunStats === true, onToggle: () => setChartStyle({ ...chartStyle, heikinAshiRunStats: chartStyle.heikinAshiRunStats ? undefined : true }) },
+            renko: { label: uiText("Statistiques des séries", "Run statistics", "Estadísticas de series"), checked: chartStyle.renkoRunStats === true, onToggle: () => setChartStyle({ ...chartStyle, renkoRunStats: chartStyle.renkoRunStats ? undefined : true }) },
+            lineBreak: { label: uiText("Statistiques des séries", "Run statistics", "Estadísticas de series"), checked: chartStyle.lineBreakRunStats === true, onToggle: () => setChartStyle({ ...chartStyle, lineBreakRunStats: chartStyle.lineBreakRunStats ? undefined : true }) },
           }}
           showIndicators={showIndicators}
           openIndicatorPicker={() => openIndicatorPicker()}
@@ -3478,6 +3502,15 @@ function CandlestickChartBody({
           >
             <span className="lq-chart__empty-label">{emptyLabel}</span>
           </div>
+        )}
+        {/* Bandeau des séries (Line Break, Renko, Heikin Ashi) : en bas du tracé des prix, sur toute sa largeur. */}
+        {runStatsShown && runStats && priceHeight > RUN_STATS_BAND_HEIGHT * 3 && (
+          <RunStatsBand
+            stats={runStats}
+            upColor={(chartDisplayMode === "renko" ? chartStyle.renkoUpColor : chartDisplayMode === "lineBreak" ? chartStyle.lineBreakUpColor : chartStyle.haUpColor) ?? upColorOverride ?? themeCandleColors.up}
+            downColor={(chartDisplayMode === "renko" ? chartStyle.renkoDownColor : chartDisplayMode === "lineBreak" ? chartStyle.lineBreakDownColor : chartStyle.haDownColor) ?? downColorOverride ?? themeCandleColors.down}
+            style={{ left: dims.margin.left, top: dims.margin.top + priceHeight - RUN_STATS_BAND_HEIGHT, width: dims.boundedWidth }}
+          />
         )}
         {/* Message de l'application (`notice`) : en haut au centre du tracé des prix, seul lui capte le pointeur. */}
         {/* « Dessiner à main levée » : le trait en cours et l'étiquette de la forme reconnue. */}

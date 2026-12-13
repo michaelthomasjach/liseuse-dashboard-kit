@@ -327,8 +327,6 @@ export function usePaneLayout({
   }, [allIndicators, timeframe, timeframeScoped, legendPrefsMode, legendPrefs.hidden, rawExtraIndicators]);
   const scopeRef = useRef({ all: storedIndicators, timeframe, timeframeScoped });
   scopeRef.current = { all: storedIndicators, timeframe, timeframeScoped };
-  const [indicatorPickerOpen, setIndicatorPickerOpen] = useState(false);
-  const [indicatorSearchQuery, setIndicatorSearchQuery] = useState("");
   // Which indicator's own "how this works" info modal is open (see INDICATOR_DESCRIPTIONS) — "volume"
   // included since it gets the same info affordance despite not being an Indicator entry itself
   // (see IndicatorModals.tsx's own onOpenIndicatorInfo doc). Lives here (not a local useState in
@@ -1230,10 +1228,6 @@ export function usePaneLayout({
   return {
     indicators,
     setIndicators,
-    indicatorPickerOpen,
-    setIndicatorPickerOpen,
-    indicatorSearchQuery,
-    setIndicatorSearchQuery,
     infoKind,
     setInfoKind,
     editingIndicatorId,

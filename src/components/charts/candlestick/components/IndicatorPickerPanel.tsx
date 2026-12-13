@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Modal } from "../../../primitives/Modal";
-import { Input } from "../../../forms/Input";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import {
-  SearchIcon, TrashIcon, InfoIcon, OverlayBadgeIcon, PaneBadgeIcon, CheckIcon, CodeIcon,
+  TrashIcon, InfoIcon, OverlayBadgeIcon, PaneBadgeIcon, CheckIcon, CodeIcon,
   TrendLineIcon, StarIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon,
 } from "../../../icons";
 import { INDICATOR_CATALOG, COMMUNITY_CATEGORY, localizedIndicatorCatalog, type IndicatorCatalogEntry } from "../indicatorCatalog";
@@ -104,11 +102,16 @@ const SCRIPT_CATEGORY_BY_KIND: Record<ReturnType<typeof analyzeScriptKind>["kind
   report: REPORT_CATEGORY,
 };
 
-export interface IndicatorPickerModalProps {
-  open: boolean;
+export interface IndicatorPickerPanelProps {
+  /** Ferme la fenêtre (après un ajout sur un panneau, qui n'a qu'un seul choix à faire). */
   onClose: () => void;
+  /** Texte du champ de recherche de la fenêtre (le même que pour les symboles). */
   searchQuery: string;
-  setSearchQuery: (query: string) => void;
+  /** Un indicateur vient d'être choisi : la fenêtre vide son champ et lui rend le focus, prêt pour le suivant. */
+  onPicked: () => void;
+  /** Position de défilement de la liste, gardée par l'appelant d'un affichage à l'autre (changement d'onglet,
+   *  fermeture puis réouverture) : le panneau, lui, est démonté entre-temps. */
+  scrollTopRef?: MutableRefObject<number>;
   setInfoKind: (target: IndicatorInfoTarget | null) => void;
   /** Opens an indicator's (or a script's) source in the shared code viewer. */
   setCodeTarget: (target: IndicatorCodeTarget | null) => void;
@@ -155,18 +158,19 @@ export interface IndicatorPickerModalProps {
   addOnPane?: (kind: IndicatorKind, paneId: string) => void;
 }
 
-/** "Ajouter un indicateur" — search, category filters, and the catalog itself.
+/** Onglet « Indicateurs » de la fenêtre de recherche (SymbolSearchModal) : catégories à gauche, catalogue filtré par
+ *  le champ de la fenêtre à droite, et aperçu de l'indicateur survolé quand la largeur le permet. Rend deux blocs, la
+ *  colonne des catégories et le corps, que la fenêtre place dans sa propre séparation gauche / droite.
  *
- *  Its own file because it owns three pieces of behaviour nothing else in this modal set shares:
- *  the category filter, the sideways-scrolling category strip that has to say when there is more
- *  of it off-screen, and a scroll position remembered across a close/reopen cycle. The two
- *  destructive paths it can start — adding a duplicate, deleting a script — are raised to the
- *  caller rather than handled here, so this component only ever *offers* things. */
-export function IndicatorPickerModal({
-  open,
+ *  It owns the category filter, the sideways-scrolling category strip that has to say when there
+ *  is more of it off-screen, and the list's scroll position (kept by the caller, see `scrollTopRef`).
+ *  The two destructive paths it can start — adding a duplicate, deleting a script — are raised to
+ *  the caller rather than handled here, so this component only ever *offers* things. */
+export function IndicatorPickerPanel({
   onClose,
   searchQuery: indicatorSearchQuery,
-  setSearchQuery: setIndicatorSearchQuery,
+  onPicked,
+  scrollTopRef,
   setInfoKind,
   setCodeTarget,
   showVolume,
@@ -192,7 +196,7 @@ export function IndicatorPickerModal({
   onRequestDeleteScript,
   targetPane,
   addOnPane,
-}: IndicatorPickerModalProps) {
+}: IndicatorPickerPanelProps) {
   const onPane = targetPane && addOnPane ? { ...targetPane, add: addOnPane } : null;
   // A second, independent filter alongside the search box — `null` ("Toutes") shows every
   // category. Local state (unlike `indicatorSearchQuery`, lifted to the caller): nothing outside
@@ -202,9 +206,7 @@ export function IndicatorPickerModal({
   const [preview, setPreview] = useState<PickerPreview | null>(null);
   const firstPreviewRef = useRef<PickerPreview | null>(null);
   const [previewExpanded, setPreviewExpanded] = useState(false);
-  /** Champ de recherche : vidé et refocalisé après le choix d'un indicateur. */
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  // Under `--stack-mobile` (see charts-shared.css) the category strip stops being a column and
+  // On a phone (see `.lq-chart__symbol-search-split` in charts-shared.css) the category strip stops being a column and
   // becomes a row you drag sideways — deliberately, since the category count is open-ended. What it
   // did not do was *say so*: with a dozen categories the last of them sat 268px past the edge with
   // no scrollbar (hidden on purpose) and no other hint, so "Mes stratégies" was simply unfindable.
@@ -224,49 +226,23 @@ export function IndicatorPickerModal({
     // The strip and each of its items: its own box can stay put while its contents change
     // width. Through the element's own document — see observeElementSizes.
     return observeElementSizes([el, ...Array.from(el.children)], measureCategoryOverflow);
-  }, [measureCategoryOverflow, open, scripts.length]);
+  }, [measureCategoryOverflow, scripts.length]);
   function scrollCategories(direction: -1 | 1) {
     categoryStripRef.current?.scrollBy({ left: direction * categoryStripRef.current.clientWidth * 0.66, behavior: "smooth" });
   }
-  // The picker's own scroll position, restored across a close/reopen cycle instead of resetting
-  // to the top every time — a plain ref (not state) since nothing about it should ever trigger a
-  // re-render, and it needs to survive the picker's own unmount (Modal returns null while closed,
-  // dropping any DOM-held scroll position with it) the same way a ref already does for every
-  // other "remember this across remounts" case in this codebase.
+  // The list's own scroll position, restored when the panel mounts again (tab switch, close and
+  // reopen) instead of resetting to the top — held by the caller (`scrollTopRef`), since this
+  // panel is unmounted in between. useLayoutEffect so it is already in place at first paint.
   const pickerScrollRef = useRef<HTMLDivElement>(null);
-  const pickerScrollTopRef = useRef(0);
-  // useLayoutEffect (not useEffect) so the restored position is already in place at first paint
-  // — plain useEffect runs after the browser paints, which would show the list back at the top
-  // for one frame before jumping to the remembered position.
+  const ownScrollTopRef = useRef(0);
+  const pickerScrollTopRef = scrollTopRef ?? ownScrollTopRef;
   useLayoutEffect(() => {
-    if (open && pickerScrollRef.current) pickerScrollRef.current.scrollTop = pickerScrollTopRef.current;
-  }, [open]);
-
-
-  if (!open) return null;
+    if (pickerScrollRef.current) pickerScrollRef.current.scrollTop = pickerScrollTopRef.current;
+  }, [pickerScrollTopRef]);
 
   return (
-    // footer={null}: without it, Modal's own default footer would add a redundant full-width
-    // "Fermer" button below a catalog that's mostly single-click rows already — the header's
-    // own close icon (always present alongside `title`) stays the one way out.
-    <Modal open onClose={() => onClose()} title={onPane ? uiText(`Ajouter un indicateur sur ${onPane.label}`, `Add an indicator on ${onPane.label}`, `Añadir un indicador en ${onPane.label}`) : uiText("Ajouter un indicateur", "Add an indicator", "Añadir un indicador")} size="wide" className="lq-chart__indicator-picker-modal" footer={null}>
-      {/* Left/right split (see .lq-chart__modal-split's own doc) — search + category filters
-          on the left, the catalog itself on the right, each scrolling on its own. The
-          `--stack-mobile` modifier turns that into three stacked bands on a narrow viewport:
-          search, then the filters as one sideways-scrolling row, then the catalog. Opt-in per
-          modal rather than a blanket rule on `.lq-chart__modal-split`, so SymbolSearchModal —
-          the only other user of this layout — keeps whatever its own narrow behaviour is until
-          someone asks otherwise. */}
-      <div className="lq-chart__modal-split lq-chart__modal-split--stack-mobile">
-        <div className="lq-chart__modal-split-sidebar">
-          <Input
-            placeholder={uiText("Rechercher un indicateur…", "Search for an indicator…", "Buscar un indicador…")}
-            ref={searchInputRef}
-            value={indicatorSearchQuery}
-            onChange={(e) => setIndicatorSearchQuery(e.target.value)}
-            leadingIcon={<SearchIcon size={14} />}
-            autoFocus
-          />
+    <>
+        <div className="lq-chart__modal-split-sidebar lq-chart__indicator-picker-sidebar">
           {/* Predefined, stable filters — every built-in category (in catalog order) plus
               whichever custom sections the caller's own `customIndicators` bring in, computed
               from the full catalog regardless of the current search text so the row itself
@@ -704,8 +680,7 @@ export function IndicatorPickerModal({
                             else option.onSelect();
                             // Indicateur choisi : la recherche se vide et le champ reprend le focus, prêt pour le
                             // suivant (la liste revient sur la catégorie sélectionnée).
-                            setIndicatorSearchQuery("");
-                            searchInputRef.current?.focus();
+                            onPicked();
                           }}
                           title={
                             option.hint !== undefined && option.busy !== true && !option.reserved
@@ -856,14 +831,10 @@ export function IndicatorPickerModal({
           favorite={(k) => favoriteIndicatorIds.includes(k)}
           toggleFavorite={toggleFavoriteIndicator}
           setInfoKind={setInfoKind}
-          onPicked={() => {
-            setIndicatorSearchQuery("");
-            searchInputRef.current?.focus();
-          }}
+          onPicked={onPicked}
         />
         </div>
-      </div>
-    </Modal>
+    </>
   );
 }
 

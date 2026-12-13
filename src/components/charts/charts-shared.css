@@ -3145,7 +3145,7 @@ button.lq-chart__legend-item {
 .lq-chart__indicator-picker-group {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .lq-chart__indicator-picker-group-label {
@@ -3487,6 +3487,9 @@ button.lq-chart__legend-item {
 .lq-chart__symbol-search-results {
   display: flex;
   flex-direction: column;
+  /* Le fond d'une ligne survolée ne touche pas les bords de la liste. */
+  gap: 2px;
+  padding: 4px;
 }
 
 .lq-chart__symbol-search-empty {
@@ -3500,6 +3503,8 @@ button.lq-chart__legend-item {
   position: relative;
   display: flex;
   align-items: center;
+  flex: none;
+  border-radius: var(--lq-radius-md, 9px);
 }
 
 .lq-chart__symbol-search-row:hover {
@@ -4077,54 +4082,6 @@ button.lq-chart__legend-item {
 @media (prefers-reduced-motion: reduce) {
   .lq-chart__symbol-search-overlay-spinner {
     animation: none;
-  }
-}
-
-/* Narrow-viewport form of `.lq-chart__modal-split`, opt-in per modal (see IndicatorModals). A
-   200px sidebar beside a catalog is two unusable columns on a phone, so the two bands stack: the
-   search box and its filters on top, the catalog filling the rest. A media query rather than the
-   `--mobile` class the workspace uses — a Modal portals to document.body, so no ancestor of this
-   subtree carries that class. Same 700px breakpoint as the workspace grid's own collapse. */
-@media (max-width: 1500px) {
-  .lq-chart__modal-split--stack-mobile {
-    flex-direction: column;
-  }
-
-  .lq-chart__modal-split--stack-mobile .lq-chart__modal-split-sidebar {
-    /* Height from its own content, and no scrolling of its own: it is now a header band, and the
-       catalog below it is the one thing that should scroll vertically. The divider moves from its
-       right edge to its bottom one, keeping the same "these are two regions" role. */
-    flex: 0 0 auto;
-    overflow-y: visible;
-    padding-right: 0;
-    padding-bottom: var(--lq-space-3);
-    border-right: none;
-    border-bottom: 1px solid var(--lq-color-border-subtle);
-  }
-
-  /* Back to a single row — and deliberately one that does *not* wrap: the filters are a strip you
-     drag sideways, not a block that grows taller as categories are added (a caller's own custom
-     sections make that count open-ended). Native overflow scrolling, so the finger-drag comes from
-     the browser rather than a handler of ours, same recipe as `.lq-chart__header` and the tools
-     rail's own horizontal variant. Scrollbar hidden on both engines so it can't eat into the row. */
-  .lq-chart__modal-split--stack-mobile .lq-chart__modal-filter-list--vertical {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .lq-chart__modal-split--stack-mobile .lq-chart__modal-filter-list--vertical::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Without this a flex item in a scrolling row shrinks to fit instead of overflowing it, which is
-     exactly what there is to scroll. */
-  .lq-chart__modal-split--stack-mobile .lq-chart__modal-filter-list--vertical > * {
-    flex-shrink: 0;
   }
 }
 
@@ -6222,24 +6179,38 @@ button.lq-chart__legend-item {
 
 /* Recherche de symbole avec l'assistant : champ sur toute la largeur, bascule Symboles / Assistant IA en haut des
    résultats, conversation à la place de la liste. */
-.lq-chart__symbol-search-top { margin-bottom: 10px; }
+.lq-chart__symbol-search-top { margin-bottom: 8px; }
 /* Colonne des catégories : le bouton « Tous » commence sur la même ligne que la bascule « Symboles / Assistant IA »
    (pas de marge au-dessus du premier groupe de la colonne). */
 .lq-chart__symbol-search-split .lq-chart__modal-split-sidebar > .lq-chart__symbol-search-categories:first-child { margin-top: 0; }
-.lq-chart__symbol-search-mode { display: flex; gap: 2px; padding: 4px; margin: 0 0 6px; border-radius: var(--lq-radius-md, 9px); background: color-mix(in srgb, currentColor 5%, transparent); align-self: flex-start; }
-.lq-chart__symbol-search-mode-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 0; border-radius: var(--lq-radius-sm, 6px); background: transparent; color: var(--lq-color-text-muted); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-.lq-chart__symbol-search-mode-btn:hover { color: var(--lq-color-text); }
-.lq-chart__symbol-search-mode-btn--active { background: var(--lq-color-panel); color: var(--lq-color-text); }
+/* Onglets « Symboles / Indicateurs / Assistant IA » : sur toute la largeur, sous le champ, au-dessus des colonnes (leur
+   place ne dépend pas de la colonne de gauche). Marge intérieure de 4 px, onglets arrondis séparés de 2 px ; l'onglet
+   actif a un fond teinté, jamais de filet ni de soulignement. */
+.lq-chart__symbol-search-mode { display: flex; flex: none; gap: 2px; padding: 4px; margin: 0 0 10px; border-radius: var(--lq-radius-md, 9px); background: color-mix(in srgb, var(--lq-color-text) 5%, transparent); }
+.lq-chart__symbol-search-mode-btn { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border: 0; border-radius: var(--lq-radius-sm, 6px); background: transparent; color: var(--lq-color-text-muted); font: inherit; font-size: 0.8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.lq-chart__symbol-search-mode-btn:hover { color: var(--lq-color-text); background: color-mix(in srgb, var(--lq-color-text) 5%, transparent); }
+.lq-chart__symbol-search-mode-btn--active,
+.lq-chart__symbol-search-mode-btn--active:hover { background: color-mix(in srgb, var(--lq-color-accent, var(--lq-color-text)) 16%, var(--lq-color-panel)); color: var(--lq-color-text); }
 .lq-chart__symbol-search-mode-busy { width: 6px; height: 6px; border-radius: 50%; background: var(--lq-color-accent, currentColor); animation: lq-sym-ai-pulse 1s ease-in-out infinite; }
 @keyframes lq-sym-ai-pulse { 50% { opacity: 0.3; } }
-.lq-chart__symbol-search-results--ai { display: flex; flex-direction: column; overflow: hidden; }
+.lq-chart__symbol-search-results--ai { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .lq-chart__symbol-search-ai { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .lq-chart__symbol-search-ai .lq-ai { flex: 1; min-height: 0; width: 100%; max-width: none; background: transparent; }
 .lq-ai--embedded .lq-ai__title { display: none; }
 
-/* « Ajouter un indicateur » : modale élargie, liste (colonne A) et aperçu de l'indicateur survolé (colonne B). */
-.lq-modal--wide.lq-chart__indicator-picker-modal { width: min(1080px, 96vw); height: min(700px, 88vh); }
-.lq-chart__indicator-picker-body { display: flex; gap: var(--lq-space-4); flex: 1; min-width: 0; min-height: 0; }
+/* Onglet « Indicateurs » de la recherche : fenêtre élargie (la même sur chaque onglet), liste (colonne A) et aperçu de
+   l'indicateur survolé (colonne B), masqué quand le corps n'a pas la largeur des deux. Sur téléphone, la fenêtre reste
+   une page (Modal.css). */
+@media (min-width: 641px) {
+  .lq-modal--wide.lq-chart__symbol-search-modal--large { width: min(1080px, 96vw); height: min(700px, 88vh); }
+}
+.lq-chart__indicator-picker-body { display: flex; gap: var(--lq-space-4); flex: 1; min-width: 0; min-height: 0; container-type: inline-size; }
+@container (max-width: 600px) { .lq-chart__indicator-preview { display: none; } }
+/* Colonnes de catégories (symboles, indicateurs) : marge intérieure, éléments arrondis séparés de 2 px, pour que le fond
+   de l'élément choisi ou survolé ne touche jamais les bords. */
+.lq-chart__symbol-search-split .lq-chart__modal-filter-list--vertical { gap: 2px; padding: 4px; }
+.lq-chart__symbol-search-split .lq-chart__modal-split-sidebar { padding-right: var(--lq-space-3); }
+.lq-chart__indicator-picker-sidebar .lq-chart__indicator-category-filters { margin: 0; }
 .lq-chart__indicator-picker-body > .lq-chart__indicator-picker { flex: 1 1 0; padding: 4px; }
 .lq-chart__indicator-preview {
   flex: 0 0 340px;

@@ -27,7 +27,6 @@ import { drawingToolMeta, drawingLabel } from "../drawingCatalog";
 import { IndicatorSettingsInputs, IndicatorSettingsStyle } from "./IndicatorSettingsFields";
 import { LinkedStyleRulesSection } from "./IndicatorStyleRulesEditor";
 import { SettingsSection, differsFromDefaults, indicatorDefaults } from "./IndicatorSettingsLayout";
-import { IndicatorPickerModal } from "./IndicatorPickerModal";
 import { IndicatorTemplatesMenu } from "./IndicatorTemplatesMenu";
 import { indicatorSettingsKey, withIndicatorSettings, type IndicatorTemplate } from "../indicatorPresets";
 import { IndicatorHelpButton, useOpenIndicatorHelp } from "./IndicatorHelp";
@@ -46,17 +45,25 @@ function indicatorDockOf(ind: Indicator): "bottom" | "left" | "right" {
 /** Onglets des paramètres du graphique : la série principale (le symbole), puis les indicateurs tracés sur les prix. */
 const PRICE_PANE_ID = "price";
 
+/** Questions posées par l'onglet « Indicateurs » de la fenêtre de recherche (doublon, suppression d'un script), rendues
+ *  ici par-dessus elle : l'état vit dans ChartModals, qui rend aussi cet onglet. */
+export interface IndicatorPickerPrompts {
+  duplicatePrompt: { label: string; onAdd: () => void; onRemove: () => void } | null;
+  setDuplicatePrompt: (prompt: { label: string; onAdd: () => void; onRemove: () => void } | null) => void;
+  scriptToDelete: { id: string; name: string } | null;
+  setScriptToDelete: (script: { id: string; name: string } | null) => void;
+}
+
 export interface IndicatorModalsProps {
-  indicatorPickerOpen: boolean;
-  setIndicatorPickerOpen: (open: boolean) => void;
+  /** Ferme la fenêtre de recherche ouverte sur l'onglet « Indicateurs » (« Ouvrir dans l'éditeur » du code d'un
+   *  indicateur). */
+  closeIndicatorPicker: () => void;
   /** Which indicator's "how it works" info modal is open, if any — "volume" since it isn't a
    *  real IndicatorKind (see VOLUME_DESCRIPTION's own doc). Lifted up to CandlestickChart itself
    *  (not local state here) since the info icon that opens it now lives in three places: the
    *  picker below, ChartLegend's own indicator rows, and PaneHeaders' own own-pane rows. */
   infoKind: IndicatorInfoTarget | null;
   setInfoKind: (target: IndicatorInfoTarget | null) => void;
-  indicatorSearchQuery: string;
-  setIndicatorSearchQuery: (query: string) => void;
   showVolume: boolean;
   setVolumePaneState: (state: "expanded" | "collapsed" | "hidden") => void;
   addIndicator: (entry: IndicatorCatalogEntry) => void;
@@ -81,7 +88,7 @@ export interface IndicatorModalsProps {
    *  it enabled/disabled instead of creating a new indicator instance. */
   scripts: ScriptDef[];
   /** Where each script's own output currently lands on the chart, by script id — forwarded to the
-   *  picker, see `IndicatorPickerModalProps.scriptPlacements`. */
+   *  picker, see `IndicatorPickerPanelProps.scriptPlacements`. */
   scriptPlacements?: Record<string, ("price" | "own")[]>;
   /** Scripts mid-run, so their picker row can say so and refuse a second click. */
   runningScriptIds?: string[];
@@ -198,45 +205,34 @@ export interface IndicatorModalsProps {
   closeIndicatorSettings: () => void;
   deleteEditingIndicator: () => void;
   saveIndicatorSettings: () => void;
-  /** Le panneau visé quand le catalogue est ouvert depuis son clic droit — voir IndicatorPickerModal. */
+  /** Le panneau visé quand le catalogue est ouvert depuis son clic droit — voir IndicatorPickerPanel. */
   pickerTargetPane?: { id: string; label: string } | null;
   addOnPane?: (kind: IndicatorKind, paneId: string) => void;
 }
 
-/** The indicator-related modals other than the picker itself (see IndicatorPickerModal): "Dessins
+/** The indicator-related modals other than the picker itself (see IndicatorPickerPanel, an onglet of
+ *  SymbolSearchModal): "Dessins
  *  et indicateurs" (a flat
  *  manage-everything list — drawings, price-overlay indicators, own-pane indicators/volume, each
  *  with the same settings/delete actions already reachable from the chart itself), and the
  *  per-indicator settings modal (period/stdDev/MACD periods/color, whichever apply to that
  *  indicator's own kind). */
 export function IndicatorModals({
-  indicatorPickerOpen,
-  setIndicatorPickerOpen,
+  closeIndicatorPicker,
+  duplicatePrompt,
+  setDuplicatePrompt,
+  scriptToDelete,
+  setScriptToDelete,
   infoKind,
   setInfoKind,
-  indicatorSearchQuery,
-  setIndicatorSearchQuery,
-  showVolume,
-  setVolumePaneState,
-  addIndicator,
-  openCorrelationSetup,
-  customIndicators,
-  symbolIsEquity,
-  addCustomIndicator,
   communityIndicators,
-  addCommunityScript,
+  setVolumePaneState,
   scripts,
   setScriptParamValue,
-  toggleScriptEnabled,
-  scriptPlacements,
-  runningScriptIds,
   onEditScript,
   codeViewer,
   onCreateScript,
   onDeleteScript,
-  onCreateStrategyFromIndicator,
-  favoriteIndicatorIds,
-  toggleFavoriteIndicator,
   indicatorsManagerOpen,
   setIndicatorsManagerOpen,
   indicators,
@@ -291,9 +287,7 @@ export function IndicatorModals({
   saveIndicatorTemplate,
   deleteIndicatorTemplate,
   closeIndicatorSettings,
-  pickerTargetPane,
-  addOnPane,
-}: IndicatorModalsProps) {
+}: IndicatorModalsProps & IndicatorPickerPrompts) {
   const [confirmDeleteAllOpen, setConfirmDeleteAllOpen] = useState(false);
   // Set when the user clicks a picker row for an indicator that's already on the chart — instead
   // of silently adding a second instance, this opens a small "which did you mean" modal on top of
@@ -301,7 +295,6 @@ export function IndicatorModals({
   // meant: add another instance anyway, or take the existing one(s) off the chart instead. `onAdd`/
   // `onRemove` close over whichever option was clicked, so this modal itself never needs to know
   // built-in vs. custom indicator distinctions — that's all resolved once, at click time, below.
-  const [duplicatePrompt, setDuplicatePrompt] = useState<{ label: string; onAdd: () => void; onRemove: () => void } | null>(null);
   // Which row's "</>" is open, if any — the picker's own code view (an indicator's script
   // equivalent, or a script's own code). Local state, unlike `infoKind` lifted all the way up to
   // CandlestickChart: that one's icon appears in three separate places (picker, legend, pane
@@ -316,7 +309,6 @@ export function IndicatorModals({
   // code is gone with it), so unlike every other action in this picker it goes through a confirm
   // step rather than happening on the click itself. Holds the name too, so the modal can say what
   // it's about to delete without looking it up again.
-  const [scriptToDelete, setScriptToDelete] = useState<{ id: string; name: string } | null>(null);
   // Which tab the settings modal shows — same "nothing outside this modal needs it" reasoning as
   // categoryFilter above. Reset to "inputs" whenever a *different* indicator's settings open (not
   // on every render — editingIndicatorId only actually changes when the user picks a new one),
@@ -357,37 +349,6 @@ export function IndicatorModals({
 
   return (
     <>
-      <IndicatorPickerModal
-        open={indicatorPickerOpen}
-        onClose={() => setIndicatorPickerOpen(false)}
-        searchQuery={indicatorSearchQuery}
-        setSearchQuery={setIndicatorSearchQuery}
-        setInfoKind={setInfoKind}
-        setCodeTarget={setCodeTarget}
-        showVolume={showVolume}
-        setVolumePaneState={setVolumePaneState}
-        addIndicator={addIndicator}
-        indicators={indicators}
-        commitIndicators={commitIndicators}
-        customIndicators={customIndicators}
-        symbolIsEquity={symbolIsEquity}
-        addCustomIndicator={addCustomIndicator}
-        communityIndicators={communityIndicators}
-        addCommunityScript={addCommunityScript}
-        scripts={scripts}
-        scriptPlacements={scriptPlacements}
-        runningScriptIds={runningScriptIds}
-        toggleScriptEnabled={toggleScriptEnabled}
-        openCorrelationSetup={openCorrelationSetup}
-        favoriteIndicatorIds={favoriteIndicatorIds}
-        toggleFavoriteIndicator={toggleFavoriteIndicator}
-        onDeleteScript={onDeleteScript}
-        onCreateStrategyFromIndicator={onCreateStrategyFromIndicator}
-        onDuplicate={setDuplicatePrompt}
-        onRequestDeleteScript={setScriptToDelete}
-        targetPane={pickerTargetPane}
-        addOnPane={addOnPane}
-      />
 
       {duplicatePrompt && (
         <Modal
@@ -536,7 +497,7 @@ export function IndicatorModals({
                       onClick={() => {
                         openInEditor();
                         setCodeTarget(null);
-                        setIndicatorPickerOpen(false);
+                        closeIndicatorPicker();
                       }}
                     >
                       {shared ? uiText("Copier dans mes scripts", "Copy to my scripts", "Copiar a mis scripts") : isScript ? uiText("Modifier ce script", "Edit this script", "Editar este script") : uiText("Ouvrir dans l'éditeur", "Open in the editor", "Abrir en el editor")}

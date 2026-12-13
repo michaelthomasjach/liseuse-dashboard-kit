@@ -91,8 +91,8 @@ export interface ChartHeaderProps {
   /** Interrupteurs du menu des types (bougie creuse, aire sous la courbe) : leur état et leur bascule. */
   chartTypeSwitches?: Partial<Record<ChartDisplayMode, { label: string; checked: boolean; onToggle: () => void }>>;
   showIndicators: boolean;
-  setIndicatorSearchQuery: (query: string) => void;
-  setIndicatorPickerOpen: (open: boolean) => void;
+  /** Ouvre la fenêtre de recherche sur l'onglet « Indicateurs ». */
+  openIndicatorPicker: () => void;
   seasonality: boolean;
   setSeasonalityOpen: (open: boolean) => void;
   replay: boolean;
@@ -204,8 +204,7 @@ export function ChartHeader({
   onOpenChartTypeSettings,
   chartTypeSwitches,
   showIndicators,
-  setIndicatorSearchQuery,
-  setIndicatorPickerOpen,
+  openIndicatorPicker,
   seasonality,
   setSeasonalityOpen,
   replay,
@@ -513,10 +512,7 @@ export function ChartHeader({
         <button
           type="button"
           className={["lq-chart__icon-button", !compact && "lq-chart__indicators-button"].filter(Boolean).join(" ")}
-          onClick={() => {
-            setIndicatorSearchQuery("");
-            setIndicatorPickerOpen(true);
-          }}
+          onClick={() => openIndicatorPicker()}
           aria-label={addIndicatorButtonLabel()}
         >
           {!compact && <span>{uiText("Indicateurs", "Indicators", "Indicadores")}</span>}

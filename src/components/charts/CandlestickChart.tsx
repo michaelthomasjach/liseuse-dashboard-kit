@@ -20,6 +20,7 @@ import { AXIS_FONT_PX, NO_FONT_SCALE, fontScaleCssVars, resolveFontScales } from
 import type { ChartMargin, ChartDimensions } from "./internal/useChartDimensions";
 import { useFullscreen } from "./internal/useFullscreen";
 import { useSymbolSearchState } from "./candlestick/hooks/useSymbolSearchState";
+import type { SymbolSearchTab } from "./candlestick/symbolSearchTabs";
 import { useChartEvents } from "./candlestick/hooks/useChartEvents";
 import { useChartDisplayMode } from "./candlestick/hooks/useChartDisplayMode";
 import { useTpoOverlay } from "./candlestick/hooks/useTpoOverlay";
@@ -1119,10 +1120,6 @@ function CandlestickChartBody({
 
   const {
     indicators,
-    indicatorPickerOpen,
-    setIndicatorPickerOpen,
-    indicatorSearchQuery,
-    setIndicatorSearchQuery,
     infoKind,
     setInfoKind,
     editingIndicatorId,
@@ -1196,12 +1193,28 @@ function CandlestickChartBody({
   // Modèles de configuration d'indicateur (menu « Modèles » de ses paramètres).
   const indicatorTemplates = useIndicatorTemplates({ defaultIndicatorTemplates, onIndicatorTemplatesChange });
   const volumeLegendHidden = legendPrefsMode ? (legendPrefs.hidden?.volume ?? volumeLegendHiddenLocal) : volumeLegendHiddenLocal;
-  // Le panneau visé par le catalogue des indicateurs quand il est ouvert depuis son clic droit ; oublié à la
-  // fermeture, pour que les autres façons de l'ouvrir (en-tête, raccourci) retrouvent le catalogue complet.
+  // Onglet de la fenêtre « Rechercher un symbole » : « Symboles », « Indicateurs » (le catalogue « Ajouter un
+  // indicateur », qui n'a plus de fenêtre à lui) ou « Assistant IA ». Le panneau visé par le catalogue quand il est
+  // ouvert depuis son clic droit ; l'un et l'autre oubliés à la fermeture, pour que les autres façons de l'ouvrir
+  // retrouvent la fenêtre complète.
+  const [searchTab, setSearchTab] = useState<SymbolSearchTab>("symbols");
   const [pickerTargetPane, setPickerTargetPane] = useState<{ id: string; label: string } | null>(null);
   useEffect(() => {
-    if (!indicatorPickerOpen) setPickerTargetPane(null);
-  }, [indicatorPickerOpen]);
+    if (symbolSearchOpen) return;
+    setPickerTargetPane(null);
+    setSearchTab("symbols");
+  }, [symbolSearchOpen]);
+  const indicatorPickerOpen = symbolSearchOpen && searchTab === "indicators";
+  /** Tous les points d'entrée « Ajouter un indicateur » (bouton de l'en-tête, Ctrl+Espace, clic droit, barres d'outils,
+   *  assistant) : la fenêtre de recherche, directement sur l'onglet « Indicateurs », champ vidé. */
+  const openIndicatorPicker = (pane?: { id: string; label: string } | null) => {
+    setPickerTargetPane(pane ?? null);
+    setSymbolSearchQuery("");
+    setSearchTab("indicators");
+    openSymbolSearch("select");
+  };
+  const openIndicatorPickerRef = useRef(openIndicatorPicker);
+  openIndicatorPickerRef.current = openIndicatorPicker;
   const addIndicatorOnPane = (kind: IndicatorKind, paneId: string) => appendIndicator({ kind, ...attachedDefaults(kind), sourceId: paneId });
   // App-defined tools (see ChartCustomTool): one armed at a time, disarmed by placing, Escape or its own button.
   const [activeCustomToolId, setActiveCustomToolId] = useState<string | null>(null);
@@ -1256,7 +1269,7 @@ function CandlestickChartBody({
       const root = mainRef.current;
       if (!root || !(root.matches(":hover") || root.contains(document.activeElement))) return;
       e.preventDefault();
-      setIndicatorPickerOpen(true);
+      openIndicatorPickerRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -2664,17 +2677,13 @@ function CandlestickChartBody({
   // Assistant dans la fenêtre « Rechercher un symbole » (ordinateur, assistant ancré) : ouvrir l'assistant ouvre cette
   // fenêtre sur la bascule « Assistant IA », au lieu du panneau sur le côté. Le téléphone et les fenêtres flottante ou
   // détachée gardent leur affichage.
-  const [aiSearchMode, setAiSearchMode] = useState<"symbols" | "ai">("symbols");
   const aiInSearch = Boolean(ai) && Boolean(onSymbolSelect) && !isNarrowLayout && aiView === "docked";
   useEffect(() => {
     if (!aiInSearch || !aiOpen) return;
-    setAiSearchMode("ai");
+    setSearchTab("ai");
     setSymbolSearchOpen(true);
     setAiOpen(false);
   }, [aiInSearch, aiOpen, setAiOpen, setSymbolSearchOpen]);
-  useEffect(() => {
-    if (!symbolSearchOpen) setAiSearchMode("symbols");
-  }, [symbolSearchOpen]);
   const [detachedAiWindow, setDetachedAiWindow] = useState<Window | null>(null);
   /** Tears the assistant off into a window of its own, and closes the docked pane behind it —
    *  exigence : « quand on ouvre en modale ou dans une nouvelle fenêtre alors la PANE Assistant se
@@ -2761,10 +2770,7 @@ function CandlestickChartBody({
       capture: (action) => void handleCapture(action),
       replayOn: replayState.armed || replayState.active,
       toggleReplay: () => (replayState.active ? replayState.quit() : replayState.toggleArm()),
-      openIndicatorPicker: () => {
-        setPickerTargetPane(null);
-        setIndicatorPickerOpen(true);
-      },
+      openIndicatorPicker: () => openIndicatorPicker(),
       drawingsManagerOpen: indicatorsManagerOpen, toggleDrawingsManager: () => setIndicatorsManagerOpen((v) => !v),
       marketStateOpen, toggleMarketState: () => setMarketStateOpen((v) => !v),
       openSettings: () => setSettingsOpen(true),
@@ -2982,12 +2988,7 @@ function CandlestickChartBody({
     priceScale,
     formatPrice: priceAxisFmt,
     formatDate: dFmt,
-    openIndicatorPicker: (pane) => {
-      setPickerTargetPane(pane ?? null);
-      // La recherche gardée d'une ouverture à l'autre filtrerait les quelques moyennes proposées sur un panneau.
-      if (pane) setIndicatorSearchQuery("");
-      setIndicatorPickerOpen(true);
-    },
+    openIndicatorPicker: (pane) => openIndicatorPicker(pane),
     addOnPane: addIndicatorOnPane,
     openIndicatorSettings,
     removeIndicator,
@@ -3353,8 +3354,7 @@ function CandlestickChartBody({
             stepLine: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.stepLineArea === true, onToggle: () => setChartStyle({ ...chartStyle, stepLineArea: chartStyle.stepLineArea ? undefined : true }) },
           }}
           showIndicators={showIndicators}
-          setIndicatorSearchQuery={setIndicatorSearchQuery}
-          setIndicatorPickerOpen={setIndicatorPickerOpen}
+          openIndicatorPicker={() => openIndicatorPicker()}
           seasonality={seasonality}
           setSeasonalityOpen={setSeasonalityOpen}
           replay={replay}
@@ -4380,10 +4380,12 @@ function CandlestickChartBody({
         defaultDownColor={downColorOverride ?? themeCandleColors.down}
         drawingStyles={drawingStyles}
         codeViewer={codeViewer}
-        indicatorPickerOpen={indicatorPickerOpen} setIndicatorPickerOpen={setIndicatorPickerOpen}
+        closeIndicatorPicker={() => setSymbolSearchOpen(false)}
+        indicatorTabEnabled={showIndicators || searchTab === "indicators"}
+        searchTab={searchTab}
+        onSearchTabChange={setSearchTab}
         infoKind={infoKind} setInfoKind={setInfoKind}
         infoTool={infoTool} setInfoTool={setInfoTool}
-        indicatorSearchQuery={indicatorSearchQuery} setIndicatorSearchQuery={setIndicatorSearchQuery}
         showVolume={showVolume}
         setVolumePaneState={setVolumePaneState}
         addIndicator={addIndicator}
@@ -4477,8 +4479,6 @@ function CandlestickChartBody({
         {...(aiInSearch && ai
           ? {
               ai: {
-                mode: aiSearchMode,
-                onModeChange: setAiSearchMode,
                 onAsk: (text: string) => void assistant.ask(text),
                 busy: assistant.busy,
                 panel: (

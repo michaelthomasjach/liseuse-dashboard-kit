@@ -14,6 +14,15 @@ import {
   shotDate,
 } from "./diagramShotData";
 import { EXAMPLE_SHOTS } from "./exampleShots";
+import { SHOT_REVERSAL_DATA } from "./exampleShotData";
+import { RANGE_DETECTION_DEFAULTS } from "../rangeDetection";
+import {
+  SHOT_CANDLE_DETECTION_DATA,
+  SHOT_EXPECTED_VOLATILITY_PROPS,
+  SHOT_EXPECTED_VOLATILITY_SESSIONS,
+  SHOT_RANGE_DETECTION_DATA,
+  SHOT_TREND_CALC_CANDLES,
+} from "./moreShotData";
 
 /** What the info modals illustrate an indicator or a drawing tool with: a real render of that
  *  thing, screenshotted.
@@ -132,6 +141,36 @@ export const INDICATOR_SHOTS: Partial<Record<IndicatorKind, DiagramShotVariant>>
       ],
     },
     crop: PLOT,
+  },
+  // Les six moyennes et leurs bandes sur une hausse puis une baisse : le ruban s'ouvre, se resserre, se croise et se
+  // rouvre dans l'autre sens, signaux compris.
+  maRibbon: ind("maRibbon", 0, {}, SHOT_REVERSAL_DATA),
+  supertrendStrategy: ind("supertrendStrategy", 10, { supertrendMultiplier: 3 }),
+  rangeDetection: ind("rangeDetection", 14, { color: RANGE_DETECTION_DEFAULTS.confirmedColor }, SHOT_RANGE_DETECTION_DATA),
+  // Toutes les figures de l'historique, pas seulement la dernière bougie (portée par défaut) : une seule ne montrerait
+  // rien. Sur 64 bougies, pour que chaque figure porte son étiquette (sur 160, elles ne sont que des points).
+  candleDetection: ind("candleDetection", 0, { cdlScope: "all" }, SHOT_CANDLE_DETECTION_DATA),
+  // Niveaux du jour sur un graphique horaire : ATR et SMA de l'ATR journaliers, posés à l'ouverture de chaque séance.
+  expectedVolatility: {
+    props: {
+      ...SHOT_EXPECTED_VOLATILITY_PROPS,
+      defaultIndicators: [
+        { id: "shot-expectedVolatility", kind: "expectedVolatility", period: 9, color: "#ff9800", expVolTimeframe: "1d", expVolSessions: SHOT_EXPECTED_VOLATILITY_SESSIONS, expVolShowLabels: false },
+      ],
+    },
+    crop: PLOT,
+  },
+  // Le tableau multi-UT : chaque rangée calculée sur ses propres bougies, fournies comme l'application les fournit. Ses
+  // quatorze rangées demandent un graphique plus haut, dont la capture ne garde que le panneau : même cadre (même
+  // largeur, même hauteur) que les autres captures.
+  trendCalculator: {
+    props: {
+      height: 720,
+      timeframeCandles: SHOT_TREND_CALC_CANDLES,
+      defaultPaneLayout: { paneHeightFractions: { "shot-trendCalculator": 0.8 } },
+      defaultIndicators: [{ id: "shot-trendCalculator", kind: "trendCalculator", period: 14 }],
+    },
+    crop: { x: 0, y: 0.19, width: 1, height: 0.775 },
   },
   freeCashFlow: ind("freeCashFlow", 0),
   netIncome: ind("netIncome", 0),

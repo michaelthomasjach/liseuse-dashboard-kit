@@ -127,6 +127,12 @@ import exampleZigzagReversal from "./images/example-zigzag-reversal.jpg";
 import indicatorDonchian from "./images/indicator-donchian.jpg";
 import indicatorRsiZones from "./images/indicator-rsiZones.jpg";
 import indicatorSrBounce from "./images/indicator-srBounce.jpg";
+import indicatorMaRibbon from "./images/indicator-maRibbon.jpg";
+import indicatorSupertrendStrategy from "./images/indicator-supertrendStrategy.jpg";
+import indicatorTrendCalculator from "./images/indicator-trendCalculator.jpg";
+import indicatorExpectedVolatility from "./images/indicator-expectedVolatility.jpg";
+import indicatorRangeDetection from "./images/indicator-rangeDetection.jpg";
+import indicatorCandleDetection from "./images/indicator-candleDetection.jpg";
 
 /** Keyed by `indicator-<kind>` / `drawing-<tool>`, matching the capture script's own ids. */
 export const DIAGRAM_SHOT_IMAGES: Record<string, string> = {
@@ -250,4 +256,10 @@ export const DIAGRAM_SHOT_IMAGES: Record<string, string> = {
   "indicator-donchian": indicatorDonchian,
   "indicator-rsiZones": indicatorRsiZones,
   "indicator-srBounce": indicatorSrBounce,
+  "indicator-maRibbon": indicatorMaRibbon,
+  "indicator-supertrendStrategy": indicatorSupertrendStrategy,
+  "indicator-trendCalculator": indicatorTrendCalculator,
+  "indicator-expectedVolatility": indicatorExpectedVolatility,
+  "indicator-rangeDetection": indicatorRangeDetection,
+  "indicator-candleDetection": indicatorCandleDetection,
 };

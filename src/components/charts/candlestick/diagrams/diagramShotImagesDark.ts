@@ -126,6 +126,12 @@ import exampleChopUptrendDark from "./images/example-chop-uptrend-dark.jpg";
 import exampleChopReversalDark from "./images/example-chop-reversal-dark.jpg";
 import exampleMacdReversalDark from "./images/example-macd-reversal-dark.jpg";
 import exampleMacdRangeDark from "./images/example-macd-range-dark.jpg";
+import indicatorMaRibbonDark from "./images/indicator-maRibbon-dark.jpg";
+import indicatorSupertrendStrategyDark from "./images/indicator-supertrendStrategy-dark.jpg";
+import indicatorTrendCalculatorDark from "./images/indicator-trendCalculator-dark.jpg";
+import indicatorExpectedVolatilityDark from "./images/indicator-expectedVolatility-dark.jpg";
+import indicatorRangeDetectionDark from "./images/indicator-rangeDetection-dark.jpg";
+import indicatorCandleDetectionDark from "./images/indicator-candleDetection-dark.jpg";
 
 /** Keyed by `indicator-<kind>` / `drawing-<tool>`, matching the capture script's own ids. */
 export const DIAGRAM_SHOT_IMAGES_DARK: Record<string, string> = {
@@ -249,4 +255,10 @@ export const DIAGRAM_SHOT_IMAGES_DARK: Record<string, string> = {
   "example-chop-reversal": exampleChopReversalDark,
   "example-macd-reversal": exampleMacdReversalDark,
   "example-macd-range": exampleMacdRangeDark,
+  "indicator-maRibbon": indicatorMaRibbonDark,
+  "indicator-supertrendStrategy": indicatorSupertrendStrategyDark,
+  "indicator-trendCalculator": indicatorTrendCalculatorDark,
+  "indicator-expectedVolatility": indicatorExpectedVolatilityDark,
+  "indicator-rangeDetection": indicatorRangeDetectionDark,
+  "indicator-candleDetection": indicatorCandleDetectionDark,
 };

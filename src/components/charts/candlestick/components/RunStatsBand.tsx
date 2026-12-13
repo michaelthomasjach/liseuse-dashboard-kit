@@ -47,11 +47,11 @@ export function RunStatsBand({ stats, upColor, downColor, style }: RunStatsBandP
       title={title}
     >
       <span className="lq-chart__run-stats-side lq-chart__run-stats-side--up">
-        <b>{upLabel}</b> {side(stats.up)}
+        <b>{upLabel} :</b> {side(stats.up)}
       </span>
       <span className="lq-chart__run-stats-sep" aria-hidden="true">|</span>
       <span className="lq-chart__run-stats-side lq-chart__run-stats-side--down">
-        <b>{downLabel}</b> {side(stats.down)}
+        <b>{downLabel} :</b> {side(stats.down)}
       </span>
       <span className="lq-chart__run-stats-sep" aria-hidden="true">|</span>
       <span className="lq-chart__run-stats-current">

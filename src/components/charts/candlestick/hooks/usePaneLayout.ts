@@ -906,6 +906,9 @@ export function usePaneLayout({
     setFullscreenPaneId((current) => (current === paneId ? null : paneId));
   }
 
+  // Dernier appui sur une séparation (heure, hauteur) : de quoi reconnaître un double-clic (voir startPaneResize).
+  const lastResizeDownRef = useRef<{ t: number; y: number } | null>(null);
+
   function paneHeightFraction(key: string): number {
     return paneHeightFractions[key] ?? defaultFraction;
   }
@@ -919,6 +922,26 @@ export function usePaneLayout({
     e.stopPropagation();
     if (plotBoundedHeight <= 0) return;
     const H = plotBoundedHeight;
+    // Double-clic (ou double-tap) sur une séparation : l'espace sous les prix est réparti à parts égales entre les
+    // panneaux du bas dépliés ; le graphique des prix garde sa hauteur. Repéré par deux appuis rapprochés au même
+    // endroit, le premier ayant été un simple clic (sans déplacement, la hauteur n'a pas changé).
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const prevDown = lastResizeDownRef.current;
+    lastResizeDownRef.current = { t: now, y: e.clientY };
+    if (
+      prevDown &&
+      now - prevDown.t < PANE_RESIZE_DOUBLE_CLICK_MS &&
+      Math.abs(e.clientY - prevDown.y) < PANE_RESIZE_DOUBLE_CLICK_PX &&
+      allPanesOrder.includes(paneKey)
+    ) {
+      lastResizeDownRef.current = null;
+      const collapsed = (key: string) =>
+        key === "volume" ? volumeCollapsed : Boolean([...indicators, ...extraIndicators].find((ind) => ind.id === key)?.paneCollapsed);
+      const shown: Record<string, number> = {};
+      for (const key of allPanesOrder) if (!collapsed(key)) shown[key] = paneHeightFraction(key) * subPanesSqueeze;
+      setPaneHeightFractions((prev) => ({ ...prev, ...equalPaneHeightFractions(shown, MIN_PANE_HEIGHT_FRACTION) }));
+      return;
+    }
     // La poignée est la séparation entre ce panneau et celui juste au-dessus : seuls ces deux-là changent de taille.
     // Avant, seule la hauteur du panneau tiré changeait, et le facteur commun qui rétrécit les panneaux du bas quand
     // ils dépassent leur part du graphique faisait grandir ou rétrécir les autres (le MACD sous le RSI) en même temps.
@@ -962,6 +985,8 @@ export function usePaneLayout({
     let lastClientY = startClientY;
     const onMove = (ev: PointerEvent) => {
       lastClientY = ev.clientY;
+      // Un vrai glisser n'est pas le premier appui d'un double-clic.
+      if (Math.abs(ev.clientY - startClientY) >= PANE_RESIZE_DOUBLE_CLICK_PX) lastResizeDownRef.current = null;
       guide?.move((startB - nextHeight(ev.clientY)) * H);
     };
     const cleanup = () => {
@@ -1314,13 +1339,34 @@ export function usePaneLayout({
   };
 }
 
+/** Double-clic sur une séparation : délai et écart maximum entre les deux appuis. */
+const PANE_RESIZE_DOUBLE_CLICK_MS = 400;
+const PANE_RESIZE_DOUBLE_CLICK_PX = 12;
+
+/** Répartit à parts égales la hauteur totale des panneaux donnés (fractions affichées, panneaux repliés exclus),
+ *  sans descendre sous `minFraction`. Le total ne change pas (sauf minimum) : le graphique des prix garde sa hauteur. */
+export function equalPaneHeightFractions(shown: Record<string, number>, minFraction: number): Record<string, number> {
+  const keys = Object.keys(shown);
+  if (!keys.length) return {};
+  const total = keys.reduce((sum, k) => sum + shown[k]!, 0);
+  const each = Math.max(minFraction, total / keys.length);
+  return Object.fromEntries(keys.map((k) => [k, each]));
+}
+
 /** Ligne guide du redimensionnement d'un panneau : posée dans le graphique (ou, à défaut, l'en-tête du panneau) sur
- *  toute sa largeur, axe des prix compris, à la hauteur de la séparation ; `move` la décale de `offsetPx`. */
+ *  toute sa largeur, axe des prix compris, à la hauteur de la séparation ; `move` la décale de `offsetPx`. Une zone
+ *  ombrée couvre l'espace entre la séparation de départ et la ligne guide : la place prise à un panneau ou rendue. */
 export function createPaneResizeGuide(handle: HTMLElement | null, startClientY: number) {
   if (!handle || typeof document === "undefined") return null;
   const host = (handle.closest(".lq-chart__plot") as HTMLElement | null) ?? handle.parentElement;
   if (!host) return null;
   const top0 = startClientY - host.getBoundingClientRect().top;
+  const shade = document.createElement("div");
+  shade.className = "lq-chart__pane-resize-shade";
+  shade.setAttribute("aria-hidden", "true");
+  shade.style.top = `${top0}px`;
+  shade.style.height = "0px";
+  host.appendChild(shade);
   const line = document.createElement("div");
   line.className = "lq-chart__pane-resize-guide";
   line.setAttribute("aria-hidden", "true");
@@ -1331,8 +1377,11 @@ export function createPaneResizeGuide(handle: HTMLElement | null, startClientY: 
   return {
     move(offsetPx: number) {
       line.style.top = `${top0 + offsetPx}px`;
+      shade.style.top = `${top0 + Math.min(0, offsetPx)}px`;
+      shade.style.height = `${Math.abs(offsetPx)}px`;
     },
     remove() {
+      shade.remove();
       line.remove();
       root.classList.remove("lq-pane-resizing");
     },

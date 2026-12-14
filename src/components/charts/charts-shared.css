@@ -3031,6 +3031,18 @@ button.lq-chart__legend-item {
   opacity: 0.7;
 }
 
+/* Zone ombrée entre la séparation de départ et la ligne guide (voir createPaneResizeGuide) : l'espace pris à un
+   panneau ou rendu, sur toute la largeur, axe des prix compris. Simple voile translucide de la couleur du texte
+   (clair la nuit, sombre le jour), sans bord. */
+.lq-chart__pane-resize-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: color-mix(in srgb, var(--lq-color-text, #fff) 12%, transparent);
+  z-index: 49;
+  pointer-events: none;
+}
+
 .lq-pane-resizing,
 .lq-pane-resizing * {
   cursor: ns-resize !important;

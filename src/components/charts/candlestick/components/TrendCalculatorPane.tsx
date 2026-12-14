@@ -601,13 +601,15 @@ function GaugeChevrons({ n, w, delta, big }: { n: number; w: number; delta: numb
   }
   const h = big ? 8 : 6;
   return (
-    <span className={"lq-tcalc__gchev" + (inside ? " is-in" : " is-out")} style={style}>
+    <span className={"lq-tcalc__gchev" + (inside ? " is-in" : " is-out") + (tr.level === 3 ? " is-strong" : "")} style={style}>
       <svg width={groupPx} height={h} viewBox={`0 0 ${groupPx} ${h}`} focusable="false">
         {Array.from({ length: tr.level }, (_, i) => {
           const x0 = i * (CHEV_W + CHEV_GAP) + 1;
           const x1 = x0 + CHEV_W - 2;
           const d = tr.dir === 1 ? `M${x0} 1 L${x1} ${h / 2} L${x0} ${h - 1}` : `M${x1} 1 L${x0} ${h / 2} L${x1} ${h - 1}`;
-          return <path key={i} d={d} />;
+          // Ordre d'allumage dans le sens du mouvement : de gauche à droite pour ›, de droite à gauche pour ‹.
+          const k = tr.dir === 1 ? i : tr.level - 1 - i;
+          return <path key={i} d={d} className="lq-tcalc__gchev-c" style={{ "--k": k, "--dx": tr.dir } as CSSProperties} />;
         })}
       </svg>
     </span>
@@ -825,6 +827,15 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
   // Tableau plus grand que son panneau : on le déplace en le glissant (souris) ou au doigt, dans les sens où il dépasse.
   const scrollRef = useRef<HTMLDivElement>(null);
   const pan = useDragPan(scrollRef);
+  // Animation des chevrons en pause quand le tableau n'est pas à l'écran.
+  const [offscreen, setOffscreen] = useState(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setOffscreen(!e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // Bulle d'aide des cases : la même explication que le titre de la colonne, plus la valeur de la case.
   const colKeys = useMemo(() => {
@@ -856,7 +867,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
   });
 
   return (
-    <div className={"lq-tcalc" + (drawingToolActive ? " lq-tcalc--no-draw" : "")} style={{ left, top, width, height, fontSize: FONT[cfg.txtSize] }}>
+    <div className={"lq-tcalc" + (drawingToolActive ? " lq-tcalc--no-draw" : "") + (offscreen ? " is-offscreen" : "")} style={{ left, top, width, height, fontSize: FONT[cfg.txtSize] }}>
       <div
         ref={scrollRef}
         className={"lq-tcalc__scroll" + (pan.x || pan.y ? " is-pannable" : "") + (pan.dragging ? " is-dragging" : "")}

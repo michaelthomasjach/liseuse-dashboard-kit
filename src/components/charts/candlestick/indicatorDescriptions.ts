@@ -1279,7 +1279,29 @@ Le changement de sens se décide sur les clôtures : en cours de bougie, le prix
 
 Chaque rangée est calculée sur **les bougies de son unité de temps**, quelle que soit l'échelle affichée : le tableau est le même sur un graphique en 5 minutes ou en journalier. Pour chaque unité : RSI et ses deux lissages, MACD, cinq moyennes mobiles, Supertrend, 3 Line Break (avec la durée et l'ampleur des tendances passées), ATR, clôture estimée, un **score** haussier / neutre / baissier et un indice de **contre-tendance**. Deux lignes de consensus résument les unités courtes (1 à 30 minutes) et l'ensemble.
 
-En vue **Visuel**, chaque unité a une jauge **Verdict** : une barre qui part du centre, verte vers la droite (haussier), rouge vers la gauche (baissier), avec le score net de −100 à +100. Les **chevrons blancs** dans la barre disent où va le score : › vers la droite quand il monte (une barre rouge qui raccourcit, une verte qui s'allonge), ‹ vers la gauche quand il baisse. Ils comparent le score actuel à celui de 3 bougies clôturées plus tôt sur la même unité : 1 chevron à partir de 3 points de variation, 2 à partir de 10, 3 à partir de 20, aucun en dessous (score stable). Les jauges des cartes « 1 min → 30 min » et « Toutes les UT » prennent la moyenne des variations. Le survol d'une jauge le dit en clair, par exemple « Score −17, en hausse de +8 sur 3 bougies 10m : la pression baissière diminue ».
+En vue **Visuel**, chaque unité a une jauge **Verdict** : une barre qui part du centre, verte vers la droite (haussier, score de +15 et plus), rouge vers la gauche (baissier, −15 et moins), grise entre les deux, avec le score net à droite. Des **chevrons blancs** dans la barre montrent où va ce score.
+
+## Chevrons › / ‹ : comment ils sont calculés
+
+1. **Le score net de l'unité.** Six indicateurs votent sur les bougies de l'unité : pente et signal du RSI, pente et signal du MACD, Supertrend, 3 Line Break. Chacun pèse selon son poids des réglages « Score global » (et sa force, si les pondérations dynamiques sont actives). On obtient une part haussière ▲ et une part baissière ▼ en % ; le score net vaut ▲ − ▼, de −100 à +100.
+
+2. **La variation Δ** = score net actuel − score net **3 bougies clôturées plus tôt** sur la même unité. Le score d'il y a 3 bougies est recalculé sur les bougies de l'unité privées de leurs 3 dernières, avec la même règle anti-repaint (dernière bougie clôturée pour les unités plus longues que 1 minute).
+
+3. **Le nombre de chevrons** dépend de |Δ| :
+- moins de 3 points : aucun chevron, le score est stable ;
+- de 3 à 9 points : 1 chevron ;
+- de 10 à 19 points : 2 chevrons ;
+- 20 points et plus : 3 chevrons.
+
+4. **Le sens.** › vers la droite : le score monte, la pression haussière augmente ou la pression baissière diminue (une barre rouge qui raccourcit, une verte qui s'allonge). ‹ vers la gauche : le score baisse, la pression baissière augmente ou la pression haussière diminue.
+
+**Exemple 1, ligne 10m** : score −17 maintenant, −25 il y a 3 bougies de 10 minutes. Δ = −17 − (−25) = +8, donc **1 chevron ›** dans la barre rouge : la pression baissière diminue.
+
+**Exemple 2, ligne 1h** : score +44 maintenant, +14 il y a 3 bougies d'une heure. Δ = +30, donc **3 chevrons › › ›** dans la barre verte : la pression haussière augmente nettement.
+
+**Cartes du haut.** « 1 min → 30 min » et « Toutes les UT » prennent la **moyenne des Δ** de leurs unités (celles qui en ont un), avec les mêmes seuils.
+
+**Pas de chevron** quand le score est stable (|Δ| < 3) ou quand l'historique de l'unité est trop court pour calculer le score d'il y a 3 bougies. Quand la barre est trop courte pour les contenir, les chevrons se placent juste après son extrémité, sur la piste. Ils glissent doucement dans leur sens (animation coupée si le système demande moins d'animations). Le survol d'une jauge le dit en clair, par exemple « Score −17, en hausse de +8 sur 3 bougies 10m : la pression baissière diminue ».
 
 Porté du script Pine « Calculateur tendance MTF ». Chaque titre de colonne a sa bulle d'aide. Statistiques et score sont des indications, pas des prédictions.`,
   confluence: `**Les prix où plusieurs niveaux importants tombent au même endroit** : une moyenne mobile d'une unité de temps, un retracement de Fibonacci, un point pivot, une bande de Bollinger, le plus haut de la veille, un chiffre rond… Chacun attire les cours ou les fait rebondir ; quand plusieurs se rejoignent, la zone compte davantage.

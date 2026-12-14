@@ -428,6 +428,25 @@
 .lq-tcalc__gchev.is-out svg {
   stroke: color-mix(in srgb, var(--lq-color-text, #000) 70%, transparent);
 }
+/* Chevrons animés : chacun s'allume à son tour dans le sens du mouvement et avance d'1,5 px (opacité et transform
+   seulement) ; plus rapide à 3 chevrons ; en pause hors écran, coupé si le système demande moins d'animations. */
+.lq-tcalc__gchev-c {
+  --chev-dur: 1.8s;
+  opacity: 0.35;
+  transform-box: fill-box;
+  animation: lq-tcalc-chev var(--chev-dur) ease-in-out infinite;
+  animation-delay: calc(var(--k, 0) * var(--chev-dur) / 5);
+  will-change: opacity, transform;
+}
+.lq-tcalc__gchev.is-strong .lq-tcalc__gchev-c { --chev-dur: 1.35s; }
+@keyframes lq-tcalc-chev {
+  0%, 70%, 100% { opacity: 0.35; transform: translateX(0); }
+  30% { opacity: 1; transform: translateX(calc(var(--dx, 1) * 1.5px)); }
+}
+.lq-tcalc.is-offscreen .lq-tcalc__gchev-c { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .lq-tcalc__gchev-c { animation: none; opacity: 1; will-change: auto; }
+}
 .lq-tcalc__gauge-hit {
   display: inline-flex;
   outline-offset: 2px;

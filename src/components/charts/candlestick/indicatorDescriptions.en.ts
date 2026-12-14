@@ -1260,6 +1260,38 @@ The change of direction is decided on closes: during a candle, price can dip bel
 Each row is computed on **the candles of its own timeframe**, whatever the chart's scale: the table is the same on a 5-minute or a daily chart. For each timeframe: RSI and its two smoothings, MACD, five moving averages, Supertrend, 3 Line Break (with the length and size of past trends), ATR, estimated close, a bullish / neutral / bearish **score** and a **counter-trend** index. Two consensus rows sum up the short timeframes (1 to 30 minutes) and all of them.
 
 Ported from the Pine script "Calculateur tendance MTF". Every column title has its own help bubble. Statistics and score are indications, not predictions.`,
+  confluence: `**The prices where several important levels fall in the same place**: a moving average of some timeframe, a Fibonacci retracement, a pivot point, a Bollinger band, yesterday's high, a round number… Each one attracts price or makes it bounce; when several meet, the zone matters more.
+
+The indicator gathers the **current** levels of every source you chose, groups those that are close to each other and draws one **band** per confluence zone on the price chart, stronger when the score is high: **green below price (support), red above (resistance)**. The label on the right, for example "Confluence ×4 · 8,215–8,222", gives the number of distinct sources and the zone's bounds.
+
+## The sources
+
+The source list is in the indicator settings (Inputs tab). Each source can be ticked or unticked, tuned and removed, and the "Add a source" menu adds as many as you like (for example SMA 50 on 1H and SMA 200 on 1D):
+
+- **Moving average** SMA or EMA: period and timeframe (the chart's or another one, computed on its own candles);
+- **Fibonacci**: 23.6 %, 38.2 %, 50 %, 61.8 % and 78.6 % retracements of the last swing (high and low of the last N candles), and optionally the 127.2 % and 161.8 % extensions;
+- **Pivot points** of the day, week or month (P, R1 to R3, S1 to S3), classic, Fibonacci, Camarilla or Woodie formula, computed on the previous period;
+- **Bollinger bands**: upper, middle and lower band (period, standard deviations, timeframe);
+- **High and low** of the previous day, week or month (and optionally its close);
+- **Round numbers**: an automatic step from the price (8,215 → every 50) or a chosen one;
+- **Anchored VWAP** on the start of the current day, week or month (needs volume);
+- **TPO profile** of the previous period: POC (most visited price), VAH and VAL (value area bounds, 70 %). It is a time profile: the kit does not compute a volume profile;
+- **Swing highs and lows**: levels touched at least twice (the "Support/Resistance (auto)" method).
+
+## The calculation
+
+1. **Tolerance**: by default 0.25 × ATR 14 of the chart's timeframe (it follows volatility), or a percentage of price.
+2. **Clustering**: levels are sorted by price; a zone starts at the lowest remaining level and takes every level less than one tolerance above it. A zone is therefore never wider than one tolerance.
+3. **Score**: for each distinct source in the zone, its weight (1 by default, 0.5 for round numbers) times its timeframe weight: under 1H 0.75; 1H 1; 4H 1.25; 1D 1.5; 1W 2; 1M 2.5. Two levels of the same source (Fibo 50 % and 61.8 % of the same swing) count once.
+4. **Filter**: at least 2 distinct sources and a score of at least 2; then the 3 nearest zones above price and the 3 nearest below.
+
+## How to read it
+
+- **Hover a zone**: the bubble lists every level in it with its source and exact price (for example "SMA 50 (1H) 8,218.4 · Fibo 61.8 % 8,220.1 · Pivot R1 (day) 8,216.9"), the score and the distance to price in ATR.
+- A **darker** band has a higher score: more sources, or sources from longer timeframes.
+- A zone is not a buy or sell signal: it is a place to **watch how price reacts** (rejection, break, retest), and to set a target or a stop.
+- Zones are computed on the **last candle**: they move with price (a moving average advances every candle), and are the same across the whole chart.
+- A source whose candles are not loaded yet, or whose history is too short, is simply ignored.`,
   maRibbon: `**Six moving averages drawn together on the price chart, with a rainbow-colored fill between each one**, from the shortest (red) to the longest (purple).
 
 By default, six exponential moving averages of the close over 8, 13, 21, 34, 55 and 89 candles (Fibonacci sequence). The average type (EMA, SMA, WMA or Hull), each length, each color and the band opacity can be changed.

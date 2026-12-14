@@ -48,6 +48,10 @@ export type IndicatorKind =
    *  score, contre-tendance) dans son propre panneau, chaque UT calculée sur ses propres bougies — voir
    *  `computeTrendCalculator` (trendCalculator.ts) et TrendCalculatorPane. */
   | "trendCalculator"
+  /** « Confluence des niveaux » : prix où plusieurs niveaux importants (moyennes mobiles multi-UT, Fibonacci, pivots, Bollinger,
+   *  plus haut / bas de la veille, chiffres ronds, VWAP, profil, swings) se rejoignent, en bandes sur les prix — voir
+   *  `computeConfluence` (confluence.ts). */
+  | "confluence"
   /** « Détection de range (précoce) » : volumes, volatilité et CHOP combinés, zones de range en rectangles sur les
    *  prix — voir `computeRangeDetectionValues` (rangeDetection.ts). Listé dans l'onglet « Communauté » du catalogue
    *  quand l'application en fournit un (`CandlestickChartProps.communityIndicators`). */

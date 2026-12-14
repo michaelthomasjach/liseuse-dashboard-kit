@@ -41,6 +41,7 @@ import { AiPanel } from "./candlestick/ai/components/AiPanel";
 import { ChartWatermark } from "./candlestick/components/ChartWatermark";
 import { TrendCalculatorPane } from "./candlestick/components/TrendCalculatorPane";
 import { TREND_CALC_TIMEFRAMES } from "./candlestick/trendCalculator";
+import { confluenceNeededTimeframes, resolveConfluenceSettings } from "./candlestick/confluence";
 import type { CandleTimeframe } from "./candlestick/indicators";
 import { ChartCustomWatermark } from "./candlestick/components/ChartCustomWatermark";
 import { customWatermarkShown, resetCustomWatermarkPosition } from "./candlestick/customWatermark";
@@ -1405,6 +1406,8 @@ function CandlestickChartBody({
         ...(combinedIndicators.some((i) => i.kind === "expectedVolatility" && !i.hidden && (i.expVolTimeframe === "1d" || i.expVolTimeframe === "1w")) ? ["1h"] : []),
         // « Calculateur tendance MTF » : chaque rangée sur les bougies de son UT, quelle que soit l'échelle du graphique.
         ...(combinedIndicators.some((i) => i.kind === "trendCalculator" && !i.hidden) ? TREND_CALC_TIMEFRAMES : []),
+        // « Confluence des niveaux » : les unités de ses sources (moyennes, Bollinger, Fibonacci, swings) et 1 h pour VWAP / profil.
+        ...combinedIndicators.filter((i) => i.kind === "confluence" && !i.hidden).flatMap((i) => confluenceNeededTimeframes(resolveConfluenceSettings(i.confluence))),
       ])]
         .sort()
         .join(","),

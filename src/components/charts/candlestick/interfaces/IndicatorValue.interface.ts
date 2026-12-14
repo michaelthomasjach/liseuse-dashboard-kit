@@ -5,6 +5,7 @@ import type { IndicatorSupertrendPoint } from "./IndicatorSupertrendPoint.interf
 import type { IndicatorSupertrendStrategyPoint } from "../supertrendStrategy";
 import type { IndicatorMaRibbonPoint } from "../maRibbon";
 import type { IndicatorLongSignalPoint } from "../longSignal";
+import type { IndicatorConfluencePoint } from "../confluence";
 import type { IndicatorIchimokuPoint } from "./IndicatorIchimokuPoint.interface";
 import type { IndicatorGapPoint } from "./IndicatorGapPoint.interface";
 import type { IndicatorPivotPointsPoint } from "./IndicatorPivotPointsPoint.interface";
@@ -55,4 +56,5 @@ export type IndicatorValue =
   | IndicatorCandleMatch
   | IndicatorExpectedVolatilityPoint
   | IndicatorRangeDetectionPoint
+  | IndicatorConfluencePoint
   | IndicatorMultiSeriesValue;

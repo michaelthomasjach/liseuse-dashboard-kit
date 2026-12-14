@@ -28,6 +28,8 @@ import { computeCandleDetectionValues, candleDetectionSettingsOf } from "./candl
 import { computeSupertrendStrategyValues, SUPERTREND_STRATEGY_DEFAULTS } from "./supertrendStrategy";
 import { computeLongSignalValues, longSignalOptionsOf } from "./longSignal";
 import { computeMaRibbonValues } from "./maRibbon";
+import { computeConfluenceValues, resolveConfluenceSettings } from "./confluence";
+import { getIndicatorLanguage } from "./indicatorLanguage";
 import { computeExpectedVolatilityValues, EXPECTED_VOLATILITY_DEFAULTS } from "./expectedVolatility";
 import { computeRangeDetectionValues, rangeDetectionSettingsOf } from "./rangeDetection";
 import { computeSrBounceValues, srBounceSettingsOf } from "./srBounce";
@@ -623,7 +625,7 @@ export function computeGapValues(data: Candle[], minPercent: number): (Indicator
 // Monday-anchored week (not a true ISO week number, which nobody reading this indicator would
 // actually recognize a plotted level by) for "weekly", calendar year+month for "monthly", the
 // calendar day itself for "daily".
-function pivotPeriodKey(date: Date, period: "daily" | "weekly" | "monthly"): string {
+export function pivotPeriodKey(date: Date, period: "daily" | "weekly" | "monthly"): string {
   if (period === "monthly") return `${date.getUTCFullYear()}-${date.getUTCMonth()}`;
   if (period === "weekly") {
     const monday = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -641,7 +643,7 @@ function pivotPeriodKey(date: Date, period: "daily" | "weekly" | "monthly"): str
 // instead of Classic's fixed multiples; Camarilla anchors every level off the close (not the
 // pivot) by a fixed set of range fractions, the one type here whose R/S levels don't reduce to a
 // simple function of `pp` alone.
-function pivotLevelsFor(
+export function pivotLevelsFor(
   type: "classic" | "fibonacci" | "woodie" | "camarilla",
   high: number,
   low: number,
@@ -935,6 +937,9 @@ export function computeIndicatorValues(
     case "trendCalculator":
       // Rien sur le canevas : la grille est en DOM (TrendCalculatorPane), sur les bougies de chaque UT.
       return data.map(() => null);
+    case "confluence":
+      // Les niveaux de chaque source sur la dernière bougie (chacune sur les bougies de son unité), regroupés en zones.
+      return computeConfluenceValues(data, resolveConfluenceSettings(indicator.confluence), timeframeCandles, dailyCandles, getIndicatorLanguage());
     case "expectedVolatility":
       return computeExpectedVolatilityValues(data, {
         atrPeriod: period,

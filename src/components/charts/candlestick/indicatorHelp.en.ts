@@ -394,6 +394,28 @@ export const INDICATOR_HELP_DETAILS_EN: Partial<Record<IndicatorKind, IndicatorH
     ],
     related: ["supertrend", "chandelierExit", "bollinger", "chop"],
   },
+  confluence: {
+    formula: [
+      "Levels: for every active source, its levels on the last candle of its timeframe (average, bands, retracements, pivots, high / low, VWAP, POC / VAH / VAL, swing highs and lows, round numbers)",
+      "Tolerance T = k × ATR_n of the chart's timeframe (k = 0.25, n = 14), or T = p % × last price",
+      "Zones: levels sorted by price; a zone starts at the lowest remaining level L0 and takes every level ≤ L0 + T",
+      "Level weight = source weight × timeframe weight (< 1H 0.75; 1H 1; 4H 1.25; 1D 1.5; 1W 2; 1 month 2.5) when timeframe weighting is on",
+      "Zone score = Σ over the zone's distinct sources of the largest weight of their levels; ×N = number of distinct sources",
+      "Zones kept: N ≥ minimum sources (2) and score ≥ minimum score (2), then the 3 nearest above price and the 3 nearest below",
+      "Fibonacci: up swing (low before high): high − r × (high − low); down swing: low + r × (high − low), r = 23.6 %, 38.2 %, 50 %, 61.8 %, 78.6 %",
+    ],
+    formulaNotes: "Automatic round numbers: step = 5 × 10^(price magnitude − 2), only over the span of the other levels. Period VWAP and profile on a 1D or longer chart: computed on 1-hour candles. A source with no loaded candles or too short a history is ignored.",
+    params: [
+      { label: "Level sources", defaultValue: "SMA 50 (1H), SMA 200 (1D), EMA 21, Fibonacci 100 candles, daily and weekly pivots, Bollinger 20/2, previous day and week high / low, round numbers, daily VWAP, previous day TPO profile, swing highs and lows", description: "The source list: each one can be ticked, tuned (period, timeframe, formula…), weighted and removed; \"Add a source\" adds more, several of the same type if needed.", tab: "Entrées" },
+      { label: "Tolerance", defaultValue: "0.25 × ATR 14", range: "0.01 to 5 × ATR, or 0.001 to 10 %", description: "Largest gap between the levels of a zone. Larger: more, wider confluences; smaller: thin but rarer zones.", tab: "Entrées" },
+      { label: "Higher timeframes weigh more", defaultValue: "Yes", description: "Multiplies each level's weight by its timeframe's (from 0.75 under 1H to 2.5 for the month).", tab: "Entrées" },
+      { label: "Minimum sources and score", defaultValue: "2 sources, score 2", range: "1 to 20 sources, score 0 to 100", description: "A zone must gather at least this many distinct sources and reach this score to be drawn.", tab: "Entrées" },
+      { label: "Zones above and below price", defaultValue: "3 and 3", range: "0 to 20", description: "Number of zones kept on each side, the nearest to price.", tab: "Entrées" },
+      { label: "Display", defaultValue: "Labels, 30 % opacity, no levels", description: "Label on the right of each zone, each source level as a thin line, opacity of the strongest zone, support / resistance colors.", tab: "Entrées" },
+      LEGEND_HELP_PARAM,
+    ],
+    related: ["pivotPoints", "supportResistance", "bollinger"],
+  },
   longSignal: {
     formula: [
       "RSI = Wilder RSI of closes over N candles (14); SMAf = SMA(RSI, 14); SMAs = SMA(RSI, 50)",

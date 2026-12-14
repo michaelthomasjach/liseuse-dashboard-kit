@@ -880,3 +880,39 @@ export function blinkIntensity(delta: number, cfg: TrendCalcSettings): { dir: nu
   const t = (Math.min(Math.abs(delta), hi) - cfg.blinkMin) / (hi - cfg.blinkMin);
   return { dir: delta > 0 ? 1 : -1, alpha: 0.25 + 0.75 * Math.max(0, Math.min(1, t)) };
 }
+
+// ------------------------------------------------------------------------------------------------------------------
+// Outils d'unités de temps partagés (« Confluence des niveaux », …)
+// ------------------------------------------------------------------------------------------------------------------
+
+/** Durée d'une bougie du graphique en ms : écart médian des 300 dernières, calé sur l'UT connue la plus proche. */
+export function inferBarMs(candles: Candle[]): number {
+  const gaps: number[] = [];
+  for (let i = Math.max(1, candles.length - 300); i < candles.length; i++) {
+    const g = candles[i].date.getTime() - candles[i - 1].date.getTime();
+    if (g > 0) gaps.push(g);
+  }
+  if (!gaps.length) return 86_400_000;
+  gaps.sort((a, b) => a - b);
+  const med = gaps[Math.floor(gaps.length / 2)];
+  // Calé sur l'UT connue la plus proche (un écart médian d'un journalier vaut 1 jour, week-ends à part).
+  let best = med;
+  let bestErr = Infinity;
+  for (const tf of TREND_CALC_TIMEFRAMES) {
+    const ms = TREND_CALC_TF_SECONDS[tf] * 1000;
+    const err = Math.abs(Math.log(ms / med));
+    if (err < bestErr) {
+      bestErr = err;
+      best = ms;
+    }
+  }
+  return bestErr < 0.2 ? best : med;
+}
+
+const TF_TXT: Record<TrendCalcTimeframe, string> = {
+  "1m": "1m", "2m": "2m", "3m": "3m", "5m": "5m", "10m": "10m", "15m": "15m", "30m": "30m", "45m": "45m", "1h": "1H", "4h": "4H", "1d": "1J", "1w": "1S",
+};
+const TF_TXT_EN: Partial<Record<TrendCalcTimeframe, string>> = { "1d": "1D", "1w": "1W" };
+/** Libellé court d'une unité de temps : « 1H », « 1J » (fr) / « 1D » (en, es). */
+export const timeframeShortLabel = (tf: TrendCalcTimeframe, language: "fr" | "en" | "es" = "fr") =>
+  (language === "fr" ? undefined : TF_TXT_EN[tf]) ?? TF_TXT[tf];

@@ -1280,6 +1280,38 @@ Le changement de sens se décide sur les clôtures : en cours de bougie, le prix
 Chaque rangée est calculée sur **les bougies de son unité de temps**, quelle que soit l'échelle affichée : le tableau est le même sur un graphique en 5 minutes ou en journalier. Pour chaque unité : RSI et ses deux lissages, MACD, cinq moyennes mobiles, Supertrend, 3 Line Break (avec la durée et l'ampleur des tendances passées), ATR, clôture estimée, un **score** haussier / neutre / baissier et un indice de **contre-tendance**. Deux lignes de consensus résument les unités courtes (1 à 30 minutes) et l'ensemble.
 
 Porté du script Pine « Calculateur tendance MTF ». Chaque titre de colonne a sa bulle d'aide. Statistiques et score sont des indications, pas des prédictions.`,
+  confluence: `**Les prix où plusieurs niveaux importants tombent au même endroit** : une moyenne mobile d'une unité de temps, un retracement de Fibonacci, un point pivot, une bande de Bollinger, le plus haut de la veille, un chiffre rond… Chacun attire les cours ou les fait rebondir ; quand plusieurs se rejoignent, la zone compte davantage.
+
+L'indicateur rassemble les niveaux **actuels** de toutes les sources que vous avez choisies, regroupe ceux qui sont proches les uns des autres et dessine une **bande** par zone de confluence sur le graphique des prix, plus soutenue quand le score est fort : **verte sous le cours (support), rouge au-dessus (résistance)**. L'étiquette à droite, par exemple « Confluence ×4 · 8 215–8 222 », donne le nombre de sources distinctes et les bornes de la zone.
+
+## Les sources
+
+La liste des sources est dans les réglages de l'indicateur (onglet Entrées). Chacune se coche ou se décoche, se règle, se retire, et le menu « Ajouter une source » en ajoute autant que vous voulez (par exemple SMA 50 en 1 h et SMA 200 en 1 jour) :
+
+- **Moyenne mobile** SMA ou EMA : période et unité de temps (celle du graphique ou une autre, calculée sur ses propres bougies) ;
+- **Fibonacci** : retracements 23,6 %, 38,2 %, 50 %, 61,8 % et 78,6 % du dernier swing (plus haut et plus bas des N dernières bougies), et en option les extensions 127,2 % et 161,8 % ;
+- **Points pivots** du jour, de la semaine ou du mois (P, R1 à R3, S1 à S3), formule classique, Fibonacci, Camarilla ou Woodie, calculés sur la période précédente ;
+- **Bandes de Bollinger** : bande haute, médiane et basse (période, écarts-types, unité de temps) ;
+- **Plus haut et plus bas** de la veille, de la semaine ou du mois précédents (et en option leur clôture) ;
+- **Chiffres ronds** : un pas automatique d'après le cours (8 215 → tous les 50) ou choisi ;
+- **VWAP ancré** sur le début du jour, de la semaine ou du mois en cours (il faut du volume) ;
+- **Profil TPO** de la période précédente : POC (prix le plus fréquenté), VAH et VAL (bornes de la zone de valeur, 70 %). C'est un profil de temps : le kit ne calcule pas de profil de volume ;
+- **Sommets et creux** : les niveaux touchés au moins deux fois (méthode de « Support/Résistance (auto) »).
+
+## Le calcul
+
+1. **Tolérance** : par défaut 0,25 × ATR 14 de l'unité du graphique (elle suit la volatilité), ou un pourcentage du cours.
+2. **Regroupement** : les niveaux sont triés par prix ; une zone part du plus bas niveau restant et prend tous ceux qui sont à moins d'une tolérance au-dessus. Une zone n'est donc jamais plus large qu'une tolérance.
+3. **Score** : pour chaque source distincte de la zone, son poids (1 par défaut, 0,5 pour les chiffres ronds) multiplié par le poids de son unité de temps : moins de 1 h 0,75 ; 1 h 1 ; 4 h 1,25 ; 1 jour 1,5 ; 1 semaine 2 ; 1 mois 2,5. Deux niveaux d'une même source (Fibo 50 % et 61,8 % du même swing) ne comptent qu'une fois.
+4. **Filtre** : au moins 2 sources distinctes et un score d'au moins 2 ; puis les 3 zones les plus proches au-dessus du cours et les 3 plus proches en dessous.
+
+## Comment le lire
+
+- **Survolez une zone** : la bulle liste chaque niveau qui la compose avec sa source et son prix exact (par exemple « SMA 50 (1H) 8 218,4 · Fibo 61,8 % 8 220,1 · Pivot R1 (jour) 8 216,9 »), le score et la distance au cours en ATR.
+- Une bande **plus foncée** a un score plus fort : plus de sources, ou des sources d'unités plus longues.
+- Une zone n'est pas un signal d'achat ou de vente : c'est un endroit où **regarder la réaction des cours** (rejet, cassure, retour), et où placer un objectif ou un stop.
+- Les zones sont calculées sur la **dernière bougie** : elles bougent avec les cours (une moyenne mobile avance à chaque bougie), et sont les mêmes sur tout le graphique.
+- Une source dont les bougies ne sont pas encore chargées, ou à l'historique trop court, est simplement ignorée.`,
   maRibbon: `**Six moyennes mobiles tracées ensemble sur les prix, avec un remplissage aux couleurs de l'arc-en-ciel entre chacune**, de la plus courte (rouge) à la plus longue (violet).
 
 Par défaut, six moyennes exponentielles de la clôture sur 8, 13, 21, 34, 55 et 89 bougies (suite de Fibonacci). Le type de moyenne (EMA, SMA, WMA ou Hull), chaque longueur, chaque couleur et l'opacité des bandes se règlent.

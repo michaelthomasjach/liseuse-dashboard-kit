@@ -164,6 +164,9 @@ export function indicatorSeries(
           { index: v.index, value: bar.low },
         ]);
       }
+    } else if ("confluence" in v) {
+      // « Confluence des niveaux » : le haut et le bas de chaque zone, sur toute la fenêtre (dessinées d'un bord à l'autre).
+      if (i === hi) for (const z of v.zones) for (const price of z.lo === z.hi ? [z.lo] : [z.lo, z.hi]) extra.push([{ index: lo, value: price }, { index: hi, value: price }]);
     } else if ("multi" in v) {
       for (const [key, sub] of Object.entries(v.multi)) push(key, i, sub === null ? null : typeof sub === "number" ? sub : sub.middle);
     }

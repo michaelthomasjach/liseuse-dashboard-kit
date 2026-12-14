@@ -146,6 +146,9 @@ export const INDICATOR_SHOTS: Partial<Record<IndicatorKind, DiagramShotVariant>>
   // rouvre dans l'autre sens, signaux compris.
   maRibbon: ind("maRibbon", 0, {}, SHOT_REVERSAL_DATA),
   supertrendStrategy: ind("supertrendStrategy", 10, { supertrendMultiplier: 3 }),
+  // « Confluence des niveaux » : réglages par défaut sur les bougies journalières ; les sources d'autres unités (SMA 50
+  // en 1 h…) sont ignorées faute de leurs bougies, les autres (Fibonacci, pivots, Bollinger, swings…) se regroupent.
+  confluence: ind("confluence", 14),
   rangeDetection: ind("rangeDetection", 14, { color: RANGE_DETECTION_DEFAULTS.confirmedColor }, SHOT_RANGE_DETECTION_DATA),
   // Toutes les figures de l'historique, pas seulement la dernière bougie (portée par défaut) : une seule ne montrerait
   // rien. Sur 64 bougies, pour que chaque figure porte son étiquette (sur 160, elles ne sont que des points).

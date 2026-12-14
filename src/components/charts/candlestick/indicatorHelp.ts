@@ -450,6 +450,28 @@ export const INDICATOR_HELP_DETAILS: Partial<Record<IndicatorKind, IndicatorHelp
     ],
     related: ["supertrend", "chandelierExit", "bollinger", "chop"],
   },
+  confluence: {
+    formula: [
+      "Niveaux : pour chaque source active, ses niveaux sur la dernière bougie de son unité de temps (moyenne, bandes, retracements, pivots, plus haut / bas, VWAP, POC / VAH / VAL, sommets et creux, chiffres ronds)",
+      "Tolérance T = k × ATR_n de l'unité du graphique (k = 0,25, n = 14), ou T = p % × dernier cours",
+      "Zones : niveaux triés par prix ; une zone part du plus bas niveau restant L0 et prend tous les niveaux ≤ L0 + T",
+      "Poids d'un niveau = poids de la source × poids de l'unité (< 1 h 0,75 ; 1 h 1 ; 4 h 1,25 ; 1 J 1,5 ; 1 S 2 ; 1 mois 2,5) si la pondération par unité est active",
+      "Score d'une zone = Σ sur les sources distinctes de la zone du plus grand poids de leurs niveaux ; ×N = nombre de sources distinctes",
+      "Zones gardées : N ≥ sources minimum (2) et score ≥ score minimum (2), puis les 3 plus proches au-dessus du cours et les 3 plus proches en dessous",
+      "Fibonacci : swing haussier (creux avant sommet) : sommet − r × (sommet − creux) ; baissier : creux + r × (sommet − creux), r = 23,6 %, 38,2 %, 50 %, 61,8 %, 78,6 %",
+    ],
+    formulaNotes: "Chiffres ronds automatiques : pas = 5 × 10^(ordre de grandeur du cours − 2), seulement sur l'étendue des autres niveaux. VWAP et profil d'une période sur un graphique en 1 jour ou plus : calculés sur les bougies d'une heure. Une source sans bougies chargées ou à l'historique trop court est ignorée.",
+    params: [
+      { label: "Sources des niveaux", defaultValue: "SMA 50 (1H), SMA 200 (1J), EMA 21, Fibonacci 100 bougies, pivots du jour et de la semaine, Bollinger 20/2, plus haut / bas de la veille et de la semaine précédente, chiffres ronds, VWAP du jour, profil TPO de la veille, sommets et creux", description: "La liste des sources : chacune se coche, se règle (période, unité de temps, formule…), reçoit un poids et se retire ; « Ajouter une source » en ajoute d'autres, plusieurs du même type si besoin.", tab: "Entrées" },
+      { label: "Tolérance", defaultValue: "0,25 × ATR 14", range: "0,01 à 5 × ATR, ou 0,001 à 10 %", description: "Écart maximal entre les niveaux d'une zone. Plus grande : plus de confluences, plus larges ; plus petite : des zones fines mais plus rares.", tab: "Entrées" },
+      { label: "Les grandes unités de temps pèsent plus", defaultValue: "Oui", description: "Multiplie le poids de chaque niveau par celui de son unité (de 0,75 sous 1 h à 2,5 au mois).", tab: "Entrées" },
+      { label: "Sources et score minimum", defaultValue: "2 sources, score 2", range: "1 à 20 sources, score 0 à 100", description: "Une zone doit réunir au moins ce nombre de sources distinctes et atteindre ce score pour être tracée.", tab: "Entrées" },
+      { label: "Zones au-dessus et sous le cours", defaultValue: "3 et 3", range: "0 à 20", description: "Nombre de zones gardées de chaque côté, les plus proches du cours.", tab: "Entrées" },
+      { label: "Affichage", defaultValue: "Étiquettes, opacité 30 %, sans les niveaux", description: "Étiquette à droite de chaque zone, niveaux de chaque source en trait fin, opacité de la zone la plus forte, couleurs support / résistance.", tab: "Entrées" },
+      LEGEND_HELP_PARAM,
+    ],
+    related: ["pivotPoints", "supportResistance", "bollinger"],
+  },
   longSignal: {
     formula: [
       "RSI = RSI de Wilder des clôtures sur N bougies (14) ; SMAr = SMA(RSI, 14) ; SMAl = SMA(RSI, 50)",

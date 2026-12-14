@@ -1,4 +1,5 @@
 import type { Indicator } from "./interfaces/Indicator.interface";
+import { isConfluencePoint } from "./confluence";
 import type { IndicatorValue } from "./interfaces/IndicatorValue.interface";
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 import type { IndicatorBand } from "./interfaces/IndicatorBand.interface";
@@ -560,6 +561,16 @@ export function indicatorAxisAnnotations(
     // The latest *confirmed* pivot — ZigZag has no reading on the bars between its pivots, and
     // `latestValue` already walked back to the most recent one that exists.
     return { ...base, y: compact([label("zz", v.price, AXIS_LABEL_PRIORITY_DEFINING, v.label ?? undefined)]), x: [] };
+  }
+
+  if (isConfluencePoint(v)) {
+    // « Confluence des niveaux » : le milieu de chaque zone gardée, la plus forte d'abord quand elles se serrent.
+    const maxScore = Math.max(1e-9, ...v.zones.map((z) => z.score));
+    return {
+      ...base,
+      y: compact(v.zones.map((z, i) => label(`cf-${i}`, z.mid, AXIS_LABEL_PRIORITY_DERIVED + (z.score / maxScore) * AXIS_LABEL_PRIORITY_DERIVED, `×${z.count}`))),
+      x: [],
+    };
   }
 
   if (isMultiSeries(v)) {

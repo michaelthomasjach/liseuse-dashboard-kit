@@ -1,0 +1,109 @@
+/* « Confluence des niveaux » : liste des sources. Le conteneur a une marge intérieure et chaque source un fond arrondi : le fond
+   d'un élément ne touche jamais les bords de la liste. Pas de filet entre les éléments, un petit écart. */
+.lq-cf-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-space-2, 8px);
+  min-width: 0;
+}
+.lq-cf-sources__count {
+  margin: 0;
+  font-size: var(--lq-text-xs, 0.74rem);
+  color: var(--lq-color-text-muted);
+}
+.lq-root .lq-cf-sources__list,
+.lq-cf-sources__list {
+  list-style: none;
+  margin: 0;
+  padding: var(--lq-space-1, 4px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: var(--lq-radius-lg, 12px);
+  background: color-mix(in srgb, var(--lq-color-text, CanvasText) 3%, transparent);
+}
+.lq-cf-sources__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--lq-radius-md, 8px);
+  background: color-mix(in srgb, var(--lq-color-text, CanvasText) 4%, transparent);
+}
+.lq-cf-sources__item:hover {
+  background: color-mix(in srgb, var(--lq-color-text, CanvasText) 8%, transparent);
+}
+.lq-cf-sources__item--off {
+  background: transparent;
+  color: var(--lq-color-text-muted);
+}
+.lq-cf-sources__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.lq-cf-sources__head .lq-checkbox,
+.lq-cf-sources__head label {
+  min-width: 0;
+  font-weight: 600;
+}
+.lq-cf-sources__remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--lq-color-text-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--lq-radius-md, 8px);
+  cursor: pointer;
+}
+.lq-cf-sources__remove:hover,
+.lq-cf-sources__remove:focus-visible {
+  color: var(--lq-color-down, #ef5350);
+  background: color-mix(in srgb, var(--lq-color-down, #ef5350) 12%, transparent);
+}
+.lq-cf-sources__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 8px;
+  padding-left: 0;
+}
+.lq-cf-sources__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.lq-cf-sources__field--check {
+  justify-content: flex-end;
+  min-height: 32px;
+}
+.lq-cf-sources__field-label {
+  font-size: var(--lq-text-xs, 0.72rem);
+  color: var(--lq-color-text-muted);
+}
+.lq-cf-sources__num {
+  width: 80px;
+}
+.lq-cf-sources__sel {
+  width: 112px;
+}
+.lq-cf-sources__add {
+  max-width: 260px;
+}
+@media (max-width: 480px) {
+  .lq-cf-sources__fields {
+    padding-left: 0;
+  }
+}
+.lq-root[data-lq-palette="eink"] .lq-cf-sources__list,
+.lq-root[data-lq-palette="eink"] .lq-cf-sources__item {
+  border-radius: 0;
+}

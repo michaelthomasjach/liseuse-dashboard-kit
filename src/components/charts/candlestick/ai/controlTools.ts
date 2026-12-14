@@ -517,6 +517,7 @@ const KIND_PREFIXES: Record<string, string[]> = {
   chandelierExit: ["chandelier"],
   expectedVolatility: ["expVol"],
   trendCalculator: ["trendCalc"],
+  confluence: ["confluence"],
   rangeDetection: ["range"],
   srBounce: ["srb"],
   tpo: ["tpo"],

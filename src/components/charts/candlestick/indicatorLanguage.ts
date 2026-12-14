@@ -53,6 +53,10 @@ const NAMES: Partial<Record<IndicatorKind, Partial<Record<IndicatorLanguage, Nam
     en: { label: "MTF Trend Calculator", shortLabel: "MTF trend" },
     es: { label: "Calculadora de tendencia MTF", shortLabel: "Tendencia MTF" },
   },
+  confluence: {
+    en: { label: "Level confluence", shortLabel: "Level confluence" },
+    es: { label: "Confluencia de niveles", shortLabel: "Confluencia de niveles" },
+  },
   rangeDetection: {
     en: { label: "Range Detection (early)", shortLabel: "Early range" },
     es: { label: "Detección de rango (temprana)", shortLabel: "Rango temprano" },

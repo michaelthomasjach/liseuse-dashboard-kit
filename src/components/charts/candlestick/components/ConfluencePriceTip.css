@@ -1,0 +1,63 @@
+/* « Confluence des niveaux » : bulle au survol d'une zone (sources et prix exacts). Couleur du côté sur le titre et un fond teinté,
+   jamais de barre sur un bord. */
+.lq-root .lq-tooltip.lq-tcalc__bubble.lq-confluence-tip,
+.lq-tooltip.lq-tcalc__bubble.lq-confluence-tip {
+  min-width: 240px;
+  max-width: min(380px, calc(100vw - 12px));
+}
+.lq-confluence-tip__card {
+  --lq-cf-tone: var(--lq-color-text, CanvasText);
+}
+.lq-confluence-tip__card.is-support {
+  --lq-cf-tone: var(--lq-color-up, #26a69a);
+}
+.lq-confluence-tip__card.is-resistance {
+  --lq-cf-tone: var(--lq-color-down, #ef5350);
+}
+.lq-confluence-tip__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--lq-cf-tone) 12%, transparent);
+}
+.lq-confluence-tip__title {
+  font-weight: 700;
+  font-size: 1.08em;
+  color: var(--lq-cf-tone);
+  font-variant-numeric: tabular-nums;
+}
+.lq-confluence-tip__side {
+  color: var(--lq-color-text-muted, GrayText);
+}
+.lq-confluence-tip__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lq-confluence-tip__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 2px 8px;
+}
+.lq-confluence-tip__name {
+  min-width: 0;
+}
+.lq-confluence-tip__price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lq-confluence-tip__meta {
+  color: var(--lq-color-text-muted, GrayText);
+  padding: 0 8px;
+}
+.lq-root[data-lq-palette="eink"] .lq-confluence-tip__head {
+  border-radius: 0;
+}

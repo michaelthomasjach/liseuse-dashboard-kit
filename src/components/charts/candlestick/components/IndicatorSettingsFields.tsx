@@ -13,6 +13,8 @@ import { EXPECTED_VOLATILITY_DEFAULTS as EV, EXPECTED_VOLATILITY_TIMEFRAMES } fr
 import { RANGE_DETECTION_DEFAULTS as RD } from "../rangeDetection";
 import { TREND_CALC_DEFAULTS } from "../trendCalculator";
 import { TREND_CALC_GROUPS } from "../trendCalculatorSettings";
+import { CONFLUENCE_DEFAULTS as CFD, CONFLUENCE_DEFAULT_SOURCES, resolveConfluenceSettings, type ConfluenceSettings } from "../confluence";
+import { ConfluenceSourcesEditor } from "./ConfluenceSourcesEditor";
 import { SR_BOUNCE_DEFAULTS as SRB } from "../srBounce";
 import { CANDLE_DETECTION_DEFAULTS as CDL, CANDLE_DETECTION_PATTERNS, candleDetectionPatternEnabled } from "../candleDetection";
 import { getIndicatorLanguage } from "../indicatorLanguage";
@@ -127,6 +129,7 @@ function TimeZoneSetting({ value, onSet }: { value: string | undefined; onSet: (
 export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, leading, emptyText }: IndicatorSettingsFieldsProps & { leading?: ReactNode; emptyText?: ReactNode }) {
   const set = (patch: Partial<Indicator>) => setIndicatorDraft({ ...d, ...patch });
   if (d.kind === "trendCalculator") return <TrendCalculatorSettings indicatorDraft={d} set={set} />;
+  if (d.kind === "confluence") return <ConfluenceSettingsFields indicatorDraft={d} set={set} />;
   const entry = indicatorCatalogEntry(d);
   const defaults = indicatorDefaults(d);
 
@@ -588,6 +591,89 @@ function TrendCalculatorSettings({ indicatorDraft: d, set }: { indicatorDraft: I
   );
 }
 
+/** « Confluence des niveaux » : la liste des sources (activer, régler, ajouter, retirer), la tolérance du regroupement, le score
+ *  et l'affichage. */
+function ConfluenceSettingsFields({ indicatorDraft: d, set }: { indicatorDraft: Indicator; set: (patch: Partial<Indicator>) => void }) {
+  const cfg = resolveConfluenceSettings(d.confluence);
+  const put = (patch: Partial<ConfluenceSettings>) => set({ confluence: { ...(d.confluence ?? {}), ...patch } });
+  const check = (key: "tfWeighting" | "showLevels" | "showLabels", label: string, hint?: string) => (
+    <SettingCheckRow key={key} hint={hint}>
+      <Checkbox label={label} checked={cfg[key]} onChange={(checked) => put({ [key]: checked })} />
+    </SettingCheckRow>
+  );
+  return (
+    <div className="lq-ind-settings">
+      <SettingsSection
+        title={uiText("Sources des niveaux", "Level sources", "Fuentes de niveles")}
+        help={uiText(
+          "Chaque source donne ses niveaux actuels (une moyenne mobile, les retracements d'un swing, les pivots du jour…). Une zone de confluence réunit des niveaux de sources différentes à moins d'une tolérance les uns des autres. Décochez une source pour l'ignorer, ajoutez-en autant que vous voulez (par exemple SMA 50 en 1 h et SMA 200 en 1 jour).",
+          "Each source gives its current levels (a moving average, a swing's retracements, today's pivots…). A confluence zone gathers levels from different sources within one tolerance of each other. Untick a source to ignore it, add as many as you like (for example SMA 50 on 1H and SMA 200 on 1D).",
+          "Cada fuente da sus niveles actuales. Una zona de confluencia reúne niveles de fuentes distintas a menos de una tolerancia."
+        )}
+        aside={
+          <button type="button" className="lq-ind-settings__link" disabled={!d.confluence?.sources} onClick={() => put({ sources: CONFLUENCE_DEFAULT_SOURCES.map((x) => ({ ...x })) })}>
+            {uiText("Par défaut", "Default", "Por defecto")}
+          </button>
+        }
+      >
+        <ConfluenceSourcesEditor sources={cfg.sources} onChange={(sources) => put({ sources })} />
+      </SettingsSection>
+      <SettingsSection
+        title={uiText("Regroupement", "Clustering", "Agrupación")}
+        help={uiText(
+          "Les niveaux sont triés par prix ; une zone prend tous ceux qui tiennent dans la tolérance à partir du plus bas. Avec l'ATR, la tolérance suit la volatilité de l'unité affichée.",
+          "Levels are sorted by price; a zone takes every level that fits within the tolerance from the lowest one. With ATR, the tolerance follows the volatility of the displayed timeframe.",
+          "Los niveles se ordenan por precio; una zona toma los que caben en la tolerancia."
+        )}
+      >
+        <SelectSetting<ConfluenceSettings["toleranceMode"]>
+          label={uiText("Tolérance en", "Tolerance as", "Tolerancia en")}
+          value={cfg.toleranceMode}
+          options={[
+            { value: "atr", label: uiText("Fraction d'ATR", "Fraction of ATR", "Fracción de ATR") },
+            { value: "percent", label: uiText("% du cours", "% of price", "% del precio") },
+          ]}
+          onChange={(v) => put({ toleranceMode: v })}
+        />
+        {cfg.toleranceMode === "atr" ? (
+          <>
+            <NumberSetting label={uiText("Tolérance", "Tolerance", "Tolerancia")} suffix="× ATR" min={0.01} max={5} step={0.05} value={cfg.toleranceAtr} def={CFD.toleranceAtr} onSet={(v) => put({ toleranceAtr: v })} />
+            <NumberSetting label={uiText("Période de l'ATR", "ATR period", "Período del ATR")} min={2} max={200} value={cfg.atrPeriod} def={CFD.atrPeriod} onSet={(v) => put({ atrPeriod: v })} />
+          </>
+        ) : (
+          <NumberSetting label={uiText("Tolérance", "Tolerance", "Tolerancia")} suffix="%" min={0.001} max={10} step={0.05} value={cfg.tolerancePct} def={CFD.tolerancePct} onSet={(v) => put({ tolerancePct: v })} />
+        )}
+      </SettingsSection>
+      <SettingsSection
+        title={uiText("Score", "Score", "Puntuación")}
+        help={uiText(
+          "Score d'une zone = somme, pour chaque source distincte, de son poids × le poids de son unité de temps (moins de 1 h : 0,75 ; 1 h : 1 ; 4 h : 1,25 ; 1 jour : 1,5 ; 1 semaine : 2 ; 1 mois : 2,5). Deux niveaux d'une même source ne comptent qu'une fois.",
+          "Zone score = sum, over each distinct source, of its weight × its timeframe weight (under 1H: 0.75; 1H: 1; 4H: 1.25; 1D: 1.5; 1W: 2; 1M: 2.5). Two levels of the same source count once.",
+          "Puntuación = suma del peso de cada fuente distinta × peso de su unidad."
+        )}
+      >
+        {check("tfWeighting", uiText("Les grandes unités de temps pèsent plus", "Higher timeframes weigh more", "Las unidades grandes pesan más"))}
+        <NumberSetting label={uiText("Sources minimum par zone", "Minimum sources per zone", "Fuentes mínimas por zona")} min={1} max={20} value={cfg.minSources} def={CFD.minSources} onSet={(v) => put({ minSources: v })} />
+        <NumberSetting label={uiText("Score minimum", "Minimum score", "Puntuación mínima")} min={0} max={100} step={0.25} value={cfg.minScore} def={CFD.minScore} onSet={(v) => put({ minScore: v })} />
+        <NumberSetting label={uiText("Zones au-dessus du cours", "Zones above price", "Zonas sobre el precio")} min={0} max={20} value={cfg.maxAbove} def={CFD.maxAbove} hint={uiText("Les plus proches du cours (résistances).", "The nearest to price (resistances).", "Las más cercanas (resistencias).")} onSet={(v) => put({ maxAbove: v })} />
+        <NumberSetting label={uiText("Zones sous le cours", "Zones below price", "Zonas bajo el precio")} min={0} max={20} value={cfg.maxBelow} def={CFD.maxBelow} hint={uiText("Les plus proches du cours (supports).", "The nearest to price (supports).", "Las más cercanas (soportes).")} onSet={(v) => put({ maxBelow: v })} />
+      </SettingsSection>
+      <SettingsSection title={uiText("Affichage", "Display", "Visualización")}>
+        {check("showLabels", uiText("Étiquette de chaque zone à droite", "Label of each zone on the right", "Etiqueta de cada zona a la derecha"))}
+        {check("showLevels", uiText("Tracer aussi chaque niveau des sources (trait fin)", "Also draw every source level (thin line)", "Trazar también cada nivel (línea fina)"))}
+        <NumberSetting label={uiText("Opacité de la zone la plus forte", "Opacity of the strongest zone", "Opacidad de la zona más fuerte")} suffix="%" min={5} max={100} step={5} value={cfg.opacity} def={CFD.opacity} onSet={(v) => put({ opacity: v })} />
+        <TraceRow
+          name={uiText("Zones", "Zones", "Zonas")}
+          colors={[
+            { label: uiText("Support", "Support", "Soporte"), value: cfg.supportColor ?? UP, onChange: (c) => put({ supportColor: c }) },
+            { label: uiText("Résistance", "Resistance", "Resistencia"), value: cfg.resistanceColor ?? DOWN, onChange: (c) => put({ resistanceColor: c }) },
+          ]}
+        />
+      </SettingsSection>
+    </div>
+  );
+}
+
 /** « Détection de bougies » : une case par figure (affichée ou masquée), en deux colonnes, et de quoi tout cocher ou
  *  tout décocher. Le nom de chaque figure suit la langue de l'interface, comme ses tags sur le graphique. */
 function CandlePatternsSection({ indicatorDraft: d, set }: { indicatorDraft: Indicator; set: (patch: Partial<Indicator>) => void }) {
@@ -937,7 +1023,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
         colors={[{ value: bg.color, onChange: (c) => set({ donchianBackground: { ...d.donchianBackground, color: c } }) }]}
       />
     );
-  } else if (d.kind === "supportResistance" || d.kind === "tpo") {
+  } else if (d.kind === "supportResistance" || d.kind === "tpo" || d.kind === "confluence") {
     trace.push(
       <TraceRow key="own" name={label} visible={shown} colors={[]}>
         <span className="lq-ind-settings__muted">{uiText("Couleurs propres à l'indicateur", "Indicator's own colors", "Colores propios del indicador")}</span>

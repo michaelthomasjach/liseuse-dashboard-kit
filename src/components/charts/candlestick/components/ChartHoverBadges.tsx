@@ -4,6 +4,7 @@ import type * as d3 from "d3";
 import { PlusIcon } from "../../../icons";
 import { ChartEventTooltip } from "../../EventTooltip";
 import { CandleDetectionHoverTip } from "./CandleDetectionHoverTip";
+import { ConfluencePriceTip } from "./ConfluencePriceTip";
 import { LongSignalHoverTip } from "./LongSignalHoverTip";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
@@ -279,6 +280,15 @@ export function ChartHoverBadges({
         hoverIndex={outsideData ? null : hoverIndex}
         hoverY={hoverY}
         data={data}
+        indicatorValues={indicatorValues}
+        zoomedXScale={zoomedXScale}
+        zoomedPriceScale={zoomedPriceScale}
+        dims={dims}
+        priceHeight={priceHeight}
+      />
+      <ConfluencePriceTip
+        pointerIndex={crosshairIndex}
+        hoverY={hoverY}
         indicatorValues={indicatorValues}
         zoomedXScale={zoomedXScale}
         zoomedPriceScale={zoomedPriceScale}

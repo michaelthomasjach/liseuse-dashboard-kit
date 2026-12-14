@@ -36,6 +36,7 @@ import { drawMaRibbon } from "./drawMaRibbon";
 import type { IndicatorMaRibbonPoint } from "../maRibbon";
 import type { IndicatorSupertrendStrategyPoint } from "../supertrendStrategy";
 import { drawRangeDetection } from "./drawRangeDetection";
+import { drawConfluence } from "./drawConfluence";
 import { drawDonchianBand } from "./drawDonchian";
 import { drawSrBounce } from "./drawSrBounce";
 import type { IndicatorBounceZone } from "../interfaces/IndicatorBounceZone.interface";
@@ -49,7 +50,7 @@ import { drawProjectedCandles, drawProjectionStart, projectedCandlesDrawnApart }
 // so they're exempt from the "needs at least 2 points to draw anything" gate below.
 // "patternRecognition"/"candleRecognition" join them for the same reason — a match found (or not)
 // within their own recent window has nothing to do with how many points happen to be visible.
-const POINT_BASED_KINDS = new Set(["gaps", "parabolicSar", "pivotPoints", "supportResistance", "patternRecognition", "candleRecognition", "candleDetection", "longSignal", "expectedVolatility", "rangeDetection", "srBounce"]);
+const POINT_BASED_KINDS = new Set(["confluence", "gaps", "parabolicSar", "pivotPoints", "supportResistance", "patternRecognition", "candleRecognition", "candleDetection", "longSignal", "expectedVolatility", "rangeDetection", "srBounce"]);
 
 // A `CustomIndicatorDef.lineStyle` (script/caller-chosen) mapped to `ctx.setLineDash` — every
 // built-in indicator with a fixed dash style (Ichimoku's chikou span, pivot levels,
@@ -821,6 +822,8 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
           ctx.fillText(`${level.price.toFixed(2)} ×${level.touchCount}`, x0 + 2, y - 2);
         }
         ctx.restore();
+      } else if (indicator.kind === "confluence") {
+        drawConfluence(ctx, indicator, points, params, style);
       } else if (indicator.kind === "srBounce") {
         drawSrBounce(ctx, points as { i: number; value: IndicatorBounceZone[] }[], indicator, params, style);
       } else if (indicator.kind === "rangeDetection") {

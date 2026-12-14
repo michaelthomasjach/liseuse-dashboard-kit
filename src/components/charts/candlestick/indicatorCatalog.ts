@@ -388,6 +388,18 @@ export const INDICATOR_CATALOG: IndicatorCatalogEntry[] = [
     pane: "price",
     category: "Structure",
   },
+  // « Confluence des niveaux » : zones où plusieurs niveaux de sources réglables se rejoignent ; réglages dans `confluence`,
+  // valeurs IndicatorConfluencePoint (confluence.ts), le même résultat sur chaque bougie.
+  {
+    kind: "confluence",
+    label: "Confluence des niveaux",
+    shortLabel: "Confluence des niveaux",
+    defaultPeriod: 14,
+    hasPeriod: false,
+    hasStdDev: false,
+    pane: "price",
+    category: "Structure",
+  },
   // Own value shape (IndicatorSRLevel[] — a flat, ranked list of levels, not a line) — `period`
   // is reused as-is for its own lookback window (hasPeriod true), its only other setting
   // (srMaxLevels, how many of the strongest levels to keep) not being stdDev either.

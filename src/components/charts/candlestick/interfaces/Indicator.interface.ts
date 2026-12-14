@@ -196,6 +196,9 @@ export interface Indicator {
   /** "trendCalculator" only (« Calculateur tendance MTF ») : ses réglages, ceux du script Pine (voir
    *  `TREND_CALC_DEFAULTS`) ; une clé absente prend la valeur par défaut. */
   trendCalc?: Partial<import("../trendCalculator").TrendCalcSettings>;
+  /** "confluence" only (« Confluence des niveaux ») : ses sources et ses réglages (voir `CONFLUENCE_DEFAULTS`) ; une clé absente
+   *  prend la valeur par défaut. */
+  confluence?: Partial<import("../confluence").ConfluenceSettings>;
   expVolTimeframe?: "chart" | "15m" | "30m" | "1h" | "4h" | "1d" | "1w";
   expVolTimeZone?: string;
   expVolSessions?: number;

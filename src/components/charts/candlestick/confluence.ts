@@ -1,5 +1,5 @@
 import type { Candle } from "./interfaces/Candle.interface";
-import { inferBarMs, timeframeShortLabel, TREND_CALC_TF_SECONDS, TREND_CALC_TIMEFRAMES, type TrendCalcTimeframe } from "./trendCalculator";
+import { CANDLE_TIMEFRAMES, inferBarMs, timeframeShortLabel, TREND_CALC_TF_SECONDS, type TrendCalcTimeframe } from "./trendCalculator";
 import {
   computeATRValues,
   computeBollingerValues,
@@ -704,7 +704,7 @@ export function confluenceNeededTimeframes(cfg: ConfluenceSettings): TrendCalcTi
   const out = new Set<TrendCalcTimeframe>();
   for (const s of cfg.sources) {
     if (!s.enabled) continue;
-    if ((s.type === "ma" || s.type === "bollinger" || s.type === "fibo" || s.type === "swings") && s.tf && s.tf !== "chart" && TREND_CALC_TIMEFRAMES.includes(s.tf)) out.add(s.tf);
+    if ((s.type === "ma" || s.type === "bollinger" || s.type === "fibo" || s.type === "swings") && s.tf && s.tf !== "chart" && CANDLE_TIMEFRAMES.includes(s.tf)) out.add(s.tf);
     // VWAP et profil d'une période sur un graphique trop large (1 jour, 1 semaine) : bougies d'une heure.
     if (s.type === "vwap" || s.type === "profile") out.add("1h");
   }

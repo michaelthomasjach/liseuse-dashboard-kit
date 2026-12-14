@@ -13,16 +13,20 @@ import type { Candle } from "./interfaces/Candle.interface";
  * components/TrendCalculatorPane.tsx.
  */
 
-export type TrendCalcTimeframe = "1m" | "2m" | "3m" | "5m" | "10m" | "15m" | "30m" | "45m" | "1h" | "4h" | "1d" | "1w";
+export type TrendCalcTimeframe = "1m" | "2m" | "3m" | "5m" | "10m" | "15m" | "30m" | "45m" | "1h" | "2h" | "3h" | "4h" | "1d" | "1w";
 
-/** Rangées du tableau, dans l'ordre du script (sans les UT en secondes, que l'application n'a pas). */
+/** Rangées du tableau, dans l'ordre du script (sans les UT en secondes, que l'application n'a pas). Le 2 h et le 3 h
+ *  n'en font pas partie : le consensus « toutes UT » et la contre-tendance restent ceux du script. */
 export const TREND_CALC_TIMEFRAMES: TrendCalcTimeframe[] = ["1m", "2m", "3m", "5m", "10m", "15m", "30m", "45m", "1h", "4h", "1d", "1w"];
+/** Toutes les unités de temps connues, dans l'ordre (rangées du tableau plus 2 h et 3 h) : sources de « Confluence des
+ *  niveaux », bougies d'autres unités (`timeframeCandles`), calage de la durée d'une bougie. */
+export const CANDLE_TIMEFRAMES: TrendCalcTimeframe[] = ["1m", "2m", "3m", "5m", "10m", "15m", "30m", "45m", "1h", "2h", "3h", "4h", "1d", "1w"];
 /** UT courtes du consensus « 1mn/30mn » (UT 1, 1b, 1c, 2, 3, 4, 5 du script). */
 export const TREND_CALC_SHORT: TrendCalcTimeframe[] = ["1m", "2m", "3m", "5m", "10m", "15m", "30m"];
 
 export const TREND_CALC_TF_SECONDS: Record<TrendCalcTimeframe, number> = {
   "1m": 60, "2m": 120, "3m": 180, "5m": 300, "10m": 600, "15m": 900, "30m": 1800, "45m": 2700,
-  "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800,
+  "1h": 3600, "2h": 7200, "3h": 10800, "4h": 14400, "1d": 86400, "1w": 604800,
 };
 
 export type RsiMaType = "SMA" | "EMA" | "SMMA (RMA)" | "WMA" | "VWMA";
@@ -853,8 +857,8 @@ export const ctTxt = (d: number, p: number) => (d === 0 || isNa(p) ? "--" : `${d
 export const lissState = (s: number, sf: number, lvl: number) => (isNa(s) || isNa(sf) ? 0 : sf > s && s > lvl ? 1 : sf < s && s < lvl ? -1 : 0);
 export const rsiState = (r: number, s: number, liss: number) => (isNa(r) || isNa(s) ? 0 : liss === 1 && r > s ? 1 : liss === -1 && r < s ? -1 : 0);
 
-const TF_SHORT: Record<TrendCalcTimeframe, string> = { "1m": "1m", "2m": "2m", "3m": "3m", "5m": "5m", "10m": "10m", "15m": "15m", "30m": "30m", "45m": "45m", "1h": "1h", "4h": "4h", "1d": "1J", "1w": "1W" };
-const TF_LONG: Record<TrendCalcTimeframe, string> = { "1m": "1 min", "2m": "2 min", "3m": "3 min", "5m": "5 min", "10m": "10 min", "15m": "15 min", "30m": "30 min", "45m": "45 min", "1h": "1 h", "4h": "4 h", "1d": "1 jour", "1w": "1 sem." };
+const TF_SHORT: Record<TrendCalcTimeframe, string> = { "1m": "1m", "2m": "2m", "3m": "3m", "5m": "5m", "10m": "10m", "15m": "15m", "30m": "30m", "45m": "45m", "1h": "1h", "2h": "2h", "3h": "3h", "4h": "4h", "1d": "1J", "1w": "1W" };
+const TF_LONG: Record<TrendCalcTimeframe, string> = { "1m": "1 min", "2m": "2 min", "3m": "3 min", "5m": "5 min", "10m": "10 min", "15m": "15 min", "30m": "30 min", "45m": "45 min", "1h": "1 h", "2h": "2 h", "3h": "3 h", "4h": "4 h", "1d": "1 jour", "1w": "1 sem." };
 export const tfLabel = (tf: TrendCalcTimeframe, compact: boolean) => (compact ? TF_SHORT[tf] : TF_LONG[tf]);
 
 /** Décompte avant la prochaine bougie (f_cdTxt) : « (45s) », « (12m) », « (3h) », « (2j) » ; vide si passé. */
@@ -898,7 +902,7 @@ export function inferBarMs(candles: Candle[]): number {
   // Calé sur l'UT connue la plus proche (un écart médian d'un journalier vaut 1 jour, week-ends à part).
   let best = med;
   let bestErr = Infinity;
-  for (const tf of TREND_CALC_TIMEFRAMES) {
+  for (const tf of CANDLE_TIMEFRAMES) {
     const ms = TREND_CALC_TF_SECONDS[tf] * 1000;
     const err = Math.abs(Math.log(ms / med));
     if (err < bestErr) {
@@ -910,7 +914,7 @@ export function inferBarMs(candles: Candle[]): number {
 }
 
 const TF_TXT: Record<TrendCalcTimeframe, string> = {
-  "1m": "1m", "2m": "2m", "3m": "3m", "5m": "5m", "10m": "10m", "15m": "15m", "30m": "30m", "45m": "45m", "1h": "1H", "4h": "4H", "1d": "1J", "1w": "1S",
+  "1m": "1m", "2m": "2m", "3m": "3m", "5m": "5m", "10m": "10m", "15m": "15m", "30m": "30m", "45m": "45m", "1h": "1H", "2h": "2H", "3h": "3H", "4h": "4H", "1d": "1J", "1w": "1S",
 };
 const TF_TXT_EN: Partial<Record<TrendCalcTimeframe, string>> = { "1d": "1D", "1w": "1W" };
 /** Libellé court d'une unité de temps : « 1H », « 1J » (fr) / « 1D » (en, es). */

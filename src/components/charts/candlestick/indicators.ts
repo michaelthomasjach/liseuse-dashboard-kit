@@ -855,7 +855,7 @@ export function computeIchimokuValues(
 }
 
 /** Bougies d'autres unités de temps que celle du graphique, par échelle (« 15m », « 1h », « 1d »…). */
-export type CandleTimeframe = "1m" | "2m" | "3m" | "5m" | "10m" | "15m" | "30m" | "45m" | "1h" | "4h" | "1d" | "1w";
+export type CandleTimeframe = "1m" | "2m" | "3m" | "5m" | "10m" | "15m" | "30m" | "45m" | "1h" | "2h" | "3h" | "4h" | "1d" | "1w";
 export type TimeframeCandles = Partial<Record<CandleTimeframe, Candle[]>>;
 
 export function computeIndicatorValues(

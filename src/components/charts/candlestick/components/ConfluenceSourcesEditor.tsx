@@ -14,7 +14,7 @@ import {
   type ConfluenceSourceType,
   type ConfluenceTimeframe,
 } from "../confluence";
-import { TREND_CALC_TIMEFRAMES } from "../trendCalculator";
+import { CANDLE_TIMEFRAMES } from "../trendCalculator";
 import { getIndicatorLanguage } from "../indicatorLanguage";
 import { uiText } from "../uiText";
 import "./ConfluenceSourcesEditor.css";
@@ -31,7 +31,7 @@ export function ConfluenceSourcesEditor({ sources, onChange }: { sources: Conflu
   const add = (type: ConfluenceSourceType) => onChange([...sources, defaultConfluenceSource(type)]);
   const tfOptions: SelectOption<ConfluenceTimeframe>[] = [
     { value: "chart", label: uiText("Graphique", "Chart", "Gráfico") },
-    ...TREND_CALC_TIMEFRAMES.map((tf) => ({ value: tf as ConfluenceTimeframe, label: confluenceTfLabel(tf, lang) })),
+    ...CANDLE_TIMEFRAMES.map((tf) => ({ value: tf as ConfluenceTimeframe, label: confluenceTfLabel(tf, lang) })),
   ];
   const periodOptions: SelectOption<ConfluencePeriod>[] = [
     { value: "day", label: uiText("Jour", "Day", "Día") },

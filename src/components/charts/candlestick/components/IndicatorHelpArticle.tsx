@@ -2,6 +2,8 @@ import type { MouseEvent, ReactNode } from "react";
 import type { IndicatorKind } from "../interfaces/IndicatorKind.interface";
 import { INDICATOR_HELP_KINDS, indicatorHelpPage, type IndicatorHelpParam } from "../indicatorHelp";
 import { ShotImage } from "../diagrams/diagramShot";
+import { MtfInertiaSchema } from "./MtfInertiaSchema";
+import { MtfInertiaNestSchema } from "./MtfInertiaNestSchema";
 import { INDICATOR_CATALOG, indicatorKindName } from "../indicatorCatalog";
 import { INDICATOR_DIAGRAMS } from "../diagrams/indicatorDiagramRegistry";
 import { CodeBlock } from "../../../primitives/CodeBlock";
@@ -58,7 +60,7 @@ function RichText({ text }: { text: string }) {
     blocks.push(
       <figure key={`f${blocks.length}`} className="lq-indicator-help__figure">
         <div className="lq-indicator-help__diagram">
-          <ShotImage id={match[1]} alt={caption || uiText("Exemple sur un graphique", "Example on a chart", "Ejemplo en un gráfico")} />
+          {match[1] === "mtfi-schema" ? <MtfInertiaSchema /> : match[1] === "mtfi-nest" ? <MtfInertiaNestSchema /> : <ShotImage id={match[1]} alt={caption || uiText("Exemple sur un graphique", "Example on a chart", "Ejemplo en un gráfico")} />}
         </div>
         {caption && <figcaption className="lq-indicator-help__caption">{caption}</figcaption>}
       </figure>,

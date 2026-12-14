@@ -15,6 +15,7 @@ import { TREND_CALC_DEFAULTS } from "../trendCalculator";
 import { TREND_CALC_GROUPS } from "../trendCalculatorSettings";
 import { CONFLUENCE_DEFAULTS as CFD, CONFLUENCE_DEFAULT_SOURCES, resolveConfluenceSettings, type ConfluenceSettings } from "../confluence";
 import { ConfluenceSourcesEditor } from "./ConfluenceSourcesEditor";
+import { MTF_INERTIA_DEFAULTS as MTI, MTF_INERTIA_TIMEFRAMES, mtfInertiaTfColor, mtfInertiaWeight, mtfTfLabel, resolveMtfInertiaSettings, type MtfInertiaSettings, type MtfInertiaTimeframe } from "../mtfInertia";
 import { SR_BOUNCE_DEFAULTS as SRB } from "../srBounce";
 import { CANDLE_DETECTION_DEFAULTS as CDL, CANDLE_DETECTION_PATTERNS, candleDetectionPatternEnabled } from "../candleDetection";
 import { getIndicatorLanguage } from "../indicatorLanguage";
@@ -130,6 +131,7 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   const set = (patch: Partial<Indicator>) => setIndicatorDraft({ ...d, ...patch });
   if (d.kind === "trendCalculator") return <TrendCalculatorSettings indicatorDraft={d} set={set} />;
   if (d.kind === "confluence") return <ConfluenceSettingsFields indicatorDraft={d} set={set} />;
+  if (d.kind === "mtfInertia") return <MtfInertiaSettingsFields indicatorDraft={d} set={set} />;
   const entry = indicatorCatalogEntry(d);
   const defaults = indicatorDefaults(d);
 
@@ -667,6 +669,185 @@ function ConfluenceSettingsFields({ indicatorDraft: d, set }: { indicatorDraft: 
           colors={[
             { label: uiText("Support", "Support", "Soporte"), value: cfg.supportColor ?? UP, onChange: (c) => put({ supportColor: c }) },
             { label: uiText("Résistance", "Resistance", "Resistencia"), value: cfg.resistanceColor ?? DOWN, onChange: (c) => put({ resistanceColor: c }) },
+          ]}
+        />
+      </SettingsSection>
+    </div>
+  );
+}
+
+/** Couleur du texte du thème en hexadécimal (couleur neutre de la 1J dans le sélecteur de couleur). */
+function themeTextHex(): string {
+  if (typeof document === "undefined") return "#131722";
+  const el = document.querySelector("[data-lq-surface]") ?? document.documentElement;
+  const v = getComputedStyle(el).getPropertyValue("--lq-color-text").trim();
+  return /^#[0-9a-f]{3,8}$/i.test(v) ? v : document.querySelector('[data-lq-surface="dark"]') ? "#e7e9ee" : "#131722";
+}
+
+/** « Inertie multi-UT » : unités de temps et leurs poids, calcul, seuils de la phase, affichage et couleurs. */
+function MtfInertiaSettingsFields({ indicatorDraft: d, set }: { indicatorDraft: Indicator; set: (patch: Partial<Indicator>) => void }) {
+  const cfg = resolveMtfInertiaSettings(d.mtfInertia);
+  const put = (patch: Partial<MtfInertiaSettings>) => set({ mtfInertia: { ...(d.mtfInertia ?? {}), ...patch } });
+  const lang = getIndicatorLanguage();
+  const toggleTf = (tf: MtfInertiaTimeframe, on: boolean) => {
+    const next = on ? [...cfg.timeframes, tf] : cfg.timeframes.filter((x) => x !== tf);
+    if (next.length) put({ timeframes: MTF_INERTIA_TIMEFRAMES.filter((x) => next.includes(x)) });
+  };
+  const check = (key: "closedOnly" | "showUts" | "showBadges" | "showScoreBadge" | "showScore" | "showSyncBand" | "showPriceSlopes" | "showPriceAtrBand" | "showPhaseMarkers" | "showPriceSyncTint", label: string, hint?: string) => (
+    <SettingCheckRow key={key} hint={hint}>
+      <Checkbox label={label} checked={cfg[key]} onChange={(checked) => put({ [key]: checked })} />
+    </SettingCheckRow>
+  );
+  return (
+    <div className="lq-ind-settings">
+      <SettingsSection
+        title={uiText("Unités de temps", "Timeframes", "Unidades de tiempo")}
+        help={uiText(
+          "Chaque unité est calculée sur ses propres bougies, quelle que soit l'échelle du graphique. Le poids règle sa part dans le score et la synchronisation.",
+          "Each timeframe is computed on its own candles, whatever the chart's timeframe. The weight sets its share in the score and the sync.",
+          "Cada unidad se calcula con sus propias velas, sea cual sea la escala del gráfico. El peso fija su parte en la puntuación y la sincronización."
+        )}
+        aside={
+          <button type="button" className="lq-ind-settings__link" disabled={!d.mtfInertia?.timeframes && !d.mtfInertia?.weights} onClick={() => put({ timeframes: [...MTI.timeframes], weights: {} })}>
+            {uiText("Par défaut", "Default", "Por defecto")}
+          </button>
+        }
+      >
+        <div className="lq-ind-settings__check-grid">
+          {MTF_INERTIA_TIMEFRAMES.map((tf) => (
+            <Checkbox key={tf} label={mtfTfLabel(tf, lang)} checked={cfg.timeframes.includes(tf)} onChange={(on) => toggleTf(tf, on)} />
+          ))}
+        </div>
+        {cfg.timeframes.map((tf) => (
+          <NumberSetting
+            key={`w-${tf}`}
+            label={uiText(`Poids ${mtfTfLabel(tf, "fr")}`, `${mtfTfLabel(tf, "en")} weight`, `Peso ${mtfTfLabel(tf, "es")}`)}
+            min={0}
+            max={10}
+            step={0.25}
+            value={mtfInertiaWeight(cfg, tf)}
+            def={mtfInertiaWeight({ ...cfg, weights: {} }, tf)}
+            onSet={(v) => put({ weights: { ...cfg.weights, [tf]: v } })}
+          />
+        ))}
+      </SettingsSection>
+      <SettingsSection title={uiText("Calcul", "Calculation", "Cálculo")}>
+        <NumberSetting label={uiText("Bougies (N)", "Candles (N)", "Velas (N)")} min={3} max={200} value={cfg.length} def={MTI.length} hint={uiText("Nombre de bougies de chaque unité pour la pente et l'ATR.", "Candles of each timeframe for the slope and the ATR.", "Velas de cada unidad para la pendiente y el ATR.")} onSet={(v) => put({ length: v })} />
+        <SelectSetting<MtfInertiaSettings["method"]>
+          label={uiText("Mesure du mouvement", "Move measure", "Medida del movimiento")}
+          value={cfg.method}
+          options={[
+            { value: "regression", label: uiText("Pente de régression", "Regression slope", "Pendiente de regresión") },
+            { value: "roc", label: uiText("ROC par bougie", "ROC per candle", "ROC por vela") },
+          ]}
+          onChange={(v) => put({ method: v })}
+        />
+        <SelectSetting<MtfInertiaSettings["normalization"]>
+          label={uiText("Normalisation", "Normalization", "Normalización")}
+          value={cfg.normalization}
+          hint={uiText("L'ATR rend le score comparable entre symboles et unités de temps.", "ATR makes the score comparable across symbols and timeframes.", "El ATR hace la puntuación comparable entre símbolos y unidades.")}
+          options={[
+            { value: "atr", label: uiText("ATR de l'unité", "Timeframe ATR", "ATR de la unidad") },
+            { value: "stdev", label: uiText("Écart-type des variations", "Std. dev. of changes", "Desviación de las variaciones") },
+            { value: "percent", label: uiText("1 % du prix", "1 % of price", "1 % del precio") },
+          ]}
+          onChange={(v) => put({ normalization: v })}
+        />
+        <NumberSetting label={uiText("Sensibilité", "Sensitivity", "Sensibilidad")} min={0.01} max={5} step={0.05} value={cfg.sensitivity} def={MTI.sensitivity} hint={uiText("Pente normalisée (par bougie) qui donne une inertie de 76. Plus petite : scores plus vite saturés.", "Normalized slope (per candle) giving an inertia of 76. Smaller: scores saturate sooner.", "Pendiente normalizada (por vela) que da una inercia de 76.")} onSet={(v) => put({ sensitivity: v })} />
+        <NumberSetting label={uiText("Accélération sur", "Acceleration over", "Aceleración sobre")} suffix={uiText("bougies", "candles", "velas")} min={1} max={50} value={cfg.accelLength} def={MTI.accelLength} onSet={(v) => put({ accelLength: v })} />
+        {check("closedOnly", uiText("Bougies clôturées seulement (anti-repaint)", "Closed candles only (no repaint)", "Solo velas cerradas (sin repintado)"), uiText("Sur chaque bougie du graphique, seule la dernière bougie clôturée de chaque unité compte.", "On each chart candle, only the last closed candle of each timeframe counts.", "En cada vela del gráfico, solo cuenta la última vela cerrada de cada unidad."))}
+      </SettingsSection>
+      <SettingsSection title={uiText("Seuils", "Thresholds", "Umbrales")}>
+        <NumberSetting label={uiText("Force d'une unité", "Timeframe strength", "Fuerza de una unidad")} min={0} max={100} value={cfg.strength} def={MTI.strength} hint={uiText("|Inertie| minimale pour compter dans la synchronisation et l'opposition petites / grandes unités.", "Minimum |inertia| to count in the sync and the small / large opposition.", "|Inercia| mínima para contar en la sincronización.")} onSet={(v) => put({ strength: v })} />
+        <NumberSetting label={uiText("Stagnation sous", "Stagnation below", "Estancamiento bajo")} min={0} max={100} value={cfg.stagnation} def={MTI.stagnation} onSet={(v) => put({ stagnation: v })} />
+        <NumberSetting label={uiText("Synchronisation", "Sync", "Sincronización")} suffix="%" min={0} max={100} value={cfg.sync} def={MTI.sync} hint={uiText("Seuil de la continuation et du bandeau de fond.", "Threshold for continuation and the background band.", "Umbral de la continuación y de la banda de fondo.")} onSet={(v) => put({ sync: v })} />
+        <NumberSetting label={uiText("Accélération opposée", "Opposite acceleration", "Aceleración opuesta")} min={1} max={200} value={cfg.reversalAccel} def={MTI.reversalAccel} hint={uiText("Freinage au-delà duquel un retournement est possible.", "Braking beyond which a reversal is possible.", "Frenada a partir de la cual es posible un giro.")} onSet={(v) => put({ reversalAccel: v })} />
+      </SettingsSection>
+      <SettingsSection title={uiText("Affichage", "Display", "Visualización")}>
+        <SelectSetting<MtfInertiaSettings["display"]>
+          label={uiText("Affichage", "Display", "Visualización")}
+          value={cfg.display}
+          hint={uiText(
+            "Imbriqué : la plus longue unité est tracée sur −100 … +100, chaque unité plus courte oscille autour de la courbe de l'unité juste au-dessus (amplitude réduite à chaque niveau). Le score, la synchronisation, la phase et la légende gardent les inerties brutes.",
+            "Nested: the longest timeframe is drawn on −100 … +100, each shorter one oscillates around the curve of the timeframe just above (smaller amplitude at each level). Score, sync, phase and legend keep the raw inertias.",
+            "Anidado: la unidad más larga en −100 … +100, cada unidad más corta oscila alrededor de la curva de la unidad superior."
+          )}
+          options={[
+            { value: "nested", label: uiText("Imbriqué (autour de l'UT supérieure)", "Nested (around the higher timeframe)", "Anidado (alrededor de la unidad superior)") },
+            { value: "absolute", label: uiText("Absolu (autour de 0)", "Absolute (around 0)", "Absoluto (alrededor de 0)") },
+          ]}
+          onChange={(v) => put({ display: v })}
+        />
+        <SettingCheckRow
+          hint={uiText(
+            "Courbes et droites sur les prix de plus en plus épaisses avec l'unité : la plus courte la plus fine, la plus longue la plus épaisse (de 1 à 3,5 px, réparties selon les unités choisies).",
+            "Curves and price lines get thicker with the timeframe: the shortest thinnest, the longest thickest (1 to 3.5 px, spread over the chosen timeframes).",
+            "Curvas más gruesas con la unidad: la más corta la más fina, la más larga la más gruesa."
+          )}
+        >
+          <Checkbox label={uiText("Épaisseur automatique selon l'UT", "Automatic width by timeframe", "Grosor automático según la unidad")} checked={cfg.autoWidth} onChange={(checked) => put({ autoWidth: checked })} />
+        </SettingCheckRow>
+        {cfg.display === "nested" && (
+          <NumberSetting
+            label={uiText("Amplitude des oscillations", "Oscillation amplitude", "Amplitud de las oscilaciones")}
+            min={0.05}
+            max={2}
+            step={0.05}
+            value={cfg.nestAmplitude}
+            def={MTI.nestAmplitude}
+            hint={uiText(
+              "Part de l'écart entre une unité et l'unité supérieure reportée autour de la courbe supérieure (× 0,7 à chaque niveau plus bas). Plus petite : les courbes restent serrées ; plus grande : les écarts ressortent.",
+              "Share of the gap between a timeframe and the higher one drawn around the higher curve (× 0.7 at each lower level). Smaller: curves stay close; larger: gaps stand out.",
+              "Parte de la diferencia con la unidad superior trazada alrededor de su curva."
+            )}
+            onSet={(v) => put({ nestAmplitude: v })}
+          />
+        )}
+        {!cfg.autoWidth && (
+          <NumberSetting label={uiText("Épaisseur des courbes des unités", "Timeframe curve width", "Grosor de las curvas")} suffix="px" min={0.5} max={8} step={0.25} value={cfg.utLineWidth} def={MTI.utLineWidth} onSet={(v) => put({ utLineWidth: v })} />
+        )}
+        <SelectSetting<MtfInertiaSettings["utStyle"]>
+          label={uiText("Unités de temps en", "Timeframes as", "Unidades como")}
+          value={cfg.utStyle}
+          options={[
+            { value: "line", label: uiText("Lignes", "Lines", "Líneas") },
+            { value: "histogram", label: uiText("Histogrammes", "Histograms", "Histogramas") },
+          ]}
+          onChange={(v) => put({ utStyle: v })}
+        />
+        {check("showUts", uiText("Une courbe par unité de temps", "One curve per timeframe", "Una curva por unidad"))}
+        {check("showScore", uiText("Courbe du score global", "Overall score curve", "Curva de la puntuación global"))}
+        {check("showBadges", uiText("Afficher les badges des courbes", "Show curve badges", "Mostrar las etiquetas de las curvas"), uiText("Petites pastilles « 5m », « 1H », « 1J »… posées le long de chaque courbe, dans sa couleur, pour la reconnaître.", "Small \"5m\", \"1H\", \"1D\"… pills along each curve, in its color, to tell them apart.", "Pequeñas etiquetas a lo largo de cada curva."))}
+        {cfg.showBadges && cfg.showScore && check("showScoreBadge", uiText("Badge sur la courbe du score", "Badge on the score curve", "Etiqueta en la curva de la puntuación"))}
+        {check("showSyncBand", uiText("Bandeau de synchronisation en fond", "Sync band in the background", "Banda de sincronización de fondo"))}
+      </SettingsSection>
+      <SettingsSection
+        title={uiText("Calque sur les prix", "Price overlay", "Capa sobre el precio")}
+        help={uiText(
+          "Ce que mesure chaque courbe, posé sur les bougies : la droite de régression de chaque unité (dans la couleur de sa courbe), la bande ± 1 ATR qui sert à la normaliser, les changements de phase et les bougies où tout est aligné. Chaque élément a sa bulle au survol.",
+          "What each curve measures, laid on the candles: each timeframe's regression line (in its curve's color), the ± 1 ATR band used to normalize it, phase changes and the candles where everything is aligned. Each element has a hover bubble.",
+          "Lo que mide cada curva, sobre las velas: la recta de regresión de cada unidad, la banda ± 1 ATR, los cambios de fase y las velas alineadas."
+        )}
+      >
+        {check("showPriceSlopes", uiText("Afficher les pentes sur les prix", "Show slopes on price", "Mostrar las pendientes en el precio"), uiText("La droite de régression de chaque unité sur sa fenêtre de N bougies, pour la bougie la plus à droite.", "Each timeframe's regression line over its N-candle window, for the rightmost candle.", "La recta de regresión de cada unidad sobre su ventana de N velas."))}
+        {check("showPriceAtrBand", uiText("Afficher la bande ± 1 ATR autour des pentes", "Show the ± 1 ATR band around slopes", "Mostrar la banda ± 1 ATR"), uiText("Le dénominateur de la normalisation : une pente qui sort vite de sa bande donne une inertie forte.", "The normalization denominator: a slope that quickly leaves its band gives strong inertia.", "El denominador de la normalización."))}
+        {check("showPhaseMarkers", uiText("Afficher les changements de phase", "Show phase changes", "Mostrar los cambios de fase"), uiText("Une étiquette sur la bougie où la phase change, si la nouvelle phase tient au moins deux bougies.", "A label on the candle where the phase changes, if the new phase holds at least two candles.", "Una etiqueta en la vela donde cambia la fase."))}
+        {check("showPriceSyncTint", uiText("Teinter les prix quand toutes les unités sont synchronisées", "Tint price when all timeframes are synchronized", "Teñir el precio cuando todo está sincronizado"))}
+      </SettingsSection>
+      <SettingsSection title={uiText("Couleurs", "Colors", "Colores")}>
+        {cfg.timeframes.map((tf) => (
+          <TraceRow
+            key={`c-${tf}`}
+            name={mtfTfLabel(tf, lang)}
+            colors={[{ value: mtfInertiaTfColor(cfg, tf, themeTextHex()), onChange: (c) => put({ colors: { ...cfg.colors, [tf]: c } }) }]}
+          />
+        ))}
+        <TraceRow name={uiText("Score", "Score", "Puntuación")} colors={[{ value: cfg.scoreColor ?? d.color ?? "#787b86", onChange: (c) => put({ scoreColor: c }) }]} />
+        <TraceRow
+          name={uiText("Bandeau et phase", "Band and phase", "Banda y fase")}
+          colors={[
+            { label: uiText("Hausse", "Up", "Subida"), value: cfg.upColor ?? UP, onChange: (c) => put({ upColor: c }) },
+            { label: uiText("Baisse", "Down", "Bajada"), value: cfg.downColor ?? DOWN, onChange: (c) => put({ downColor: c }) },
           ]}
         />
       </SettingsSection>

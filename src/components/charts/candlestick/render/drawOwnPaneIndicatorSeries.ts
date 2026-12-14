@@ -16,6 +16,8 @@ import { formatCompactNumber, formatPlainNumber, valueFormatter } from "../forma
 import type { IndicatorPaneExtras } from "../interfaces/IndicatorPaneExtras.interface";
 import type { IndicatorLineStyle } from "../interfaces/IndicatorLineStyle.interface";
 import { textPx } from "./canvasTextScale";
+import { drawMtfInertia } from "./drawMtfInertia";
+import type { IndicatorMtfInertiaPoint } from "../mtfInertia";
 
 /** One "own"-pane indicator's own series (RSI/CHOP/MACD/ADX/correlation/a fundamental/a
  *  `plot.pane`-produced custom line/area/histogram/band/multi pane), drawn into whatever clipped
@@ -70,6 +72,10 @@ function drawOwnPaneSeries(
   // Les couleurs conditionnelles (onglet Style) sont peintes par l'appelant, qui connaît aussi les indicateurs posés sur
   // ce panneau (voir drawIndicatorStyleRules).
 
+  if (ind.kind === "mtfInertia") {
+    drawMtfInertia(ctx, ind, points as { i: number; value: IndicatorMtfInertiaPoint }[], zoomedXScale, candleWidth, width, scale, style);
+    return;
+  }
   if (isRsiKind(ind.kind) || ind.kind === "chop") {
     // Seuils (rsiOverbought/rsiOversold, chopUpperThreshold/chopLowerThreshold) et médiane 50 du RSI : couleur,
     // épaisseur, style et visibilité réglables (onglet Style, voir paneLevelLines.ts), sous la courbe.

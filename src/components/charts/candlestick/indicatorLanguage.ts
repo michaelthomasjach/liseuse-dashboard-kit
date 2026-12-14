@@ -57,6 +57,10 @@ const NAMES: Partial<Record<IndicatorKind, Partial<Record<IndicatorLanguage, Nam
     en: { label: "Level confluence", shortLabel: "Level confluence" },
     es: { label: "Confluencia de niveles", shortLabel: "Confluencia de niveles" },
   },
+  mtfInertia: {
+    en: { label: "Multi-timeframe inertia", shortLabel: "MTF inertia" },
+    es: { label: "Inercia multi-UT", shortLabel: "Inercia MTF" },
+  },
   rangeDetection: {
     en: { label: "Range Detection (early)", shortLabel: "Early range" },
     es: { label: "Detección de rango (temprana)", shortLabel: "Rango temprano" },

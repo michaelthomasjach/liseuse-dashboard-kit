@@ -175,6 +175,17 @@ export const INDICATOR_SHOTS: Partial<Record<IndicatorKind, DiagramShotVariant>>
     },
     crop: { x: 0, y: 0.19, width: 1, height: 0.775 },
   },
+  // « Inertie multi-UT » : réglages par défaut (5m, 15m, 1H, 4H, 1J) sur un graphique 15 min, chaque UT sur ses propres
+  // bougies, fournies comme l'application les fournit.
+  mtfInertia: {
+    props: {
+      data: SHOT_TREND_CALC_CANDLES["15m"],
+      timeframeCandles: SHOT_TREND_CALC_CANDLES,
+      defaultPaneLayout: { paneHeightFractions: { "shot-mtfInertia": 0.45 } },
+      defaultIndicators: [{ id: "shot-mtfInertia", kind: "mtfInertia", period: 14 }],
+    } as Partial<CandlestickChartProps>,
+    crop: PLOT,
+  },
   freeCashFlow: ind("freeCashFlow", 0),
   netIncome: ind("netIncome", 0),
   totalRevenue: ind("totalRevenue", 0),

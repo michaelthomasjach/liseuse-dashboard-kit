@@ -133,6 +133,7 @@ import indicatorTrendCalculator from "./images/indicator-trendCalculator.jpg";
 import indicatorExpectedVolatility from "./images/indicator-expectedVolatility.jpg";
 import indicatorRangeDetection from "./images/indicator-rangeDetection.jpg";
 import indicatorConfluence from "./images/indicator-confluence.jpg";
+import indicatorMtfInertia from "./images/indicator-mtfInertia.jpg";
 import indicatorCandleDetection from "./images/indicator-candleDetection.jpg";
 
 /** Keyed by `indicator-<kind>` / `drawing-<tool>`, matching the capture script's own ids. */
@@ -263,5 +264,6 @@ export const DIAGRAM_SHOT_IMAGES: Record<string, string> = {
   "indicator-expectedVolatility": indicatorExpectedVolatility,
   "indicator-rangeDetection": indicatorRangeDetection,
   "indicator-confluence": indicatorConfluence,
+  "indicator-mtfInertia": indicatorMtfInertia,
   "indicator-candleDetection": indicatorCandleDetection,
 };

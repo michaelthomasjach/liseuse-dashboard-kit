@@ -89,6 +89,7 @@ const NOT_A_LINE = new Set<string>([
   "maRibbon",
   "trendCalculator",
   "confluence",
+  "mtfInertia",
   "rangeDetection",
   "srBounce",
 ]);

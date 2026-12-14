@@ -4,6 +4,7 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
 import type { IndicatorMACD } from "../interfaces/IndicatorMACD.interface";
 import type { IndicatorBand } from "../interfaces/IndicatorBand.interface";
+import { isMtfInertiaPoint, resolveMtfInertiaSettings, type IndicatorMtfInertiaPoint } from "../mtfInertia";
 import type { IndicatorPaneExtras } from "../interfaces/IndicatorPaneExtras.interface";
 
 export interface UsePaneStackScalesArgs {
@@ -117,6 +118,32 @@ export function usePaneStackScales({
         }
       } else if (ind.kind === "correlation") {
         domains[ind.id] = [-1, 1];
+      } else if (ind.kind === "mtfInertia") {
+        // Inertie multi-UT. Absolu : échelle fixe −100 … +100 (scores bornés), un peu de marge pour l'épaisseur des
+        // courbes. Imbriqué : ajustée aux courbes tracées (et au score), 0 toujours visible, 10 % de marge.
+        const mcfg = resolveMtfInertiaSettings(ind.mtfInertia);
+        if (mcfg.display === "absolute") domains[ind.id] = [-108, 108];
+        else {
+          const entry = visibleIndicators.find((v) => v.indicator.id === ind.id);
+          let lo = 0;
+          let hi = 0;
+          for (const p of entry?.points ?? []) {
+            const v = p.value as IndicatorMtfInertiaPoint | null;
+            if (!v || !isMtfInertiaPoint(v)) continue;
+            if (mcfg.showScore) {
+              lo = Math.min(lo, v.score);
+              hi = Math.max(hi, v.score);
+            }
+            if (mcfg.showUts)
+              for (const u of v.uts)
+                if (typeof u.plot === "number" && Number.isFinite(u.plot)) {
+                  lo = Math.min(lo, u.plot);
+                  hi = Math.max(hi, u.plot);
+                }
+          }
+          const pad = Math.max(4, (hi - lo) * 0.1);
+          domains[ind.id] = hi - lo < 1 ? [-108, 108] : [lo - pad, hi + pad];
+        }
       } else if (ind.kind === "macd") {
         const entry = visibleIndicators.find((v) => v.indicator.id === ind.id);
         const points = (entry?.points ?? []) as { i: number; value: IndicatorMACD }[];

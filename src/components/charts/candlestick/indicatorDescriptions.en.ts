@@ -1292,6 +1292,80 @@ The source list is in the indicator settings (Inputs tab). Each source can be ti
 - A zone is not a buy or sell signal: it is a place to **watch how price reacts** (rejection, break, retest), and to set a target or a stop.
 - Zones are computed on the **last candle**: they move with price (a moving average advances every candle), and are the same across the whole chart.
 - A source whose candles are not loaded yet, or whose history is too short, is simply ignored.`,
+  mtfInertia: `**The strength of the current move on several timeframes at once (5 min, 15 min, 1 h, 4 h and 1 day by default), and how synchronized they are**, in its own pane below the chart.
+
+Each timeframe is computed on **its own candles**, whatever the chart's scale: on a 15-minute or a 1-hour chart, the 4 h line is the same. An **inertia** from −100 to +100 per timeframe, an **overall score**, a **sync band** in the background and a **phase** on the last candle help judge whether the move should carry on, is running out of steam, stalls or may reverse.
+
+## How to read it
+
+- **The thin curves**: the inertia of each timeframe (one color each, the legend gives the key). Above +25, a clear rise; below −25, a clear decline; in between, a weak move.
+- **The thick curve**: the overall score, weighted average of the timeframes (larger ones weigh more by default).
+- **The background band** turns green (or red) when at least 60 % of the timeframes' weight moves the score's way with enough strength; it is strongest when **all** timeframes are aligned.
+- **The phase**, in the pane legend (next to the score, sync and acceleration), always with its direction (green ▲ up, red ▼ down):
+  - **Bullish ▲ / bearish ▼ continuation**: strong, synchronized, and inertia is accelerating the same way;
+  - **Bullish ▲ / bearish ▼ exhaustion**: same direction, but inertia fades or timeframes stop following;
+  - **Stagnation**: weak score, no tradable move, in grey; "(bullish bias)" or "(bearish bias)" once the score reaches half the stagnation threshold;
+  - **Possible reversal down ▼ / up ▲**: small timeframes move against the large ones, or inertia brakes sharply; the direction shown is the expected reversal's, that of the small timeframes (or of the acceleration).
+
+Every value in the legend (score, sync, acceleration, phase, each timeframe) has a help bubble on hover, with the calculation and the current settings, then **the step-by-step calculation with the numbers of the hovered candle**.
+
+## Nested display (default)
+
+[[illustration:mtfi-nest|Each timeframe oscillates around the curve of the timeframe just above: 4H around 1D, 1H around 4H.]]
+
+- **The longest timeframe** (1 day by default) is the **reference curve**, the thickest, drawn at its inertia (−100 … +100).
+- **Each shorter timeframe oscillates around the curve of the timeframe just above**, by its **gap** to it: position = higher curve + a × (timeframe inertia − higher timeframe inertia). a = **0.3** just below the reference ("Oscillation amplitude" setting), then × 0.7 at each lower level (0.21, 0.147…). Curves stay close, like a family of intertwined curves.
+- **Reading**: a timeframe **above** its higher timeframe's curve pushes up more than it; **below**, down more; it **crosses** the higher curve when both inertias are equal. Curves stuck together = aligned timeframes; a short timeframe moving clearly away = divergence (pullback within a trend, or a reversal starting).
+- Example: 1D +40, 4H −20, 1H +60 → 1D drawn at +40; 4H at 40 + 0.3 × (−20 − 40) = **22** (below 1D: 4H is correcting); 1H at 22 + 0.21 × (60 − (−20)) = **38.8** (above 4H: short-term rebound).
+- **Continuous curves**: a timeframe longer than the chart is a point at the close of each of its candles (the open candle at its current value), joined by a smooth curve through every point without overshooting; it is a drawing, not a calculation: between two closes the curve already heads to the next close. A timeframe finer than the chart is smoothed over 3 candles.
+- **Scale**: in nested mode the pane scale fits the drawn curves (0 always visible); the ±100 marks stay as faint dots when in range. The score turns into a grey dashed line so it is not mistaken for the reference curve.
+- **Badges**: small "5m", "1H", "4H", "1D", "Score" pills along each curve, in its color, to tell them apart ("Show curve badges" setting, on by default).
+- **Default colors**: 1D neutral (black by day, white at night), 4H red, 1H green, 30m violet; other timeframes each get their own hue. Same colors in the legend and on the price chart.
+- Legend, bubbles, score, sync and phase always use the **raw inertias** (last closed candle of each timeframe); each timeframe's bubble tells which curve it is drawn around and how its position is computed.
+- **Absolute (around 0)** in the settings: every timeframe on the same fixed −100 … +100 scale, without smoothing, as before.
+- **Automatic width by timeframe** (on by default): the shortest timeframe thinnest, the longest thickest (1 to 3.5 px, spread over the chosen timeframes and recomputed when you add or remove one); same widths for the price lines. Unticked: one adjustable width.
+
+## On the price chart
+
+The indicator also draws on the price chart; each element can be hidden in its settings:
+
+- **The slopes**: for each timeframe, the regression line used for the inertia, over its N candles, in its curve's color;
+- **The ±1 ATR band** around each line: the unit the slope is measured in;
+- **Phase changes**: a small colored label on the candle where the phase changes (and holds at least two candles);
+- **The tinted background** when all timeframes are synchronized (100 %).
+
+Each element has a help bubble on hover.
+
+## The method, in numbers
+
+For each timeframe, on its own candles: slope of the linear regression of the last N closes (14 by default), divided by the ATR(N) of the same timeframe. This gives a slope "in ATR per candle", comparable across symbols and timeframes. Inertia is 100 × tanh(slope / 0.3): 76 for 0.3 ATR per candle, 46 for 0.15, bounded at ±100. Acceleration is the change in inertia over 3 candles of the timeframe.
+
+On each chart candle, each timeframe gives the value of its last **closed** candle (no value changes afterwards). Sync = share of the weight of timeframes with the same sign as the score and an inertia at least equal to the strength threshold (25).
+
+## Worked example
+
+[[illustration:mtfi-schema|From one timeframe's slope to the phase: the example below, as a picture.]]
+
+Default settings (N = 14, ATR, sensitivity 0.3, strength 25, stagnation 15, sync 60 %, opposite acceleration 20), on a rising candle:
+
+- **1. Slope**: the regression of the last 14 one-hour closes rises by **+12.4 points per candle**.
+- **2. Normalization**: the one-hour ATR(14) is **48.2 points**, so r = 12.4 / 48.2 = **0.257 ATR per candle**.
+- **3. Inertia**: 100 × tanh(0.257 / 0.3) = **+69.5**, a strong upward move.
+- **4. The other timeframes**, computed the same way: 5 min **+62** (weight 1), 15 min **+55** (weight 1), 4 h **+40** (weight 2), 1 day **+31** (weight 2); 1 h weighs 1.5.
+- **5. Score** = (62 + 55 + 1.5 × 69.5 + 2 × 40 + 2 × 31) / 7.5 = **+48.4**.
+- **6. Sync**: all five timeframes are positive and at least 25, so **100 %** of the weight.
+- **7. Acceleration**: changes over 3 candles of +6, +4, +8, +3 and +1; weighted average = **+4.0**.
+- **8. Phase**: rule 1, small (+58.5) and large timeframes (+35.5) the same way ✗; rule 2, |48.4| < 15 ✗; rule 3, acceleration +4.0 ≤ −20 ✗; rule 4, sync 100 % ≥ 60 % and acceleration +4.0 ≥ −2 ✓ → **Bullish continuation ▲**.
+
+Counter-example: same candle but an acceleration of **−25**: rule 3 holds → **Possible reversal down ▼**, the acceleration's direction.
+
+## What it doesn't tell you
+
+It is not a buy or sell signal: a "Continuation" phase describes the present move, it does not guarantee what comes next. Large timeframes react slowly: a reversal shows there after the fact. Small timeframes only have a few days of history: on a daily chart, their lines only cover the end.
+
+## Settings
+
+Timeframes and weights, N, measure (regression slope or ROC), normalization (ATR, standard deviation of changes, 1 % of price), sensitivity, acceleration length, strength, stagnation, sync and opposite-acceleration thresholds, timeframe plot (lines or histograms), elements shown in the pane and on the price chart (slopes, ATR band, phase changes, synchronized background) and colors.`,
   maRibbon: `**Six moving averages drawn together on the price chart, with a rainbow-colored fill between each one**, from the shortest (red) to the longest (purple).
 
 By default, six exponential moving averages of the close over 8, 13, 21, 34, 55 and 89 candles (Fibonacci sequence). The average type (EMA, SMA, WMA or Hull), each length, each color and the band opacity can be changed.

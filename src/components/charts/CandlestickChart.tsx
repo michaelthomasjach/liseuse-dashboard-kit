@@ -42,6 +42,7 @@ import { ChartWatermark } from "./candlestick/components/ChartWatermark";
 import { TrendCalculatorPane } from "./candlestick/components/TrendCalculatorPane";
 import { TREND_CALC_TIMEFRAMES } from "./candlestick/trendCalculator";
 import { confluenceNeededTimeframes, resolveConfluenceSettings } from "./candlestick/confluence";
+import { mtfInertiaLoadTimeframes, resolveMtfInertiaSettings } from "./candlestick/mtfInertia";
 import type { CandleTimeframe } from "./candlestick/indicators";
 import { ChartCustomWatermark } from "./candlestick/components/ChartCustomWatermark";
 import { customWatermarkShown, resetCustomWatermarkPosition } from "./candlestick/customWatermark";
@@ -1408,6 +1409,8 @@ function CandlestickChartBody({
         ...(combinedIndicators.some((i) => i.kind === "trendCalculator" && !i.hidden) ? TREND_CALC_TIMEFRAMES : []),
         // « Confluence des niveaux » : les unités de ses sources (moyennes, Bollinger, Fibonacci, swings) et 1 h pour VWAP / profil.
         ...combinedIndicators.filter((i) => i.kind === "confluence" && !i.hidden).flatMap((i) => confluenceNeededTimeframes(resolveConfluenceSettings(i.confluence))),
+        // « Inertie multi-UT » : les UT réglées, sur leurs propres bougies (même chargement).
+        ...combinedIndicators.filter((i) => i.kind === "mtfInertia" && !i.hidden).flatMap((i) => mtfInertiaLoadTimeframes(resolveMtfInertiaSettings(i.mtfInertia))),
       ])]
         .sort()
         .join(","),

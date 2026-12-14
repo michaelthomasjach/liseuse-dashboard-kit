@@ -132,6 +132,7 @@ import indicatorTrendCalculatorDark from "./images/indicator-trendCalculator-dar
 import indicatorExpectedVolatilityDark from "./images/indicator-expectedVolatility-dark.jpg";
 import indicatorRangeDetectionDark from "./images/indicator-rangeDetection-dark.jpg";
 import indicatorConfluenceDark from "./images/indicator-confluence-dark.jpg";
+import indicatorMtfInertiaDark from "./images/indicator-mtfInertia-dark.jpg";
 import indicatorCandleDetectionDark from "./images/indicator-candleDetection-dark.jpg";
 
 /** Keyed by `indicator-<kind>` / `drawing-<tool>`, matching the capture script's own ids. */
@@ -262,5 +263,6 @@ export const DIAGRAM_SHOT_IMAGES_DARK: Record<string, string> = {
   "indicator-expectedVolatility": indicatorExpectedVolatilityDark,
   "indicator-rangeDetection": indicatorRangeDetectionDark,
   "indicator-confluence": indicatorConfluenceDark,
+  "indicator-mtfInertia": indicatorMtfInertiaDark,
   "indicator-candleDetection": indicatorCandleDetectionDark,
 };

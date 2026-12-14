@@ -5,6 +5,7 @@ import { PlusIcon } from "../../../icons";
 import { ChartEventTooltip } from "../../EventTooltip";
 import { CandleDetectionHoverTip } from "./CandleDetectionHoverTip";
 import { ConfluencePriceTip } from "./ConfluencePriceTip";
+import { MtfInertiaPriceTip } from "./MtfInertiaPriceTip";
 import { LongSignalHoverTip } from "./LongSignalHoverTip";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
@@ -289,6 +290,16 @@ export function ChartHoverBadges({
       <ConfluencePriceTip
         pointerIndex={crosshairIndex}
         hoverY={hoverY}
+        indicatorValues={indicatorValues}
+        zoomedXScale={zoomedXScale}
+        zoomedPriceScale={zoomedPriceScale}
+        dims={dims}
+        priceHeight={priceHeight}
+      />
+      <MtfInertiaPriceTip
+        hoverIndex={outsideData ? null : hoverIndex}
+        hoverY={hoverY}
+        data={data}
         indicatorValues={indicatorValues}
         zoomedXScale={zoomedXScale}
         zoomedPriceScale={zoomedPriceScale}

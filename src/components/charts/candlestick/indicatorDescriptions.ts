@@ -1312,6 +1312,80 @@ La liste des sources est dans les réglages de l'indicateur (onglet Entrées). C
 - Une zone n'est pas un signal d'achat ou de vente : c'est un endroit où **regarder la réaction des cours** (rejet, cassure, retour), et où placer un objectif ou un stop.
 - Les zones sont calculées sur la **dernière bougie** : elles bougent avec les cours (une moyenne mobile avance à chaque bougie), et sont les mêmes sur tout le graphique.
 - Une source dont les bougies ne sont pas encore chargées, ou à l'historique trop court, est simplement ignorée.`,
+  mtfInertia: `**La force du mouvement en cours sur plusieurs unités de temps à la fois (5 min, 15 min, 1 h, 4 h et 1 jour par défaut), et leur synchronisation**, dans son propre panneau sous le graphique.
+
+Chaque unité de temps est calculée sur **ses propres bougies**, quelle que soit l'échelle affichée : sur un graphique en 15 minutes comme en 1 heure, la ligne 4 h est la même. Une **inertie** de −100 à +100 par unité, un **score global**, un **bandeau de synchronisation** en fond et une **phase** sur la dernière bougie aident à juger si le mouvement va se poursuivre, s'essouffle, stagne ou risque de se retourner.
+
+## Comment il se lit
+
+- **Les courbes fines** : l'inertie de chaque unité de temps (une couleur par unité, la légende donne la correspondance). Au-dessus de +25, une hausse franche ; sous −25, une baisse franche ; entre les deux, un mouvement faible.
+- **La courbe épaisse** : le score global, moyenne pondérée des unités (les grandes pèsent plus par défaut).
+- **Le bandeau de fond** se teinte en vert (ou en rouge) quand au moins 60 % du poids des unités va dans le sens du score avec assez de force ; il est le plus soutenu quand **toutes** les unités sont alignées.
+- **La phase**, dans la légende du panneau (à côté du score, de la synchronisation et de l'accélération), toujours avec son sens (vert ▲ à la hausse, rouge ▼ à la baisse) :
+  - **Continuation haussière ▲ / baissière ▼** : fort, synchronisé, et l'inertie accélère dans le même sens ;
+  - **Essoufflement haussier ▲ / baissier ▼** : même sens, mais l'inertie décroît ou les unités ne suivent plus ;
+  - **Stagnation** : score faible, pas de mouvement exploitable, en gris ; « (biais haussier) » ou « (biais baissier) » quand le score atteint la moitié du seuil de stagnation ;
+  - **Retournement possible à la baisse ▼ / à la hausse ▲** : les petites unités partent à contre-sens des grandes, ou l'inertie freine brutalement ; le sens indiqué est celui du retournement attendu, celui des petites unités (ou de l'accélération).
+
+Chaque valeur de la légende (score, synchronisation, accélération, phase, chaque unité) a sa bulle d'aide au survol, avec le calcul et les réglages en cours, puis **le calcul pas à pas avec les chiffres de la bougie survolée**.
+
+## Affichage imbriqué (par défaut)
+
+[[illustration:mtfi-nest|Chaque unité oscille autour de la courbe de l'unité juste au-dessus : la 4H autour de la 1J, la 1H autour de la 4H.]]
+
+- **La plus longue unité** (1 jour par défaut) est la **courbe de référence**, la plus épaisse, tracée à son inertie (−100 … +100).
+- **Chaque unité plus courte oscille autour de la courbe de l'unité juste au-dessus**, selon son **écart** avec elle : position = courbe de l'unité supérieure + a × (inertie de l'unité − inertie de l'unité supérieure). a = **0,3** juste sous la référence (réglage « Amplitude des oscillations »), puis × 0,7 à chaque niveau plus bas (0,21, 0,147…). Les courbes restent donc serrées, comme une famille de courbes entrelacées.
+- **Lecture** : une unité **au-dessus** de la courbe de son unité supérieure pousse plus à la hausse qu'elle ; **en dessous**, plus à la baisse ; elle **croise** la courbe supérieure quand les deux inerties sont égales. Des courbes collées = unités alignées ; une petite unité qui s'écarte franchement = divergence (repli dans une tendance, ou début de retournement).
+- Exemple : 1J +40, 4H −20, 1H +60 → la 1J est tracée à +40 ; la 4H à 40 + 0,3 × (−20 − 40) = **22** (sous la 1J : la 4H corrige) ; la 1H à 22 + 0,21 × (60 − (−20)) = **38,8** (au-dessus de la 4H : rebond de court terme).
+- **Courbes continues** : une unité plus longue que le graphique est un point à la clôture de chacune de ses bougies (la bougie en cours à sa valeur du moment), joints par une courbe lisse qui passe par chaque point sans le dépasser ; c'est un tracé, pas un calcul : entre deux clôtures, la courbe rejoint déjà la clôture suivante. Une unité plus fine que le graphique est lissée sur 3 bougies.
+- **Échelle** : en imbriqué, l'échelle du panneau s'ajuste aux courbes tracées (0 toujours visible) ; les repères ±100 restent en pointillés discrets quand ils sont dans l'échelle. Le score passe en tirets gris, pour ne pas se confondre avec la courbe de référence.
+- **Badges** : de petites pastilles « 5m », « 1H », « 4H », « 1J », « Score » posées le long de chaque courbe, dans sa couleur, pour la reconnaître (réglage « Afficher les badges des courbes », activé par défaut).
+- **Couleurs** par défaut : 1J neutre (noir le jour, blanc la nuit), 4H rouge, 1H vert, 30m violet ; les autres unités ont chacune leur teinte. Mêmes couleurs dans la légende et sur les prix.
+- La légende, les bulles, le score, la synchronisation et la phase utilisent toujours les **inerties brutes** (dernière bougie clôturée de chaque unité) ; la bulle de chaque unité indique autour de quelle courbe elle est tracée et le calcul de sa position.
+- **Absolu (autour de 0)** dans les réglages : toutes les unités sur la même échelle fixe −100 … +100, sans lissage, comme avant.
+- **Épaisseur automatique selon l'UT** (activée par défaut) : la plus courte unité la plus fine, la plus longue la plus épaisse (de 1 à 3,5 px, réparties entre les unités choisies et recalculées quand vous en ajoutez ou en retirez) ; mêmes épaisseurs pour les droites sur les prix. Décochée : une épaisseur unique, réglable.
+
+## Sur les prix
+
+L'indicateur dessine aussi sur le graphique des prix, chaque élément pouvant être masqué dans ses réglages :
+
+- **Les pentes** : pour chaque unité, la droite de régression utilisée pour l'inertie, sur ses N bougies, dans la couleur de sa courbe ;
+- **La bande ±1 ATR** autour de chaque droite : l'unité de mesure de la pente ;
+- **Les changements de phase** : une petite étiquette colorée sur la bougie où la phase change (et tient au moins deux bougies) ;
+- **Le fond teinté** quand toutes les unités sont synchronisées (100 %).
+
+Chaque élément a sa bulle d'aide au survol.
+
+## La méthode, chiffrée
+
+Pour chaque unité de temps, sur ses bougies : pente de la régression linéaire des N dernières clôtures (14 par défaut), divisée par l'ATR(N) de la même unité. On obtient une pente « en ATR par bougie », comparable d'un symbole et d'une unité à l'autre. L'inertie vaut 100 × tanh(pente / 0,3) : 76 pour 0,3 ATR par bougie, 46 pour 0,15, bornée à ±100. L'accélération est la variation de l'inertie sur 3 bougies de l'unité.
+
+Sur chaque bougie du graphique, chaque unité donne la valeur de sa dernière bougie **clôturée** (pas de valeur qui change après coup). Synchronisation = part du poids des unités de même signe que le score et d'inertie au moins égale au seuil de force (25).
+
+## Exemple chiffré
+
+[[illustration:mtfi-schema|De la pente d'une unité à la phase : l'exemple ci-dessous, en image.]]
+
+Réglages par défaut (N = 14, ATR, sensibilité 0,3, force 25, stagnation 15, synchronisation 60 %, accélération opposée 20), sur une bougie en hausse :
+
+- **1. Pente** : la régression des 14 dernières clôtures 1 h monte de **+12,4 points par bougie**.
+- **2. Normalisation** : l'ATR(14) en 1 h vaut **48,2 points**, donc r = 12,4 / 48,2 = **0,257 ATR par bougie**.
+- **3. Inertie** : 100 × tanh(0,257 / 0,3) = **+69,5**, un mouvement haussier fort.
+- **4. Les autres unités**, calculées de la même façon : 5 min **+62** (poids 1), 15 min **+55** (poids 1), 4 h **+40** (poids 2), 1 jour **+31** (poids 2) ; le 1 h pèse 1,5.
+- **5. Score** = (62 + 55 + 1,5 × 69,5 + 2 × 40 + 2 × 31) / 7,5 = **+48,4**.
+- **6. Synchronisation** : les cinq unités sont positives et au moins égales à 25, soit **100 %** du poids.
+- **7. Accélération** : variations sur 3 bougies de +6, +4, +8, +3 et +1 ; moyenne pondérée = **+4,0**.
+- **8. Phase** : règle 1, petites unités (+58,5) et grandes (+35,5) du même sens ✗ ; règle 2, |48,4| < 15 ✗ ; règle 3, accélération +4,0 ≤ −20 ✗ ; règle 4, synchronisation 100 % ≥ 60 % et accélération +4,0 ≥ −2 ✓ → **Continuation haussière ▲**.
+
+Contre-exemple : avec la même bougie mais une accélération de **−25**, la règle 3 est vraie → **Retournement possible à la baisse ▼**, le sens de l'accélération.
+
+## Ce qu'il ne dit pas
+
+Ce n'est pas un signal d'achat ou de vente : une phase « Continuation » décrit le mouvement présent, elle ne garantit pas la suite. Les grandes unités réagissent lentement : un retournement s'y voit après coup. Les petites unités n'ont de l'historique que sur les derniers jours : sur un graphique journalier, leurs lignes ne couvrent que la fin.
+
+## Réglages
+
+Unités de temps et poids, N, mesure (pente de régression ou ROC), normalisation (ATR, écart-type des variations, 1 % du prix), sensibilité, longueur de l'accélération, seuils de force, de stagnation, de synchronisation et d'accélération opposée, tracé des unités (lignes ou histogrammes), éléments affichés dans le panneau et sur les prix (pentes, bande ATR, changements de phase, fond synchronisé) et couleurs.`,
   maRibbon: `**Six moyennes mobiles tracées ensemble sur les prix, avec un remplissage aux couleurs de l'arc-en-ciel entre chacune**, de la plus courte (rouge) à la plus longue (violet).
 
 Par défaut, six moyennes exponentielles de la clôture sur 8, 13, 21, 34, 55 et 89 bougies (suite de Fibonacci). Le type de moyenne (EMA, SMA, WMA ou Hull), chaque longueur, chaque couleur et l'opacité des bandes se règlent.

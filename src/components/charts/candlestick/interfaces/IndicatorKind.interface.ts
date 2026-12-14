@@ -52,6 +52,9 @@ export type IndicatorKind =
    *  plus haut / bas de la veille, chiffres ronds, VWAP, profil, swings) se rejoignent, en bandes sur les prix — voir
    *  `computeConfluence` (confluence.ts). */
   | "confluence"
+  /** « Inertie multi-UT » : force du mouvement (pente des clôtures normalisée par l'ATR) sur plusieurs unités de
+   *  temps et leur synchronisation, dans son propre panneau — voir `computeMtfInertiaValues` (mtfInertia.ts). */
+  | "mtfInertia"
   /** « Détection de range (précoce) » : volumes, volatilité et CHOP combinés, zones de range en rectangles sur les
    *  prix — voir `computeRangeDetectionValues` (rangeDetection.ts). Listé dans l'onglet « Communauté » du catalogue
    *  quand l'application en fournit un (`CandlestickChartProps.communityIndicators`). */

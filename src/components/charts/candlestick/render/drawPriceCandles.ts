@@ -37,6 +37,7 @@ import type { IndicatorMaRibbonPoint } from "../maRibbon";
 import type { IndicatorSupertrendStrategyPoint } from "../supertrendStrategy";
 import { drawRangeDetection } from "./drawRangeDetection";
 import { drawConfluence } from "./drawConfluence";
+import { drawMtfInertiaPrice } from "./drawMtfInertiaPrice";
 import { drawDonchianBand } from "./drawDonchian";
 import { drawSrBounce } from "./drawSrBounce";
 import type { IndicatorBounceZone } from "../interfaces/IndicatorBounceZone.interface";
@@ -490,6 +491,10 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
       ringColor: colorBg,
     };
     drawIndicatorStyleRules(ctx, priceRulePane, "under");
+    // « Inertie multi-UT » : l'indicateur a son panneau, et peint aussi son calque ici (droites, phases, fond).
+    for (const { indicator, points } of visibleIndicators) {
+      if (indicator.kind === "mtfInertia" && !indicator.hidden) drawMtfInertiaPrice(ctx, indicator, points, params, style);
+    }
     visibleIndicators.forEach(({ indicator, points }, index) => {
       if (indicator.hidden || indicatorCatalogEntry(indicator).pane !== "price") return;
       if (points.length === 0 || (points.length < 2 && !POINT_BASED_KINDS.has(indicator.kind))) return;

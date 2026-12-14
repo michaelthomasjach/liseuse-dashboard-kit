@@ -518,6 +518,7 @@ const KIND_PREFIXES: Record<string, string[]> = {
   expectedVolatility: ["expVol"],
   trendCalculator: ["trendCalc"],
   confluence: ["confluence"],
+  mtfInertia: ["mtfInertia"],
   rangeDetection: ["range"],
   srBounce: ["srb"],
   tpo: ["tpo"],

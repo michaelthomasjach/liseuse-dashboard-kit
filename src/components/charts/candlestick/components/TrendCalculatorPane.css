@@ -477,3 +477,13 @@
   background-image: none !important;
 }
 .lq-tcalc__table.is-visual tr.lq-tcalc__section td { background: transparent !important; height: auto; }
+
+/* Calcul pas à pas (« Inertie multi-UT ») : étapes numérotées, chiffres alignés. */
+.lq-tcalc__tip-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}

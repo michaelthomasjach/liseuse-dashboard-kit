@@ -17,6 +17,8 @@ import { mainValue } from "../attachedIndicators";
 import { UNAVAILABLE_FOR_SYMBOL, unavailableForSymbol } from "../equityOnly";
 import type { IndicatorBand } from "../interfaces/IndicatorBand.interface";
 import { uiText } from "../uiText";
+import { isMtfInertiaPoint } from "../mtfInertia";
+import { MtfInertiaLegend } from "./MtfInertiaLegend";
 
 /** Bouton d'action d'un en-tête de panneau d'indicateur, à la taille de ceux de la légende du graphique. */
 const PANE_ACTION = "lq-chart__pane-header-action lq-chart__pane-header-action--legend";
@@ -462,6 +464,8 @@ export function PaneHeaders({
                 const entry = indicatorValues.find((v) => v.indicator.id === ind.id);
                 const value = entry?.values[hoverIndex !== null ? hoverIndex : data.length - 1];
                 if (value === null || value === undefined) return null;
+                // « Inertie multi-UT » : sa propre légende, une bulle d'aide par valeur.
+                if (isMtfInertiaPoint(value)) return <MtfInertiaLegend indicator={ind} point={value} />;
                 return (
                   <span className="lq-chart__symbol-info-ohlc">
                     {typeof value === "number"

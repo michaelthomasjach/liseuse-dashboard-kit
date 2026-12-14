@@ -44,6 +44,7 @@ export const INDICATOR_DIAGRAMS: Partial<Record<IndicatorKind, ComponentType>> =
   supertrendStrategy: diagramShot("indicator-supertrendStrategy", "Stratégie Supertrend : un trade à chaque retournement, avec son stop et ses objectifs TP1 à TP3"),
   trendCalculator: diagramShot("indicator-trendCalculator", "Calculateur tendance MTF : le tableau des tendances de chaque unité de temps, de 1 minute à 1 semaine"),
   expectedVolatility: diagramShot("indicator-expectedVolatility", "Volatilité attendue du jour : ouverture de chaque séance, plus ou moins l'ATR et sa moyenne"),
+  mtfInertia: diagramShot("indicator-mtfInertia", "Inertie multi-UT : la force du mouvement de chaque unité de temps, imbriquée autour de l'unité supérieure, et le score de synchronisation"),
   confluence: diagramShot("indicator-confluence", "Confluence des niveaux : bandes là où plusieurs niveaux (Fibonacci, pivots, Bollinger, sommets et creux…) se rejoignent, avec leur nombre de sources"),
   rangeDetection: diagramShot("indicator-rangeDetection", "Détection de range : zones de range probable puis confirmé, encadrées sur le prix jusqu'à la cassure"),
   candleDetection: diagramShot("indicator-candleDetection", "Détection de bougies : chaque figure de chandeliers étiquetée sur la bougie où elle apparaît"),

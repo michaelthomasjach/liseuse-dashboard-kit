@@ -673,6 +673,8 @@ export function usePaneLayout({
       }, explicit);
     // « Calculateur tendance MTF » : un tableau de 14 rangées, il lui faut un panneau haut dès l'ajout.
     if (entry.kind === "trendCalculator") setPaneHeightFractions((prev) => (prev[added.id] ? prev : { ...prev, [added.id]: 0.55 }));
+    // « Inertie multi-UT » : cinq courbes, un score et une étiquette, il lui faut un peu plus de hauteur qu'un RSI.
+    if (entry.kind === "mtfInertia") setPaneHeightFractions((prev) => (prev[added.id] ? prev : { ...prev, [added.id]: 0.32 }));
     commitIndicators([...indicatorsRef.current, added]);
   }
 

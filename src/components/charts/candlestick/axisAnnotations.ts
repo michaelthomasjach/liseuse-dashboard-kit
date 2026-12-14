@@ -1,5 +1,6 @@
 import type { Indicator } from "./interfaces/Indicator.interface";
 import { isConfluencePoint } from "./confluence";
+import { isMtfInertiaPoint } from "./mtfInertia";
 import type { IndicatorValue } from "./interfaces/IndicatorValue.interface";
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 import type { IndicatorBand } from "./interfaces/IndicatorBand.interface";
@@ -571,6 +572,11 @@ export function indicatorAxisAnnotations(
       y: compact(v.zones.map((z, i) => label(`cf-${i}`, z.mid, AXIS_LABEL_PRIORITY_DERIVED + (z.score / maxScore) * AXIS_LABEL_PRIORITY_DERIVED, `×${z.count}`))),
       x: [],
     };
+  }
+
+  if (isMtfInertiaPoint(v)) {
+    // « Inertie multi-UT » : le score global seulement (les UT sont dans la légende du panneau).
+    return { ...base, y: compact([label("mtfi", v.score, AXIS_LABEL_PRIORITY_DEFINING, "Score")]), x: [] };
   }
 
   if (isMultiSeries(v)) {

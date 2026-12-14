@@ -199,6 +199,9 @@ export interface Indicator {
   /** "confluence" only (« Confluence des niveaux ») : ses sources et ses réglages (voir `CONFLUENCE_DEFAULTS`) ; une clé absente
    *  prend la valeur par défaut. */
   confluence?: Partial<import("../confluence").ConfluenceSettings>;
+  /** "mtfInertia" only (« Inertie multi-UT ») : ses réglages (voir `MTF_INERTIA_DEFAULTS`) ; une clé absente prend la
+   *  valeur par défaut. */
+  mtfInertia?: Partial<import("../mtfInertia").MtfInertiaSettings>;
   expVolTimeframe?: "chart" | "15m" | "30m" | "1h" | "4h" | "1d" | "1w";
   expVolTimeZone?: string;
   expVolSessions?: number;

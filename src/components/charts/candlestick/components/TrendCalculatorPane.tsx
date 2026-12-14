@@ -188,11 +188,14 @@ export interface TrendTip {
   calc?: string;
   colors?: { tone: TrendTipTone; label: string; text: string }[];
   notes?: string[];
+  /** Calcul pas à pas avec les chiffres de la bougie (« Inertie multi-UT ») : une étape par ligne, sous `stepsTitle`. */
+  steps?: string[];
+  stepsTitle?: string;
 }
 
 /** Texte brut d'une bulle (tests, recherche, lecteurs d'écran). */
 export function trendTipText(t: TrendTip): string {
-  const parts = [t.title, t.what, t.calc ?? "", ...(t.colors ?? []).map((c) => `${c.label} : ${c.text}`), ...(t.notes ?? [])];
+  const parts = [t.title, t.what, t.calc ?? "", ...(t.steps ?? []), ...(t.colors ?? []).map((c) => `${c.label} : ${c.text}`), ...(t.notes ?? [])];
   return parts.filter(Boolean).join(" ").replace(/\*\*|__/g, "");
 }
 
@@ -227,6 +230,16 @@ export function TrendTipCard({ tip, value }: { tip: TrendTip; value?: string }) 
         <div className="lq-tcalc__tip-sec">
           <div className="lq-tcalc__tip-h">Calcul</div>
           <p className="lq-tcalc__tip-calc">{rich(tip.calc)}</p>
+        </div>
+      ) : null}
+      {tip.steps?.length ? (
+        <div className="lq-tcalc__tip-sec">
+          <div className="lq-tcalc__tip-h">{tip.stepsTitle ?? "Avec les chiffres"}</div>
+          <ol className="lq-tcalc__tip-steps">
+            {tip.steps.map((st, i) => (
+              <li key={i}>{rich(st)}</li>
+            ))}
+          </ol>
         </div>
       ) : null}
       {tip.colors?.length ? (

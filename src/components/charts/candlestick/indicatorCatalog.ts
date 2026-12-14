@@ -244,6 +244,19 @@ export const INDICATOR_CATALOG: IndicatorCatalogEntry[] = [
     pane: "own",
     category: "Tendance",
   },
+  // « Inertie multi-UT » : force du mouvement sur plusieurs UT (chacune sur ses bougies, `timeframeCandles`), leur
+  // synchronisation et la phase (continuation, essoufflement, stagnation, retournement possible) ; réglages dans
+  // `mtfInertia`, valeurs IndicatorMtfInertiaPoint (mtfInertia.ts).
+  {
+    kind: "mtfInertia",
+    label: "Inertie multi-UT",
+    shortLabel: "Inertie multi-UT",
+    defaultPeriod: 14,
+    hasPeriod: false,
+    hasStdDev: false,
+    pane: "own",
+    category: "Momentum",
+  },
   // « Détection de range (précoce) » : own value shape (IndicatorRangeDetectionPoint — score, state, zone) and own
   // settings (range*); `period` is the CHOP period, shown under its own label. Listed in the « Communauté » tab.
   {

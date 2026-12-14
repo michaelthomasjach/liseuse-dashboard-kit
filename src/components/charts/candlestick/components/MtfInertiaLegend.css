@@ -1,0 +1,60 @@
+/* Légende du panneau « Inertie multi-UT » : chaque valeur est une petite zone survolable (bulle d'aide). L'en-tête du
+   panneau ignore le pointeur ; les valeurs le reprennent. Pas de bordure : un fond teinté au survol, arrondi. */
+.lq-mtfi {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.lq-mtfi > span {
+  flex: none;
+}
+.lq-mtfi__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: var(--lq-radius-sm, 4px);
+  color: var(--lq-color-text-muted, inherit);
+  cursor: help;
+  pointer-events: auto;
+}
+.lq-mtfi__item b {
+  font-weight: var(--lq-font-weight-semibold, 600);
+  color: var(--lq-color-text, inherit);
+}
+.lq-mtfi__item:hover,
+.lq-mtfi__item:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--lq-color-text, #888) 10%, transparent);
+}
+.lq-mtfi__item b.is-up,
+.lq-mtfi__phase.is-up {
+  color: var(--lq-color-up, #089981);
+}
+.lq-mtfi__item b.is-down,
+.lq-mtfi__phase.is-down {
+  color: var(--lq-color-down, #f23645);
+}
+.lq-mtfi__phase {
+  font-weight: var(--lq-font-weight-semibold, 600);
+}
+.lq-mtfi__phase.is-up {
+  background: color-mix(in srgb, var(--lq-color-up, #089981) 14%, transparent);
+}
+.lq-mtfi__phase.is-down {
+  background: color-mix(in srgb, var(--lq-color-down, #f23645) 14%, transparent);
+}
+.lq-mtfi__phase.is-flat {
+  color: var(--lq-color-text, inherit);
+  background: color-mix(in srgb, var(--lq-color-text, #888) 8%, transparent);
+}
+.lq-mtfi__dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}

@@ -30,6 +30,7 @@ import { computeLongSignalValues, longSignalOptionsOf } from "./longSignal";
 import { computeMaRibbonValues } from "./maRibbon";
 import { computeConfluenceValues, resolveConfluenceSettings } from "./confluence";
 import { getIndicatorLanguage } from "./indicatorLanguage";
+import { computeMtfInertiaValues, resolveMtfInertiaSettings } from "./mtfInertia";
 import { computeExpectedVolatilityValues, EXPECTED_VOLATILITY_DEFAULTS } from "./expectedVolatility";
 import { computeRangeDetectionValues, rangeDetectionSettingsOf } from "./rangeDetection";
 import { computeSrBounceValues, srBounceSettingsOf } from "./srBounce";
@@ -940,6 +941,9 @@ export function computeIndicatorValues(
     case "confluence":
       // Les niveaux de chaque source sur la dernière bougie (chacune sur les bougies de son unité), regroupés en zones.
       return computeConfluenceValues(data, resolveConfluenceSettings(indicator.confluence), timeframeCandles, dailyCandles, getIndicatorLanguage());
+    case "mtfInertia":
+      // Chaque UT sur ses propres bougies (`timeframeCandles`, chargées comme pour le Calculateur tendance MTF).
+      return computeMtfInertiaValues(data, resolveMtfInertiaSettings(indicator.mtfInertia), timeframeCandles, dailyCandles);
     case "expectedVolatility":
       return computeExpectedVolatilityValues(data, {
         atrPeriod: period,

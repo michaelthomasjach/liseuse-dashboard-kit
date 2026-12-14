@@ -1865,27 +1865,18 @@ function CandlestickChartBody({
   }
 
   // Coin des axes (ETH, A, L, alarme) : sur téléphone la colonne des prix est plus étroite que la rangée de boutons, qui
-  // déborde alors sur l'axe du temps (ETH déborde aussi sur ordinateur). On mesure ce débordement pour retirer les dates
-  // qui tomberaient dessous, au lieu de les recouvrir.
-  const axisCornerRef = useRef<HTMLDivElement | null>(null);
-  const [axisCornerOverhang, setAxisCornerOverhang] = useState(0);
-  const hasSessionToggle = !!onExtendedHoursChange;
-  useLayoutEffect(() => {
-    const el = axisCornerRef.current;
-    if (!el) {
-      setAxisCornerOverhang(0);
-      return;
-    }
-    const box = el.getBoundingClientRect();
-    let minLeft = box.left;
-    let maxRight = box.right;
-    for (const child of Array.from(el.children)) {
-      const r = child.getBoundingClientRect();
-      minLeft = Math.min(minLeft, r.left);
-      maxRight = Math.max(maxRight, r.right);
-    }
-    setAxisCornerOverhang(Math.max(0, Math.ceil(yAxisOnLeft ? maxRight - box.right : box.left - minLeft)));
-  }, [yAxisWidth, yAxisOnLeft, isNarrowLayout, hasSessionToggle, extendedHours, plotBoundedHeight > 0]);
+  // déborde alors sur l'axe du temps (ETH déborde aussi sur ordinateur). Ce débordement, calculé d'après les tailles fixes
+  // de charts-shared.css (boutons de 18 px, ETH de 28 px, écart de 3 px, 6 px au doigt, 4 px de marge sur téléphone),
+  // sert à retirer les dates qui tomberaient dessous au lieu de les recouvrir. Calculé plutôt que mesuré : une mesure
+  // prise avant le chargement de la feuille de style restait fausse (rien ne change de taille quand elle arrive).
+  const axisCornerCoarse = useMemo(() => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches, []);
+  const axisCornerOverhang = useMemo(() => {
+    if (yAxisWidth <= 0) return 0;
+    const gap = axisCornerCoarse ? 6 : 3;
+    const session = onExtendedHoursChange ? 28 + gap : 0;
+    if (!isNarrowLayout) return yAxisOnLeft ? 0 : session;
+    return Math.max(0, 4 + session + 3 * 18 + 2 * gap + 4 - yAxisWidth);
+  }, [yAxisWidth, axisCornerCoarse, onExtendedHoursChange, isNarrowLayout, yAxisOnLeft]);
   const axisLabelTickValues = useMemo(() => {
     if (axisCornerOverhang <= 0) return dateTickValues;
     // Une date est centrée sur sa graduation : une demi-étiquette de marge en plus du débordement.
@@ -3610,7 +3601,6 @@ function CandlestickChartBody({
         {/* Coin des axes (sous l'échelle des prix) : échelle auto, logarithmique, compte à rebours de la bougie. */}
         {yAxisWidth > 0 && plotBoundedHeight > 0 && (
           <div
-            ref={axisCornerRef}
             className={["lq-chart__axis-corner", isNarrowLayout && "lq-chart__axis-corner--touch", isNarrowLayout && yAxisOnLeft && "lq-chart__axis-corner--left"].filter(Boolean).join(" ")}
             style={{
               left: yAxisOnLeft ? dims.margin.left - yAxisWidth : dims.margin.left + dims.boundedWidth,

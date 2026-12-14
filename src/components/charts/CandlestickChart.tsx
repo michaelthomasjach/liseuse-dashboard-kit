@@ -1864,6 +1864,38 @@ function CandlestickChartBody({
     );
   }
 
+  // Coin des axes (ETH, A, L, alarme) : sur téléphone la colonne des prix est plus étroite que la rangée de boutons, qui
+  // déborde alors sur l'axe du temps (ETH déborde aussi sur ordinateur). On mesure ce débordement pour retirer les dates
+  // qui tomberaient dessous, au lieu de les recouvrir.
+  const axisCornerRef = useRef<HTMLDivElement | null>(null);
+  const [axisCornerOverhang, setAxisCornerOverhang] = useState(0);
+  const hasSessionToggle = !!onExtendedHoursChange;
+  useLayoutEffect(() => {
+    const el = axisCornerRef.current;
+    if (!el) {
+      setAxisCornerOverhang(0);
+      return;
+    }
+    const box = el.getBoundingClientRect();
+    let minLeft = box.left;
+    let maxRight = box.right;
+    for (const child of Array.from(el.children)) {
+      const r = child.getBoundingClientRect();
+      minLeft = Math.min(minLeft, r.left);
+      maxRight = Math.max(maxRight, r.right);
+    }
+    setAxisCornerOverhang(Math.max(0, Math.ceil(yAxisOnLeft ? maxRight - box.right : box.left - minLeft)));
+  }, [yAxisWidth, yAxisOnLeft, isNarrowLayout, hasSessionToggle, extendedHours, plotBoundedHeight > 0]);
+  const axisLabelTickValues = useMemo(() => {
+    if (axisCornerOverhang <= 0) return dateTickValues;
+    // Une date est centrée sur sa graduation : une demi-étiquette de marge en plus du débordement.
+    const reserve = axisCornerOverhang + 24;
+    return dateTickValues.filter((v) => {
+      const x = zoomedXScale(v);
+      return yAxisOnLeft ? x >= reserve : x <= dims.boundedWidth - reserve;
+    });
+  }, [dateTickValues, axisCornerOverhang, zoomedXScale, yAxisOnLeft, dims.boundedWidth]);
+
   const {
     indicatorValues,
     visibleIndicators,
@@ -3578,8 +3610,16 @@ function CandlestickChartBody({
         {/* Coin des axes (sous l'échelle des prix) : échelle auto, logarithmique, compte à rebours de la bougie. */}
         {yAxisWidth > 0 && plotBoundedHeight > 0 && (
           <div
-            className="lq-chart__axis-corner"
-            style={{ left: yAxisOnLeft ? dims.margin.left - yAxisWidth : dims.margin.left + dims.boundedWidth, top: dims.margin.top + plotBoundedHeight, height: dims.margin.bottom ?? 24, width: yAxisWidth }}
+            ref={axisCornerRef}
+            className={["lq-chart__axis-corner", isNarrowLayout && "lq-chart__axis-corner--touch", isNarrowLayout && yAxisOnLeft && "lq-chart__axis-corner--left"].filter(Boolean).join(" ")}
+            style={{
+              left: yAxisOnLeft ? dims.margin.left - yAxisWidth : dims.margin.left + dims.boundedWidth,
+              top: dims.margin.top + plotBoundedHeight,
+              // Téléphone : la marge du bas contient aussi la barre d'outils (TOOLS_RAIL_HEIGHT_MOBILE), posée par-dessus ;
+              // centrés sur toute la marge, les boutons tombaient dessous. Seule la hauteur de l'axe du temps compte.
+              height: isMobileRail ? Math.max(18, (dims.margin.bottom ?? 24) - TOOLS_RAIL_HEIGHT_MOBILE) : (dims.margin.bottom ?? 24),
+              width: yAxisWidth,
+            }}
           >
             {/* Horaires étendus / séance régulière : à gauche de « A », sur l'axe du temps (le coin n'a la largeur que de
                 l'échelle des prix). */}
@@ -3990,7 +4030,7 @@ function CandlestickChartBody({
           indicatorPaneHeights={indicatorPaneHeights}
           zoomedOwnPaneScales={zoomedOwnPaneScales}
           zoomedXScale={zoomedXScale}
-          dateTickValues={dateTickValues}
+          dateTickValues={axisLabelTickValues}
           dateTickFormat={dateTickFormat}
           zoomRef={zoomRef}
           activeTool={activeTool}

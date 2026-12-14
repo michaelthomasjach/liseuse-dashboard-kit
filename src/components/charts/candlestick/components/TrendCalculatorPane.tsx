@@ -29,6 +29,8 @@ export interface TrendCalculatorPaneProps {
   height: number;
   /** Enregistre un réglage de l'indicateur (ici la présentation Visuel / Détaillé), avec la mise en page du graphique. */
   onChangeSettings?: (patch: Partial<TrendCalcSettings>) => void;
+  /** Outil de dessin armé : ce panneau n'a pas d'axe de valeurs, rien ne s'y dessine — le curseur le dit. */
+  drawingToolActive?: boolean;
 }
 
 type Tone = 1 | -1 | 0;
@@ -554,7 +556,7 @@ function Gauge({ up, dn, big }: { up: number; dn: number; big?: boolean }) {
 }
 const FONT: Record<TrendCalcSettings["txtSize"], string> = { "Tres petit": "10px", Petit: "11px", Normal: "12.5px", Grand: "14px" };
 
-export function TrendCalculatorPane({ indicator, candles, left, top, width, height, onChangeSettings }: TrendCalculatorPaneProps) {
+export function TrendCalculatorPane({ indicator, candles, left, top, width, height, onChangeSettings, drawingToolActive = false }: TrendCalculatorPaneProps) {
   const cfg = useMemo(() => resolveTrendCalcSettings(indicator.trendCalc), [indicator.trendCalc]);
   const result = useMemo(() => computeTrendCalculator(candles, cfg), [candles, cfg]);
   const t = useMemo(() => trendCalcTips(cfg), [cfg]);
@@ -752,7 +754,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
   });
 
   return (
-    <div className="lq-tcalc" style={{ left, top, width, height, fontSize: FONT[cfg.txtSize] }}>
+    <div className={"lq-tcalc" + (drawingToolActive ? " lq-tcalc--no-draw" : "")} style={{ left, top, width, height, fontSize: FONT[cfg.txtSize] }}>
       <div
         ref={scrollRef}
         className={"lq-tcalc__scroll" + (pan.x || pan.y ? " is-pannable" : "") + (pan.dragging ? " is-dragging" : "")}

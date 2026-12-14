@@ -6,6 +6,7 @@ import { drawingLabel } from "../drawingCatalog";
 import { DATE_DOC, barIndexOf, bool, fail, fmtNum, isoDay, num, ok, parseDate, str } from "./toolHelpers";
 import { findPane } from "./controlTools";
 import { EMOJI_DEFAULT_SIZE } from "../constants";
+import { paneAcceptsDrawings, toolDrawsOnPanes } from "../paneDrawings";
 
 /**
  * Dessins en coordonnées date / prix : `dessiner` crée n'importe quel outil de la barre de gauche (lignes, canaux,
@@ -150,6 +151,20 @@ function stylePatch(input: Record<string, unknown>): { patch: Partial<TrendLineD
 
 type Pt = { x: Date; y: number };
 
+/** Le panneau demandé (« panneau ») : undefined pour les prix, l'id du panneau sinon, ou une erreur (panneau
+ *  introuvable, sans axe de valeurs comme le Calculateur tendance MTF, ou dessin réservé aux prix). */
+function paneAxisOf(chart: AiChartContext, input: Record<string, unknown>, type: string): { axis?: string; error?: string } {
+  const paneArg = str(input, "panneau");
+  if (!paneArg || !chart.controls) return {};
+  const pane = findPane(chart.controls, paneArg);
+  if (!pane) return { error: `Panneau « ${paneArg} » introuvable.` };
+  if (pane.id === "price") return {};
+  if (!toolDrawsOnPanes(type)) return { error: `Ce dessin se trace sur les prix seulement (pas dans le panneau « ${pane.label} »).` };
+  const ind = chart.indicators.find((i) => i.id === pane.id);
+  if (ind && !paneAcceptsDrawings(ind)) return { error: `Le panneau « ${pane.label} » n'a pas d'axe de valeurs : rien ne s'y dessine.` };
+  return { axis: pane.id };
+}
+
 /** Les points donnés par le modèle ; la date manquante d'une ligne horizontale vaut la première bougie. */
 function readPoints(chart: AiChartContext, raw: unknown, needDate: boolean, needPrice: boolean): { points: Pt[]; error?: string } {
   if (!Array.isArray(raw)) return { points: [], error: "« points » doit être une liste de { date, prix }." };
@@ -203,7 +218,11 @@ const DRAW_TOOL: AiTool = {
         type: { type: "string", enum: Object.keys(SHAPES), description: "Le dessin." },
         points: { type: "array", items: POINT_SCHEMA, minItems: 1, maxItems: 200, description: "Les points, dans l'ordre de la barre d'outils." },
         decalage: { type: "number", description: "canal : écart de prix de la parallèle (à la place du 3e point)." },
-        panneau: { type: "string", description: "ligne_horizontale, rayon_horizontal : le panneau (« volume » ou id d'un panneau d'indicateur) ; « prix » prend la valeur sur cette échelle. Défaut : prix." },
+        panneau: {
+          type: "string",
+          description:
+            "Le panneau où tracer : « prix » (défaut), « volume » ou l'id d'un panneau d'indicateur (RSI, MACD, panneau d'un script… voir decrire_le_graphique). Dans un panneau, « prix » de chaque point est la valeur sur l'échelle de ce panneau (ex. 70 sur un RSI). Tous les dessins sauf : position_longue / position_courte, régression linéaire, projections, figures (tête et épaules, tasse, double / triple bottom) et ligne verticale, réservés aux prix.",
+        },
         lignes: { type: "number", minimum: 1, maximum: 20, description: "tableau : nombre de lignes." },
         colonnes: { type: "number", minimum: 1, maximum: 10, description: "tableau : nombre de colonnes." },
         cellules: { type: "array", items: { type: "string" }, description: "tableau : textes des cellules, ligne par ligne." },
@@ -231,6 +250,8 @@ const DRAW_TOOL: AiTool = {
     if (style.error) return fail(style.error);
     const text = str(input, "texte");
     if (["text", "comment", "signpost", "note", "priceNote", "callout", "emoji"].includes(type) && !text) return fail(`${key} : passez « texte ».`);
+    const pane = paneAxisOf(chart, input, type);
+    if (pane.error) return fail(pane.error);
     const [p1, p2 = p1, ...rest] = points;
     const id = chart.nextDrawingId();
     const base: TrendLineDrawing = { id, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
@@ -244,13 +265,7 @@ const DRAW_TOOL: AiTool = {
         break;
       case "horizontal":
       case "ray": {
-        const paneArg = str(input, "panneau");
-        let valueAxis: string | undefined;
-        if (paneArg && chart.controls) {
-          const pane = findPane(chart.controls, paneArg);
-          if (!pane) return fail(`Panneau « ${paneArg} » introuvable.`);
-          if (pane.id !== "price") valueAxis = pane.id;
-        }
+        const valueAxis = pane.axis;
         const x1 = type === "horizontal" ? chart.data[0].date : p1.x;
         const x2 = type === "horizontal" ? chart.data[chart.data.length - 1].date : p1.x;
         drawing = { id, x1, y1: p1.y, x2, y2: p1.y, lineType: type, ...(valueAxis ? { valueAxis } : {}) };
@@ -296,7 +311,7 @@ const DRAW_TOOL: AiTool = {
       default:
         drawing = { ...base, lineType: type as TrendLineDrawing["lineType"], ...(rest.length > 0 ? { extraPoints: rest } : {}) };
     }
-    drawing = { ...drawing, ...style.patch };
+    drawing = { ...drawing, ...style.patch, ...(pane.axis ? { valueAxis: pane.axis } : {}) };
     if (chart.timeframe) drawing.timeframe = chart.timeframe;
     chart.commitDrawings([...chart.drawings(), drawing]);
     return ok(`Dessin créé : ${describeDrawing(drawing).slice(2)}. Pour le modifier ou le supprimer : gerer_les_dessins avec l'id « ${id} ».`);
@@ -316,6 +331,7 @@ const MANAGE_TOOL: AiTool = {
         action: { type: "string", enum: MANAGE_ACTIONS, description: "Ce qu'il faut faire." },
         ids: { type: "array", items: { type: "string" }, description: "Ids des dessins visés (modifier, dupliquer, supprimer, selectionner)." },
         points: { type: "array", items: POINT_SCHEMA, description: "modifier : nouveaux points (mêmes règles que dessiner)." },
+        panneau: { type: "string", description: "modifier : déplace le dessin dans ce panneau (« prix », « volume » ou id d'un panneau d'indicateur) ; donnez aussi « points » sur l'échelle du nouveau panneau." },
         ...STYLE_PROPS,
       },
       required: ["action"],
@@ -391,7 +407,16 @@ const MANAGE_TOOL: AiTool = {
       const [p1, p2 = p1, ...rest] = points;
       pointsPatch = { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, ...(rest.length ? { extraPoints: rest } : {}) };
     }
-    const patch = { ...style.patch, ...pointsPatch };
+    let panePatch: Partial<TrendLineDrawing> = {};
+    if (str(input, "panneau") !== undefined) {
+      const targets = drawings.filter((d) => ids.includes(d.id));
+      for (const d of targets) {
+        const pane = paneAxisOf(chart, input, d.lineType ?? "trendline");
+        if (pane.error) return fail(`${d.id} : ${pane.error}`);
+        panePatch = { valueAxis: pane.axis };
+      }
+    }
+    const patch = { ...style.patch, ...pointsPatch, ...panePatch };
     if (Object.keys(patch).length === 0) return fail("Rien à modifier : passez un réglage de style, « verrouille », « masque » ou « points ».");
     const next = drawings.map((d) => (ids.includes(d.id) ? { ...d, ...patch } : d));
     chart.commitDrawings(next);

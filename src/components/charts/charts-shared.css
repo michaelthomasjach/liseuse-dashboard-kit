@@ -356,6 +356,11 @@
   cursor: pointer;
 }
 
+/* Outil de dessin armé au-dessus d'un panneau sans axe de valeurs : rien ne s'y pose. */
+.lq-chart__overlay.lq-chart__overlay--no-draw {
+  cursor: not-allowed;
+}
+
 .lq-chart__overlay:not(.lq-chart__overlay--drawing):not(.lq-chart__overlay--zooming):active {
   cursor: grabbing;
 }

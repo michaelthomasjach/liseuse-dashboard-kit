@@ -11,4 +11,7 @@ export interface TextEntryState {
   point: DataPoint;
   anchorPoint?: DataPoint;
   value: string;
+  /** Panneau où la saisie a été ouverte ("volume" ou l'id d'un indicateur ; absent : les prix). Le dessin créé le
+   *  reprend (`TrendLineDrawing.valueAxis`), et la zone de saisie s'y place. */
+  valueAxis?: string;
 }

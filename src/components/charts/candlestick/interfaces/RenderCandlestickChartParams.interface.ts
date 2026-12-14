@@ -108,6 +108,9 @@ export interface RenderCandlestickChartParams {
   pendingExtraPoints: DataPoint[];
   brushPreview: DataPoint[] | null;
   measurePoints: { p1: DataPoint; p2: DataPoint } | null;
+  /** Panneau du dessin en cours de pose ("price", "volume" ou l'id d'un indicateur, voir paneDrawings.ts) : son aperçu
+   *  (points posés, trait jusqu'au pointeur, pinceau) est peint dans ce panneau, sur son échelle. Absent : les prix. */
+  placementAxis?: string;
   livePrice: boolean;
   /** Avec ce que certains indicateurs tracent en plus de leur série (lignes de zones, divergences : voir IndicatorPaneExtras). */
   visibleIndicators: ({ indicator: Indicator; points: { i: number; value: IndicatorValue }[] } & import("./IndicatorPaneExtras.interface").IndicatorPaneExtras)[];

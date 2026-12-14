@@ -10,6 +10,7 @@ import { drawTimeMarker } from "./drawTimeMarker";
 import { drawScriptHeatmaps } from "./drawScriptHeatmaps";
 import { drawPriceCandles } from "./drawPriceCandles";
 import { drawPriceDrawings } from "./drawPriceDrawings";
+import { drawPaneDrawings, priceDrawingParams } from "./drawPaneDrawings";
 import { drawPriceDivergences } from "./drawPriceDivergences";
 import { drawVolumeAndPanes } from "./drawVolumeAndPanes";
 import { drawIndicatorProjections } from "./drawIndicatorProjections";
@@ -98,10 +99,13 @@ export function renderCandlestickChart(canvas: HTMLCanvasElement, wrapper: HTMLE
   // Divergences d'un RSI ou d'un MACD, reportées sur les prix : par-dessus les bougies, sous les dessins.
   if (priceShown) drawPriceDivergences(ctx, params, style);
   // Replay : les dessins sont peints APRÈS le masque (plus bas), pour rester visibles dans le futur masqué.
-  if (priceShown && !params.replayActive) drawPriceDrawings(ctx, params, style);
+  // Les dessins posés dans un panneau (RSI, MACD, volume…) sont peints avec leur panneau, plus bas.
+  if (priceShown && !params.replayActive) drawPriceDrawings(ctx, priceDrawingParams(params), style);
   // Alertes de prix de l'application : au-dessus des bougies et des dessins.
   if (priceShown) drawPriceAlertLines(ctx, params, style);
   drawVolumeAndPanes(ctx, params, style);
+  // Dessins des panneaux : par-dessus les courbes de leur panneau, chacun coupé à son panneau (voir paneDrawings.ts).
+  if (!params.replayActive) drawPaneDrawings(ctx, params, style);
   // After the panes and the price lines, so a projection is always drawn over the series it
   // continues rather than under it — and before the replay mask, which is allowed to cover it.
   drawIndicatorProjections(ctx, params, style);
@@ -112,7 +116,8 @@ export function renderCandlestickChart(canvas: HTMLCanvasElement, wrapper: HTMLE
   // ce qui ne peut pas exister après l'instant du replay. Les dessins (lignes, canaux, textes, prévisions…), eux,
   // sont repeints par-dessus et restent visibles dans le futur, y compris pendant leur tracé ; seule la ligne du
   // dernier cours réel reste masquée (elle trahirait le futur).
-  if (priceShown && params.replayActive) drawPriceDrawings(ctx, { ...params, livePrice: false }, style);
+  if (priceShown && params.replayActive) drawPriceDrawings(ctx, { ...priceDrawingParams(params), livePrice: false }, style);
+  if (params.replayActive) drawPaneDrawings(ctx, params, style);
   // Zone « Interroger l'IA » en cours de pose : par-dessus tout, sur toute la hauteur (prix et panneaux).
   drawRangeAskPreview(ctx, params);
   return style;

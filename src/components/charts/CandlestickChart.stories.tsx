@@ -851,6 +851,13 @@ export const AllFeatures: Story = {
     const [demoState] = useState(() => ({
       indicators: demoRead<DemoIndicator[] | null>("indicators", null),
       paneLayout: demoRead<ChartPaneLayout | null>("pane-layout", null),
+      // Dessins (prix et panneaux) : leurs dates reviennent du stockage en texte.
+      drawings: demoRead<TrendLineDrawing[] | null>("drawings", null)?.map((d) => ({
+        ...d,
+        x1: new Date(d.x1),
+        x2: new Date(d.x2),
+        ...(d.extraPoints ? { extraPoints: d.extraPoints.map((p) => ({ ...p, x: new Date(p.x) })) } : {}),
+      })),
     }));
     const [displayMode, setDisplayMode] = useState<ChartDisplayMode>("candle");
     // Réglages prédéfinis de l'application, listés dans le dossier de l'en-tête (`templateMenuSections`) : ceux qui
@@ -1052,6 +1059,8 @@ export const AllFeatures: Story = {
             showIndicators
             defaultIndicators={demoState.indicators ?? undefined}
             onIndicatorsChange={(list) => demoWrite("indicators", list)}
+            defaultDrawings={demoState.drawings ?? undefined}
+            onDrawingsChange={(list) => demoWrite("drawings", list.filter((d) => d.lineType !== "symbolOverlay"))}
             defaultPaneLayout={demoState.paneLayout ?? undefined}
             onPaneLayoutChange={(layout) => demoWrite("pane-layout", layout)}
             fundamentals={ALL_FEATURES_FUNDAMENTALS}

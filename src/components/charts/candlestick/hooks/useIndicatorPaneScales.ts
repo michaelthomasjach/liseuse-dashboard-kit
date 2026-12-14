@@ -16,6 +16,7 @@ import { divergencesActive, divergencesFor } from "../divergences";
 import type { IndicatorPaneExtras } from "../interfaces/IndicatorPaneExtras.interface";
 import { usePaneStackScales } from "./usePaneStackScales";
 import { uiText } from "../uiText";
+import { drawableAxisAtY as drawableAxisAtYIn, resolvePaneFrame, type PaneFrame, type PaneFrameLayout } from "../paneDrawings";
 
 export interface UseIndicatorPaneScalesArgs {
   data: Candle[];
@@ -35,6 +36,8 @@ export interface UseIndicatorPaneScalesArgs {
   zoomedPriceScale: d3.ScaleLinear<number, number>;
   zoomedVolumeScale: d3.ScaleLinear<number, number>;
   volumeVisible: boolean;
+  /** Volume replié (sa ligne de titre seule) : aucun dessin ne s'y pose ni ne s'y trace. */
+  volumeCollapsed?: boolean;
   volumeTop: number;
   volumeHeight: number;
   priceHeight: number;
@@ -67,6 +70,7 @@ export function useIndicatorPaneScales({
   zoomedPriceScale,
   zoomedVolumeScale,
   volumeVisible,
+  volumeCollapsed = false,
   volumeTop,
   volumeHeight,
   priceHeight,
@@ -190,7 +194,31 @@ export function useIndicatorPaneScales({
     return idx !== -1 ? ownPaneIndicators[idx].id : "price";
   }
 
+  // Dessins de panneau (voir paneDrawings.ts) : le cadre d'un panneau (échelle, haut, hauteur), null s'il n'accepte
+  // pas de dessin ; et le panneau sous le pointeur où un dessin peut être posé.
+  const paneLayout: PaneFrameLayout = {
+    priceHeight,
+    zoomedPriceScale,
+    volumeVisible,
+    volumeCollapsed,
+    volumeTop,
+    volumeHeight,
+    zoomedVolumeScale,
+    ownPaneIndicators,
+    indicatorPaneTops,
+    indicatorPaneHeights,
+    zoomedOwnPaneScales,
+  };
+  function paneFrame(axis: string | undefined): PaneFrame | null {
+    return resolvePaneFrame(paneLayout, !axis ? "price" : axis);
+  }
+  function drawableAxisAtY(mouseY: number): string | null {
+    return drawableAxisAtYIn(paneLayout, mouseY);
+  }
+
   return {
+    paneFrame,
+    drawableAxisAtY,
     indicatorValues,
     indicatorProjections,
     visibleIndicators,

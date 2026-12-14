@@ -3,6 +3,7 @@ import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 import { allPointsOf, effectiveExtendOf, extendSegmentToEdges, forecastCurvePoints } from "./drawingGeometry";
 import { distanceToDrawing, type HitTestContext } from "./drawingHitTest";
 import { DRAWING_HIT_DISTANCE } from "./constants";
+import { drawingAxis, usesPaneFrame } from "./paneDrawings";
 import { SHAPE_LINE_TYPES, shapeOutline } from "./shapeGeometry";
 
 /** Le rectangle de sélection (Ctrl + glisser), en pixels du graphique, bornes incluses. */
@@ -64,7 +65,17 @@ const BOX_LINE_TYPES = new Set(["rectangle", "table", "fibonacci", "longPosition
  *  segments est dedans. Une ligne horizontale est touchée dès que sa hauteur est dans le rectangle, une verticale dès
  *  que sa date y est. Les étiquettes et marqueurs plus grands que leur point d'ancrage sont rattrapés par le test de
  *  survol habituel (distanceToDrawing) aux coins et au centre du rectangle. */
-export function drawingTouchesRect(dr: TrendLineDrawing, r: SelectionRect, ctx: HitTestContext): boolean {
+export function drawingTouchesRect(dr: TrendLineDrawing, rect: SelectionRect, hitCtx: HitTestContext): boolean {
+  // Dessin de panneau : le rectangle ramené dans son panneau (son haut comme origine), testé sur son échelle.
+  if (hitCtx.paneFrame && usesPaneFrame(dr)) {
+    const frame = hitCtx.paneFrame(drawingAxis(dr));
+    if (!frame) return false;
+    const shifted = { ...rect, top: rect.top - frame.offset, bottom: rect.bottom - frame.offset };
+    if (shifted.bottom < 0 || shifted.top > frame.height) return false;
+    return drawingTouchesRect(dr, shifted, { ...hitCtx, zoomedPriceScale: frame.scale, priceHeight: frame.height, paneFrame: undefined });
+  }
+  const r = rect;
+  const ctx = hitCtx;
   const { dims, priceHeight, zoomedXScale, zoomedPriceScale, indexForDate, pixelYForDrawing } = ctx;
   const px = (d: Date) => zoomedXScale(indexForDate(d) + 0.5);
   if (dr.lineType === "horizontal") {

@@ -7,6 +7,7 @@ import type { DataPoint } from "../interfaces/DataPoint.interface";
 import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
 import { allPointsOf, round4 } from "../drawingGeometry";
 import { distanceToDrawing, type HitTestContext } from "../drawingHitTest";
+import { usesPaneFrame } from "../paneDrawings";
 import {
   pickEraseTarget,
   recognizeSketch,
@@ -204,7 +205,8 @@ export function useSketchDrawing(args: UseSketchDrawingArgs) {
       data: a.data,
     };
     const targets = a.visibleDrawings
-      .filter((d) => !d.locked && d.lineType !== "symbolOverlay")
+      // Le dessin à main levée travaille sur les prix : les dessins des panneaux ne s'y effacent pas.
+      .filter((d) => !d.locked && d.lineType !== "symbolOverlay" && !usesPaneFrame(d))
       .map((d) => {
         let bounds: { minX: number; minY: number; maxX: number; maxY: number } | undefined;
         if (d.lineType && AREA_TYPES.has(d.lineType)) {

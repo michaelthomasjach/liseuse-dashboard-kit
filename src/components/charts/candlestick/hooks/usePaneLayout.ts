@@ -181,6 +181,9 @@ export interface UsePaneLayoutArgs {
    *  Side effects are expected here, not merely tolerated: `CandlestickChart` also withholds the
    *  removed indicator's script's own drawings from this. Must be referentially stable. */
   beforeRemoveIndicator?: (id: string) => string[];
+  /** Appelé avec les ids des indicateurs retirés (ceux posés sur eux compris), après le retrait : leurs dessins de
+   *  panneau partent avec eux (voir paneDrawings.ts). */
+  onIndicatorsRemoved?: (ids: string[]) => void;
   /** Unité de temps affichée : posée sur chaque nouvel indicateur (voir `Indicator.timeframe`). */
   timeframe?: string;
   /** Option « propres à l'unité de temps » : les indicateurs d'une autre unité sont écartés (ni
@@ -245,6 +248,7 @@ export function usePaneLayout({
   extraIndicators: rawExtraIndicators = [],
   dockedPanesStartFolded = null,
   beforeRemoveIndicator,
+  onIndicatorsRemoved,
   defaultPaneHeightFraction,
   liveCustomIndicators,
   timeframe,
@@ -835,6 +839,7 @@ export function usePaneLayout({
       });
     }
     if (fullscreenPaneId !== null && idSet.has(fullscreenPaneId)) setFullscreenPaneId(null);
+    onIndicatorsRemoved?.([...idSet]);
   }
 
   function removeIndicator(id: string) {

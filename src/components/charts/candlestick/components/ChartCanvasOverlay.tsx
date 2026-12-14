@@ -31,6 +31,7 @@ import { tableCellRect } from "../drawingGeometry";
 import { defaultYAxisGutter, type ChartYAxisGutter } from "../chartStyle";
 import { uiText } from "../uiText";
 import { deviationOf } from "../lineDeviation";
+import { drawingAxis, usesPaneFrame, type PaneFrame } from "../paneDrawings";
 
 // One per TextEntryState.tool — module-scope since it depends on nothing render-specific.
 /** Valeur par défaut stable de `selectedDrawingIds`. */
@@ -115,6 +116,8 @@ export interface ChartCanvasOverlayProps {
   /** Les bougies du graphique : le point de départ du mouvement initial d'une figure en dépend (poignée du pivot). */
   data: Candle[];
   pixelYForDrawing: (dr: TrendLineDrawing) => number;
+  /** Cadre d'un panneau (voir paneDrawings.ts) : les poignées d'un dessin de panneau s'y placent, coupées à lui. */
+  paneFrame?: (axis: string | undefined) => PaneFrame | null;
   /** `channelHandle` : laquelle des poignées propres d'un canal (milieux, coins de la ligne 2) — voir ChannelHandle. */
   handleAxisHandlePointerDown: (drawingId: string, channelHandle?: ChannelHandle) => (e: React.PointerEvent<SVGCircleElement>) => void;
   handleAxisHandlePointerMove: (e: React.PointerEvent<SVGCircleElement>) => void;
@@ -315,7 +318,17 @@ export function ChartCanvasOverlay({
   textEntry,
   editingCell,
   yGutter,
+  paneFrame,
 }: ChartCanvasOverlayProps) {
+  // Échelle des prix, gardée sous un autre nom : les poignées d'un dessin de panneau prennent celle de son panneau.
+  const basePriceScale = zoomedPriceScale;
+  /** Cadre d'un dessin : undefined sur les prix, null quand son panneau a disparu (rien n'est affiché). */
+  const frameOf = (dr: TrendLineDrawing): PaneFrame | null | undefined => (usesPaneFrame(dr) ? (paneFrame?.(drawingAxis(dr)) ?? null) : undefined);
+  /** Position verticale dans le tracé d'une valeur, sur les prix ou dans le panneau `axis`. */
+  const yIn = (axis: string | undefined, value: number): number => {
+    const frame = axis && axis !== "price" ? paneFrame?.(axis) : null;
+    return frame ? frame.offset + frame.scale(value) : basePriceScale(value);
+  };
   // Colonne des axes Y : à droite (défaut) ou à gauche du tracé, axes masquables (voir ChartYAxisGutter).
   const gutter = yGutter ?? defaultYAxisGutter(dims);
   const yAxisOrientation = gutter.side === "left" ? "left" : "right";
@@ -325,9 +338,9 @@ export function ChartCanvasOverlay({
     editingCellDrawing && editingCell.entry
       ? tableCellRect(
           zoomedXScale(indexForDate(editingCellDrawing.x1) + 0.5),
-          zoomedPriceScale(editingCellDrawing.y1),
+          yIn(usesPaneFrame(editingCellDrawing) ? editingCellDrawing.valueAxis : undefined, editingCellDrawing.y1),
           zoomedXScale(indexForDate(editingCellDrawing.x2) + 0.5),
-          zoomedPriceScale(editingCellDrawing.y2),
+          yIn(usesPaneFrame(editingCellDrawing) ? editingCellDrawing.valueAxis : undefined, editingCellDrawing.y2),
           editingCellDrawing.tableRows ?? TABLE_DEFAULT_ROWS,
           editingCellDrawing.tableCols ?? TABLE_DEFAULT_COLS,
           editingCell.entry.cellIndex
@@ -626,6 +639,11 @@ export function ChartCanvasOverlay({
               />
             )}
             {visibleDrawings.map((dr) => {
+              // Dessin d'un panneau : ses poignées sur l'échelle de son panneau, dans un cadre placé à son haut et coupé
+              // à lui (voir paneDrawings.ts). Panneau disparu : aucune poignée.
+              const drawingFrame = frameOf(dr);
+              if (drawingFrame === null) return null;
+              const zoomedPriceScale = drawingFrame ? drawingFrame.scale : basePriceScale;
               // Poignées d'un dessin des prix : coupées au panneau des prix, jamais par-dessus l'en-tête ou le tracé d'un
               // panneau d'indicateur situé dessous.
               const handles = ((): React.ReactNode => {
@@ -859,6 +877,20 @@ export function ChartCanvasOverlay({
                       ));
                     })()
                   : null;
+              if (drawingFrame)
+                return handles ? (
+                  <svg
+                    key={`handles-${dr.id}`}
+                    className="lq-chart__pane-drawing-handles"
+                    x={0}
+                    y={drawingFrame.offset}
+                    width={dims.boundedWidth}
+                    height={drawingFrame.height}
+                    overflow="hidden"
+                  >
+                    {handles}
+                  </svg>
+                ) : null;
               if (deviationHandles)
                 return (
                   <g key={`handles-${dr.id}`} clipPath={`url(#${clipId}-price)`}>
@@ -908,9 +940,9 @@ export function ChartCanvasOverlay({
             <line
               className="lq-chart__text-entry-preview-line"
               x1={zoomedXScale(indexForDate(textEntry.entry.anchorPoint.x) + 0.5)}
-              y1={zoomedPriceScale(textEntry.entry.anchorPoint.y)}
+              y1={yIn(textEntry.entry.valueAxis, textEntry.entry.anchorPoint.y)}
               x2={zoomedXScale(indexForDate(textEntry.entry.point.x) + 0.5)}
-              y2={zoomedPriceScale(textEntry.entry.point.y)}
+              y2={yIn(textEntry.entry.valueAxis, textEntry.entry.point.y)}
             />
           )}
 
@@ -1072,7 +1104,7 @@ export function ChartCanvasOverlay({
           className="lq-chart__text-entry-input"
           style={{
             left: dims.margin.left + zoomedXScale(indexForDate(textEntry.entry.point.x) + 0.5),
-            top: dims.margin.top + zoomedPriceScale(textEntry.entry.point.y),
+            top: dims.margin.top + yIn(textEntry.entry.valueAxis, textEntry.entry.point.y),
             // "comment"/"note"/"priceNote" all grow upward from their own anchor (a comment's
             // bubble tail points down at it; a note's own label sits above the line it's attached
             // to, see drawNote.ts) — "text" grows downward instead (see commitTextEntry's own

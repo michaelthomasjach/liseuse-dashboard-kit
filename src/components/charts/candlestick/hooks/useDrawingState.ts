@@ -217,6 +217,9 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
   // elle disparaît alors au clic suivant, ailleurs que sur ses poignées. La mesure faite avec l'outil
   // armé depuis la barre garde son comportement : elle reste jusqu'à Échap ou une nouvelle mesure.
   const quickMeasureRef = useRef(false);
+  // Panneau du dessin en cours de pose ("price", "volume" ou l'id d'un indicateur, voir paneDrawings.ts) : retenu au
+  // premier point par useDrawingInteractions, remis aux prix quand l'outil se désarme.
+  const placementAxisRef = useRef("price");
   // The brush tool's current in-progress stroke, for live preview only — the committed drawing
   // (on pointer up) is built from brushPointsRef below, not from this state, so a stroke can be
   // sampled at pointermove speed without every sample racing a stale closure over React state.
@@ -450,6 +453,7 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
     setPendingExtraPoints([]);
     setMeasurePoints(null);
     quickMeasureRef.current = false;
+    placementAxisRef.current = "price";
   }
 
   // Commits the in-progress "elbowArrow" polyline as a real drawing if it has enough points (≥2)
@@ -477,6 +481,8 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
         y2: points[1].y,
         lineType: "elbowArrow",
         extraPoints: points.slice(2),
+        // Posée dans un panneau : elle y reste (voir paneDrawings.ts).
+        ...(placementAxisRef.current !== "price" ? { valueAxis: placementAxisRef.current } : {}),
       },
     ];
     // commitDrawings : l'unité de temps courante et le dernier style de l'outil, comme tout nouveau dessin.
@@ -713,6 +719,8 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
           // unmounts.
           textHorizontalAlign: "left",
           textVerticalAlign: textEntry.tool === "text" ? "bottom" : "top",
+          // Saisie ouverte dans un panneau : le texte y reste.
+          ...(textEntry.valueAxis && textEntry.valueAxis !== "price" ? { valueAxis: textEntry.valueAxis } : {}),
         },
       ]);
     }
@@ -802,6 +810,7 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
     measurePoints,
     setMeasurePoints,
     quickMeasureRef,
+    placementAxisRef,
     brushPreview,
     setBrushPreview,
     brushPointsRef,

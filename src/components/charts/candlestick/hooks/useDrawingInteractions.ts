@@ -22,6 +22,8 @@ import { useSketchDrawing } from "./useSketchDrawing";
 import { isDragMove, startsDrawPress } from "./drawPlacementGesture";
 import { AXIS_SHAPE_MIRROR_HANDLE_INDEX, AXIS_SHAPE_TYPES, HIGHLIGHTER_WIDTH, thicknessOf, type Pt } from "../shapeGeometry";
 import { DRAWING_HIT_DISTANCE, CLICK_DRAG_THRESHOLD, TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS, TABLE_BORDER_HIT_MARGIN } from "../constants";
+import { drawingAxis, snapToPaneValues, tagNewDrawings, toolDrawsOnPanes, usesPaneFrame, type PaneFrame } from "../paneDrawings";
+import { indicatorAxisAnnotations } from "../axisAnnotations";
 
 /** Distance verticale (px) qu'un glisser dans le corps du graphique doit parcourir — en restant
  *  surtout vertical — avant de prendre la main sur un axe Y encore en automatique. */
@@ -122,6 +124,14 @@ export interface UseDrawingInteractionsArgs {
   /** Voir CandlestickChartProps.panInertia : le glisser vertical du tracé continue sur sa lancée au relâchement. */
   panInertia?: boolean;
   paneScaleAndOffset: (valueAxis: string | undefined) => { scale: ScaleLinear<number, number>; offset: number };
+  /** Cadre d'un panneau pour ses dessins (voir paneDrawings.ts) : null s'il n'existe pas ou n'accepte pas de dessin. */
+  paneFrame?: (axis: string | undefined) => PaneFrame | null;
+  /** Panneau sous le pointeur où un dessin peut être posé ; null sur un panneau sans axe de valeurs. */
+  drawableAxisAtY?: (mouseY: number) => string | null;
+  /** Panneau du dessin en cours de pose ("price" sinon), partagé avec useDrawingState (flèche coudée, remise à zéro). */
+  placementAxisRef?: MutableRef<string>;
+  /** Aimant allumé : dans un panneau, le point se cale sur la courbe la plus proche (voir magnetSnapPrice pour les prix). */
+  magnetActive?: boolean;
   /** Every enabled indicator with its own computed series, so the hover pass can ask whether the
    *  pointer is on one of their lines. Same array the axis badges already receive. */
   indicatorValues: { indicator: Indicator; values: (IndicatorValue | null)[] }[];
@@ -249,6 +259,10 @@ export function useDrawingInteractions({
   zoomable,
   panInertia = true,
   paneScaleAndOffset,
+  paneFrame: paneFrameArg,
+  drawableAxisAtY: drawableAxisAtYArg,
+  placementAxisRef: placementAxisRefArg,
+  magnetActive = false,
   indicatorValues,
   lastRevealedIndex,
   setSelectedIndicatorId,
@@ -269,6 +283,63 @@ export function useDrawingInteractions({
   zoomSuspendedRef: zoomSuspendedRefArg,
 }: UseDrawingInteractionsArgs) {
   const ownZoomSuspendedRef = useRef(false);
+  const ownPlacementAxisRef = useRef("price");
+  const placementAxisRef = placementAxisRefArg ?? ownPlacementAxisRef;
+  const priceFrame: PaneFrame = { scale: zoomedPriceScale, offset: 0, height: priceHeight };
+  /** Le cadre d'un panneau (prix par défaut, et quand le panneau a disparu). */
+  function frameFor(axis: string): PaneFrame {
+    if (axis === "price" || !paneFrameArg) return priceFrame;
+    return paneFrameArg(axis) ?? priceFrame;
+  }
+  /** Le panneau où un dessin peut être posé sous ce point du tracé (null : panneau sans axe de valeurs). */
+  function drawableAxisAt(mouseY: number): string | null {
+    if (drawableAxisAtYArg) return drawableAxisAtYArg(mouseY);
+    return "price";
+  }
+  /** Le panneau d'un dessin pour ses gestes : celui de son cadre, sinon les prix (horizontales et demi-droites de
+   *  panneau gardent leur propre chemin, voir useAxisHandleDrag). */
+  function gestureAxisOf(dr: TrendLineDrawing | undefined): string {
+    return dr && usesPaneFrame(dr) ? drawingAxis(dr) : "price";
+  }
+  /** Le panneau du geste en cours : celui du dessin dont on tient une poignée, sinon celui du dessin en cours de pose. */
+  function gestureAxis(): string {
+    const endpoint = dragEndpointRef.current ?? dragAxisRef.current;
+    if (endpoint) return gestureAxisOf(drawings.find((d) => d.id === endpoint.id));
+    if (brushDrawingRef.current || (activeTool && toolDrawsOnPanes(activeTool))) return placementAxisRef.current;
+    return "price";
+  }
+  /** Premier point d'un dessin : retient le panneau où il est posé. Faux sur un panneau sans axe de valeurs, où rien
+   *  ne se pose. Un outil réservé aux prix (mesure, positions, figures…) garde les prix, comme avant. */
+  function beginPlacement(clientY: number): boolean {
+    if (!activeTool || !toolDrawsOnPanes(activeTool)) {
+      placementAxisRef.current = "price";
+      return true;
+    }
+    const rect = zoomRef.current?.getBoundingClientRect();
+    const axis = drawableAxisAt(clientY - (rect?.top ?? 0));
+    if (axis === null) return false;
+    placementAxisRef.current = axis;
+    return true;
+  }
+  /** Aimant dans un panneau : la valeur la plus proche des courbes du panneau (et de celles posées dessus) à la bougie
+   *  visée, ou le volume de la bougie. */
+  function paneMagnetSnap(axis: string, rawIndex: number, rawY: number, scale: ScaleLinear<number, number>): number {
+    if (!magnetActive || data.length === 0) return rawY;
+    const idx = Math.min(data.length - 1, Math.max(0, Math.round(rawIndex - 0.5)));
+    const candidates: number[] = [];
+    if (axis === "volume") {
+      const v = data[idx].volume;
+      if (typeof v === "number") candidates.push(v);
+    } else {
+      for (const { indicator, values } of indicatorValues) {
+        if (indicator.id !== axis && indicator.sourceId !== axis) continue;
+        const v = values[idx];
+        if (v === null || v === undefined) continue;
+        for (const line of indicatorAxisAnnotations(indicator, [v], 0, undefined).y) candidates.push(line.at);
+      }
+    }
+    return snapToPaneValues(rawY, candidates, scale);
+  }
   const zoomSuspendedRef = zoomSuspendedRefArg ?? ownZoomSuspendedRef;
   const sketch = useSketchDrawing({
     enabled: sketchEnabled,
@@ -382,7 +453,7 @@ export function useDrawingInteractions({
 
   /** La base de l'appui, plus chaque dessin sélectionnable que le rectangle touche ou englobe. */
   function selectionWithin(rect: SelectionRect, base: string[]): string[] {
-    const ctx: HitTestContext = { dims, plotBoundedHeight, priceHeight, zoomedXScale, zoomedPriceScale, indexForDate, pixelYForDrawing, overlayProjections, data };
+    const ctx: HitTestContext = { dims, plotBoundedHeight, priceHeight, zoomedXScale, zoomedPriceScale, indexForDate, pixelYForDrawing, overlayProjections, data, paneFrame: paneFrameArg ? (axis) => paneFrameArg(axis) : undefined };
     const hits = visibleDrawings.filter((d) => isSelectable(d) && !base.includes(d.id) && drawingTouchesRect(d, rect, ctx)).map((d) => d.id);
     return [...base, ...hits];
   }
@@ -437,26 +508,35 @@ export function useDrawingInteractions({
   function toDataPoint(e: { clientX: number; clientY: number; shiftKey?: boolean }, anchor?: DataPoint | null): DataPoint {
     const rect = zoomRef.current!.getBoundingClientRect();
     const a = anchor === undefined ? placementAnchor() : anchor;
+    // Dans un panneau (dessin posé ou tenu là) : son échelle et son haut à la place de ceux des prix.
+    const axis = gestureAxis();
+    const frame = frameFor(axis);
     if (a && (e.shiftKey || angleLock)) {
       const p = snapAngle(
-        { x: zoomedXScale(indexForDate(a.x) + 0.5), y: zoomedPriceScale(a.y) },
+        { x: zoomedXScale(indexForDate(a.x) + 0.5), y: frame.offset + frame.scale(a.y) },
         { x: e.clientX - rect.left, y: e.clientY - rect.top },
       );
-      return { x: dateForIndex(zoomedXScale.invert(p.x)), y: round4(zoomedPriceScale.invert(p.y)) };
+      return { x: dateForIndex(zoomedXScale.invert(p.x)), y: round4(frame.scale.invert(p.y - frame.offset)) };
     }
     const rawIndex = zoomedXScale.invert(e.clientX - rect.left);
-    const rawY = zoomedPriceScale.invert(e.clientY - rect.top);
-    return { x: dateForIndex(rawIndex), y: round4(magnetSnapPrice(rawIndex, rawY)) };
+    const rawY = frame.scale.invert(e.clientY - rect.top - frame.offset);
+    const snapped = frame === priceFrame ? magnetSnapPrice(rawIndex, rawY) : paneMagnetSnap(axis, rawIndex, rawY, frame.scale);
+    return { x: dateForIndex(rawIndex), y: round4(snapped) };
   }
 
   /** Ce que la pose d'un point lit de l'état courant ; `overrides` pour un glisser, dont le relâchement
    *  arrive avant que React ait rendu le premier point posé. */
   function placeAt(e: React.MouseEvent<SVGRectElement>, overrides?: Partial<DrawingPlacementContext>) {
+    // Premier point : le panneau sous le pointeur devient celui du dessin (rien sur un panneau sans axe de valeurs).
+    const firstPoint = !!activeTool && !(overrides?.pendingPoint ?? pendingPoint) && !brushDrawingRef.current;
+    if (firstPoint && !beginPlacement(e.clientY)) return;
+    const axis = activeTool && toolDrawsOnPanes(activeTool) ? placementAxisRef.current : "price";
     placeDrawingOnClick(e, {
       data,
       dims,
       drawings,
-      commitDrawings,
+      // Le dessin créé retient son panneau (voir paneDrawings.ts) ; sur les prix, rien ne change.
+      commitDrawings: axis === "price" ? commitDrawings : (next) => commitDrawings(tagNewDrawings(drawings, next, axis)),
       drawingIdRef,
       defaultDrawingStyle,
       activeTool,
@@ -483,7 +563,8 @@ export function useDrawingInteractions({
       xScale,
       maxXZoom,
       setXTransformAnimated,
-      setTextEntry,
+      // Texte, commentaire, note… posés dans un panneau : la saisie et le dessin qu'elle crée y restent.
+      setTextEntry: axis === "price" ? setTextEntry : (v) => setTextEntry(v ? { ...v, valueAxis: axis } : v),
       activeEmoji,
       hoveredIndicatorIdRef,
       toDataPoint,
@@ -535,10 +616,11 @@ export function useDrawingInteractions({
     // this margin no point inside it would ever miss every cell).
     if (dr.lineType === "table") {
       const rect = zoomRef.current!.getBoundingClientRect();
+      const tableFrame = frameFor(gestureAxisOf(dr));
       const tx1 = zoomedXScale(indexForDate(dr.x1) + 0.5);
-      const ty1 = zoomedPriceScale(dr.y1);
+      const ty1 = tableFrame.offset + tableFrame.scale(dr.y1);
       const tx2 = zoomedXScale(indexForDate(dr.x2) + 0.5);
-      const ty2 = zoomedPriceScale(dr.y2);
+      const ty2 = tableFrame.offset + tableFrame.scale(dr.y2);
       const mouseX = e.clientX - rect.left;
       const mouseY = e.clientY - rect.top;
       const nearBorder =
@@ -639,7 +721,8 @@ export function useDrawingInteractions({
 
   /** Pixels d'un point enregistré. */
   function toPx(p: { x: Date; y: number }): Pt {
-    return { x: zoomedXScale(indexForDate(p.x) + 0.5), y: zoomedPriceScale(p.y) };
+    const frame = frameFor(gestureAxis());
+    return { x: zoomedXScale(indexForDate(p.x) + 0.5), y: frame.offset + frame.scale(p.y) };
   }
 
   /** Point (date / prix) qui donne la demi-épaisseur `half` (pixels) à l'axe p1 → p2. Pris à la verticale de p1 (sa
@@ -650,7 +733,8 @@ export function useDrawingInteractions({
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     const ux = (b.x - a.x) / len;
     const uy = (b.y - a.y) / len;
-    if (Math.abs(ux) >= 0.3) return { x: p1.x, y: round4(zoomedPriceScale.invert(a.y - half / Math.abs(ux))) };
+    const frame = frameFor(gestureAxis());
+    if (Math.abs(ux) >= 0.3) return { x: p1.x, y: round4(frame.scale.invert(a.y - half / Math.abs(ux) - frame.offset)) };
     return { x: dateForIndex(zoomedXScale.invert(a.x + half / Math.abs(uy))), y: p1.y };
   }
 
@@ -718,6 +802,8 @@ export function useDrawingInteractions({
     paneScaleAndOffset,
     setSelectedDrawingId,
     setSelectedIndicatorId,
+    // Canal posé dans un panneau : ses poignées propres travaillent sur l'échelle du panneau, sans l'aimant des prix.
+    frameOfDrawing: (dr) => frameFor(gestureAxisOf(dr)),
     magnetSnapPrice,
     indexForDate,
     toDataPoint,
@@ -785,11 +871,17 @@ export function useDrawingInteractions({
     // Pendant un glisser de tracé, handlePointerMove tient l'aperçu lui-même (aimanté, au pixel près).
     if (activeTool && pendingPoint && !drawPressRef.current?.dragging && !quickPressRef.current?.moved) {
       const anchor = placementAnchor();
+      const frame = frameFor(gestureAxis());
       if (anchor && (shiftHeldRef.current || angleLock)) {
-        const p = snapAngle({ x: zoomedXScale(indexForDate(anchor.x) + 0.5), y: zoomedPriceScale(anchor.y) }, { x: mouseX, y: mouseY });
-        setPreviewPoint({ x: dateForIndex(zoomedXScale.invert(p.x)), y: zoomedPriceScale.invert(p.y) });
-      } else setPreviewPoint({ x: dateForIndex(zoomedXScale.invert(mouseX)), y: zoomedPriceScale.invert(mouseY) });
+        const p = snapAngle({ x: zoomedXScale(indexForDate(anchor.x) + 0.5), y: frame.offset + frame.scale(anchor.y) }, { x: mouseX, y: mouseY });
+        setPreviewPoint({ x: dateForIndex(zoomedXScale.invert(p.x)), y: frame.scale.invert(p.y - frame.offset) });
+      } else setPreviewPoint({ x: dateForIndex(zoomedXScale.invert(mouseX)), y: frame.scale.invert(mouseY - frame.offset) });
     }
+    // Outil armé au-dessus d'un panneau sans axe de valeurs (tableau) : rien ne s'y pose, le curseur le dit.
+    overlayElRef.current?.classList.toggle(
+      "lq-chart__overlay--no-draw",
+      !!activeTool && toolDrawsOnPanes(activeTool) && !pendingPoint && !brushDrawingRef.current && drawableAxisAt(mouseY) === null,
+    );
     // What the pointer is over, for the cursor: a drawing, an indicator line or a candle get the
     // pointer (they react to a click), empty plot space keeps the crosshair.
     let overDrawing = false;
@@ -797,7 +889,7 @@ export function useDrawingInteractions({
     if (!activeTool && visibleDrawings.length > 0) {
       let closestId: string | null = null;
       let closestDist = hitDistance;
-      const hitTestCtx: HitTestContext = { dims, plotBoundedHeight, priceHeight, zoomedXScale, zoomedPriceScale, indexForDate, pixelYForDrawing, overlayProjections, data };
+      const hitTestCtx: HitTestContext = { dims, plotBoundedHeight, priceHeight, zoomedXScale, zoomedPriceScale, indexForDate, pixelYForDrawing, overlayProjections, data, paneFrame: paneFrameArg ? (axis) => paneFrameArg(axis) : undefined };
       for (const dr of visibleDrawings) {
         // Verrouillé : toujours survolable et sélectionnable (pour le déverrouiller, le supprimer ou l'éditer au
         // double-clic), mais plus jamais déplacé — voir handleOverlayPointerDown et handleEndpointPointerDown.
@@ -886,8 +978,9 @@ export function useDrawingInteractions({
     if (brushDrawingRef.current) {
       const last = brushPointsRef.current[brushPointsRef.current.length - 1];
       if (last) {
+        const brushFrame = frameFor(gestureAxis());
         const lastX = zoomedXScale(indexForDate(last.x) + 0.5);
-        const lastY = zoomedPriceScale(last.y);
+        const lastY = brushFrame.offset + brushFrame.scale(last.y);
         if (Math.hypot(mouseX - lastX, mouseY - lastY) < 3) return;
       }
       const point = toDataPoint(e);
@@ -981,6 +1074,8 @@ export function useDrawingInteractions({
         const newValue = round4(scale.invert(scale(drag.orig.y1) + dyPixels));
         commitDrawings(drawings.map((d) => (d.id === drag.id ? { ...d, x1: newDate, x2: newDate, y1: newValue, y2: newValue } : d)));
       } else {
+        // Dessin d'un panneau : le décalage vertical se lit sur l'échelle de son panneau (le haut s'annule).
+        const zoomedPriceScale = frameFor(gestureAxisOf(drag.orig)).scale;
         const origX1 = zoomedXScale(indexForDate(drag.orig.x1) + 0.5);
         const origX2 = zoomedXScale(indexForDate(drag.orig.x2) + 0.5);
         const newX1 = dateForIndex(zoomedXScale.invert(origX1 + dxPixels));
@@ -1183,6 +1278,8 @@ export function useDrawingInteractions({
     // Brush is the one drawing tool that places points by dragging instead of clicking — starts
     // capturing here instead of falling through to the click-based tools' shared handleOverlayClick.
     if (activeTool === "brush" || activeTool === "highlighter") {
+      // Pinceau, surligneur : le trait reste dans le panneau où il commence (rien sur un panneau sans axe de valeurs).
+      if (!beginPlacement(e.clientY)) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       const point = toDataPoint(e);
       brushDrawingRef.current = true;
@@ -1197,6 +1294,8 @@ export function useDrawingInteractions({
       // Premier point d'un outil à deux points : l'appui peut devenir un glisser (voir drawPressRef). Un outil à
       // points multiples n'y a pas droit (voir allowsDragPlacement) : chaque clic y pose un seul point.
       // d3-zoom est coupé tant qu'un outil est armé : ni défilement ni zoom pendant le geste.
+      // Premier point dans un panneau sans axe de valeurs : ni pose ni glisser.
+      if (!pendingPoint && !beginPlacement(e.clientY)) return;
       if (startsDrawPress(activeTool, !!pendingPoint, e.pointerType, e.button)) {
         e.currentTarget.setPointerCapture?.(e.pointerId);
         drawPressRef.current = { startClientX: e.clientX, startClientY: e.clientY, dragging: false, first: null };
@@ -1429,7 +1528,8 @@ export function useDrawingInteractions({
       if (points.length >= 2) {
         const first = points[0];
         const last = points[points.length - 1];
-        commitDrawings([
+        const brushAxis = placementAxisRef.current;
+        commitDrawings(tagNewDrawings(drawings, [
           ...drawings,
           {
             id: `drawing-${drawingIdRef.current++}`,
@@ -1442,7 +1542,7 @@ export function useDrawingInteractions({
             ...(activeTool === "highlighter" ? { lineType: "highlighter" as const, strokeWidth: HIGHLIGHTER_WIDTH } : { lineType: "brush" as const }),
             extraPoints: points.slice(1, -1),
           },
-        ]);
+        ], brushAxis));
       }
       cancelDrawingTool();
       return;

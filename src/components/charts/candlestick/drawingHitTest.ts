@@ -10,6 +10,7 @@ import { pitchforkLines } from "./pitchforkGeometry";
 import { SHAPE_LINE_TYPES, distanceToShape } from "./shapeGeometry";
 import type { PitchforkVariant } from "./pitchforkGeometry";
 import { textPx } from "./render/canvasTextScale";
+import { drawingAxis, usesPaneFrame, type PaneFrame } from "./paneDrawings";
 
 const PITCHFORK_LINE_TYPES = new Set(["pitchfork", "schiffPitchfork", "modifiedSchiffPitchfork", "insidePitchfork"]);
 
@@ -25,6 +26,28 @@ export interface HitTestContext {
   /** "signpost" only — its own vertical connector needs the actual candle at its own date to know
    *  where the *other* end (the close) lands, same lookup drawSignpost.ts does at render time. */
   data: Candle[];
+  /** Cadre des panneaux (voir paneDrawings.ts). Donné, un dessin de panneau se teste dans son panneau seulement (son
+   *  échelle, son haut), un dessin des prix dans la zone des prix seulement, et un dessin dont le panneau a disparu
+   *  n'est jamais touché. Absent : tout se teste sur l'échelle des prix, comme avant. */
+  paneFrame?: (axis: string) => PaneFrame | null;
+}
+
+/** Le point (mouseX, mouseY) dans le cadre du dessin : null quand il en est hors (autre panneau, panneau disparu). */
+export function hitTestInFrame(
+  dr: TrendLineDrawing,
+  mouseY: number,
+  ctx: HitTestContext,
+  slack = 0,
+): { mouseY: number; ctx: HitTestContext } | null {
+  if (!ctx.paneFrame || dr.lineType === "vertical") return { mouseY, ctx };
+  const axis = drawingAxis(dr);
+  if (axis === "price") return mouseY <= ctx.priceHeight + slack ? { mouseY, ctx } : null;
+  const frame = ctx.paneFrame(axis);
+  if (!frame) return null;
+  // Horizontale, demi-droite d'un panneau : déjà en coordonnées du tracé entier (pixelYForDrawing).
+  if (!usesPaneFrame(dr)) return { mouseY, ctx };
+  if (mouseY < frame.offset - slack || mouseY > frame.offset + frame.height + slack) return null;
+  return { mouseY: mouseY - frame.offset, ctx: { ...ctx, zoomedPriceScale: frame.scale, priceHeight: frame.height, paneFrame: undefined } };
 }
 
 /** Pixel distance from (mouseX, mouseY) to a drawing, one dedicated per-lineType formula each
@@ -32,7 +55,12 @@ export interface HitTestContext {
  *  drawPitchfork.ts, drawRangeForecast.ts) — pulled out of `useDrawingInteractions`'s own
  *  pointer-move handler purely to keep that file under its 1000-line budget; behavior unchanged,
  *  this is the same per-lineType if/else-if chain it always was. */
-export function distanceToDrawing(dr: TrendLineDrawing, mouseX: number, mouseY: number, ctx: HitTestContext): number {
+export function distanceToDrawing(dr: TrendLineDrawing, mouseX: number, mouseY: number, hitCtx: HitTestContext): number {
+  // Dessin de panneau : testé dans son panneau, sur son échelle ; hors de son panneau, jamais touché.
+  const framed = hitTestInFrame(dr, mouseY, hitCtx, 2);
+  if (!framed) return Infinity;
+  if (framed.ctx !== hitCtx) return distanceToDrawing(dr, mouseX, framed.mouseY, framed.ctx);
+  const ctx = hitCtx;
   const { dims, plotBoundedHeight, priceHeight, zoomedXScale, zoomedPriceScale, indexForDate, pixelYForDrawing, overlayProjections, data } = ctx;
   // Axis-constrained lines render full-span (see the canvas draw effect) rather than between
   // their stored x1/x2 pixel positions, so hit-testing has to match that.

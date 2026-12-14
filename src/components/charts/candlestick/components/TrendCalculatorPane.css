@@ -23,6 +23,9 @@
 }
 /* Tableau qui dépasse : main pour le glisser ; pas de sélection de texte pendant le déplacement. */
 .lq-tcalc__scroll.is-pannable { cursor: grab; }
+/* Outil de dessin armé : le tableau n'a pas d'axe de valeurs, rien ne s'y dessine. */
+.lq-tcalc.lq-tcalc--no-draw,
+.lq-tcalc.lq-tcalc--no-draw * { cursor: not-allowed; }
 .lq-tcalc__scroll.is-dragging { cursor: grabbing; user-select: none; }
 .lq-tcalc__scroll.is-dragging * { cursor: grabbing; }
 .lq-tcalc__table {

@@ -42,6 +42,8 @@ export interface UseAxisHandleDragArgs {
   indexForDate?: (date: Date) => number;
   /** Canaux : pointeur → point du graphique (aimant, Maj = angle bloqué depuis `anchor`), pour les coins de la ligne 2. */
   toDataPoint?: (e: { clientX: number; clientY: number; shiftKey?: boolean }, anchor: DataPoint | null) => DataPoint;
+  /** Cadre (échelle, haut) d'un dessin posé dans un panneau (voir paneDrawings.ts) ; absent ou prix : les prix. */
+  frameOfDrawing?: (dr: TrendLineDrawing) => { scale: ScaleLinear<number, number>; offset: number };
 }
 
 /** The single-handle drag every axis-constrained/single-point drawing type shares — pulled out of
@@ -62,6 +64,7 @@ export function useAxisHandleDrag({
   magnetSnapPrice,
   indexForDate,
   toDataPoint,
+  frameOfDrawing,
 }: UseAxisHandleDragArgs) {
   // Click or drag (see useDrawingInteractions' endpointPressRef): nothing moves until the press
   // travels CLICK_DRAG_THRESHOLD, and a press that never does selects the drawing on release.
@@ -133,7 +136,10 @@ export function useAxisHandleDrag({
 
   /** Prix visé par le milieu d'une ligne de canal : le pointeur à la verticale, aimanté sur la bougie
    *  sous le milieu (le milieu ne quitte jamais sa date : le glisser est purement vertical). */
-  function midPriceAt(xa: Date, xb: Date, mouseY: number): number {
+  function midPriceAt(dr: TrendLineDrawing, xa: Date, xb: Date, mouseY: number): number {
+    const frame = frameOfDrawing?.(dr);
+    // Canal d'un panneau : sa propre échelle, sans l'aimant des bougies (qui parle en prix).
+    if (frame && frame.scale !== zoomedPriceScale) return frame.scale.invert(mouseY - frame.offset);
     const rawY = zoomedPriceScale.invert(mouseY);
     if (!magnetSnapPrice || !indexForDate) return rawY;
     return magnetSnapPrice((indexForDate(xa) + indexForDate(xb)) / 2 + 0.5, rawY);
@@ -144,7 +150,7 @@ export function useAxisHandleDrag({
     const offset = dr.channelOffset ?? 0;
     if (handle === "line1Mid") {
       // La ligne 1 monte ou descend en bloc ; la ligne 2 reste où elle est (le décalage compense pour "channel").
-      const delta = midPriceAt(dr.x1, dr.x2, mouseY) - (dr.y1 + dr.y2) / 2;
+      const delta = midPriceAt(dr, dr.x1, dr.x2, mouseY) - (dr.y1 + dr.y2) / 2;
       const moved = { ...dr, y1: round4(dr.y1 + delta), y2: round4(dr.y2 + delta) };
       return dr.lineType === "channel" ? { ...moved, channelOffset: round4(offset - delta) } : moved;
     }
@@ -153,13 +159,13 @@ export function useAxisHandleDrag({
       // montés ou descendus ensemble. Ses coins ont déjà leurs poignées (points enregistrés).
       const [p3, p4] = dr.extraPoints ?? [];
       if (handle !== "line2Mid" || !p3 || !p4) return null;
-      const delta = midPriceAt(p3.x, p4.x, mouseY) - (p3.y + p4.y) / 2;
+      const delta = midPriceAt(dr, p3.x, p4.x, mouseY) - (p3.y + p4.y) / 2;
       return { ...dr, extraPoints: [{ ...p3, y: round4(p3.y + delta) }, { ...p4, y: round4(p4.y + delta) }, ...(dr.extraPoints ?? []).slice(2)] };
     }
     if (handle === "line2Mid") {
       // Recomputes the offset so line 2 passes through the new mouseY at the handle's own X (its
       // line 2 midpoint) — the midpoint's line-1 price simplifies to a plain average of y1/y2.
-      return { ...dr, channelOffset: round4(midPriceAt(dr.x1, dr.x2, mouseY) - (dr.y1 + dr.y2) / 2) };
+      return { ...dr, channelOffset: round4(midPriceAt(dr, dr.x1, dr.x2, mouseY) - (dr.y1 + dr.y2) / 2) };
     }
     if (!toDataPoint) return null;
     // Coin de la ligne 2 : il suit le pointeur, et le coin de la ligne 1 à la même extrémité le suit

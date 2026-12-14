@@ -179,6 +179,7 @@ import type { ChartMenuTarget } from "./candlestick/components/ChartContextMenu"
 import { claimChartContextMenu } from "../../internal/chartContextMenu";
 import { ColorPreferencesProvider } from "../forms/ColorPreferences";
 import { hasPatternTags, patternTagsShown, withPatternTags } from "./candlestick/patternTags";
+import { drawingsWithoutPanes, toolDrawsOnPanes } from "./candlestick/paneDrawings";
 
 // Subtrees that show nothing about the cursor: memoized so a mouse move (which re-renders this
 // chart for its crosshair) no longer re-renders them too — see stableMemo.
@@ -491,6 +492,7 @@ function CandlestickChartBody({
     measurePoints,
     setMeasurePoints,
     quickMeasureRef,
+    placementAxisRef,
     brushPreview,
     setBrushPreview,
     brushPointsRef,
@@ -1200,6 +1202,12 @@ function CandlestickChartBody({
     extraIndicators: openScriptChartIndicators,
     dockedPanesStartFolded,
     beforeRemoveIndicator,
+    // Un panneau retiré emporte les dessins posés dedans (voir paneDrawings.ts) ; Ctrl + Z les rend.
+    onIndicatorsRemoved: (ids: string[]) => {
+      const current = currentDrawings();
+      const next = drawingsWithoutPanes(current, ids);
+      if (next !== current) commitDrawings(next);
+    },
     defaultPaneHeightFraction,
     liveCustomIndicators: customIndicators,
     timeframe,
@@ -1904,6 +1912,8 @@ function CandlestickChartBody({
     pixelYForDrawing,
     valueAxisLabel,
     resolveValueAxisAtY,
+    paneFrame,
+    drawableAxisAtY,
   } = useIndicatorPaneScales({
     data,
     fundamentals,
@@ -1919,6 +1929,7 @@ function CandlestickChartBody({
     zoomedPriceScale,
     zoomedVolumeScale,
     volumeVisible,
+    volumeCollapsed,
     volumeTop,
     volumeHeight,
     priceHeight,
@@ -2159,6 +2170,10 @@ function CandlestickChartBody({
     zoomable: zoomable && !placementActive,
     panInertia,
     paneScaleAndOffset,
+    paneFrame,
+    drawableAxisAtY,
+    placementAxisRef,
+    magnetActive,
     pixelYForDrawing,
     resolveValueAxisAtY,
     getPaneYTransform,
@@ -2403,6 +2418,8 @@ function CandlestickChartBody({
     pendingExtraPoints,
     brushPreview,
     measurePoints,
+    // Lu à chaque rendu : posé au premier point, avant l'état qui redessine (voir useDrawingInteractions).
+    placementAxis: placementAxisRef.current,
     livePrice,
     visibleIndicators: renderVisibleIndicators,
     indicatorProjections,
@@ -3731,6 +3748,7 @@ function CandlestickChartBody({
               width={dims.boundedWidth + dims.margin.right}
               height={height}
               onChangeSettings={(patch) => patchIndicator(ind.id, { trendCalc: { ...(ind.trendCalc ?? {}), ...patch } })}
+              drawingToolActive={!!activeTool && toolDrawsOnPanes(activeTool)}
             />
           );
         })}
@@ -4082,6 +4100,7 @@ function CandlestickChartBody({
           hoveredDrawingId={hoveredDrawingId}
           indexForDate={indexForDate}
           pixelYForDrawing={pixelYForDrawing}
+          paneFrame={paneFrame}
           handleAxisHandlePointerDown={handleAxisHandlePointerDown}
           handleAxisHandlePointerMove={handleAxisHandlePointerMove}
           handleAxisHandlePointerUp={handleAxisHandlePointerUp}

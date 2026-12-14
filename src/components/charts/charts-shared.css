@@ -6197,10 +6197,23 @@ button.lq-chart__legend-item {
 .lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) { background-color: transparent; }
 .lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) > * {
   background-color: color-mix(in srgb, var(--lq-color-panel) var(--lq-chart-pane-header-opacity, 70%), transparent);
-  border-radius: var(--lq-radius-sm, 6px);
+  border-radius: var(--lq-radius-md, 9px);
   padding-inline: 4px;
+  transition: background-color 120ms ease;
 }
 .lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) > :empty { background-color: transparent; padding: 0; }
+/* Survolée, la pastille du titre (nom, valeurs, boutons) se teinte de la couleur du texte : claire la nuit, sombre le
+   jour, sans bord. Le groupe capte le pointeur, comme les lignes de la légende des prix, pour que la teinte ne
+   clignote pas entre deux boutons ; sa taille ne change pas. */
+.lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) > .lq-chart__pane-header-primary { pointer-events: auto; }
+.lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) > :not(:empty):hover,
+.lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) > :not(:empty):focus-within {
+  background-color: color-mix(
+    in srgb,
+    var(--lq-color-text) 10%,
+    color-mix(in srgb, var(--lq-color-panel) var(--lq-chart-pane-header-opacity, 70%), transparent)
+  );
+}
 
 /* Recherche de symbole avec l'assistant : champ sur toute la largeur, bascule Symboles / Assistant IA en haut des
    résultats, conversation à la place de la liste. */

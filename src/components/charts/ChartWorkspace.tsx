@@ -1237,8 +1237,8 @@ function ChartWorkspaceBody({
   const { columns, rows } = currentGridLayout;
   // Where each panel goes, as one custom property per panel on the grid (`--lq-workspace-area-1`
   // for the first, and so on) — read by the `:nth-child` rules in ChartWorkspace.css rather than
-  // set on each panel: a panel is a `CandlestickChart`, which takes no `style`, and an inline
-  // `grid-area` would beat the mobile rule that has to stack every panel in one column.
+  // set on each panel: a panel is a `CandlestickChart`, which takes no `style`. Le téléphone garde
+  // la même disposition que l'ordinateur : aucune règle ne la défait.
   const gridAreaProperties = Object.fromEntries(
     currentGridLayout.areas.map((area, i) => [`--lq-workspace-area-${i + 1}`, gridAreaValue(area)])
   );
@@ -1626,22 +1626,14 @@ function ChartWorkspaceBody({
           // How far through the hold we are, for the fade below — see LOCK_HOLD_MS. Zero (and so
           // no fade at all) whenever nothing is being held.
           ["--lq-lock-hold" as string]: lockHold.progress,
-          // Custom properties, not gridTemplateColumns/gridTemplateRows/gridArea directly — an
-          // inline style always wins the cascade over a stylesheet rule, which would leave
-          // `.lq-chart-workspace--mobile`'s own single-column rule (see ChartWorkspace.css) unable
-          // to ever override it. The actual `grid-template-columns: repeat(var(--lq-workspace-
-          // columns), 1fr)` (and, under `--fill`, the matching rows) lives in that stylesheet
-          // instead, where the mobile rule can win normally; `--lq-workspace-panels` is the *panel*
-          // count (not `rows`, which a side-by-side layout keeps at 1) so that same rule can give a
-          // collapsed single column one explicit row per panel, stacked, instead of splitting only
-          // the layout's own rows' worth of height across every panel.
+          // Custom properties read by ChartWorkspace.css (`grid-template-columns: repeat(var(--lq-workspace-columns),
+          // 1fr)` and, under `--fill`, the matching rows), on phone as on desktop: the layout is never re-arranged.
           ["--lq-workspace-columns" as string]: columns,
           // `--fill` splits the row's own height evenly between the rows (a panel spanning two of
           // them gets both shares), and each panel below gets `fillHeight` (see CandlestickChart's
           // own useChartDimensions doc) so it measures and fills its own area's actual height via
           // ResizeObserver rather than a hardcoded pixel figure.
           ["--lq-workspace-rows" as string]: rows,
-          ["--lq-workspace-panels" as string]: panels,
           ...gridAreaProperties,
         }}
       >

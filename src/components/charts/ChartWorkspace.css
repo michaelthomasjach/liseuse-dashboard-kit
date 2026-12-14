@@ -157,7 +157,7 @@
    see workspace/gridLayouts.ts). Panels are the grid's first children, in order, so the Nth child
    is panel N; `.lq-chart` keeps the lock overlay and the hold gauge (absolutely positioned
    siblings after the panels) out of it, since a grid area would become their containing block.
-   Read here rather than set inline on each panel so the mobile rule below can still undo it. */
+   Read here rather than set inline on each panel (a panel is a `CandlestickChart`, which takes no `style`). */
 .lq-chart-workspace__grid > .lq-chart:nth-child(1) {
   grid-area: var(--lq-workspace-area-1, auto);
 }
@@ -183,27 +183,10 @@
   grid-area: var(--lq-workspace-area-8, auto);
 }
 
-/* A split-screen workspace squeezed into a narrow phone viewport leaves each panel too small to
-   read at all — stack them into a single column instead, same as a mobile trading app would rather
-   than shrinking every panel down to a sliver. Whatever the layout (side by side, stacked, one
-   large beside several small), every panel drops its own place in it and takes one full-width row,
-   in panel order.
-   Keyed on the `--mobile` class rather than a media query on the window: the class follows the
-   `layout` prop, so a workspace pinned to `layout="desktop"` keeps its columns on a 1366 px laptop
-   (with `layout="auto"` the class is set below the same 1500 px the query used). */
-.lq-chart-workspace--mobile .lq-chart-workspace__grid {
-  grid-template-columns: 1fr;
-  /* One explicit row per *panel* (not the layout's own `rows`, 1 for side by side — see
-     --lq-workspace-panels' own doc in ChartWorkspace.tsx) so the workspace's 100vh budget splits
-     evenly across every stacked panel instead of just the layout's own rows' worth. More specific
-     than `.lq-chart-workspace__grid--fill` above, so it wins over it. */
-  grid-template-rows: repeat(var(--lq-workspace-panels), 1fr);
-}
-
-/* `:nth-child(n)` only to outrank the per-panel placement rules above (one more pseudo-class). */
-.lq-chart-workspace--mobile .lq-chart-workspace__grid > .lq-chart:nth-child(n) {
-  grid-area: auto;
-}
+/* Sur téléphone (`.lq-chart-workspace--mobile`), la grille garde la disposition choisie, comme sur ordinateur : une
+   grille 2 × 2 reste en 2 × 2, deux fenêtres côte à côte le restent. L'utilisateur ne veut jamais que les graphiques
+   soient réorganisés (ils étaient auparavant empilés en une seule colonne). Chaque petite fenêtre se compacte
+   elle-même (voir les règles `--mobile` des en-têtes plus bas), et « Agrandir » en montre une en plein écran. */
 
 /* Each panel is a plain grid cell — CandlestickChart itself already fills 100% of whatever
    container it's in (see its own `width`/`fillHeight` prop docs), so no extra sizing needed here

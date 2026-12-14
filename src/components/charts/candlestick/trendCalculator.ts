@@ -698,6 +698,8 @@ export interface TrendCalcRow {
   dn: number;
   ctDir: number;
   ctPct: number;
+  /** Variation du score net (▲ − ▼) sur les SCORE_TREND_LOOKBACK dernières bougies clôturées de l'UT (NaN : historique trop court). */
+  delta: number;
 }
 export interface TrendCalcConsensus {
   /** Consensus des signaux RSI et MACD (1 / −1 / 0). */
@@ -705,6 +707,8 @@ export interface TrendCalcConsensus {
   stm: number;
   up: number;
   dn: number;
+  /** Moyenne des variations `delta` des UT concernées (celles qui en ont une). */
+  delta: number;
 }
 export interface TrendCalcResult {
   rows: TrendCalcRow[];
@@ -735,6 +739,47 @@ export function withLivePrice(list: Candle[], tfMs: number, live: { px: number; 
   return [...list.slice(0, -1), { ...last, close: live.px, high: Math.max(last.high, live.px), low: Math.min(last.low, live.px) }];
 }
 
+// ------------------------------------------------------------------------------------------------------------------
+// Sens du score (chevrons des jauges « Verdict »)
+// ------------------------------------------------------------------------------------------------------------------
+
+/** Nombre de bougies clôturées de l'UT entre le score passé et le score actuel. */
+export const SCORE_TREND_LOOKBACK = 3;
+/** Seuils de |variation| du score net (points, échelle −100…+100) pour 1, 2 et 3 chevrons ; en dessous du premier : stable. */
+export const SCORE_TREND_STEPS = [3, 10, 20] as const;
+
+/**
+ * Sens et force du mouvement du score : `dir` 1 (le score monte, vers le haussier), −1 (il baisse), 0 (stable ou
+ * inconnu) ; `level` 0 à 3 chevrons selon |delta| (SCORE_TREND_STEPS).
+ */
+export function scoreTrend(delta: number): { dir: 1 | -1 | 0; level: 0 | 1 | 2 | 3 } {
+  if (isNa(delta)) return { dir: 0, level: 0 };
+  const a = Math.abs(delta);
+  const level = a >= SCORE_TREND_STEPS[2] ? 3 : a >= SCORE_TREND_STEPS[1] ? 2 : a >= SCORE_TREND_STEPS[0] ? 1 : 0;
+  return { dir: level === 0 ? 0 : delta > 0 ? 1 : -1, level };
+}
+
+/**
+ * Score net de l'UT SCORE_TREND_LOOKBACK bougies plus tôt : même calcul sur la liste privée de ses dernières bougies
+ * (anti-repaint compris). Ces bougies sont clôturées : le résultat est mémorisé jusqu'à la bougie suivante.
+ */
+const pastCache = new WeakMap<TrendCalcSettings, Map<string, number>>();
+function pastNet(tf: TrendCalcTimeframe, list: Candle[], cfg: TrendCalcSettings, shift: boolean, tfMs: number): number {
+  const n = list.length - SCORE_TREND_LOOKBACK;
+  if (n <= (shift ? 1 : 0)) return NaN;
+  const last = list[n - 1];
+  const key = `${tf}|${n}|${list[0].date.getTime()}|${last.date.getTime()}|${last.close}`;
+  let m = pastCache.get(cfg);
+  if (!m) pastCache.set(cfg, (m = new Map()));
+  const hit = m.get(key);
+  if (hit !== undefined) return hit;
+  const u = computeUtData(list.slice(0, n), cfg, shift, tfMs);
+  const sc = u.ok ? utScore(u, cfg) : { up: NaN, dn: NaN };
+  if (m.size > 200) m.clear();
+  m.set(key, sc.up - sc.dn);
+  return sc.up - sc.dn;
+}
+
 /**
  * Le tableau complet, à partir des seules bougies de chaque UT : il ne dépend PAS de l'échelle du graphique.
  * Anti-repaint : comme le script sur un graphique en 1 minute (son usage prévu), toute UT plus large que 1 min prend
@@ -752,7 +797,8 @@ export function computeTrendCalculator(
     const list = raw ? withLivePrice(raw, secs * 1000, live) : raw;
     const u = list && list.length > (shift ? 1 : 0) ? computeUtData(list, cfg, shift, secs * 1000) : emptyUtData();
     const sc = utScore(u, cfg);
-    return { tf, u, up: sc.up, dn: sc.dn, ctDir: 0, ctPct: NaN };
+    const past = list && u.ok ? pastNet(tf, list, cfg, shift, secs * 1000) : NaN;
+    return { tf, u, up: sc.up, dn: sc.dn, ctDir: 0, ctPct: NaN, delta: sc.up - sc.dn - past };
   });
   const secs = rows.map((r) => TREND_CALC_TF_SECONDS[r.tf]);
   const nets = rows.map((r) => r.up - r.dn);
@@ -766,6 +812,7 @@ export function computeTrendCalculator(
     stm: set.every((r) => r.u.stm === 1) ? 1 : set.every((r) => r.u.stm === -1) ? -1 : 0,
     up: avg(set.map((r) => r.up)),
     dn: avg(set.map((r) => r.dn)),
+    delta: avg(set.map((r) => r.delta).filter((d) => !isNa(d))),
   });
   return { rows, short: consensus(rows.filter((r) => TREND_CALC_SHORT.includes(r.tf))), all: consensus(rows) };
 }

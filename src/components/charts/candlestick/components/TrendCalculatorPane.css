@@ -403,6 +403,35 @@
   border-radius: 999px;
   background: var(--g);
 }
+/* Chevrons du sens du score : blancs dans la barre (ombre sombre discrète pour rester lisibles sur le vert, le rouge
+   et le gris, de jour comme de nuit), couleur du texte quand ils sont posés sur la piste, à côté d'une barre courte. */
+.lq-tcalc__gchev {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.lq-tcalc__gchev svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lq-tcalc__gchev.is-in svg {
+  stroke: color-mix(in srgb, #fff 92%, transparent);
+  filter: drop-shadow(0 0 0.6px color-mix(in srgb, #000 55%, transparent));
+}
+.lq-tcalc__gchev.is-out svg {
+  stroke: color-mix(in srgb, var(--lq-color-text, #000) 70%, transparent);
+}
+.lq-tcalc__gauge-hit {
+  display: inline-flex;
+  outline-offset: 2px;
+}
 .lq-tcalc__gval {
   text-align: right;
   font-weight: 600;

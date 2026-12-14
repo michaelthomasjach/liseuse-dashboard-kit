@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Candle } from "./interfaces/Candle.interface";
 import {
   TREND_CALC_DEFAULTS, blinkIntensity, computeTrendCalculator, computeUtData, withLivePrice, counterTrend, countdownTxt, ema, emptyUtData, falling,
-  lbMain, lbStats, median, rising, rma, rsi, scoreTxt, sigSeq, dirSeq, sma, supertrend, utScore, wma, type TrendCalcSettings,
+  lbMain, lbStats, median, rising, rma, rsi, scoreTxt, scoreTrend, SCORE_TREND_LOOKBACK, sigSeq, dirSeq, sma, supertrend, utScore, wma, type TrendCalcSettings,
 } from "./trendCalculator";
 
 const cfg: TrendCalcSettings = { ...TREND_CALC_DEFAULTS };
@@ -169,5 +169,36 @@ describe("indépendance vis-à-vis de l'échelle du graphique", () => {
     const list = [{ date: new Date(0), open: 1, high: 2, low: 0.5, close: 1.5 }];
     expect(withLivePrice(list, 3_600_000, { px: 3, t: 1000 })[0]).toMatchObject({ close: 3, high: 3, low: 0.5 });
     expect(withLivePrice(list, 3_600_000, { px: 3, t: 3_600_000 })).toBe(list);
+  });
+});
+
+describe("sens du score (chevrons des jauges)", () => {
+  it("scoreTrend : 0 sous 3 points, puis 1, 2 et 3 chevrons à 3, 10 et 20 points, dans le sens de la variation", () => {
+    expect(scoreTrend(NaN)).toEqual({ dir: 0, level: 0 });
+    expect(scoreTrend(2.9)).toEqual({ dir: 0, level: 0 });
+    expect(scoreTrend(-2.9)).toEqual({ dir: 0, level: 0 });
+    expect(scoreTrend(3)).toEqual({ dir: 1, level: 1 });
+    expect(scoreTrend(-9.9)).toEqual({ dir: -1, level: 1 });
+    expect(scoreTrend(10)).toEqual({ dir: 1, level: 2 });
+    expect(scoreTrend(-19)).toEqual({ dir: -1, level: 2 });
+    expect(scoreTrend(20)).toEqual({ dir: 1, level: 3 });
+    expect(scoreTrend(-85)).toEqual({ dir: -1, level: 3 });
+  });
+  it("delta = score net actuel − score net calculé sans les 3 dernières bougies de l'UT ; consensus = moyenne", () => {
+    const m1 = candles(wave(300, 0.3));
+    const res = computeTrendCalculator({ "1m": m1 }, cfg);
+    const row = res.rows.find((r) => r.tf === "1m")!;
+    const past = utScore(computeUtData(m1.slice(0, m1.length - SCORE_TREND_LOOKBACK), cfg, false, 60_000), cfg);
+    expect(row.delta).toBeCloseTo(row.up - row.dn - (past.up - past.dn));
+    expect(res.short.delta).toBeCloseTo(row.delta);
+    expect(Number.isNaN(res.rows.find((r) => r.tf === "5m")!.delta)).toBe(true);
+    // Historique trop court : pas de variation.
+    expect(Number.isNaN(computeTrendCalculator({ "1m": m1.slice(0, 2) }, cfg).rows[0].delta)).toBe(true);
+  });
+  it("UT supérieure avec anti-repaint : le passé est aussi pris sur des bougies clôturées", () => {
+    const h1 = candles(wave(200, -0.2), 3_600_000);
+    const row = computeTrendCalculator({ "1h": h1 }, cfg).rows.find((r) => r.tf === "1h")!;
+    const past = utScore(computeUtData(h1.slice(0, h1.length - SCORE_TREND_LOOKBACK), cfg, true, 3_600_000), cfg);
+    expect(row.delta).toBeCloseTo(row.up - row.dn - (past.up - past.dn));
   });
 });

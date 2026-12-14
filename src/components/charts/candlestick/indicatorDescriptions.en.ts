@@ -1259,6 +1259,8 @@ The change of direction is decided on closes: during a candle, price can dip bel
 
 Each row is computed on **the candles of its own timeframe**, whatever the chart's scale: the table is the same on a 5-minute or a daily chart. For each timeframe: RSI and its two smoothings, MACD, five moving averages, Supertrend, 3 Line Break (with the length and size of past trends), ATR, estimated close, a bullish / neutral / bearish **score** and a **counter-trend** index. Two consensus rows sum up the short timeframes (1 to 30 minutes) and all of them.
 
+In the **Visual** view, each timeframe has a **Verdict** gauge: a bar starting from the centre, green to the right (bullish), red to the left (bearish), with the net score from −100 to +100. The **white chevrons** inside the bar show where the score is heading: › to the right when it rises (a red bar shrinking, a green one growing), ‹ to the left when it falls. They compare the current score with the one 3 closed candles earlier on the same timeframe: 1 chevron from a 3-point change, 2 from 10, 3 from 20, none below (steady score). The gauges of the "1 min → 30 min" and "All timeframes" cards use the average change. Hovering a gauge spells it out, for example "Score −17, up +8 over 3 10m candles: bearish pressure is easing".
+
 Ported from the Pine script "Calculateur tendance MTF". Every column title has its own help bubble. Statistics and score are indications, not predictions.`,
   confluence: `**The prices where several important levels fall in the same place**: a moving average of some timeframe, a Fibonacci retracement, a pivot point, a Bollinger band, yesterday's high, a round number… Each one attracts price or makes it bounce; when several meet, the zone matters more.
 

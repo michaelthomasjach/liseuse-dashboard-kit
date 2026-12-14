@@ -10,7 +10,7 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import {
   blinkIntensity, computeTrendCalculator, countdownTxt, ctTxt, dirSeq, durAct, durBold, durStats, fmtNum, fmtNumM, fmtPrice,
   lbMain, lbPct, lbStats, lissState, maState, ptsAct, ptsBold, ptsStats, resolveTrendCalcSettings, rsiState, scoreIntensity,
-  scoreTxt, sigSeq, stAct, tfLabel, type TrendCalcConsensus, type TrendCalcRow, type TrendCalcSettings, type TrendCalcTimeframe,
+  scoreTxt, scoreTrend, sigSeq, stAct, tfLabel, SCORE_TREND_LOOKBACK, SCORE_TREND_STEPS, type TrendCalcConsensus, type TrendCalcRow, type TrendCalcSettings, type TrendCalcTimeframe,
 } from "../trendCalculator";
 import "./TrendCalculatorPane.css";
 
@@ -350,6 +350,19 @@ export function trendCalcTips(cfg: TrendCalcSettings) {
       title: "Clôture et score",
       what: "Clôture estimée de la prochaine bougie et **Score** d'accord des indicateurs (haussier ▲ / neutre ► / baissier ▼) pour chaque UT.",
     },
+    verdict: {
+      title: "Verdict",
+      what: "Score net de l'UT : part haussière ▲ − part baissière ▼, de −100 à +100. La barre part du centre : vers la droite en vert (haussier, +15 et plus), vers la gauche en rouge (baissier, −15 et moins), grise entre les deux.",
+      calc: `Chevrons blancs dans la barre : score actuel − score ${SCORE_TREND_LOOKBACK} bougies clôturées plus tôt, sur l'UT de la ligne. 1 chevron à partir de ${SCORE_TREND_STEPS[0]} points de variation, 2 à partir de ${SCORE_TREND_STEPS[1]}, 3 à partir de ${SCORE_TREND_STEPS[2]} ; en dessous, aucun chevron (score stable).`,
+      colors: [
+        { tone: "up", label: "› › › vers la droite", text: "le score **monte** : la pression haussière augmente, ou la pression baissière diminue (barre rouge qui raccourcit)." },
+        { tone: "down", label: "‹ ‹ ‹ vers la gauche", text: "le score **baisse** : la pression baissière augmente, ou la pression haussière diminue (barre verte qui raccourcit)." },
+      ],
+      notes: [
+        "Barre trop courte pour les contenir : les chevrons se placent juste après son extrémité, sur la piste.",
+        "Cartes « 1 min → 30 min » et « Toutes les UT » : moyenne des variations des UT concernées.",
+      ],
+    },
     sumShort: consensus("UT courtes", "courtes (1m, 2m, 3m, 5m, 10m, 15m, 30m)"),
     sumAll: consensus("toutes les UT", "de **toutes** les UT du tableau"),
     ut: {
@@ -538,7 +551,70 @@ function verdict(up: number, dn: number): { net: number; dir: number; word: stri
   const dir = net >= 15 ? 1 : net <= -15 ? -1 : 0;
   return { net, dir, word: dir === 1 ? "Haussier" : dir === -1 ? "Baissier" : "Neutre" };
 }
-function Gauge({ up, dn, big }: { up: number; dn: number; big?: boolean }) {
+/** Largeur de la piste des jauges (px, comme le CSS) : sert à décider si les chevrons tiennent dans la barre. */
+const TRACK_PX = { small: 90, big: 140 } as const;
+/** Largeur d'un chevron et écart entre deux (px, comme le SVG). */
+const CHEV_W = 5;
+const CHEV_GAP = 1;
+
+/**
+ * Phrase de la bulle d'aide de la jauge : score, sens et force du mouvement, et ce que cela veut dire pour la pression
+ * haussière ou baissière. `span` : « 3 bougies 10m », « 3 bougies de chaque UT courte »…
+ */
+export function verdictTrendText(net: number, delta: number, span: string): string {
+  if (Number.isNaN(net)) return "Score indisponible.";
+  const sc = `Score ${net > 0 ? "+" : net < 0 ? "−" : ""}${Math.abs(net)}`;
+  if (Number.isNaN(delta)) return `${sc} ; son évolution sur ${span} est indisponible (historique trop court).`;
+  const d = Math.round(delta);
+  const tr = scoreTrend(delta);
+  const dTxt = `${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}`;
+  if (tr.dir === 0) return `${sc}, stable sur ${span} (${dTxt}) : la pression ne change pas.`;
+  const side = net > 0 ? "haussière" : net < 0 ? "baissière" : null;
+  const meaning = side
+    ? `la pression ${side} ${(tr.dir === 1) === net > 0 ? "augmente" : "diminue"}`
+    : tr.dir === 1 ? "le score part vers le haussier" : "le score part vers le baissier";
+  return `${sc}, en ${tr.dir === 1 ? "hausse" : "baisse"} de ${dTxt} sur ${span} : ${meaning}.`;
+}
+
+/**
+ * Chevrons de la jauge : 1 à 3 (selon |variation|), tournés vers la droite quand le score monte, vers la gauche quand
+ * il baisse. Au centre de la barre s'ils y tiennent, sinon juste après son extrémité, sur la piste (jamais dehors).
+ */
+function GaugeChevrons({ n, w, delta, big }: { n: number; w: number; delta: number; big?: boolean }) {
+  const tr = scoreTrend(delta);
+  if (tr.level === 0) return null;
+  const track = big ? TRACK_PX.big : TRACK_PX.small;
+  const groupPx = tr.level * CHEV_W + (tr.level - 1) * CHEV_GAP;
+  const fillPx = (w / 100) * track;
+  const inside = fillPx >= groupPx + 4;
+  // Côté de la barre (−1 gauche, 1 droite) ; barre nulle : du côté où va le score.
+  const side = n < 0 ? -1 : n > 0 ? 1 : tr.dir;
+  let style: CSSProperties;
+  if (inside) {
+    const centre = n < 0 ? 50 - w / 2 : 50 + w / 2;
+    style = { left: `clamp(0px, calc(${centre}% - ${groupPx / 2}px), calc(100% - ${groupPx}px))` };
+  } else {
+    const edge = 50 + side * w;
+    style = side > 0
+      ? { left: `clamp(0px, calc(${edge}% + 2px), calc(100% - ${groupPx}px))` }
+      : { left: `clamp(0px, calc(${edge}% - ${groupPx + 2}px), calc(100% - ${groupPx}px))` };
+  }
+  const h = big ? 8 : 6;
+  return (
+    <span className={"lq-tcalc__gchev" + (inside ? " is-in" : " is-out")} style={style}>
+      <svg width={groupPx} height={h} viewBox={`0 0 ${groupPx} ${h}`} focusable="false">
+        {Array.from({ length: tr.level }, (_, i) => {
+          const x0 = i * (CHEV_W + CHEV_GAP) + 1;
+          const x1 = x0 + CHEV_W - 2;
+          const d = tr.dir === 1 ? `M${x0} 1 L${x1} ${h / 2} L${x0} ${h - 1}` : `M${x1} 1 L${x0} ${h / 2} L${x1} ${h - 1}`;
+          return <path key={i} d={d} />;
+        })}
+      </svg>
+    </span>
+  );
+}
+
+function Gauge({ up, dn, big, delta = NaN }: { up: number; dn: number; big?: boolean; delta?: number }) {
   const v = verdict(up, dn);
   const tone = v.dir === 1 ? "up" : v.dir === -1 ? "down" : "flat";
   const n = Number.isNaN(v.net) ? 0 : Math.max(-100, Math.min(100, v.net));
@@ -549,9 +625,26 @@ function Gauge({ up, dn, big }: { up: number; dn: number; big?: boolean }) {
       <span className="lq-tcalc__gword">{v.word}</span>
       <span className="lq-tcalc__gtrack" aria-hidden="true">
         <span className="lq-tcalc__gfill" style={{ left: `${n < 0 ? 50 - w : 50}%`, width: `${w}%` }} />
+        {!Number.isNaN(v.net) && <GaugeChevrons n={n} w={w} delta={delta} big={big} />}
       </span>
       <span className="lq-tcalc__gval">{Number.isNaN(v.net) ? "--" : (v.net > 0 ? "+" : "") + v.net}</span>
     </span>
+  );
+}
+/** Bulle d'aide d'une jauge : la phrase du sens du score en tête, puis l'explication générale du Verdict. */
+function verdictTip(base: TrendTip, up: number, dn: number, delta: number, span: string): { tip: TrendTip; value: string } {
+  const v = verdict(up, dn);
+  return { tip: { ...base, what: `**${verdictTrendText(v.net, delta, span)}** ${base.what}` }, value: Number.isNaN(v.net) ? "--" : `${v.net > 0 ? "+" : ""}${v.net} (${v.word})` };
+}
+/** Jauge des cartes du haut (consensus), avec sa bulle d'aide. */
+function CardGauge({ c, span, base }: { c: TrendCalcConsensus; span: string; base: TrendTip }) {
+  const tt = verdictTip(base, c.up, c.dn, c.delta, span);
+  return (
+    <Tooltip content={<TrendTipCard tip={tt.tip} value={tt.value} />} placement="bottom" className="lq-tcalc__bubble">
+      <span className="lq-tcalc__gauge-hit" tabIndex={0}>
+        <Gauge up={c.up} dn={c.dn} delta={c.delta} big />
+      </span>
+    </Tooltip>
   );
 }
 const FONT: Record<TrendCalcSettings["txtSize"], string> = { "Tres petit": "10px", Petit: "11px", Normal: "12.5px", Grand: "14px" };
@@ -640,7 +733,11 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
             {tfLabel(r.tf, compact)}
             <span className="lq-tcalc__cd">{countdownTxt(u.tc, now)}</span>
           </th>
-          {visual && <td className="lq-tcalc__verdict" data-tip="score">{u.ok ? <Gauge up={r.up} dn={r.dn} /> : "--"}</td>}
+          {visual && (
+            <td className="lq-tcalc__verdict" data-tip="verdict" data-tf={r.tf}>
+              {u.ok ? <Gauge up={r.up} dn={r.dn} delta={r.delta} /> : "--"}
+            </td>
+          )}
           {cfg.showMa && (
             <>
               <td className={"lq-tcalc__grp-start" + toneClass(maState(u.mv1, u.mv2, u.cl))}>{fmtPrice(u.mv1, compact)}</td>
@@ -749,6 +846,11 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
     const row = cell.parentElement as HTMLTableRowElement | null;
     const key = own ?? (row && !row.classList.contains("lq-tcalc__sum") && cell.cellIndex > (visual ? 1 : 0) ? colKeys[cell.cellIndex - (visual ? 2 : 1)] : undefined);
     if (!key || !t[key]) return null;
+    if (key === "verdict") {
+      const r = result.rows.find((x) => x.tf === cell.dataset.tf);
+      if (!r || !r.u.ok) return null;
+      return verdictTip(t.verdict, r.up, r.dn, r.delta, `${SCORE_TREND_LOOKBACK} bougies ${tfLabel(r.tf, true)}`);
+    }
     const val = (cell.textContent ?? "").trim();
     return { tip: t[key], value: key === "ut" || key.startsWith("sum") ? "" : val };
   });
@@ -765,11 +867,11 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
             <div className="lq-tcalc__band">
               <div className="lq-tcalc__card" data-tip="sumShort">
                 <span className="lq-tcalc__card-k">1 min → 30 min</span>
-                <Gauge up={result.short.up} dn={result.short.dn} big />
+                <CardGauge c={result.short} span={`${SCORE_TREND_LOOKBACK} bougies de chaque UT courte (moyenne)`} base={t.verdict} />
               </div>
               <div className="lq-tcalc__card" data-tip="sumAll">
                 <span className="lq-tcalc__card-k">Toutes les UT</span>
-                <Gauge up={result.all.up} dn={result.all.dn} big />
+                <CardGauge c={result.all} span={`${SCORE_TREND_LOOKBACK} bougies de chaque UT (moyenne)`} base={t.verdict} />
               </div>
               <div className="lq-tcalc__card lq-tcalc__card--count">
                 <span className="lq-tcalc__card-k">UT</span>
@@ -790,7 +892,7 @@ export function TrendCalculatorPane({ indicator, candles, left, top, width, heig
           <thead>
             <tr>
               <Head rowSpan={2} tip={t.ut} className="lq-tcalc__ut">UT</Head>
-              {visual && <Head rowSpan={2} tip={t.score} className="lq-tcalc__verdict">Verdict</Head>}
+              {visual && <Head rowSpan={2} tip={t.verdict} className="lq-tcalc__verdict">Verdict</Head>}
               {cfg.showMa && <Head colSpan={5} tip={t.maGrp} className="lq-tcalc__grp-start">{h("MM", "Moyennes mobiles")}</Head>}
               <Head colSpan={5} tip={t.rsiGrp} className="lq-tcalc__grp-start">RSI</Head>
               {cfg.showMacd && <Head colSpan={4} tip={t.macdGrp} className="lq-tcalc__grp-start">MACD</Head>}

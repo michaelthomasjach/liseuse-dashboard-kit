@@ -242,6 +242,7 @@ function CandlestickChartBody({
   menuExit,
   workspaceFullscreen = false,
   onToggleWorkspaceFullscreen,
+  panelExpandButton = false,
   seasonality = false,
   replay = false,
   timeMarker = null,
@@ -3582,9 +3583,9 @@ function CandlestickChartBody({
           />
         )}
         {/* Plusieurs fenêtres (en-tête unique) : agrandir / réduire cette fenêtre, en haut à droite du tracé. Aussi sur
-            téléphone (`onToggleWorkspaceFullscreen`, donné par l'espace de travail mobile), où la grille garde sa
-            disposition : le bouton « Focus fenêtre active » de l'en-tête y est caché au bout d'un en-tête qui défile. */}
-        {(railDocked || (fullscreenToggle && !!onToggleWorkspaceFullscreen)) && plotBoundedHeight > 0 && (
+            téléphone (`panelExpandButton`, posé par l'espace de travail mobile), où la grille garde sa disposition et
+            où le bouton « Focus fenêtre active » de l'en-tête reste caché au bout d'un en-tête qui défile. */}
+        {(railDocked || panelExpandButton) && plotBoundedHeight > 0 && (
           <button
             type="button"
             className={["lq-chart__panel-expand", isFullscreen && "lq-chart__panel-expand--restore"].filter(Boolean).join(" ")}

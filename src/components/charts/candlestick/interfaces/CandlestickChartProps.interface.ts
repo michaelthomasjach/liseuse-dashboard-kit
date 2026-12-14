@@ -197,6 +197,10 @@ export interface CandlestickChartProps {
    *  action, same state) instead. A standalone chart leaves it unset and the row shows no such
    *  button. */
   onToggleWorkspaceFullscreen?: () => void;
+  /** Bouton « Agrandir la fenêtre » / « Revenir aux fenêtres » en haut à droite du tracé. `ChartWorkspace` le pose sur
+   *  téléphone quand la grille a plusieurs fenêtres (elle y garde la même disposition que sur ordinateur) ; sur
+   *  ordinateur, le bouton vient de l'en-tête unique. Un graphique seul le laisse non défini. */
+  panelExpandButton?: boolean;
   /** Shows a header button that swaps the whole chart body for `SeasonalityView` — the average
    *  cumulative return through a reference year, aggregated across `data`'s own historical years
    *  (see `computeSeasonality` in `internal/seasonality.ts`, kept independent of this component on

@@ -1721,6 +1721,8 @@ function ChartWorkspaceBody({
             // panel's own toggle through the single focusedPanelIndex above instead of each panel
             // managing its own independent viewport-covering state (see useFullscreen's own doc).
             fullscreenToggle: panels >= 2,
+            // Sur téléphone, la grille garde sa disposition : chaque fenêtre porte « Agrandir la fenêtre » sur son tracé.
+            panelExpandButton: isMobileWorkspace && panels >= 2,
             // L'appareil photo est sur le rail de l'espace de travail, pas dans l'en-tête de chaque graphique.
             captureButton: false,
             isFullscreen: effectiveFocusedPanelIndex === i,

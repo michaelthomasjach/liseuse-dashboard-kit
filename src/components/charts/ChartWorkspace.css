@@ -3198,3 +3198,11 @@
 .lq-ws-top__tab-card-row { justify-content: space-between; flex-wrap: nowrap; align-items: flex-start; }
 .lq-ws-top__tab-card-symbols { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .lq-ws-top__tab-card-row > .lq-ws-top__tab-card-muted { flex: none; margin-left: auto; }
+
+/* Barres qui défilent sans barre de défilement visible (onglets, barre mobile, barre d'état) : classe doublée pour
+   qu'une règle générale de thème chargée après (ex. `.lgk *` du kit Liquid) ne réaffiche pas une barre fine. */
+.lq-ws-top__tabs.lq-ws-top__tabs,
+.lq-chart-workspace__mobile-topbar.lq-chart-workspace__mobile-topbar,
+.lq-ws-status.lq-ws-status {
+  scrollbar-width: none;
+}

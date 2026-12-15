@@ -5,7 +5,7 @@ import { CHANNEL_MARGIN_TYPES, clampChannelMarginPct } from "./candlestick/chann
 import { ChartStyleDefaultsContext } from "./candlestick/chartStyle";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { RunStatsBand, RUN_STATS_BAND_HEIGHT } from "./candlestick/components/RunStatsBand";
-import { computeColorRunStats, heikinAshiDirection, type RunDirection } from "./candlestick/runStats";
+import { computeColorRunStats, heikinAshiDirection } from "./candlestick/runStats";
 import type { ChartTemplateSnapshot } from "./candlestick/interfaces/ChartTemplate.interface";
 import { createPortal } from "react-dom";
 import type { IndicatorKind } from "./candlestick/interfaces/IndicatorKind.interface";
@@ -1832,10 +1832,13 @@ function CandlestickChartBody({
     (chartDisplayMode === "lineBreak" && chartStyle.lineBreakRunStats === true);
   const runStats = useMemo(() => {
     if (!runStatsOn) return null;
-    let dirs: RunDirection[] = [];
-    if (chartDisplayMode === "heikinAshi") dirs = (heikinAshiCandles ?? []).slice(0, lastRevealedIndex + 1).map(heikinAshiDirection);
-    else dirs = (chartDisplayMode === "renko" ? renkoBricks : lineBreakBricks).filter((b) => b.endIndex <= lastRevealedIndex).map((b) => b.direction);
-    return computeColorRunStats(dirs);
+    // Les briques ou bougies transformées passent aussi leurs ouvertures et clôtures : l'amplitude en points des séries.
+    if (chartDisplayMode === "heikinAshi") {
+      const ha = (heikinAshiCandles ?? []).slice(0, lastRevealedIndex + 1);
+      return computeColorRunStats(ha.map(heikinAshiDirection), ha);
+    }
+    const bricks = (chartDisplayMode === "renko" ? renkoBricks : lineBreakBricks).filter((b) => b.endIndex <= lastRevealedIndex);
+    return computeColorRunStats(bricks.map((b) => b.direction), bricks);
   }, [runStatsOn, chartDisplayMode, heikinAshiCandles, renkoBricks, lineBreakBricks, lastRevealedIndex]);
   const runStatsShown = runStats !== null && data.length > 0;
   useLayoutEffect(() => setRunStatsInset(runStatsShown ? RUN_STATS_BAND_HEIGHT : 0), [runStatsShown]);
@@ -3579,6 +3582,7 @@ function CandlestickChartBody({
             upColor={(chartDisplayMode === "renko" ? chartStyle.renkoUpColor : chartDisplayMode === "lineBreak" ? chartStyle.lineBreakUpColor : chartStyle.haUpColor) ?? upColorOverride ?? themeCandleColors.up}
             downColor={(chartDisplayMode === "renko" ? chartStyle.renkoDownColor : chartDisplayMode === "lineBreak" ? chartStyle.lineBreakDownColor : chartStyle.haDownColor) ?? downColorOverride ?? themeCandleColors.down}
             style={{ left: dims.margin.left, top: dims.margin.top + priceHeight - RUN_STATS_BAND_HEIGHT, width: dims.boundedWidth }}
+            mode={chartDisplayMode === "renko" ? "renko" : chartDisplayMode === "lineBreak" ? "lineBreak" : "heikinAshi"}
           />
         )}
         {/* Message de l'application (`notice`) : en haut au centre du tracé des prix, seul lui capte le pointeur. */}

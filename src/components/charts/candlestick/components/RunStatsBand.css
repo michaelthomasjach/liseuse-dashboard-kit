@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 8px;
+  padding: 0 8px 0 4px;
   overflow: hidden;
   white-space: nowrap;
   font-size: 0.7rem;
@@ -29,4 +29,36 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Bouton « ? » en tête : toujours visible (le texte, lui, peut être coupé sur un écran étroit) et seul à capter le
+   pointeur. Fond teinté au survol, en retrait des bords de la barre. */
+.lq-chart__run-stats-help {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 14px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--lq-radius-sm, 4px);
+  background: color-mix(in srgb, var(--lq-color-text) 8%, transparent);
+  color: var(--lq-color-text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.lq-chart__run-stats-help:hover {
+  color: var(--lq-color-text);
+  background: color-mix(in srgb, var(--lq-color-text) 16%, transparent);
+}
+.lq-chart__run-stats-help:focus-visible {
+  outline: 2px solid var(--lq-color-accent, currentColor);
+  outline-offset: 1px;
+}
+/* Sur écran tactile : zone de doigt plus large, sans grossir la barre. */
+@media (pointer: coarse) {
+  .lq-chart__run-stats-help { min-width: 24px; }
 }

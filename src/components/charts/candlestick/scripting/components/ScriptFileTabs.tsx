@@ -3,6 +3,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "../../../../icons";
 import type { ScriptFile } from "../../interfaces/ScriptDef.interface";
 import { observeElementSizes } from "../../../../../internal/observeElementSize";
 import { uiText } from "../../uiText";
+import { isNotchedWheel, useInertialScroll, wheelDeltaPx } from "../../../../primitives/inertialScroll";
 
 export interface ScriptFileTabsProps {
   files: ScriptFile[];
@@ -35,6 +36,8 @@ export function ScriptFileTabs({ files, activeFile, onSelect, onRename, onRemove
   // Set the moment a press turns into a pan, cleared on the click that follows it — a pan that
   // ends over a tab must not also select that tab.
   const pannedRef = useRef(false);
+  // Same glide as the chart: a fling keeps going and slows down, a wheel notch slides instead of jumping.
+  const scroller = useInertialScroll(scrollerRef);
 
   const measure = useCallback(() => {
     const el = scrollerRef.current;
@@ -78,22 +81,31 @@ export function ScriptFileTabs({ files, activeFile, onSelect, onRename, onRemove
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     const el = scrollerRef.current;
-    // Only a primary press, and only when there is anything to pan to.
-    if (!el || e.button !== 0 || el.scrollWidth <= el.clientWidth) return;
+    // A press that stops a strip still gliding is not a click on the tab under it.
+    pannedRef.current = scroller()?.pressed() ?? false;
+    // Only a primary mouse or pen press (a finger scrolls natively, with the system's own momentum),
+    // and only when there is anything to pan to.
+    if (!el || e.button !== 0 || e.pointerType === "touch" || el.scrollWidth <= el.clientWidth) return;
     const startX = e.clientX;
-    const startScroll = el.scrollLeft;
-    pannedRef.current = false;
+    const startY = e.clientY;
+    let panning = false;
 
     function onMove(move: PointerEvent) {
       const delta = move.clientX - startX;
-      if (!pannedRef.current && Math.abs(delta) < PAN_SLOP) return;
+      if (!panning && Math.abs(delta) < PAN_SLOP) return;
+      if (!panning) scroller()?.beginDrag(startX, startY);
+      panning = true;
       pannedRef.current = true;
-      el!.scrollLeft = startScroll - delta;
+      scroller()?.drag(move.clientX, startY);
     }
-    function onUp() {
+    function onUp(up: PointerEvent) {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
+      if (panning) {
+        if (up.type === "pointerup") scroller()?.endDrag();
+        else scroller()?.stop();
+      }
     }
     // On the window, not the strip: a pan that leaves the row (this is a 22px-tall target) has to
     // keep tracking rather than stopping dead at the border.
@@ -117,8 +129,7 @@ export function ScriptFileTabs({ files, activeFile, onSelect, onRename, onRemove
     // a single row, and a wheel over it that did nothing would read as dead.
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     if (delta === 0) return;
-    el.scrollLeft += delta;
-    measure();
+    scroller()?.wheel(wheelDeltaPx(delta, e.deltaMode, el.clientWidth), 0, isNotchedWheel(e));
   }
 
   return (

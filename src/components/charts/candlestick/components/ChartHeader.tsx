@@ -2,6 +2,7 @@ import type { ChartHeaderAction } from "../interfaces/ChartHeaderAction.interfac
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type Dispatch, type SetStateAction } from "react";
 import { Popover } from "../../../forms/Popover";
+import { InertialScroller, isNotchedWheel, wheelDeltaPx } from "../../../primitives/inertialScroll";
 import {
   ChevronDownIcon,
   StarIcon,
@@ -920,13 +921,15 @@ function useCompactHeader() {
 const HEADER_DRAG_THRESHOLD = 5;
 
 /** En-tête plus large que la fenêtre (même compact) : il défile horizontalement en le glissant à la souris (n'importe
- *  où, boutons compris : le clic qui termine un glisser est avalé), et à la molette. Le doigt le fait déjà nativement
- *  (overflow-x: auto). Rien ne change tant que tout tient. */
+ *  où, boutons compris : le clic qui termine un glisser est avalé), et à la molette, avec l'inertie du graphique
+ *  (`InertialScroller` : lancée au relâchement, crans de molette animés). Le doigt le fait déjà nativement
+ *  (overflow-x: auto), avec l'inertie du système. Rien ne change tant que tout tient. */
 function useHeaderDragScroll(headerRef: RefObject<HTMLDivElement>) {
   useLayoutEffect(() => {
     const el = headerRef.current;
     if (!el) return;
     const overflowing = () => el.scrollWidth > el.clientWidth + 1;
+    const scroller = new InertialScroller(el, () => ({ x: overflowing(), y: false }));
     const markScrollable = () => {
       el.classList.toggle("lq-chart__header--scrollable", overflowing());
       el.classList.toggle("lq-chart__header--at-end", el.scrollLeft + el.clientWidth >= el.scrollWidth - 1);
@@ -936,9 +939,21 @@ function useHeaderDragScroll(headerRef: RefObject<HTMLDivElement>) {
     ro?.observe(el);
     let suppressClick = false;
     const onPointerDown = (e: PointerEvent) => {
+      // Appui qui arrête un en-tête encore lancé : il l'arrête, sans ouvrir le bouton dessous.
+      if (scroller.pressed()) {
+        suppressClick = true;
+        const release = () => {
+          window.removeEventListener("pointerup", release, true);
+          window.removeEventListener("pointercancel", release, true);
+          window.setTimeout(() => {
+            suppressClick = false;
+          }, 0);
+        };
+        window.addEventListener("pointerup", release, true);
+        window.addEventListener("pointercancel", release, true);
+      }
       if (e.pointerType !== "mouse" || e.button !== 0 || !overflowing()) return;
       const startX = e.clientX;
-      const startLeft = el.scrollLeft;
       let dragging = false;
       const onMove = (ev: PointerEvent) => {
         const dx = ev.clientX - startX;
@@ -946,16 +961,19 @@ function useHeaderDragScroll(headerRef: RefObject<HTMLDivElement>) {
           if (Math.abs(dx) < HEADER_DRAG_THRESHOLD) return;
           dragging = true;
           el.classList.add("lq-chart__header--dragging");
+          scroller.beginDrag(startX, e.clientY);
         }
         ev.preventDefault();
-        el.scrollLeft = startLeft - dx;
+        scroller.drag(ev.clientX, e.clientY);
       };
-      const onUp = () => {
+      const onUp = (ev: PointerEvent) => {
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
         window.removeEventListener("pointercancel", onUp);
         if (dragging) {
           el.classList.remove("lq-chart__header--dragging");
+          if (ev.type === "pointerup") scroller.endDrag();
+          else scroller.stop();
           suppressClick = true;
           window.setTimeout(() => {
             suppressClick = false;
@@ -975,13 +993,14 @@ function useHeaderDragScroll(headerRef: RefObject<HTMLDivElement>) {
     const onWheel = (e: WheelEvent) => {
       if (!overflowing() || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       e.preventDefault();
-      el.scrollLeft += e.deltaY;
+      scroller.wheel(wheelDeltaPx(e.deltaY, e.deltaMode, el.clientWidth), 0, isNotchedWheel(e));
     };
     el.addEventListener("scroll", markScrollable, { passive: true });
     el.addEventListener("pointerdown", onPointerDown);
     el.addEventListener("click", onClickCapture, true);
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => {
+      scroller.destroy();
       ro?.disconnect();
       el.removeEventListener("scroll", markScrollable);
       el.removeEventListener("pointerdown", onPointerDown);

@@ -1349,6 +1349,14 @@ Every value in the legend (score, sync, acceleration, phase, each timeframe) has
 - **Absolute (around 0)** in the settings: every timeframe on the same fixed −100 … +100 scale, without smoothing, as before.
 - **Automatic width by timeframe** (on by default): the shortest timeframe thinnest, the longest thickest (1 to 3.5 px, spread over the chosen timeframes and recomputed when you add or remove one); same widths for the price lines. Unticked: one adjustable width.
 
+**A side effect to know: when the reference curve moves, every nested curve moves with it.** A timeframe's position starts from the curve of the timeframe above: if 1D goes down, 4H and 1H go down on screen too, even if their own inertias have not changed.
+
+[[illustration:mtfi-nest-shift|1D goes from +40 to +10; 4H (−20) and 1H (+60) do not change. Nested, their curves still go down; absolute, they stay flat.]]
+
+- Example: 4H −20 and 1H +60 unchanged, 1D goes from +40 to +10. Before: 4H drawn at 40 + 0.3 × (−20 − 40) = **22**, 1H at 22 + 0.21 × 80 = **38.8**. After: 4H at 10 + 0.3 × (−20 − 10) = **1**, 1H at 1 + 0.21 × 80 = **17.8**.
+- Both curves dropped by **21 points**, i.e. 0.7 × 30: 4H follows 1D (−30), but its gap to it widens (0.3 × 30 = +9); 1H follows 4H point for point, since its own gap to 4H did not move. In general, a move of Δ of the reference shifts every nested curve by (1 − a) × Δ.
+- To know whether a timeframe really weakened, read its value in the legend (raw inertia), or switch to **Absolute** in the settings: each curve is then drawn at its own inertia, and only those that really change move.
+
 ## On the price chart
 
 The indicator also draws on the price chart; each element can be hidden in its settings:
@@ -1360,11 +1368,77 @@ The indicator also draws on the price chart; each element can be hidden in its s
 
 Each element has a help bubble on hover.
 
-## The method, in numbers
+## One timeframe's calculation, step by step
 
-For each timeframe, on its own candles: slope of the linear regression of the last N closes (14 by default), divided by the ATR(N) of the same timeframe. This gives a slope "in ATR per candle", comparable across symbols and timeframes. Inertia is 100 × tanh(slope / 0.3): 76 for 0.3 ATR per candle, 46 for 0.15, bounded at ±100. Acceleration is the change in inertia over 3 candles of the timeframe.
+Each timeframe is computed **on its own, on its own candles**, with the default settings (N = 14, regression slope, ATR normalization, sensitivity 0.3, acceleration over 3 candles). Example with the **1H** of a rising index.
 
-On each chart candle, each timeframe gives the value of its last **closed** candle (no value changes afterwards). Sync = share of the weight of timeframes with the same sign as the score and an inertia at least equal to the strength threshold (25).
+[[illustration:mtfi-regression|The last 14 one-hour closes, the line that fits them best (slope +12.4 points per candle) and the one-ATR band (48.2 points) on each side.]]
+
+**Step 1, the 14 closes.** Take the closes of the last 14 finished one-hour candles: 18,537, 18,564, 18,557, 18,585, 18,580, 18,606, 18,601, 18,635, 18,635, 18,664, 18,655, 18,679, 18,682 and 18,708. Price rises, but in a zigzag: some candles step back.
+
+**Step 2, the regression slope.** Find the line that best fits the 14 points (least squares). Its slope says **how many points it rises per candle**, using every close and not only the first and last ones. Here the mean of the closes is 18,620.6 and the line goes from 18,539.9 (candle 1) to 18,701.3 (candle 14): +161.4 points over 13 intervals, i.e. a **slope of +12.4 points per one-hour candle**.
+
+- As a formula: slope = Σ (k − 6.5) × (C_k − mean) / Σ (k − 6.5)², k = 0 … 13; the denominator is 227.5 for 14 candles.
+- With the "ROC" measure instead: (last close − first) / 13 = (18,708 − 18,537) / 13 = 13.2 points per candle; simpler, but sensitive to the starting point alone.
+
+**Step 3, the ATR of the same timeframe.** Is 12.4 points a lot? It depends on the symbol and the timeframe: 12 points an hour on an index at 18,600 is nothing like 12 points a day on a 50-dollar stock. So the slope is compared with the ATR(14) **of the same timeframe**: Wilder's average of the last 14 true ranges of the one-hour candles (high − low, widened to the gap with the previous close). Here **ATR = 48.2 points**: a one-hour candle typically moves 48 points.
+
+**Step 4, the normalized slope r.** r = slope ÷ ATR = 12.4 ÷ 48.2 = **0.257**. The line rises by a little more than a quarter of an ATR per candle. r has no unit: 0.257 means the same thing on the DAX in 1H, on EUR/USD in 4H or on Apple in 1 day. "Standard deviation" normalization divides by the standard deviation of the last 14 close-to-close changes; "1 % of price" by 187 points here (1 % of 18,708; less comparable across timeframes).
+
+[[illustration:mtfi-tanh|The curve 100 × tanh(r ÷ 0.3): almost a straight line near 0, then it flattens towards ±100. At the sensitivity (0.3), inertia is 76; at 0.15, 46.]]
+
+**Step 5, the inertia.** inertia = 100 × tanh(r ÷ sensitivity) = 100 × tanh(0.257 ÷ 0.3) = 100 × tanh(0.857) = **+69.5**. The hyperbolic tangent turns r into a score bounded between −100 and +100:
+
+- near 0 it is almost proportional (r = 0.05 → 16.5; 0.10 → 32.2);
+- at r = sensitivity (0.3 ATR per candle), inertia is **76**; at half of it (0.15), **46**;
+- beyond, it saturates: 0.45 → 90.5, 0.6 → 96.4, 0.9 → 99.5; a very steep trend never goes past 100, and a single spike does not blow up the scale;
+- the sensitivity sets that tipping point: at 0.15 the same slope would give 93.7; at 0.5, 47.3.
+
+Above **+25** (strength threshold) the move is considered clear; here, +69.5 is a strong rise.
+
+**Step 6, the acceleration.** Steps 1 to 5 are done again three one-hour candles earlier (3 hours ago, on the 14-candle window shifted by as much): inertia was then **+61.5**. Acceleration = 69.5 − 61.5 = **+8**: the rise is getting stronger. A negative acceleration with a positive inertia means the rise is slowing. The "3" counts candles of the timeframe: 3 hours for 1H, 15 minutes for 5m, 3 days for 1D.
+
+## From the timeframe to the chart's candles
+
+Each timeframe's result is then carried onto the candles of the displayed chart, without changing its value.
+
+[[illustration:mtfi-carry|Left, 4H on a 30-min chart: a stepped value (the one of the legend and the score) and the drawn curve going through each 4H close. Right, 5m on a 15-min chart: raw zigzag value and its 3-candle smoothing.]]
+
+- **Which candle of the timeframe?** On each chart candle, the timeframe gives the value of its **last candle closed at the end of that chart candle** ("Closed candles only" setting, on by default). Example, 4H on a 30-min chart: the 30-min candle of 10:00 (ending 10:30) sees the 04:00–08:00 4H candle, since the 08:00–12:00 one is not finished; the 11:30 candle (ending 12:00) already sees the 08:00–12:00 one, which ends at the same moment. So the 4H value stays the same over 8 thirty-minute candles, then changes at once.
+- **No repaint**: a past value never changes afterwards, since it only depends on finished candles. Unticked, each candle sees the timeframe's **current** candle (more reactive, but the last value moves until the timeframe's candle closes).
+- **Same timeframe as the chart**: values are those of the chart's own candles, one by one.
+- **Timeframe longer than the chart** (4H or 1D on a 30-min chart): for the **drawing** only, in nested display, the timeframe becomes a point at the close of each of its candles (the open candle at its current value), and the points are joined by a smooth curve going through each one without overshooting (monotone cubic interpolation). Example: 4H closes at +20 (08:00), +35 (12:00) and +52 (16:00); between 12:00 and 16:00 the curve rises gently from 35 towards 52 instead of staying flat at 35. It is a drawing: it already heads to the next close, and its last segment is redrawn until the current 4H candle closes.
+- **Timeframe shorter than the chart** (5m on a 15-min chart): each chart candle takes the last finished 5m candle, and that value jumps from one candle to the next. For the **drawing** only, in nested display, it is smoothed by a 3-candle exponential average: smoothed = previous smoothed + 0.5 × (value − previous smoothed). Example: values 40, 62, 18 → drawn 40, 51, 34.5.
+- **The legend smooths nothing**: the values shown in the legend and bubbles, and those used for the score, sync and phase, are always the **raw inertias** of each timeframe's last closed candle, with no average or interpolation. In **Absolute** display, the curves themselves are drawn without smoothing.
+- A timeframe whose candles are not loaded, or whose history has fewer than N candles, has no value: it is left out of the calculation on those candles.
+
+## Weights, score and sync
+
+**Weights.** Each timeframe has an adjustable weight; by default 5m **1**, 15m **1**, 1H **1.5**, 4H **2**, 1D **2** (total 7.5). Larger timeframes weigh more: their move is slower but sturdier. Other default weights: 1m and 2m 0.5, 3m 0.75, 10m 1, 30m and 45m 1.25, 2H 1.6, 3H 1.75, 1W 2.
+
+**The score** is the average of the inertias weighted by those weights. With 5m +62, 15m +55, 1H +69.5, 4H +40, 1D +31: (1 × 62 + 1 × 55 + 1.5 × 69.5 + 2 × 40 + 2 × 31) / 7.5 = 363.25 / 7.5 = **+48.4**. If 1D had no value, it would leave the calculation and the weights would total 5.5: (62 + 55 + 104.25 + 80) / 5.5 = **+54.8**.
+
+**The overall acceleration** is the weighted average of the accelerations, the same way: with +6, +4, +8, +3 and +1, (6 + 4 + 1.5 × 8 + 2 × 3 + 2 × 1) / 7.5 = **+4.0**.
+
+**Sync** is the share of the weight of timeframes going **the score's way with enough strength**: same sign as the score and an inertia of at least 25 in absolute value.
+
+- Example 1: all five timeframes are positive and at least +25 → 7.5 / 7.5 = **100 %**.
+- Example 2: 5m +10 and 15m +15 (too weak), the rest unchanged → only 1H, 4H and 1D count: (1.5 + 2 + 2) / 7.5 = **73 %**.
+- Example 3: on top of that, 4H drops to +20 → (1.5 + 2) / 7.5 = **47 %**, below the 60 % threshold: the band is no longer tinted, and the phase can no longer be "Continuation".
+
+**Small and large timeframes.** For the opposition rule, the available timeframes are split in two by duration: the shorter half (5m and 15m) and the longer half (4H and 1D); with an odd number, the middle one (1H) is in neither group. Small = (62 + 55) / 2 = **+58.5**; large = (2 × 40 + 2 × 31) / 4 = **+35.5**.
+
+## The phase, rule by rule
+
+The candle's phase is given by **the first rule that holds**, in this order. Default thresholds: strength 25, stagnation 15, sync 60 %, opposite acceleration 20.
+
+[[illustration:mtfi-phase|The five rules in order, with the example's numbers: rule 4 is the first that holds, the phase is "Bullish continuation ▲".]]
+
+- **Rule 1, opposition → Possible reversal.** Small and large timeframes of opposite signs, each at least 25 in absolute value. Example: 5m −45, 15m −38, 1H +10, 4H +50, 1D +42 → small −41.5, large +46: **Possible reversal down ▼**, in the direction of the small timeframes, which move first.
+- **Rule 2, weak score → Stagnation.** |score| < 15. Example: 5m +20, 15m −10, 1H +12, 4H +8, 1D +10 → score = (20 − 10 + 18 + 16 + 20) / 7.5 = **+8.5**: **Stagnation (bullish bias)**, since the score reaches half the threshold (7.5); at +5 it would be "Stagnation" with no bias.
+- **Rule 3, braking → Possible reversal.** Acceleration × sign of the score ≤ −20: inertia falls back sharply against the move. Example: score +48.4 but acceleration −25 → −25 ≤ −20: **Possible reversal down ▼**, in the acceleration's direction.
+- **Rule 4, aligned momentum → Continuation.** Sync ≥ 60 % and acceleration × sign of the score ≥ −2 (an opposite acceleration under 10 % of the threshold counts as zero: the noise of an inertia already close to ±100). Example: sync 100 %, acceleration +4.0 → **Bullish continuation ▲**.
+- **Rule 5, otherwise → Exhaustion.** The score keeps its direction but momentum or alignment is missing. Example: same candle with an acceleration of −8 (rule 3: −8 > −20, false; rule 4: −8 < −2, false) → **Bullish exhaustion ▲**; likewise with a sync of 47 % (example 3 above), even if the acceleration is positive.
 
 ## Worked example
 

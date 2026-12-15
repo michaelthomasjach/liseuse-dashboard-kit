@@ -79,8 +79,37 @@
   font-weight: 600;
 }
 
+/* Illustrations et schémas : toute la largeur de la colonne de texte, proportions gardées (pas de place vide à
+   droite). Une capture d'en-tête garde ici sa largeur : la marge négative « bord à bord » de la fenêtre d'info
+   (charts-shared.css) ne vaut pas dans un article. */
 .lq-indicator-help__diagram {
-  max-width: 640px;
+  width: 100%;
+  min-width: 0;
+}
+
+.lq-indicator-help__diagram > img,
+.lq-indicator-help__diagram > svg,
+.lq-indicator-help .lq-chart__info-diagram-image {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin-inline: 0;
+}
+
+.lq-indicator-help .lq-chart__info-diagram-image {
+  border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-sm, 4px);
+}
+
+/* Schéma SVG très large dans une colonne étroite (fenêtre d'aide) : défilement horizontal plutôt qu'un texte
+   illisible. */
+.lq-indicator-help__diagram--svg {
+  overflow-x: auto;
+}
+
+.lq-indicator-help__diagram--svg > svg {
+  min-width: 720px;
 }
 
 .lq-indicator-help__formula {

@@ -1369,6 +1369,14 @@ Chaque valeur de la légende (score, synchronisation, accélération, phase, cha
 - **Absolu (autour de 0)** dans les réglages : toutes les unités sur la même échelle fixe −100 … +100, sans lissage, comme avant.
 - **Épaisseur automatique selon l'UT** (activée par défaut) : la plus courte unité la plus fine, la plus longue la plus épaisse (de 1 à 3,5 px, réparties entre les unités choisies et recalculées quand vous en ajoutez ou en retirez) ; mêmes épaisseurs pour les droites sur les prix. Décochée : une épaisseur unique, réglable.
 
+**Effet de bord à connaître : quand la courbe de référence bouge, toutes les courbes imbriquées bougent avec elle.** La position d'une unité part de la courbe de l'unité supérieure : si la 1J descend, la 4H et la 1H descendent aussi à l'écran, même si leurs propres inerties n'ont pas changé.
+
+[[illustration:mtfi-nest-shift|La 1J passe de +40 à +10 ; la 4H (−20) et la 1H (+60) ne changent pas. En imbriqué, leurs courbes descendent quand même ; en absolu, elles restent à plat.]]
+
+- Exemple : 4H −20 et 1H +60 sans changement, la 1J passe de +40 à +10. Avant : 4H tracée à 40 + 0,3 × (−20 − 40) = **22**, 1H à 22 + 0,21 × 80 = **38,8**. Après : 4H à 10 + 0,3 × (−20 − 10) = **1**, 1H à 1 + 0,21 × 80 = **17,8**.
+- Les deux courbes ont baissé de **21 points**, soit 0,7 × 30 : la 4H suit la 1J (−30), mais son écart à elle grandit (0,3 × 30 = +9) ; la 1H suit la 4H point pour point, puisque son propre écart à la 4H n'a pas bougé. En règle générale, une baisse de Δ de la référence déplace toutes les courbes imbriquées de (1 − a) × Δ.
+- Pour savoir si une unité a vraiment faibli, lisez sa valeur dans la légende (inertie brute), ou passez en **Absolu** dans les réglages : chaque courbe y est tracée à sa propre inertie, et seules celles qui changent réellement bougent.
+
 ## Sur les prix
 
 L'indicateur dessine aussi sur le graphique des prix, chaque élément pouvant être masqué dans ses réglages :
@@ -1380,11 +1388,77 @@ L'indicateur dessine aussi sur le graphique des prix, chaque élément pouvant �
 
 Chaque élément a sa bulle d'aide au survol.
 
-## La méthode, chiffrée
+## Le calcul d'une unité de temps, pas à pas
 
-Pour chaque unité de temps, sur ses bougies : pente de la régression linéaire des N dernières clôtures (14 par défaut), divisée par l'ATR(N) de la même unité. On obtient une pente « en ATR par bougie », comparable d'un symbole et d'une unité à l'autre. L'inertie vaut 100 × tanh(pente / 0,3) : 76 pour 0,3 ATR par bougie, 46 pour 0,15, bornée à ±100. L'accélération est la variation de l'inertie sur 3 bougies de l'unité.
+Chaque unité est calculée **seule, sur ses propres bougies**, avec les réglages par défaut (N = 14, pente de régression, normalisation par l'ATR, sensibilité 0,3, accélération sur 3 bougies). Exemple avec la **1H** d'un indice qui monte.
 
-Sur chaque bougie du graphique, chaque unité donne la valeur de sa dernière bougie **clôturée** (pas de valeur qui change après coup). Synchronisation = part du poids des unités de même signe que le score et d'inertie au moins égale au seuil de force (25).
+[[illustration:mtfi-regression|Les 14 dernières clôtures 1H, la droite qui passe au plus près d'elles (pente +12,4 points par bougie) et la bande d'un ATR (48,2 points) de part et d'autre.]]
+
+**Étape 1, les 14 clôtures.** On prend les clôtures des 14 dernières bougies 1H terminées : 18 537, 18 564, 18 557, 18 585, 18 580, 18 606, 18 601, 18 635, 18 635, 18 664, 18 655, 18 679, 18 682 et 18 708. Le prix monte, mais en dents de scie : certaines bougies reculent.
+
+**Étape 2, la pente de régression.** On cherche la droite qui passe au plus près des 14 points (moindres carrés). Sa pente dit **de combien de points elle monte à chaque bougie**, en tenant compte de toutes les clôtures et pas seulement de la première et de la dernière. Ici, la moyenne des clôtures vaut 18 620,6 et la droite va de 18 539,9 (bougie 1) à 18 701,3 (bougie 14) : +161,4 points en 13 intervalles, soit une **pente de +12,4 points par bougie 1H**.
+
+- En formule : pente = Σ (k − 6,5) × (C_k − moyenne) / Σ (k − 6,5)², k = 0 … 13 ; le dénominateur vaut 227,5 pour 14 bougies.
+- Avec la mesure « ROC » à la place : (dernière clôture − première) / 13 = (18 708 − 18 537) / 13 = 13,2 points par bougie ; plus simple, mais sensible au seul point de départ.
+
+**Étape 3, l'ATR de la même unité.** 12,4 points, est-ce beaucoup ? Cela dépend du symbole et de l'unité : 12 points par heure sur un indice à 18 600 n'ont rien à voir avec 12 points par jour sur une action à 50. On compare donc la pente à l'ATR(14) **de la même unité** : la moyenne de Wilder des 14 dernières amplitudes vraies des bougies 1H (plus haut − plus bas, élargi au gap avec la clôture précédente). Ici, **ATR = 48,2 points** : une bougie 1H bouge typiquement de 48 points.
+
+**Étape 4, la pente normalisée r.** r = pente ÷ ATR = 12,4 ÷ 48,2 = **0,257**. La droite monte d'un peu plus d'un quart d'ATR à chaque bougie. r n'a pas d'unité : 0,257 veut dire la même chose sur le DAX en 1H, sur l'EUR/USD en 4H ou sur Apple en 1 jour. Normalisation « écart-type » : on divise par l'écart-type des 14 dernières variations de clôture ; « 1 % du prix » : par 187 points ici (1 % de 18 708) (moins comparable d'une unité à l'autre).
+
+[[illustration:mtfi-tanh|La courbe 100 × tanh(r ÷ 0,3) : presque une droite près de 0, puis elle se tasse vers ±100. À la sensibilité (0,3), l'inertie vaut 76 ; à 0,15, 46.]]
+
+**Étape 5, l'inertie.** inertie = 100 × tanh(r ÷ sensibilité) = 100 × tanh(0,257 ÷ 0,3) = 100 × tanh(0,857) = **+69,5**. La tangente hyperbolique transforme r en une note bornée de −100 à +100 :
+
+- près de 0, elle est presque proportionnelle (r = 0,05 → 16,5 ; 0,10 → 32,2) ;
+- à r = sensibilité (0,3 ATR par bougie), l'inertie vaut **76** ; à la moitié (0,15), **46** ;
+- au-delà, elle sature : 0,45 → 90,5, 0,6 → 96,4, 0,9 → 99,5 ; une tendance très raide ne dépasse jamais 100, et un seul excès ne fait pas exploser l'échelle ;
+- la sensibilité règle ce point de bascule : à 0,15, la même pente donnerait 93,7 ; à 0,5, 47,3.
+
+Au-dessus de **+25** (seuil de force), le mouvement est jugé franc ; ici, +69,5 est une hausse forte.
+
+**Étape 6, l'accélération.** On refait les étapes 1 à 5 trois bougies 1H plus tôt (il y a 3 heures, sur la fenêtre de 14 bougies décalée d'autant) : l'inertie valait alors **+61,5**. Accélération = 69,5 − 61,5 = **+8** : la hausse se renforce. Une accélération négative avec une inertie positive veut dire que la hausse ralentit. Le « 3 » se compte en bougies de l'unité : 3 heures pour la 1H, 15 minutes pour la 5m, 3 jours pour la 1J.
+
+## Du calcul de l'unité aux bougies du graphique
+
+Le résultat de chaque unité est ensuite reporté sur les bougies du graphique affiché, sans changer de valeur.
+
+[[illustration:mtfi-carry|À gauche, la 4H sur un graphique 30 min : une valeur en marches (celle de la légende et du score) et la courbe tracée qui passe par chaque clôture 4H. À droite, la 5m sur un graphique 15 min : valeur brute en dents de scie et son lissage sur 3 bougies.]]
+
+- **Quelle bougie de l'unité ?** Sur chaque bougie du graphique, l'unité donne la valeur de sa **dernière bougie clôturée à la fin de cette bougie du graphique** (réglage « Bougies clôturées seulement », activé par défaut). Exemple, la 4H sur un graphique 30 min : la bougie 30 min de 10 h 00 (fin 10 h 30) voit la 4H de 04 h à 08 h, car celle de 08 h à 12 h n'est pas finie ; la bougie de 11 h 30 (fin 12 h 00) voit déjà celle de 08 h à 12 h, qui se termine au même instant. La valeur 4H reste donc la même sur 8 bougies 30 min, puis change d'un coup.
+- **Pas de repaint** : une valeur passée ne change jamais après coup, puisqu'elle ne dépend que de bougies déjà terminées. Décoché, chaque bougie voit la bougie de l'unité **en cours** (plus réactif, mais la dernière valeur bouge jusqu'à la clôture de l'unité).
+- **Même unité que le graphique** : les valeurs sont celles des bougies du graphique, une par une.
+- **Unité plus longue que le graphique** (4H ou 1J sur un graphique 30 min) : pour le **tracé** seulement, en affichage imbriqué, l'unité devient un point à la clôture de chacune de ses bougies (la bougie en cours à sa valeur du moment), et les points sont reliés par une courbe lisse qui passe par chacun sans le dépasser (interpolation cubique monotone). Exemple : clôtures 4H à +20 (08 h), +35 (12 h) et +52 (16 h) ; entre 12 h et 16 h, la courbe monte doucement de 35 vers 52 au lieu de rester en marche à 35. C'est un dessin : il rejoint déjà la clôture suivante, et son dernier segment se redessine tant que la bougie 4H en cours n'est pas finie.
+- **Unité plus courte que le graphique** (5m sur un graphique 15 min) : chaque bougie du graphique prend la dernière 5m finie, et cette valeur saute d'une bougie à l'autre. Pour le **tracé** seulement, en affichage imbriqué, elle est lissée par une moyenne exponentielle de 3 bougies : lissé = lissé précédent + 0,5 × (valeur − lissé précédent). Exemple : valeurs 40, 62, 18 → tracé 40, 51, 34,5.
+- **La légende ne lisse rien** : les valeurs affichées dans la légende et les bulles, et celles qui servent au score, à la synchronisation et à la phase, sont toujours les **inerties brutes** de la dernière bougie clôturée de chaque unité, sans moyenne ni interpolation. En affichage **Absolu**, les courbes elles-mêmes sont tracées sans lissage.
+- Une unité dont les bougies ne sont pas chargées, ou dont l'historique a moins de N bougies, n'a pas de valeur : elle est retirée du calcul sur ces bougies.
+
+## Poids, score et synchronisation
+
+**Les poids.** Chaque unité a un poids, réglable ; par défaut 5m **1**, 15m **1**, 1H **1,5**, 4H **2**, 1J **2** (total 7,5). Les grandes unités pèsent plus : leur mouvement est plus lent mais plus solide. Autres poids par défaut : 1m et 2m 0,5, 3m 0,75, 10m 1, 30m et 45m 1,25, 2H 1,6, 3H 1,75, 1S 2.
+
+**Le score** est la moyenne des inerties pondérée par ces poids. Avec 5m +62, 15m +55, 1H +69,5, 4H +40, 1J +31 : (1 × 62 + 1 × 55 + 1,5 × 69,5 + 2 × 40 + 2 × 31) / 7,5 = 363,25 / 7,5 = **+48,4**. Si la 1J n'avait pas de valeur, elle sortirait du calcul et le total des poids passerait à 5,5 : (62 + 55 + 104,25 + 80) / 5,5 = **+54,8**.
+
+**L'accélération globale** est la moyenne pondérée des accélérations, de la même façon : avec +6, +4, +8, +3 et +1, (6 + 4 + 1,5 × 8 + 2 × 3 + 2 × 1) / 7,5 = **+4,0**.
+
+**La synchronisation** est la part du poids des unités qui vont **dans le sens du score avec assez de force** : même signe que le score et inertie d'au moins 25 en valeur absolue.
+
+- Exemple 1 : les cinq unités sont positives et au moins à +25 → 7,5 / 7,5 = **100 %**.
+- Exemple 2 : 5m +10 et 15m +15 (trop faibles), le reste inchangé → seules 1H, 4H et 1J comptent : (1,5 + 2 + 2) / 7,5 = **73 %**.
+- Exemple 3 : en plus, la 4H tombe à +20 → (1,5 + 2) / 7,5 = **47 %**, sous le seuil de 60 % : le bandeau ne se teinte plus, et la phase ne peut plus être « Continuation ».
+
+**Petites et grandes unités.** Pour la règle d'opposition, les unités disponibles sont coupées en deux par durée : la moitié la plus courte (5m et 15m) et la moitié la plus longue (4H et 1J) ; avec un nombre impair, celle du milieu (1H) n'est dans aucun groupe. Petites = (62 + 55) / 2 = **+58,5** ; grandes = (2 × 40 + 2 × 31) / 4 = **+35,5**.
+
+## La phase, règle par règle
+
+La phase de la bougie est donnée par **la première règle vraie**, dans cet ordre. Seuils par défaut : force 25, stagnation 15, synchronisation 60 %, accélération opposée 20.
+
+[[illustration:mtfi-phase|Les cinq règles dans l'ordre, avec les chiffres de l'exemple : la règle 4 est la première vraie, la phase est « Continuation haussière ▲ ».]]
+
+- **Règle 1, opposition → Retournement possible.** Petites et grandes unités de signes opposés, chacune au moins à 25 en valeur absolue. Exemple : 5m −45, 15m −38, 1H +10, 4H +50, 1J +42 → petites −41,5, grandes +46 : **Retournement possible à la baisse ▼**, dans le sens des petites unités, qui partent les premières.
+- **Règle 2, score faible → Stagnation.** |score| < 15. Exemple : 5m +20, 15m −10, 1H +12, 4H +8, 1J +10 → score = (20 − 10 + 18 + 16 + 20) / 7,5 = **+8,5** : **Stagnation (biais haussier)**, car le score atteint la moitié du seuil (7,5) ; à +5, ce serait « Stagnation » sans biais.
+- **Règle 3, freinage → Retournement possible.** Accélération × signe du score ≤ −20 : l'inertie recule fortement contre le mouvement. Exemple : score +48,4 mais accélération −25 → −25 ≤ −20 : **Retournement possible à la baisse ▼**, dans le sens de l'accélération.
+- **Règle 4, élan aligné → Continuation.** Synchronisation ≥ 60 % et accélération × signe du score ≥ −2 (une accélération opposée de moins de 10 % du seuil compte comme nulle : le bruit d'une inertie déjà proche de ±100). Exemple : synchronisation 100 %, accélération +4,0 → **Continuation haussière ▲**.
+- **Règle 5, sinon → Essoufflement.** Le score garde son sens mais l'élan ou l'alignement manque. Exemple : même bougie avec une accélération de −8 (règle 3 : −8 > −20, fausse ; règle 4 : −8 < −2, fausse) → **Essoufflement haussier ▲** ; de même avec une synchronisation de 47 % (exemple 3 ci-dessus), même si l'accélération est positive.
 
 ## Exemple chiffré
 

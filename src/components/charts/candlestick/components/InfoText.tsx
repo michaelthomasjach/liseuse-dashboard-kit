@@ -85,6 +85,13 @@ export function InfoText({ children }: InfoTextProps) {
       flushList();
       continue;
     }
+    // `[[illustration:…]]` : une image de la page d'aide (IndicatorHelpArticle) ; ailleurs (volet du sélecteur,
+    // bulles), rien plutôt que la balise brute.
+    if (/^\[\[illustration:[\w-]+(?:\|[^\]]*)?\]\]$/.test(line)) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
     if (line.startsWith("## ")) {
       flushParagraph();
       flushList();

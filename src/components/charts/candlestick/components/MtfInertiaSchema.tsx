@@ -8,7 +8,7 @@ import { uiText } from "../uiText";
 export function MtfInertiaSchema() {
   const t = "var(--lq-color-text, currentColor)";
   const m = "var(--lq-color-text-muted, #888)";
-  const a = "#9a7fd1"; // couleur de la courbe 1H dans le panneau (palette par défaut)
+  const a = "#30a46c"; // couleur de la courbe 1H dans le panneau (palette par défaut, mtfInertia.ts)
   const up = "var(--lq-color-up, #089981)";
   // Clôtures 1H de l'exemple (14 points, en hausse irrégulière) et droite de régression.
   const closes = [40, 52, 47, 63, 58, 70, 66, 82, 77, 95, 90, 104, 110, 118];
@@ -22,11 +22,11 @@ export function MtfInertiaSchema() {
   const y1 = mean + slope * xm;
   const band = 22;
   const bars = [
-    { tf: "5m", v: 62, c: "#6c87c9" },
-    { tf: "15m", v: 55, c: "#4fa3a5" },
+    { tf: "5m", v: 62, c: "#f76b15" },
+    { tf: "15m", v: 55, c: "#3e8ed0" },
     { tf: "1H", v: 69.5, c: a },
-    { tf: "4H", v: 40, c: "#e0a95c" },
-    { tf: uiText("1J", "1D", "1D"), v: 31, c: "#c96c8f" },
+    { tf: "4H", v: 40, c: "#e5484d" },
+    { tf: uiText("1J", "1D", "1D"), v: 31, c: t },
   ];
   const tanhPts = Array.from({ length: 41 }, (_, k) => {
     const r = (k - 20) / 20; // −1 … 1 (pente normalisée)
@@ -35,7 +35,7 @@ export function MtfInertiaSchema() {
   const rx = 300 + ((0.257 + 1) / 2) * 140;
   const ry = 200 - 30 - 28 * Math.tanh(0.257 / 0.3);
   return (
-    <svg viewBox="0 0 770 232" width="100%" role="img" aria-label={uiText("Schéma du calcul de l'inertie multi-UT", "Diagram of the multi-timeframe inertia calculation", "Esquema del cálculo")} style={{ fontFamily: "inherit", fontSize: 11, maxWidth: 820 }}>
+    <svg viewBox="0 0 770 232" width="100%" role="img" aria-label={uiText("Schéma du calcul de l'inertie multi-UT", "Diagram of the multi-timeframe inertia calculation", "Esquema del cálculo")} style={{ fontFamily: "inherit", fontSize: 11, display: "block" }}>
       <text x={18} y={18} fill={t} fontWeight={600}>{uiText("1. Une UT (1H) : ses 14 clôtures", "1. One timeframe (1H): its 14 closes", "1. Una UT (1H): sus 14 cierres")}</text>
       <polygon points={`${px(0)},${py(y0 + band)} ${px(n - 1)},${py(y1 + band)} ${px(n - 1)},${py(y1 - band)} ${px(0)},${py(y0 - band)}`} fill={a} opacity={0.12} />
       <line x1={px(0)} y1={py(y0 + band)} x2={px(n - 1)} y2={py(y1 + band)} stroke={a} strokeDasharray="3 3" opacity={0.6} />

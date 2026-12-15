@@ -30,7 +30,7 @@ export function MtfInertiaNestSchema() {
   const last = n - 1;
   const lx = px(last);
   return (
-    <svg viewBox="0 0 770 232" width="100%" role="img" aria-label={uiText("Schéma de l'affichage imbriqué", "Diagram of the nested display", "Esquema de la vista anidada")} style={{ fontFamily: "inherit", fontSize: 11, maxWidth: 820 }}>
+    <svg viewBox="0 0 770 232" width="100%" role="img" aria-label={uiText("Schéma de l'affichage imbriqué", "Diagram of the nested display", "Esquema de la vista anidada")} style={{ fontFamily: "inherit", fontSize: 11, display: "block" }}>
       <text x={x0} y={16} fill={t} fontWeight={600}>{uiText("Affichage imbriqué : chaque UT autour de l'UT supérieure", "Nested display: each timeframe around the higher one", "Vista anidada")}</text>
       {[100, 0, -100].map((v) => (
         <g key={v}>

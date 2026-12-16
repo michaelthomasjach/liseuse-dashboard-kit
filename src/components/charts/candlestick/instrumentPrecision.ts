@@ -83,8 +83,18 @@ type Detected =
   | { type: "fineCommodity"; decimals: number }
   | { type: "other" };
 
+/** Type d'actif ramené à un code : les libellés affichés (« Devise », « Currency », « Action », « Taux »…) comptent aussi. */
+function normalizedKind(kind: string | null | undefined): string {
+  const k = (kind ?? "").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/^(FX|FOREX|CURRENCY|CURRENCIES|CCY|DEVISES?|DIVISAS?)$/.test(k)) return "FX";
+  if (/^(STOCK|STOCKS|EQUITY|ACTIONS?|ACCION(ES)?)$/.test(k)) return "STOCK";
+  if (/^(RATES?|BONDS?|YIELDS?|TAUX|TASAS?|OBLIGATIONS?)$/.test(k)) return "RATE";
+  if (/^(CRYPTOS?|CRYPTOCURRENCY|CRIPTOS?)$/.test(k)) return "CRYPTO";
+  return k;
+}
+
 function detect(info: InstrumentPriceInfo): Detected {
-  const kind = (info.kind ?? "").trim().toUpperCase();
+  const kind = normalizedKind(info.kind);
   // Une action ou un ETF au ticker trompeur (« DX », « OP ») n'est ni un indice dollar ni une crypto.
   const equity = kind === "STOCK" || kind === "ETF" || kind === "EQUITY";
   const { raw, compact } = info.symbol && !equity ? bareTicker(info.symbol) : { raw: "", compact: "" };
@@ -100,7 +110,7 @@ function detect(info: InstrumentPriceInfo): Detected {
   if (/^[A-Z]{2}\d{1,2}[YM]$/.test(compact) || /^\^(TNX|TYX|FVX|IRX)$/.test(raw)) return { type: "rate" };
   const cryptoBase = /^([A-Z0-9]{2,6})(USDT|USDC|USD|EUR|BTC)$/.exec(compact)?.[1];
   if (kind === "CRYPTO" || (cryptoBase && CRYPTO_BASES.has(cryptoBase)) || CRYPTO_BASES.has(compact)) return { type: "crypto" };
-  if (kind === "FX" || kind === "FOREX" || kind === "CURRENCY") {
+  if (kind === "FX") {
     const q = (info.currency ?? "").toUpperCase();
     return { type: "fx", base: "", quote: CURRENCIES.has(q) ? q : "" };
   }
@@ -114,7 +124,8 @@ function detect(info: InstrumentPriceInfo): Detected {
 /** Décimales du pip d'une paire : 2 contre le yen et les devises à gros nombres, 4 sinon. Une paire cotée sous 0,1
  *  (JPY/USD 0,006631) garde ses chiffres significatifs. */
 function pipDecimals(quote: string, price: number | null | undefined): number {
-  const pip = HUNDREDTH_PIP.has(quote) ? 2 : 4;
+  // Devise de cotation inconnue (paire nommée « Dollar / yen ») : un cours de 50 ou plus est coté en gros nombres.
+  const pip = HUNDREDTH_PIP.has(quote) || (quote === "" && typeof price === "number" && price >= 50) ? 2 : 4;
   return typeof price === "number" && price > 0 && price < 0.1 ? Math.max(pip, significantDecimals(price, 4)) : pip;
 }
 

@@ -18,6 +18,9 @@ describe("instrumentPriceDecimals", () => {
     expect(instrumentPriceDecimals({ symbol: "USD/HUF" })).toBe(2);
     expect(instrumentPriceDecimals({ symbol: "USDKRW" })).toBe(2);
     expect(instrumentPriceDecimals({ symbol: "Dollar / yen", kind: "FX", currency: "JPY" })).toBe(2);
+    expect(instrumentPriceDecimals({ symbol: "Dollar / yen", kind: "Devise", price: 161.4 })).toBe(2);
+    expect(instrumentPriceDecimals({ symbol: "Euro / dollar", kind: "Devise", price: 1.0694 })).toBe(4);
+    expect(instrumentPriceDecimals({ symbol: "Taux US 10 ans", kind: "Taux", price: 4.25 })).toBe(3);
   });
   it("garde les chiffres significatifs d'une paire cotée sous 0,1", () => {
     expect(instrumentPriceDecimals({ symbol: "JPYUSD", price: 0.006631 })).toBe(6);

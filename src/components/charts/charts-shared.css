@@ -6455,3 +6455,105 @@ button.lq-chart__legend-item {
 .lq-chart__pane-readout-item--up { color: var(--lq-color-up); }
 .lq-chart__pane-readout-item--down { color: var(--lq-color-down); }
 .lq-chart__pane-readout-item--muted { color: var(--lq-color-text-muted); }
+
+/* --- Reflet sur le texte des boutons du graphique et de ses fenêtres ------------------------------
+   Au survol, une bande de lumière balaie le libellé une fois, de gauche à droite (420 ms). Sans
+   toucher au DOM : tout se passe dans l'animation, qui pose le temps d'un passage un fond en
+   dégradé détouré au texte (`background-clip: text` sur le premier calque seulement, le second
+   calque transparent garde la couleur de fond du bouton sur toute sa surface) et rend l'encre du
+   texte transparente. Une déclaration d'animation l'emporte sur les règles ordinaires : un survol
+   qui réécrit `background` ne peut pas effacer le texte, et tout revient tel quel à la fin.
+   Le reflet est l'encre du bouton mêlée à sa couleur de fond (`--lq-shine-bg`) : il contraste avec
+   le texte sur un bouton plein comme sur un bouton clair, jour, nuit et e-ink. Aucun changement de
+   largeur, rien au toucher (`hover: hover`), rien si l'utilisateur réduit les animations.
+   `:where` : spécificité nulle, pour que les fonds propres à chaque bouton ci-dessous l'emportent. */
+:where(
+  .lq-chart__indicator-preview-add,
+  .lq-chart__confirm-button,
+  .lq-chart__reset-button,
+  .lq-chart__placement-cancel,
+  .lq-ind-settings__button,
+  .lq-ind-settings__default,
+  .lq-dropdown-panel__footer-action,
+  .lq-ws-layouts__btn,
+  .lq-tour__next,
+  .lq-tour__skip,
+  .lq-quant__save,
+  .lq-script-example__run-button,
+  .lq-report-panel__print,
+  :is(.lq-chart, .lq-chart-workspace, .lq-chart-settings, .lq-chart-settings__row, .lq-chart-settings__templates, .lq-chart-settings__footer, .lq-ind-settings, .lq-script-window, .lq-script-docs-ask) .lq-button:not(.lq-button--link)
+) {
+  --lq-shine-bg: var(--lq-color-panel);
+  --lq-shine-glint: color-mix(in oklab, currentColor 30%, var(--lq-shine-bg));
+}
+.lq-chart__indicator-preview-add {
+  --lq-shine-bg: var(--lq-color-text);
+}
+.lq-chart__confirm-button,
+.lq-ind-settings__button--primary,
+.lq-button.lq-button--selected {
+  --lq-shine-bg: var(--lq-color-fill);
+}
+.lq-tour__next,
+.lq-ws-layouts__btn--primary,
+.lq-chart__placement-cancel:not(.lq-chart__placement-confirm ~ .lq-chart__placement-cancel) {
+  --lq-shine-bg: var(--lq-color-accent);
+}
+.lq-dropdown-panel__footer-action {
+  --lq-shine-bg: var(--lq-color-bg);
+}
+.lq-button--toned:not(.lq-button--outline, .lq-button--ghost, .lq-button--link) {
+  --lq-shine-bg: var(--lq-button-fill);
+}
+
+@keyframes lq-text-shine {
+  from {
+    background-image: linear-gradient(105deg, currentColor 0 42%, var(--lq-shine-glint) 48% 52%, currentColor 58% 100%), linear-gradient(transparent, transparent);
+    background-size: 300% 100%, auto;
+    background-repeat: no-repeat;
+    background-position: 100% 0, 0 0;
+    -webkit-background-clip: text, border-box;
+    background-clip: text, border-box;
+    -webkit-text-fill-color: transparent;
+  }
+  to {
+    background-image: linear-gradient(105deg, currentColor 0 42%, var(--lq-shine-glint) 48% 52%, currentColor 58% 100%), linear-gradient(transparent, transparent);
+    background-size: 300% 100%, auto;
+    background-repeat: no-repeat;
+    background-position: 0 0, 0 0;
+    -webkit-background-clip: text, border-box;
+    background-clip: text, border-box;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    :is(
+      .lq-chart__indicator-preview-add,
+      .lq-chart__confirm-button,
+      .lq-chart__reset-button,
+      .lq-chart__placement-cancel,
+      .lq-ind-settings__button,
+      .lq-ind-settings__default,
+      .lq-dropdown-panel__footer-action,
+      .lq-ws-layouts__btn,
+      .lq-tour__next,
+      .lq-tour__skip,
+      .lq-quant__save,
+      .lq-script-example__run-button,
+      .lq-report-panel__print,
+      :is(.lq-chart, .lq-chart-workspace, .lq-chart-settings, .lq-chart-settings__row, .lq-chart-settings__templates, .lq-chart-settings__footer, .lq-ind-settings, .lq-script-window, .lq-script-docs-ask) .lq-button:not(.lq-button--link, .lq-button--loading)
+    ):hover:not(:disabled, [aria-disabled="true"], .lq-ui-highlight) {
+      animation: lq-text-shine 420ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
+
+  /* Le « + » de « Ajouter au graphique » fait un quart de tour pendant le reflet. */
+  .lq-chart__indicator-preview-add > svg {
+    transition: transform 300ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .lq-chart__indicator-preview-add:hover:not(:disabled) > svg {
+    transform: rotate(90deg);
+  }
+}

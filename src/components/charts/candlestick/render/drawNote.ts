@@ -1,4 +1,5 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
+import { canvasPrice } from "./canvasTextScale";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { drawDrawingText } from "../drawingRender";
 
@@ -37,7 +38,7 @@ export function drawNoteDrawings(ctx: CanvasRenderingContext2D, params: RenderCa
     ctx.fill();
     ctx.restore();
 
-    const labelSource = dr.lineType === "priceNote" ? { ...dr, text: `${dr.y1.toFixed(2)}  ${dr.text}` } : dr;
+    const labelSource = dr.lineType === "priceNote" ? { ...dr, text: `${canvasPrice(dr.y1)}  ${dr.text}` } : dr;
     drawDrawingText(ctx, labelSource, x2, y2, x2, y2, lineColor, fontFamily);
   }
 }

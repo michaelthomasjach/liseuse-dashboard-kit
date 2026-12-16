@@ -43,7 +43,7 @@ import { drawSrBounce } from "./drawSrBounce";
 import type { IndicatorBounceZone } from "../interfaces/IndicatorBounceZone.interface";
 import type { IndicatorRangeDetectionPoint } from "../interfaces/IndicatorRangeDetectionPoint.interface";
 import type { IndicatorExpectedVolatilityPoint } from "../interfaces/IndicatorExpectedVolatilityPoint.interface";
-import { textPx } from "./canvasTextScale";
+import { canvasPrice, textPx } from "./canvasTextScale";
 import { drawProjectedCandles, drawProjectionStart, projectedCandlesDrawnApart } from "./drawProjectedCandles";
 
 // "gaps"/"parabolicSar"/"pivotPoints" are point-based (a rectangle, a dot, or a single flat
@@ -566,11 +566,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
         }
         if (indicator.kind === "supertrendStrategy") {
           // Trades de la stratégie (zones, SL, entrée, TP1-3, étiquettes du dernier trade), sous les étiquettes ▲B / ▼S.
-          const priceText = (v: number) => {
-            const abs = Math.abs(v);
-            return String(Number(v.toFixed(abs >= 100 ? 2 : abs >= 1 ? 4 : 6)));
-          };
-          drawSupertrendStrategy(ctx, points as { i: number; value: IndicatorSupertrendStrategyPoint }[], indicator, params, style, priceText);
+          drawSupertrendStrategy(ctx, points as { i: number; value: IndicatorSupertrendStrategyPoint }[], indicator, params, style, canvasPrice);
         }
       } else if (indicator.kind === "chandelierExit") {
         // Two *broken* lines (only one active per bar, selected by `dir` — see
@@ -824,7 +820,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
           ctx.lineTo(dims.boundedWidth, y);
           ctx.stroke();
           ctx.fillStyle = levelColor;
-          ctx.fillText(`${level.price.toFixed(2)} ×${level.touchCount}`, x0 + 2, y - 2);
+          ctx.fillText(`${canvasPrice(level.price)} ×${level.touchCount}`, x0 + 2, y - 2);
         }
         ctx.restore();
       } else if (indicator.kind === "confluence") {

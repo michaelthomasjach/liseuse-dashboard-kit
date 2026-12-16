@@ -76,6 +76,7 @@ import { hideDrawingLabels, hideIndicatorLabels } from "./candlestick/chartLabel
 import { MAX_FUTURE_CANDLES_PER_SEGMENT, MAX_FUTURE_CANDLES_PER_SYMBOL, futureCandlesEdgeScroll, futureCandlesRoomShift } from "./candlestick/futureCandles";
 import { useClosePulse } from "./candlestick/hooks/useClosePulse";
 import { useCorrelationSetup } from "./candlestick/hooks/useCorrelationSetup";
+import { instrumentPriceDecimals } from "./candlestick/instrumentPrecision";
 import { useRenderCandlestickChart } from "./candlestick/hooks/useRenderCandlestickChart";
 import { useSidePanel } from "./candlestick/hooks/useSidePanel";
 import { useChartScripting } from "./candlestick/hooks/useChartScripting";
@@ -749,8 +750,20 @@ function CandlestickChartBody({
   // "60,00" but cut four-digit prices ("1 234,56") down to their last characters. Estimated from
   // the label's length (the axis figures are tabular, ~6.5 px a character at the axis' 0.7rem) plus
   // the tick and its gap, so it costs no measurement pass.
+  // Précision des cours : celle de l'hôte (`formatPrice`), sinon celle de l'instrument d'après son nom et son dernier
+  // cours (paire de devises au pip : 1.0612 ; contre le yen : 151.23 ; action : 2 décimales). Même fonction d'un
+  // rendu à l'autre tant que la précision ne change pas.
+  const defaultPriceDecimals = instrumentPriceDecimals({ symbol, price: data.length > 0 ? data[data.length - 1].close : null });
+  const pFmt = useMemo(() => formatPrice ?? ((v: number) => v.toFixed(defaultPriceDecimals)), [formatPrice, defaultPriceDecimals]);
+  // Pour le canvas : une fonction qui ne change que si l'écriture des cours change (un `formatPrice` recréé à chaque
+  // rendu par l'hôte ne repeint pas tout le graphique à chaque rendu).
+  const pFmtRef = useRef(pFmt);
+  pFmtRef.current = pFmt;
+  const pFmtSample = pFmt(-1234.567891);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const canvasPriceFormat = useMemo(() => (v: number) => pFmtRef.current(v), [pFmtSample]);
   const widestPriceLabel = useMemo(() => {
-    const fmt = formatPrice ?? ((v: number) => v.toFixed(2));
+    const fmt = pFmt;
     let high = -Infinity;
     let low = Infinity;
     for (const candle of data) {
@@ -759,7 +772,7 @@ function CandlestickChartBody({
     }
     if (!Number.isFinite(high)) return 0;
     return Math.max(fmt(high).length, fmt(low).length);
-  }, [data, formatPrice]);
+  }, [data, pFmt]);
   const narrowAxisRight0 = Math.min(rawDims.margin.right, Math.max(PRICE_AXIS_WIDTH_MOBILE, Math.ceil(widestPriceLabel * 6.5 + 10)));
   // Texte agrandi (Toile → Taille du texte, ou taille du texte des échelles au-dessus de 0.7rem) : la colonne des prix
   // s'élargit pour le prix le plus long, à la taille de l'axe ou des pastilles (dernier prix, réticule), la plus grande.
@@ -2370,6 +2383,7 @@ function CandlestickChartBody({
     wrapperRef: ref,
     themeTick,
     textScale: fontScales.chartText,
+    priceFormat: canvasPriceFormat,
     selectedDrawingIds: renderSelectedDrawingIds,
     selectedIndicatorId,
     daySeparators,
@@ -2913,7 +2927,6 @@ function CandlestickChartBody({
   const dFmtBase = formatDate ?? dayMonthYearFormat(locale);
   const intradayCandles = data.length > 1 && data[data.length - 1].date.getTime() - data[data.length - 2].date.getTime() < 86_400_000;
   const dFmt = chartStyleDateFormatter(appliedStyle, intradayCandles, dFmtBase) ?? dFmtBase;
-  const pFmt = formatPrice ?? ((v: number) => v.toFixed(2));
   // Même identité d'un rendu à l'autre : passé tel quel aux en-têtes de panneau mémoïsés
   // (StablePaneHeaders). Et un seul formateur d3, au lieu d'un nouveau à chaque valeur affichée.
   const vFmt = formatVolume ?? DEFAULT_VOLUME_FORMAT;

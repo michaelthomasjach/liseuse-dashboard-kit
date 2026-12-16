@@ -16,7 +16,7 @@ import { drawVolumeAndPanes } from "./drawVolumeAndPanes";
 import { drawIndicatorProjections } from "./drawIndicatorProjections";
 import { drawReplayMask } from "./drawReplayMask";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
-import { setCanvasTextScale } from "./canvasTextScale";
+import { setCanvasPriceFormat, setCanvasTextScale } from "./canvasTextScale";
 
 /** The fields that follow the mouse. The main canvas is painted without them; the crosshair
  *  they describe goes on its own thin canvas above it (`renderCrosshair`), so moving the mouse
@@ -64,6 +64,7 @@ export function renderCandlestickChart(canvas: HTMLCanvasElement, wrapper: HTMLE
   if (dims.boundedWidth <= 0 || plotBoundedHeight <= 0) return null;
   // Taille des textes de ce graphique (étiquettes, libellés des dessins), lue par `textPx` pendant tout le dessin.
   setCanvasTextScale(params.textScale);
+  setCanvasPriceFormat(params.priceFormat);
 
   const dpr = window.devicePixelRatio || 1;
   fitCanvas(canvas, dims.boundedWidth, plotBoundedHeight, dpr);
@@ -136,6 +137,7 @@ export function renderCrosshair(canvas: HTMLCanvasElement, params: RenderCandles
   const outsideData = crosshairIndex !== hoverIndex;
   if (dims.boundedWidth <= 0 || plotBoundedHeight <= 0) return;
   setCanvasTextScale(params.textScale);
+  setCanvasPriceFormat(params.priceFormat);
   const dpr = window.devicePixelRatio || 1;
   fitCanvas(canvas, dims.boundedWidth, plotBoundedHeight, dpr);
   const ctx = canvas.getContext("2d");

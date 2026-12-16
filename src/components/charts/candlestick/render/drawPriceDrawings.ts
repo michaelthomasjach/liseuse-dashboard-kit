@@ -45,7 +45,7 @@ import { drawPriceLabelDrawings } from "./drawPriceLabel";
 import { drawTableDrawings } from "./drawTable";
 import { drawHighlighterPreview, drawShapeDrawings, drawShapePreview } from "./drawShapes";
 import { SHAPE_LINE_TYPES } from "../shapeGeometry";
-import { textPx } from "./canvasTextScale";
+import { canvasPrice, textPx } from "./canvasTextScale";
 import { drawSupportResistance } from "./drawSupportResistance";
 import { srAutoActive } from "../supportResistance";
 import { deviationDashArray, deviationLineWidthOf, deviationOf } from "../lineDeviation";
@@ -367,7 +367,7 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
           ctx.lineTo(x2, y);
           ctx.stroke();
           ctx.fillStyle = lineColor;
-          ctx.fillText(`${(ratio * 100).toFixed(1)}% · ${price.toFixed(2)}`, Math.max(x1, x2) - 4, y - 3);
+          ctx.fillText(`${(ratio * 100).toFixed(1)}% · ${canvasPrice(price)}`, Math.max(x1, x2) - 4, y - 3);
         }
         ctx.restore();
       }
@@ -422,7 +422,7 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
           ctx.lineTo(levelX2, y);
           ctx.stroke();
           ctx.fillStyle = lineColor;
-          ctx.fillText(`${(ratio * 100).toFixed(1)}% · ${price.toFixed(2)}`, levelX2 - 4, y - 3);
+          ctx.fillText(`${(ratio * 100).toFixed(1)}% · ${canvasPrice(price)}`, levelX2 - 4, y - 3);
         }
         ctx.restore();
       }
@@ -638,16 +638,16 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
       ctx.textBaseline = "bottom";
       ctx.fillStyle = textColor;
       ctx.font = `600 ${textPx(11)}px ${fontFamily}`;
-      ctx.fillText(dr.y1.toFixed(2), ax + 6, ay - 4);
+      ctx.fillText(canvasPrice(dr.y1), ax + 6, ay - 4);
       ctx.font = `400 ${textPx(10)}px ${fontFamily}`;
       ctx.fillText(fmtDate(dr.x1), ax + 6, ay + 12);
 
       ctx.fillStyle = pctChange >= 0 ? colorUp : colorDown;
       ctx.font = `600 ${textPx(11)}px ${fontFamily}`;
-      ctx.fillText(`${sign}${(dr.y2 - dr.y1).toFixed(2)} (${sign}${pctChange.toFixed(2)}%) en ${days}j`, bx + 6, by - 12);
+      ctx.fillText(`${sign}${canvasPrice(dr.y2 - dr.y1)} (${sign}${pctChange.toFixed(2)}%) en ${days}j`, bx + 6, by - 12);
       ctx.fillStyle = textColor;
       ctx.font = `400 ${textPx(10)}px ${fontFamily}`;
-      ctx.fillText(`${dr.y2.toFixed(2)} · ${fmtDate(dr.x2)}`, bx + 6, by + 4);
+      ctx.fillText(`${canvasPrice(dr.y2)} · ${fmtDate(dr.x2)}`, bx + 6, by + 4);
       ctx.restore();
 
       drawDrawingText(ctx, dr, ax, ay, bx, by, lineColor, fontFamily);

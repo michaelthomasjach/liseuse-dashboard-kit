@@ -3,9 +3,8 @@ import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface"
 import { patternTarget, PATTERN_TARGET_TYPES, targetProjectionOn } from "../patternTargets";
 import { drawPillLabel } from "../drawingRender";
 import { clampTagCenter, PILL_HEIGHT, pillRectAt } from "../tagPlacement";
-import { textPx } from "./canvasTextScale";
+import { canvasPrice, textPx } from "./canvasTextScale";
 
-const formatPrice = (v: number): string => v.toLocaleString("fr-FR", { maximumFractionDigits: Math.abs(v) >= 100 ? 2 : 4 });
 
 /**
  * Option « Projection de l'objectif théorique » des figures chartistes (`targetProjection`) : flèche verticale du niveau
@@ -64,7 +63,7 @@ export function drawPatternTargets(ctx: CanvasRenderingContext2D, params: Render
       ctx.stroke();
       ctx.restore();
       // Au bout de la ligne, à droite ; ramené entier dans le panneau, à 6 px des bords, s'il en sortait.
-      const text = `${level.label} ${formatPrice(level.price)}`;
+      const text = `${level.label} ${canvasPrice(level.price)}`;
       ctx.save();
       ctx.font = `700 ${textPx(10)}px ${fontFamily}`;
       const { w } = pillRectAt(0, 0, ctx.measureText(text).width);

@@ -1,5 +1,6 @@
 import type { TrendLineDrawing } from "./interfaces/TrendLineDrawing.interface";
 import type { DataPoint } from "./interfaces/DataPoint.interface";
+import { canvasPrice } from "./render/canvasTextScale";
 
 /** A "priceLabel" placed in two clicks: its anchor (x1/y1, the price shown) and its label (x2/y2) are apart,
  *  joined by a leader line. One whose two points coincide is the original single-click marker (bubble on the
@@ -11,7 +12,7 @@ export function isOffsetPriceLabel(dr: TrendLineDrawing): boolean {
 /** What a "priceLabel" shows: its own `text` when one was given (an app labelling a move, say « −9,67 % »),
  *  otherwise the anchor's price, recomputed from `y1` on every render. */
 export function priceLabelText(dr: TrendLineDrawing): string {
-  return dr.text?.trim() ? dr.text : dr.y1.toFixed(2);
+  return dr.text?.trim() ? dr.text : canvasPrice(dr.y1);
 }
 
 /** All of a drawing's points in path order — the shape every multi-point tool's rendering/

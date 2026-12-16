@@ -13,6 +13,7 @@ import type { Candle } from "../candlestick/interfaces/Candle.interface";
 import type { SymbolProfile } from "./SymbolProfile.interface";
 import { getIndicatorLanguage } from "../candlestick/indicatorLanguage";
 import { uiLocale, uiText } from "../candlestick/uiText";
+import { instrumentPriceDecimals } from "../candlestick/instrumentPrecision";
 
 /** Format des pourcentages du profil dans la langue de l'interface : le format par défaut de `PriceChangeTag`
  *  (« 2,40 % ») en français, « 2.40% » en anglais, « 2,40 % » en espagnol. */
@@ -114,6 +115,7 @@ export function SymbolProfilePanel({
 }: SymbolProfilePanelProps) {
   // The docked column is the only copy with somewhere bigger to go — see `layout`'s own doc.
   const canExpand = layout === "docked";
+  const priceDecimals = instrumentPriceDecimals({ symbol: profile?.ticker ?? symbol, kind: profile?.instrumentType, price });
   const showFinancials = layout !== "docked";
   const [priceRange, setPriceRange] = useState(DEFAULT_PRICE_RANGE);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
@@ -194,11 +196,12 @@ export function SymbolProfilePanel({
 
       {price !== null && (
         <div className="lq-chart-workspace__symbol-profile-price-row">
-          <span className="lq-chart-workspace__symbol-profile-price">{price.toFixed(2)}</span>
+          {/* À la précision de l'instrument : EUR/USD 1.0612, USD/JPY 151.23, une action 231.40. */}
+          <span className="lq-chart-workspace__symbol-profile-price">{price.toFixed(priceDecimals)}</span>
           {change !== null && changePercent !== null && (
             <span className="lq-chart-workspace__symbol-profile-change">
               {change >= 0 ? "+" : ""}
-              {change.toFixed(2)} <PriceChangeTag value={changePercent} format={pctFormat} />
+              {change.toFixed(priceDecimals)} <PriceChangeTag value={changePercent} format={pctFormat} />
             </span>
           )}
         </div>

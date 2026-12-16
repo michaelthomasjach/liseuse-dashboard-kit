@@ -16,7 +16,8 @@ import type { ChartStyleSettings } from "../chartStyle";
 import type { OverlayDataPoint, TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
 import { CHART_DISPLAY_MODES, type ChartDisplayModeDef } from "../chartModes";
 import { volumeLabel } from "../indicatorLanguage";
-import { uiText } from "../uiText";
+import { uiLocale, uiText } from "../uiText";
+import { instrumentPriceDecimals, priceFormatterFor } from "../instrumentPrecision";
 import { Modal } from "../../../primitives/Modal";
 
 /** A comparison overlay's own quote at `at` (the hovered candle, else the last one): its last point
@@ -408,6 +409,8 @@ export function ChartLegend({
             itself would. */}
         {symbolOverlays.map((dr) => {
           const quote = ohlcCandle ? overlayQuoteAt(sortedOverlaySeries.get(dr.id) ?? [], ohlcCandle.date) : null;
+          // Cours du symbole comparé à sa propre précision (EUR/USD 1,0612 à côté d'une action à 2 décimales).
+          const oFmt = priceFormatterFor(instrumentPriceDecimals({ symbol: dr.overlaySymbol ?? dr.overlaySymbolName, price: quote?.point.value }), uiLocale());
           const overlayModeEntry = CHART_DISPLAY_MODES.find((m) => m.mode === (dr.overlayDisplayMode ?? "line")) ?? lineModeEntry;
           return (
           <div
@@ -465,11 +468,11 @@ export function ChartLegend({
                 <span className={["lq-chart__symbol-info-ohlc", quote.delta >= 0 ? "lq-chart__symbol-info-ohlc--up" : "lq-chart__symbol-info-ohlc--down"].join(" ")}>
                   {quote.hasOHLC && !mobile && (
                     <>
-                      O {pFmt(quote.point.open!)} H {pFmt(quote.point.high!)} L {pFmt(quote.point.low!)} C{" "}
+                      O {oFmt(quote.point.open!)} H {oFmt(quote.point.high!)} L {oFmt(quote.point.low!)} C{" "}
                     </>
                   )}
-                  {pFmt(quote.point.value)} {quote.sign}
-                  {pFmt(quote.delta)} ({quote.sign}
+                  {oFmt(quote.point.value)} {quote.sign}
+                  {oFmt(quote.delta)} ({quote.sign}
                   {quote.deltaPct.toFixed(2)}%)
                 </span>
               )}

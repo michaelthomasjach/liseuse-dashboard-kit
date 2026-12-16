@@ -1,4 +1,5 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
+import { canvasPrice } from "./canvasTextScale";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { drawPillLabel } from "../drawingRender";
 
@@ -68,7 +69,7 @@ export function drawRangeForecastDrawings(ctx: CanvasRenderingContext2D, params:
     ctx.arc(start.x, start.y, 3, 0, Math.PI * 2);
     ctx.fill();
 
-    const fmt = (v: number) => v.toFixed(2);
+    const fmt = canvasPrice;
     const pctOf = (y: number) => (dr.y1 !== 0 ? ((y - dr.y1) / dr.y1) * 100 : 0);
     const pillFor = (label: string, y: number) => {
       const pct = pctOf(y);

@@ -12,3 +12,16 @@ export function setCanvasTextScale(value: number | undefined): void {
 export function textPx(px: number): number {
   return scale === 1 ? px : Math.round(px * scale * 10) / 10;
 }
+
+/** Format des cours écrits sur le canvas (libellés des dessins, niveaux, positions) : celui du graphique
+ *  (`formatPrice`, sinon la précision de l'instrument), posé au début de chaque dessin comme la taille des textes. */
+let priceFormat: (value: number) => string = (v) => v.toFixed(2);
+
+export function setCanvasPriceFormat(format: ((value: number) => string) | undefined): void {
+  priceFormat = format ?? ((v) => v.toFixed(2));
+}
+
+/** Un cours sur le canvas, à la précision de l'instrument du graphique en cours de dessin. */
+export function canvasPrice(value: number): string {
+  return priceFormat(value);
+}

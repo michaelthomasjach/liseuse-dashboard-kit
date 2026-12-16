@@ -150,6 +150,8 @@ export interface RenderCandlestickChartParams {
   chartStyle?: ChartStyleSettings;
   /** Facteur de taille des textes dessinés sur le canvas (« Textes dans le graphique » de l'appareil). Absent : 1. */
   textScale?: number;
+  /** Format des cours écrits sur le canvas (libellés des dessins, niveaux) : celui du graphique. Absent : 2 décimales. */
+  priceFormat?: (value: number) => string;
   /** Alertes à signaler d'une cloche contre l'axe des prix : dessins qui en portent une, et niveaux des alertes de prix
    *  posées sans dessin (voir drawAlertMarkers.ts). */
   alertMarkers?: { drawingIds: string[]; priceLevels: number[] };

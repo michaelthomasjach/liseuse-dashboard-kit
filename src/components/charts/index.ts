@@ -5,6 +5,10 @@ export { BarChart } from "./BarChart";
 export type { BarChartProps, BarDatum } from "./BarChart";
 
 export { CandlestickChart } from "./CandlestickChart";
+// Précision des cours selon l'instrument (paire de devises au pip, contre le yen à 2, taux à 3…) : une seule règle
+// pour le graphique et l'application hôte.
+export { instrumentPriceDecimals, instrumentPriceFormatter, priceFormatterFor } from "./candlestick/instrumentPrecision";
+export type { InstrumentPriceInfo } from "./candlestick/instrumentPrecision";
 // Case « Notifier sur mon téléphone » de la fenêtre d'alerte (prop `alertPhoneNotification`).
 export type { AlertPhoneNotificationOption, ChartAppMenuAction, ChartRailToggle } from "./candlestick/interfaces/CandlestickChartProps.interface";
 export type {

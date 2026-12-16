@@ -168,7 +168,7 @@ import { indicatorLanguageOf, setIndicatorLanguage, volumeLabel } from "./candle
 import { uiLocale, uiText } from "./candlestick/uiText";
 import { formatCompactNumber } from "./candlestick/formatting";
 import { DEFAULT_MARGIN, TOUCH_LIFTED_BADGE_MS, MOBILE_LAYOUT_BREAKPOINT, NARROW_EMBED_BREAKPOINT, PRICE_AXIS_WIDTH_MOBILE, SUB_PANE_COLLAPSED_HEIGHT, TOOLS_RAIL_HEIGHT_MOBILE, TOOLS_RAIL_WIDTH } from "./candlestick/constants";
-import { formatPercentFromReference, computeOhlcReadout, resolveDayOpen, toDayInputValue, candleIndexForDay, formatVolumeValue } from "./candlestick/formatting";
+import { formatPercentFromReference, computeOhlcReadout, computeDayQuote, toDayInputValue, candleIndexForDay, formatVolumeValue } from "./candlestick/formatting";
 import { supportsProjection, projectionSettingsOf } from "./candlestick/indicatorProjection";
 import { bindDepthToBars, packDepth } from "./candlestick/marketDepth";
 import { stableMemo } from "./candlestick/stableMemo";
@@ -3140,11 +3140,21 @@ function CandlestickChartBody({
 
   // Sur téléphone, la ligne sous le symbole donne toujours le prix actuel (clôture de la bougie en cours) et sa
   // variation : le réticule y reste posé après un toucher, et la ligne aurait affiché la bougie touchée, pas le cours.
-  const { candle: ohlcCandle, delta: ohlcDelta, deltaPct: ohlcDeltaPct, sign: ohlcSign } = computeOhlcReadout(data, isNarrowLayout ? null : effectiveHoverIndex, previousDayClose);
-  // Variation du jour (dernière bougie, jamais celle survolée), reprise en grand au bout de la barre du haut : même
-  // calcul et même format que la légende.
-  const dayReadout = computeOhlcReadout(data, null, previousDayClose);
-  const dayChangeText = dayReadout.candle ? `${dayReadout.sign}${pFmt(dayReadout.delta)} (${dayReadout.sign}${dayReadout.deltaPct.toFixed(2)}%)` : undefined;
+  // Cours « actuel » : la dernière bougie RÉELLE visible — en replay celle de la coupure (pas la fin cachée de
+  // l'historique), avec des bougies futures la dernière bougie de l'hôte (une projection n'est pas un cours). En replay,
+  // la clôture de la veille et l'ouverture fournies par l'hôte sont celles du jour réel : on les ignore, le graphique
+  // les prend dans ses bougies jusqu'à la coupure.
+  const replayCutoffActive = replayState.active && replayState.cutoffIndex !== null;
+  const quoteLastIndex = Math.min(lastRevealedIndex, realData.length - 1);
+  const hostPreviousDayClose = replayCutoffActive ? null : previousDayClose;
+  const legendHoverIndex = isNarrowLayout ? null : effectiveHoverIndex;
+  const { candle: ohlcCandle, delta: ohlcDelta, deltaPct: ohlcDeltaPct, sign: ohlcSign } =
+    legendHoverIndex === null
+      ? computeOhlcReadout(quoteLastIndex === realData.length - 1 ? realData : realData.slice(0, quoteLastIndex + 1), null, hostPreviousDayClose)
+      : computeOhlcReadout(data, legendHoverIndex, projection.from === null ? hostPreviousDayClose : null);
+  // Bloc « O / C / variation du jour » au bout de la barre du haut (dernière bougie réelle, jamais celle survolée) :
+  // même calcul que la légende, signes et couleurs alignés sur les valeurs affichées.
+  const dayQuote = computeDayQuote(realData, { lastIndex: quoteLastIndex, previousDayClose: hostPreviousDayClose, dayOpen: replayCutoffActive ? null : dayOpen, format: pFmt });
   // Ligne d'état : valeur(s) d'un indicateur à la bougie que montre la légende (réglage « Valeurs des indicateurs »).
   const legendValueIndex = effectiveHoverIndex ?? data.length - 1;
   // Glisser-déposer dans la légende des prix : le nouvel ordre des lignes. Seuls les indicateurs de la liste du graphique
@@ -3414,11 +3424,11 @@ function CandlestickChartBody({
       {showHeader && !seasonalityOpen && (railDock.header ? !!railDock.active : true) && dockHeader(
         <StableChartHeader
           headerActions={headerActions}
-          dayChangeText={dayChangeText}
-          dayChangeUp={dayReadout.delta >= 0}
-          dayPriceText={dayReadout.candle ? pFmt(dayReadout.candle.close) : undefined}
-          dayOpenText={(() => { const o = resolveDayOpen(data, dayOpen); return o === undefined ? undefined : pFmt(o); })()}
-          dayAboveOpen={(() => { const o = resolveDayOpen(data, dayOpen); const c = dayReadout.candle?.close; return o === undefined || c === undefined ? undefined : c >= o; })()}
+          dayChangeText={dayQuote.changeText}
+          dayChangeUp={dayQuote.changeUp}
+          dayPriceText={dayQuote.priceText}
+          dayOpenText={dayQuote.openText}
+          dayAboveOpen={dayQuote.aboveOpen}
           {...(onSymbolSelect ? { symbolButtonLabel: symbol ?? uiText("Symbole", "Symbol", "Símbolo"), onSymbolButtonClick: () => openSymbolSearch("select") } : {})}
           timeframes={timeframes}
           timeframe={timeframe}

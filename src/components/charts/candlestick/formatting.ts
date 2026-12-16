@@ -50,8 +50,43 @@ export function computeOhlcReadout(data: Candle[], hoverIndex: number | null, pr
     if (prevClose === undefined) prevClose = index > 0 ? data[index - 1].close : candle.open;
   }
   const delta = candle.close - prevClose;
-  const deltaPct = prevClose !== 0 ? (delta / prevClose) * 100 : 0;
+  // Rapportée à la valeur absolue : une référence négative (taux, spread, pétrole en 2020) donnerait sinon un
+  // pourcentage de signe opposé à la variation (« +0,05 (+-12 %) »).
+  const deltaPct = prevClose !== 0 ? (delta / Math.abs(prevClose)) * 100 : 0;
   return { candle, delta, deltaPct, sign: delta >= 0 ? "+" : "" };
+}
+
+/** Bloc « O / C / variation du jour » en haut à droite du graphique (et au bout des onglets sur téléphone), lu sur la
+ *  bougie `lastIndex` (la dernière bougie réelle visible : jamais une bougie projetée, jamais une bougie cachée par
+ *  un replay). `previousDayClose` / `dayOpen` : valeurs de l'hôte, à ne pas passer en replay (ce sont celles du jour
+ *  réel). Les textes, signes et couleurs suivent les valeurs AFFICHÉES : une variation qui s'arrondit à zéro s'écrit
+ *  « +0,00 (+0.00%) » en vert (jamais « -0,00 » en rouge), et un cours égal à l'ouverture une fois arrondi est vert. */
+export function computeDayQuote(
+  data: Candle[],
+  options: { lastIndex: number; previousDayClose?: number | null; dayOpen?: number | null; format: (value: number) => string },
+): { priceText?: string; openText?: string; changeText?: string; changeUp: boolean; aboveOpen?: boolean } {
+  const lastIndex = Math.min(options.lastIndex, data.length - 1);
+  if (lastIndex < 0) return { changeUp: true };
+  const base = lastIndex === data.length - 1 ? data : data.slice(0, lastIndex + 1);
+  const readout = computeOhlcReadout(base, null, options.previousDayClose);
+  const candle = readout.candle;
+  if (!candle) return { changeUp: true };
+  const fmt = options.format;
+  // Aucun chiffre non nul une fois formaté : la variation affichée est nulle.
+  const shownZero = !/[1-9]/.test(fmt(Math.abs(readout.delta)));
+  const delta = shownZero ? 0 : readout.delta;
+  const pct = shownZero ? 0 : readout.deltaPct;
+  const sign = delta >= 0 ? "+" : "";
+  const open = resolveDayOpen(base, options.dayOpen);
+  const priceText = fmt(candle.close);
+  const openText = open === undefined ? undefined : fmt(open);
+  return {
+    priceText,
+    openText,
+    changeText: `${sign}${fmt(delta)} (${sign}${pct.toFixed(2)}%)`,
+    changeUp: delta >= 0,
+    aboveOpen: open === undefined ? undefined : openText === priceText || candle.close >= open,
+  };
 }
 
 /** Picks whichever of black/white reads better against `hex` (a "#rrggbb" background), by

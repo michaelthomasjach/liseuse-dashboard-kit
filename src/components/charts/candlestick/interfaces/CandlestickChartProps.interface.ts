@@ -703,11 +703,11 @@ export interface CandlestickChartProps {
   symbolIsEquity?: boolean;
   /** Clôture de la veille du symbole (la clôture précédente de sa cotation) : la variation de la ligne sous le symbole
    *  pour la bougie en cours se calcule depuis ce prix, quel que soit l'intervalle. Non fourni : la clôture de la
-   *  dernière bougie d'un jour antérieur parmi les bougies chargées. */
+   *  dernière bougie d'un jour antérieur parmi les bougies chargées. Ignorée pendant un replay (valeur du jour réel). */
   previousDayClose?: number | null;
   /** Ouverture de la bougie journalière en cours (séance du jour), fournie par l'hôte : la valeur « O » en haut à droite
    *  et la couleur du cours « C » (vert au-dessus, rouge en dessous) s'en servent, quel que soit l'intervalle. Non
-   *  fourni : l'ouverture de la première bougie chargée du jour civil de la dernière bougie. */
+   *  fourni : l'ouverture de la première bougie chargée du jour civil de la dernière bougie. Ignorée pendant un replay. */
   dayOpen?: number | null;
   /** Libellés de la liste « Zone visible » (plages, titre, « Custom ») propres à l'application, par-dessus ceux de la
    *  langue du graphique (`indicatorLanguage` : français, anglais, espagnol). Une langue que le kit ne connaît pas :

@@ -1137,6 +1137,24 @@
   z-index: 3;
 }
 .lq-chart-workspace__panel--active:not(.lq-chart-workspace__panel--selected)::after { content: none; }
+/* Bord haut de la grille sans filet (en-tête fixé au-dessus de plusieurs fenêtres) ou bord gauche sans filet (bord à
+   bord) : l'ombre décalée d'1 px tombait hors de la grille et le liseré manquait de ce côté. Pour une fenêtre de la
+   première rangée ou de la première colonne, ce côté est tracé à l'intérieur, par-dessus le contenu. */
+.lq-chart-workspace__grid > .lq-chart.lq-chart-workspace__panel--active:not(.lq-chart-workspace__panel--selected):is(.lq-chart-workspace__panel--first-row, .lq-chart-workspace__panel--first-column)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2000;
+  box-sizing: border-box;
+  border: 0 solid var(--lq-ws-active-line);
+}
+.lq-chart-workspace__grid > .lq-chart.lq-chart-workspace__panel--active.lq-chart-workspace__panel--first-row:not(.lq-chart-workspace__panel--selected)::after {
+  border-top-width: 1px;
+}
+.lq-chart-workspace__grid > .lq-chart.lq-chart-workspace__panel--active.lq-chart-workspace__panel--first-column:not(.lq-chart-workspace__panel--selected)::after {
+  border-left-width: 1px;
+}
 
 /* Recherche de symbole ouverte depuis une fenêtre de la grille : un cadre net autour de la fenêtre concernée, pour
    voir d'un coup d'œil à quel graphique s'appliquera le symbole choisi. */

@@ -1751,6 +1751,8 @@ function ChartWorkspaceBody({
                 child.props.className,
                 selectedPanels.includes(i) && "lq-chart-workspace__panel--selected",
                 panels >= 2 && effectiveActivePanel === i && "lq-chart-workspace__panel--active",
+                panels >= 2 && currentGridLayout.areas[i]?.row === 1 && "lq-chart-workspace__panel--first-row",
+                panels >= 2 && currentGridLayout.areas[i]?.column === 1 && "lq-chart-workspace__panel--first-column",
                 effectiveFocusedPanelIndex === i && "lq-chart-workspace__panel--focused",
                 activeSymbolTarget !== null && activeSymbolTarget !== i && "lq-chart-workspace__panel--dimmed",
               ]

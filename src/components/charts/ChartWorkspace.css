@@ -3236,3 +3236,23 @@
 .lq-ws-tabclose__actions .lq-ws-tabclose__confirm:hover { background: color-mix(in srgb, var(--lq-color-danger, #d64545) 85%, #000); }
 .lq-ws-tabclose__actions .lq-ws-layouts__btn:not(.lq-ws-tabclose__confirm):hover { background: color-mix(in srgb, var(--lq-color-text) 14%, transparent); }
 .lq-chart-workspace__mobile-tab-close { margin-left: -2px; }
+
+/* Téléphone : ouverture, cours et variation du jour de la fenêtre active au bout de la rangée des onglets, fixes ; les
+   onglets défilent dans la place qui reste, avec un fondu sur le bord qui touche les cours. */
+.lq-chart-workspace__mobile-topbar.lq-chart-workspace__mobile-tabs { overflow: hidden; padding: 0; gap: 0; }
+.lq-chart-workspace__mobile-tabs > .lq-chart-workspace__mobile-tabs-scroll {
+  display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 8px; box-sizing: border-box;
+  overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain;
+}
+.lq-chart-workspace__mobile-tabs-scroll::-webkit-scrollbar { display: none; }
+.lq-chart-workspace__mobile-tabs-scroll > * { flex-shrink: 0; }
+.lq-chart-workspace__mobile-tabs:has(.lq-chart-workspace__mobile-quote:not(:empty)) > .lq-chart-workspace__mobile-tabs-scroll {
+  padding-right: 18px;
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 18px); mask-image: linear-gradient(to left, transparent 0, #000 18px);
+}
+.lq-chart-workspace__mobile-quote { display: flex; align-items: center; flex: none; }
+.lq-chart-workspace__mobile-quote:empty { display: none; }
+.lq-chart-workspace__mobile-quote-body { display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; }
+/* Plus spécifiques que le masquage des barres étroites (charts-shared.css, max-width 640px), un peu plus petits. */
+.lq-chart-workspace__mobile-quote .lq-chart__day-price { display: inline-flex; margin-left: 0; padding: 0; height: 24px; font-size: 10px; line-height: 11px; }
+.lq-chart-workspace__mobile-quote .lq-chart__day-change { display: inline-flex; margin-left: 0; height: 22px; padding: 0 6px; font-size: 12px; }

@@ -264,16 +264,19 @@ export function ChartHeader({
   const { headerRef, compact } = useCompactHeader();
   // « Replay » de la fenêtre active va dans la barre du haut de l'espace de travail (emplacement
   // `.lq-ws-top__replay-slot`), à gauche des alertes ; sans barre du haut il reste dans l'en-tête.
-  const [replaySlot, setReplaySlot] = useState<{ el: HTMLElement | null; active: boolean }>({ el: null, active: false });
+  // Téléphone : l'ouverture, le cours et la variation du jour de la fenêtre active vont au bout de la rangée des onglets
+  // (emplacement `.lq-chart-workspace__mobile-quote`, ChartWorkspace), l'en-tête étant trop étroit pour les montrer.
+  const [replaySlot, setReplaySlot] = useState<{ el: HTMLElement | null; active: boolean; quoteEl: HTMLElement | null }>({ el: null, active: false, quoteEl: null });
   useEffect(() => {
     const header = headerRef.current;
     const ws = header?.closest(".lq-chart-workspace");
     if (!header || !ws) return;
     const update = () => {
       const el = ws.querySelector<HTMLElement>(".lq-ws-top__replay-slot");
+      const quoteEl = ws.querySelector<HTMLElement>(".lq-chart-workspace__mobile-quote");
       const anyActive = ws.querySelector(".lq-chart-workspace__panel--active");
       const active = !anyActive || !!header.closest(".lq-chart-workspace__panel--active, .lq-chart-workspace__header-dock");
-      setReplaySlot((p) => (p.el === el && p.active === active ? p : { el, active }));
+      setReplaySlot((p) => (p.el === el && p.active === active && p.quoteEl === quoteEl ? p : { el, active, quoteEl }));
     };
     update();
     const mo = new MutationObserver(update);
@@ -762,6 +765,25 @@ export function ChartHeader({
           .lq-chart__header-right's own CSS comment — so the link button and TemplateControls
           land flush together at the bar's far right edge instead of each fighting the other for
           the same leftover space. */}
+      {dayPriceText && dayChangeText && replaySlot.quoteEl && replaySlot.active &&
+        createPortal(
+          <span className="lq-chart-workspace__mobile-quote-body" title={uiText("Ouverture du jour, cours actuel et variation du jour", "Day open, current price and day change", "Apertura del día, precio actual y variación del día")}>
+            <span className="lq-chart__day-price">
+              {dayOpenText && (
+                <span className="lq-chart__day-price-row">
+                  <span className="lq-chart__day-price-k">O</span>
+                  {dayOpenText}
+                </span>
+              )}
+              <span className={["lq-chart__day-price-row", dayAboveOpen === undefined ? "" : dayAboveOpen ? "lq-chart__day-price-row--up" : "lq-chart__day-price-row--down"].join(" ").trim()}>
+                <span className="lq-chart__day-price-k">C</span>
+                {dayPriceText}
+              </span>
+            </span>
+            <span className={["lq-chart__day-change", dayChangeUp ? "lq-chart__day-change--up" : "lq-chart__day-change--down"].join(" ")}>{dayChangeText}</span>
+          </span>,
+          replaySlot.quoteEl,
+        )}
       {dayPriceText && dayChangeText && (
         <span className="lq-chart__day-price" title={uiText("Ouverture du jour et cours actuel", "Day open and current price", "Apertura del día y precio actual")}>
           {dayOpenText && (

@@ -1363,7 +1363,8 @@ function ChartWorkspaceBody({
           naming where you are and how to get back. */}
       {/* Téléphone : les onglets de la barre du haut (masquée), en rangée défilante au-dessus du graphique. */}
       {isMobileWorkspace && !sidePanelState.open && topBar?.tabs && topBar.tabs.length > 0 && (
-        <div className="lq-chart-workspace__mobile-topbar lq-chart-workspace__mobile-tabs" role="tablist" aria-label={uiText("Graphiques ouverts", "Open charts", "Gráficos abiertos")}>
+        <div className="lq-chart-workspace__mobile-topbar lq-chart-workspace__mobile-tabs">
+          <div className="lq-chart-workspace__mobile-tabs-scroll" role="tablist" aria-label={uiText("Graphiques ouverts", "Open charts", "Gráficos abiertos")}>
           {topBar.tabs.map((t) =>
             mobileTabEdit?.id === t.id ? (
               <input
@@ -1444,6 +1445,9 @@ function ChartWorkspaceBody({
               +
             </button>
           )}
+          </div>
+          {/* Ouverture, cours et variation du jour de la fenêtre active, fixes au bout de la rangée (posés par ChartHeader). */}
+          <div className="lq-chart-workspace__mobile-quote" />
         </div>
       )}
       {isMobileWorkspace && sidePanelState.open && mobileProfileTicker === null && hasSidePanel && (

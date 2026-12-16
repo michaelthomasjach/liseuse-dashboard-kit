@@ -7,9 +7,9 @@ import type { DockSide } from "../hooks/useDockedPaneColumns";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
-import { paneValueFormatter } from "../indicatorCatalog";
-import { formatCompactNumber } from "../formatting";
 import { uiText } from "../uiText";
+import { PaneValueReadout } from "./PaneValueReadout";
+import { MarqueeText } from "../../../primitives/MarqueeText";
 
 export interface SidePaneHeadersProps {
   /** Which side this column is docked to — decides which way the collapse chevron points (a pane
@@ -35,6 +35,8 @@ export interface SidePaneHeadersProps {
   indicatorValues: { indicator: Indicator; values: (IndicatorValue | null)[] }[];
   onOpenIndicatorInfo: (target: IndicatorInfoTarget) => void;
   onEditScript?: (scriptId: string) => void;
+  /** Tous les indicateurs du graphique : rang de couleur par défaut de chaque série (comme le tracé). */
+  indicators?: Indicator[];
 }
 
 /** Header strip per pane docked to one `plot.pane(name, { dock: "left"|"right" })` column — the
@@ -64,6 +66,7 @@ export function SidePaneHeaders({
   indicatorValues,
   onOpenIndicatorInfo,
   onEditScript,
+  indicators,
 }: SidePaneHeadersProps) {
   // Folds toward the column's own outer edge — right for a right-docked column, left for a
   // left-docked one — rather than the bottom stack's own "up, into the price chart above it".
@@ -104,32 +107,19 @@ export function SidePaneHeaders({
             >
               <CollapseIcon size={12} />
             </button>
-            <span className="lq-chart__pane-header-label" onDoubleClick={() => openIndicatorSettings(ind.id)}>
-              {indicatorLabel(ind)}
-            </span>
-            {data.length > 0 &&
-              (() => {
-                const entry = indicatorValues.find((v) => v.indicator.id === ind.id);
-                const value = entry?.values[hoverIndex !== null ? hoverIndex : data.length - 1];
-                if (value === null || value === undefined) return null;
-                return (
-                  <span className="lq-chart__symbol-info-ohlc">
-                    {typeof value === "number"
-                      ? (paneValueFormatter(ind) ?? formatCompactNumber)(value)
-                      : "multi" in value
-                        ? (ind.customData?.multiSeries ?? [])
-                            .map((multiEntry) => {
-                              const sub = value.multi[multiEntry.key];
-                              if (sub === null) return null;
-                              const text = typeof sub === "number" ? (paneValueFormatter(ind) ?? formatCompactNumber)(sub) : `${formatCompactNumber(sub.upper)}/${formatCompactNumber(sub.lower)}`;
-                              return `${multiEntry.label} ${text}`;
-                            })
-                            .filter((s): s is string => s !== null)
-                            .join(" · ")
-                        : null}
-                  </span>
-                );
-              })()}
+            <MarqueeText className="lq-chart__pane-header-text">
+              <span className="lq-chart__pane-header-label" onDoubleClick={() => openIndicatorSettings(ind.id)}>
+                {indicatorLabel(ind)}
+              </span>
+              {data.length > 0 &&
+                (() => {
+                  const entry = indicatorValues.find((v) => v.indicator.id === ind.id);
+                  const value = entry?.values[hoverIndex !== null ? hoverIndex : data.length - 1];
+                  if (value === null || value === undefined) return null;
+                  return <PaneValueReadout ind={ind} value={value} colorIndex={indicators ? indicators.indexOf(ind) : -1} />;
+                })()}
+            </MarqueeText>
+          </div>
             <div className="lq-chart__pane-header-actions lq-chart__pane-header-actions--visible">
                 <button type="button" className="lq-chart__pane-header-action" onClick={() => onOpenIndicatorInfo(infoTargetFor(ind))} aria-label={uiText(`À propos de ${indicatorLabel(ind)}`, `About ${indicatorLabel(ind)}`, `Acerca de ${indicatorLabel(ind)}`)}>
                   <InfoIcon size={11} />
@@ -158,7 +148,6 @@ export function SidePaneHeaders({
                 <TrashIcon size={12} />
               </button>
             </div>
-          </div>
         </div>
         );
       })}

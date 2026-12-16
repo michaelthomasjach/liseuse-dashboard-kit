@@ -62,3 +62,7 @@
 @media (pointer: coarse) {
   .lq-chart__run-stats-help { min-width: 24px; }
 }
+
+/* Texte (séries haussières, baissières, en cours) : défile quand il déborde (MarqueeText), sans passer sous le « ? ». */
+.lq-chart__run-stats-text { gap: 8px; }
+.lq-chart__run-stats-text .lq-chart__run-stats-current { overflow: visible; }

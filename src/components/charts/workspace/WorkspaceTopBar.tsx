@@ -13,6 +13,7 @@ import { SymbolBadge, TabLayoutIcon, TabTickerLabel } from "./tabTicker";
 import { CaptureMenuButton } from "./WorkspaceSideRail";
 import { WorkspaceLayoutsMenu, type WorkspaceLayoutsControls } from "./WorkspaceLayoutsMenu";
 import { useDragPan } from "../../primitives/useDragPan";
+import { TabCloseConfirm } from "./TabCloseConfirm";
 
 /** Appui tenu (ms) avant qu'un glisser d'onglet le déplace, quand la bande d'onglets déborde : un glisser rapide la fait défiler. */
 export const TAB_REORDER_HOLD_MS = 300;
@@ -122,6 +123,8 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
   }, [onSearch]);
   const alertsLabel = uiText("Alertes", "Alerts", "Alertas");
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null);
+  // Fermeture d'un onglet : demandée par la croix, confirmée dans une bulle sous l'onglet.
+  const [closing, setClosing] = useState<{ id: string; anchor: HTMLElement; trigger: HTMLElement } | null>(null);
   // Écran tactile : le double-clic n'arrive pas toujours (zoom du navigateur) ; deux touchers rapprochés sur le même
   // onglet le remplacent.
   const lastTap = useRef<{ id: string; at: number } | null>(null);
@@ -319,13 +322,30 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                   </div>
                 )}
                 {onCloseTab && tabs.length > 1 && (
-                  <button type="button" className="lq-ws-top__tab-close" onClick={() => onCloseTab(t.id)} aria-label={uiText(`Fermer ${t.label}`, `Close ${t.label}`, `Cerrar ${t.label}`)}>
+                  <button type="button" className="lq-ws-top__tab-close" aria-haspopup="dialog" onClick={(e) => {
+                    const trigger = e.currentTarget;
+                    const anchor = trigger.closest<HTMLElement>(".lq-ws-top__tab");
+                    if (anchor) setClosing((c) => (c?.id === t.id ? null : { id: t.id, anchor, trigger }));
+                  }} aria-label={uiText(`Fermer ${t.label}`, `Close ${t.label}`, `Cerrar ${t.label}`)}>
                     <CloseIcon size={12} />
                   </button>
                 )}
               </div>
             );
           })}
+          {closing && onCloseTab && tabs.some((t) => t.id === closing.id) && (
+            <TabCloseConfirm
+              key={closing.id}
+              anchor={closing.anchor}
+              trigger={closing.trigger}
+              label={tabs.find((t) => t.id === closing.id)!.label}
+              onConfirm={() => {
+                setClosing(null);
+                onCloseTab(closing.id);
+              }}
+              onCancel={() => setClosing(null)}
+            />
+          )}
           {onNewTab && (
             <button type="button" className="lq-ws-top__icon" onClick={onNewTab} aria-label={uiText("Nouvel onglet", "New tab", "Nueva pestaña")} title={uiText("Nouvel onglet", "New tab", "Nueva pestaña")}>
               <PlusIcon size={14} />

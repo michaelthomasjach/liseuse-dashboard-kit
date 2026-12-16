@@ -1,0 +1,21 @@
+/* Texte d'une ligne qui défile quand il déborde (MarqueeText / useMarquee). La zone rétrécit avec la place disponible,
+   le contenu garde sa largeur naturelle et glisse dedans ; fondu sur les bords seulement quand il déborde. */
+.lq-marquee {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.lq-marquee__track {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  white-space: nowrap;
+  will-change: transform;
+}
+.lq-marquee--overflow {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 6px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 6px, #000 calc(100% - 14px), transparent 100%);
+  pointer-events: auto;
+}

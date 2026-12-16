@@ -1,12 +1,13 @@
 import type { WorkspaceSyncFlags, WorkspaceSyncKey } from "./workspace/WorkspaceLayoutMenu";
 import type { PriceScaleMode } from "./candlestick/interfaces/PriceScaleMode.interface";
 import { useDockedPanelMotion } from "./workspace/useDockedPanelMotion";
-import { Children, cloneElement, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Children, cloneElement, Fragment, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { captureChartCanvas, runChartCapture, type ChartCaptureActionKind } from "./candlestick/captureChart";
 import { Spinner } from "../feedback/Spinner";
 import type { WorkspaceRailAction } from "./workspace/WorkspaceSideRail";
 import { WorkspaceStatusBar, WorkspaceTradingPanel, type ChartWorkspaceStatusBar } from "./workspace/WorkspaceStatusBar";
 import { WorkspaceTopBar, type ChartWorkspaceTopBar, type ChartSetup } from "./workspace/WorkspaceTopBar";
+import { TabCloseConfirm } from "./workspace/TabCloseConfirm";
 import type { SymbolSearchList } from "./candlestick/interfaces/SymbolSearchList.interface";
 import { DetachedWindow } from "./candlestick/components/DetachedWindow";
 import type { CandlestickChartProps } from "./candlestick/interfaces/CandlestickChartProps.interface";
@@ -575,6 +576,7 @@ function ChartWorkspaceBody({
   // Onglets du téléphone : renommage par double toucher.
   const [mobileTabEdit, setMobileTabEdit] = useState<{ id: string; value: string } | null>(null);
   const mobileLastTap = useRef<{ id: string; at: number } | null>(null);
+  const [mobileTabClosing, setMobileTabClosing] = useState<{ id: string; anchor: HTMLElement; trigger: HTMLElement } | null>(null);
   const [tradingOpen, setTradingOpen] = useState(() => !!statusBar?.tradingPanel?.defaultOpen);
   const { groups, linkPanels, unlinkGroup } = useLinkGroups({ defaultLinkGroups, onLinkGroupsChange });
   // `groups` clamped to the current panel count, without touching the underlying committed state
@@ -1382,8 +1384,8 @@ function ChartWorkspaceBody({
                 }}
               />
             ) : (
+              <Fragment key={t.id}>
               <button
-                key={t.id}
                 type="button"
                 role="tab"
                 aria-selected={t.id === topBar.activeTabId}
@@ -1403,7 +1405,39 @@ function ChartWorkspaceBody({
               >
                 <span className="lq-chart__timeframe-trigger-label">{t.label}</span>
               </button>
+              {/* Fermer l'onglet actif (avec confirmation) : la barre du haut, et ses croix, n'existent pas sur téléphone. */}
+              {t.id === topBar.activeTabId && topBar.onCloseTab && (topBar.tabs?.length ?? 0) > 1 && (
+              <button
+              type="button"
+              className="lq-chart__icon-button lq-chart-workspace__mobile-tab-close"
+              aria-haspopup="dialog"
+              aria-label={uiText("Fermer l'onglet", "Close tab", "Cerrar pestaña")}
+              title={uiText("Fermer l'onglet", "Close tab", "Cerrar pestaña")}
+              onClick={(e) => {
+                const trigger = e.currentTarget;
+                const id = t.id;
+                const anchor = (trigger.previousElementSibling as HTMLElement | null) ?? trigger;
+                setMobileTabClosing((c) => (c ? null : { id, anchor, trigger }));
+              }}
+            >
+              <CloseIcon size={14} />
+            </button>
+              )}
+              </Fragment>
             ),
+          )}
+          {mobileTabClosing && topBar.onCloseTab && topBar.tabs.some((t) => t.id === mobileTabClosing.id) && (
+            <TabCloseConfirm
+              key={mobileTabClosing.id}
+              anchor={mobileTabClosing.anchor}
+              trigger={mobileTabClosing.trigger}
+              label={topBar.tabs.find((t) => t.id === mobileTabClosing.id)!.label}
+              onConfirm={() => {
+                setMobileTabClosing(null);
+                topBar.onCloseTab?.(mobileTabClosing.id);
+              }}
+              onCancel={() => setMobileTabClosing(null)}
+            />
           )}
           {topBar.onNewTab && (
             <button type="button" className="lq-chart__icon-button" onClick={topBar.onNewTab} aria-label={uiText("Nouvel onglet", "New tab", "Nueva pestaña")} title={uiText("Nouvel onglet", "New tab", "Nueva pestaña")}>

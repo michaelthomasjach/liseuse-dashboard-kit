@@ -76,9 +76,13 @@ export const EMPTY_DRAWINGS: TrendLineDrawing[] = [];
  *  of the viewport, at every zoom level. */
 export const MAX_EMPTY_FRACTION = 0.5;
 /** Height (px) of a sub-pane's (volume, or an "own"-pane indicator — RSI/CHOP/MACD) header strip
- *  when collapsed — the full pane shrinks to exactly this, full width, showing just its name and
- *  an expand button. */
-export const SUB_PANE_COLLAPSED_HEIGHT = 40;
+ *  when collapsed — the full pane shrinks to exactly this, full width, showing its name, the
+ *  values of each of its series, and its buttons. Fine on purpose (was 40): a folded pane should
+ *  cost as little screen height as possible. */
+export const SUB_PANE_COLLAPSED_HEIGHT = 26;
+/** Height (px) of the price pane once collapsed: it keeps the symbol line (name, OHLC, buttons),
+ *  taller than a sub-pane's own header row. */
+export const PRICE_PANE_COLLAPSED_HEIGHT = 40;
 /** Default height of an expanded sub-pane, as a fraction of the plot's own bounded height — the
  *  starting point before any manual resize (see paneHeightFractions/startPaneResize). */
 export const DEFAULT_PANE_HEIGHT_FRACTION = 0.22;

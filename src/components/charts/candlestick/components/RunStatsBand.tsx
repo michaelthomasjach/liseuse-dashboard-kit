@@ -3,6 +3,7 @@ import type { ColorRunStats } from "../runStats";
 import { runCurrentLabel, runCurrentText, runDownLabel, runSideText, runUpLabel } from "../runStatsText";
 import { uiText } from "../uiText";
 import { RunStatsHelp, type RunStatsMode } from "./RunStatsHelp";
+import { MarqueeText } from "../../../primitives/MarqueeText";
 import "./RunStatsBand.css";
 
 /** Hauteur du bandeau (px) : le tracé des prix se réduit d'autant pour qu'il ne couvre jamais les dernières bougies. */
@@ -54,19 +55,22 @@ export function RunStatsBand({ stats, upColor, downColor, style, mode = "renko" 
         >
           ?
         </button>
-        <span className="lq-chart__run-stats-side lq-chart__run-stats-side--up">
-          <b>{upLabel} :</b> {runSideText(stats.up)}
-        </span>
-        <span className="lq-chart__run-stats-sep" aria-hidden="true">|</span>
-        <span className="lq-chart__run-stats-side lq-chart__run-stats-side--down">
-          <b>{downLabel} :</b> {runSideText(stats.down)}
-        </span>
-        <span className="lq-chart__run-stats-sep" aria-hidden="true">|</span>
-        <span className="lq-chart__run-stats-current">
-          {runCurrentLabel()} :{" "}
-          <b className={cur ? (cur.direction === 1 ? "lq-chart__run-stats-up" : "lq-chart__run-stats-down") : undefined}>{curText}</b>
-          {curCompare}
-        </span>
+        {/* Texte trop long pour la largeur (téléphone) : il défile, le « ? » reste en tête. */}
+        <MarqueeText className="lq-chart__run-stats-text">
+          <span className="lq-chart__run-stats-side lq-chart__run-stats-side--up">
+            <b>{upLabel} :</b> {runSideText(stats.up)}
+          </span>
+          <span className="lq-chart__run-stats-sep" aria-hidden="true">|</span>
+          <span className="lq-chart__run-stats-side lq-chart__run-stats-side--down">
+            <b>{downLabel} :</b> {runSideText(stats.down)}
+          </span>
+          <span className="lq-chart__run-stats-sep" aria-hidden="true">|</span>
+          <span className="lq-chart__run-stats-current">
+            {runCurrentLabel()} :{" "}
+            <b className={cur ? (cur.direction === 1 ? "lq-chart__run-stats-up" : "lq-chart__run-stats-down") : undefined}>{curText}</b>
+            {curCompare}
+          </span>
+        </MarqueeText>
       </div>
       {helpOpen && <RunStatsHelp stats={stats} mode={mode} upColor={upColor} downColor={downColor} onClose={() => setHelpOpen(false)} />}
     </>

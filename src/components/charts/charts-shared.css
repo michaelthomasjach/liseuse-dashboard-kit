@@ -6411,3 +6411,29 @@ button.lq-chart__legend-item {
   background-color: var(--lq-color-down, #e5484d);
 }
 .lq-chart__context-menu-item.lq-chart__context-menu-item--exit:hover { background-color: color-mix(in srgb, var(--lq-color-down, #e5484d) 85%, #000); }
+
+/* Ligne de titre d'un panneau (déplié ou replié, en bas comme sur les côtés) : à gauche la poignée, le chevron puis le
+   nom et les valeurs dans une zone qui prend la place restante et défile si elle déborde (MarqueeText) ; le groupe
+   d'icônes est poussé tout à droite et ne rétrécit jamais. Les icônes masquées hors survol (opacity) gardent leur
+   place : rien ne saute quand elles apparaissent. */
+.lq-chart__pane-header > .lq-chart__pane-header-primary { flex: 0 1 auto; min-width: 0; }
+.lq-chart__pane-header > .lq-chart__pane-header-primary > * { flex-shrink: 0; }
+.lq-chart__pane-header > .lq-chart__pane-header-primary > .lq-chart__pane-header-text { flex: 0 1 auto; min-width: 0; gap: 6px; }
+.lq-chart__pane-header > .lq-chart__pane-header-actions { flex: 0 0 auto; margin-left: auto; }
+.lq-chart__pane-header { gap: 6px; }
+/* Ligne fine (SUB_PANE_COLLAPSED_HEIGHT = 26 px) : marges et boutons ajustés pour rester centrés. */
+.lq-chart__pane-header--collapsed { padding-right: 8px; }
+.lq-chart__pane-header .lq-chart__pane-header-label,
+.lq-chart__pane-header .lq-chart__symbol-info-ohlc { line-height: 1.2; }
+@media (pointer: coarse) {
+  .lq-chart__pane-header .lq-chart__pane-header-action,
+  .lq-chart__pane-header .lq-chart__pane-drag-handle { min-width: 28px; min-height: 24px; }
+}
+
+/* Valeurs d'un panneau, une par série, dans la couleur de son trait (PaneValueReadout). */
+.lq-chart__pane-readout { display: inline-flex; align-items: baseline; gap: 8px; }
+.lq-chart__pane-readout-item { display: inline-flex; align-items: baseline; gap: 3px; }
+.lq-chart__pane-readout-label { font-weight: var(--lq-font-weight-medium, 500); opacity: 0.8; }
+.lq-chart__pane-readout-item--up { color: var(--lq-color-up); }
+.lq-chart__pane-readout-item--down { color: var(--lq-color-down); }
+.lq-chart__pane-readout-item--muted { color: var(--lq-color-text-muted); }

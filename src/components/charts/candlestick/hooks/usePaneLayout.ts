@@ -20,6 +20,7 @@ import {
   MAX_PANE_HEIGHT_FRACTION,
   MAX_SUB_PANES_TOTAL_FRACTION,
   SUB_PANE_COLLAPSED_HEIGHT,
+  PRICE_PANE_COLLAPSED_HEIGHT,
 } from "../constants";
 
 // A script-produced "own"-pane indicator's own `plot.pane(name, { dock })` choice, carried on its
@@ -1095,7 +1096,7 @@ export function usePaneLayout({
       else expanded += plotBoundedHeight * (paneHeightFractions.volume ?? defaultFraction);
     }
     // Prix repliés : les panneaux du bas dépliés s'étirent pour occuper toute la place sous sa ligne de titre.
-    if (priceCollapsedState && expanded > 0) return { subPanesSqueeze: Math.max(0, plotBoundedHeight - SUB_PANE_COLLAPSED_HEIGHT - fixed) / expanded, priceCollapsed: true };
+    if (priceCollapsedState && expanded > 0) return { subPanesSqueeze: Math.max(0, plotBoundedHeight - PRICE_PANE_COLLAPSED_HEIGHT - fixed) / expanded, priceCollapsed: true };
     const room = plotBoundedHeight * MAX_SUB_PANES_TOTAL_FRACTION - fixed;
     return { subPanesSqueeze: expanded > room && expanded > 0 ? Math.max(0, room) / expanded : 1, priceCollapsed: false };
   }, [indicators, extraIndicators, paneHeightFractions, defaultFraction, plotBoundedHeight, volumeVisible, volumeCollapsed, fullscreenPaneId, priceCollapsedState]);
@@ -1218,7 +1219,7 @@ export function usePaneLayout({
     [indicators, extraIndicators]
   );
 
-  const priceHeight = priceCollapsed ? SUB_PANE_COLLAPSED_HEIGHT : Math.max(0, plotBoundedHeight - volumeHeight - indicatorPanesTotalHeight);
+  const priceHeight = priceCollapsed ? PRICE_PANE_COLLAPSED_HEIGHT : Math.max(0, plotBoundedHeight - volumeHeight - indicatorPanesTotalHeight);
 
   // A `plot.pane(name, { dock: "left"|"right" })` script pane's own column — stacked vertically
   // over the *whole* plot height (price+volume+bottom panes together), not just the price

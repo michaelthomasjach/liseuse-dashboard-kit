@@ -269,6 +269,7 @@ export function ChartSidePaneColumn({
           indicatorValues={indicatorValues}
           onOpenIndicatorInfo={onOpenIndicatorInfo}
           onEditScript={onEditScript}
+          indicators={indicators}
         />
       </div>
       )}

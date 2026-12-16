@@ -3209,3 +3209,30 @@
 .lq-ws-status.lq-ws-status {
   scrollbar-width: none;
 }
+
+/* Confirmation de fermeture d'un onglet : bulle sous l'onglet (barre du haut, rangée d'onglets du téléphone). */
+.lq-ws-tabclose {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  color: var(--lq-color-text);
+  background: var(--lq-color-panel, var(--lq-color-bg));
+  border: 1px solid var(--lq-color-border);
+  border-radius: var(--lq-radius-md);
+  box-shadow: var(--lq-shadow-modal);
+  box-sizing: border-box;
+  animation: lq-ws-card-in 120ms ease-out both;
+}
+.lq-ws-tabclose__text { font-weight: 600; overflow-wrap: anywhere; }
+.lq-ws-tabclose__actions { display: flex; justify-content: flex-end; gap: 6px; }
+.lq-ws-tabclose__actions .lq-ws-layouts__btn { min-height: 32px; padding: 4px 14px; }
+@media (pointer: coarse) { .lq-ws-tabclose__actions .lq-ws-layouts__btn { min-height: 40px; padding: 6px 16px; } }
+.lq-ws-tabclose__actions .lq-ws-tabclose__confirm { color: #fff; background: var(--lq-color-danger, #d64545); }
+.lq-ws-tabclose__actions .lq-ws-tabclose__confirm:hover { background: color-mix(in srgb, var(--lq-color-danger, #d64545) 85%, #000); }
+.lq-ws-tabclose__actions .lq-ws-layouts__btn:not(.lq-ws-tabclose__confirm):hover { background: color-mix(in srgb, var(--lq-color-text) 14%, transparent); }
+.lq-chart-workspace__mobile-tab-close { margin-left: -2px; }

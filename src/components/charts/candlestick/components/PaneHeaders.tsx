@@ -19,6 +19,8 @@ import type { IndicatorBand } from "../interfaces/IndicatorBand.interface";
 import { uiText } from "../uiText";
 import { isMtfInertiaPoint } from "../mtfInertia";
 import { MtfInertiaLegend } from "./MtfInertiaLegend";
+import { PaneValueReadout } from "./PaneValueReadout";
+import { MarqueeText } from "../../../primitives/MarqueeText";
 
 /** Bouton d'action d'un en-tête de panneau d'indicateur, à la taille de ceux de la légende du graphique. */
 const PANE_ACTION = "lq-chart__pane-header-action lq-chart__pane-header-action--legend";
@@ -293,6 +295,7 @@ export function PaneHeaders({
                 own CSS) so double-clicking has to target the label specifically, not the
                 header div as a whole. Collapsed: expands. Expanded: opens the volume settings
                 modal, matching every other pane's double-click-on-name convention. */}
+            <MarqueeText className="lq-chart__pane-header-text">
             <span
               className="lq-chart__pane-header-label"
               onDoubleClick={() => (volumeCollapsed ? setVolumePaneState("expanded") : setVolumeSettingsOpen(true))}
@@ -302,8 +305,7 @@ export function PaneHeaders({
             {/* The volume equivalent of the price pane's own OHLC readout — the hovered
                 candle's volume, falling back to the most recent one, same convention. Colored
                 by that candle's own up/down direction, matching the bars themselves. */}
-            {!volumeCollapsed &&
-              data.length > 0 &&
+            {data.length > 0 &&
               (() => {
                 const candle = data[hoverIndex !== null ? hoverIndex : data.length - 1];
                 const up = candle.close >= candle.open;
@@ -313,8 +315,12 @@ export function PaneHeaders({
                   </span>
                 );
               })()}
-            {!volumeCollapsed && attachedLegend("volume")}
-            {!volumeCollapsed && (
+            {attachedLegend("volume")}
+            </MarqueeText>
+            </>
+            )}
+          </div>
+            {!(volumeLegendHidden && !volumeCollapsed) && !volumeCollapsed && (
               <div
                 className={[
                   "lq-chart__pane-header-actions",
@@ -357,9 +363,6 @@ export function PaneHeaders({
                 </button>
               </div>
             )}
-            </>
-            )}
-          </div>
         </div>
       )}
       {/* One header per "own"-pane indicator (RSI/CHOP/MACD), same strip as volume's above —
@@ -442,6 +445,7 @@ export function PaneHeaders({
                 visible to double-click toward while collapsed anyway (see below), so this is
                 the only way to reach it short of the chevron. Expanded: same settings shortcut
                 as before, matching the indicator legend's own double-click convention. */}
+            <MarqueeText className="lq-chart__pane-header-text">
             <span
               className="lq-chart__pane-header-label"
               onDoubleClick={() =>
@@ -456,8 +460,9 @@ export function PaneHeaders({
                 indicator's own value(s) at the hovered candle, falling back to the most
                 recent one, same convention. MACD shows all three of its own series since none
                 of them alone represents "the" value the way a single RSI/CHOP number does. */}
-            {!ind.paneCollapsed &&
-              data.length > 0 &&
+            {/* Valeurs de l'indicateur à la bougie survolée (sinon la dernière), une par série et dans sa couleur
+                (MACD : MACD, signal, histogramme) — repliée comme dépliée. */}
+            {data.length > 0 &&
               (() => {
                 // Un fondamental resté sur un indice (layout, modèle) : rien de tracé, et la raison ici.
                 if (unavailableForSymbol(ind, symbolIsEquity)) return <span className="lq-chart__symbol-info-ohlc lq-chart__indicator-unavailable">{UNAVAILABLE_FOR_SYMBOL}</span>;
@@ -466,38 +471,16 @@ export function PaneHeaders({
                 if (value === null || value === undefined) return null;
                 // « Inertie multi-UT » : sa propre légende, une bulle d'aide par valeur.
                 if (isMtfInertiaPoint(value)) return <MtfInertiaLegend indicator={ind} point={value} />;
-                return (
-                  <span className="lq-chart__symbol-info-ohlc">
-                    {typeof value === "number"
-                      ? (paneValueFormatter(ind) ?? formatCompactNumber)(value)
-                      : "macd" in value
-                        ? `MACD ${formatCompactNumber(value.macd)} · Signal ${value.signal !== null ? formatCompactNumber(value.signal) : "–"} · Hist ${
-                            value.histogram !== null ? formatCompactNumber(value.histogram) : "–"
-                          }`
-                        : "adx" in value
-                          ? `ADX ${formatCompactNumber(value.adx)} · +DI ${formatCompactNumber(value.plusDI)} · -DI ${formatCompactNumber(value.minusDI)}`
-                          : "multi" in value
-                            ? // A `plot.pane` with 2+ of its own series — one compact "label value"
-                              // per series, in the same declared order as `multiSeries`, same spirit
-                              // as MACD's own fixed "MACD x.xx · Signal x.xx" readout just above but
-                              // generalized to the script's own series names instead of fixed ones.
-                              (ind.customData?.multiSeries ?? [])
-                                .map((entry) => {
-                                  const sub = value.multi[entry.key];
-                                  if (sub === null) return null;
-                                  const text = typeof sub === "number" ? (paneValueFormatter(ind) ?? formatCompactNumber)(sub) : `${formatCompactNumber(sub.upper)}/${formatCompactNumber(sub.lower)}`;
-                                  return `${entry.label} ${text}`;
-                                })
-                                .filter((s): s is string => s !== null)
-                                .join(" · ")
-                            : null}
-                  </span>
-                );
+                return <PaneValueReadout ind={ind} value={value} colorIndex={indicators.indexOf(ind)} />;
               })()}
             {/* Moyennes posées sur ce panneau (clic droit) : leur nom, leur valeur au survol ; un clic ouvre leurs
                 réglages, la croix les retire. */}
-            {!ind.paneCollapsed && attachedLegend(ind.id)}
-            {(
+            {attachedLegend(ind.id)}
+            </MarqueeText>
+            </>
+            )}
+          </div>
+            {!(ind.legendHidden && !ind.paneCollapsed) && (
               // Mêmes boutons, même taille et même ordre que la ligne d'un indicateur de la légende du graphique
               // (ChartLegend) : code, aide, corbeille, puis « … » (alerte, masquer, supprimer, paramètres,
               // informations). Le plein écran du panneau, propre aux panneaux, ferme la marche.
@@ -569,9 +552,6 @@ export function PaneHeaders({
                 </button>
               </div>
             )}
-            </>
-            )}
-          </div>
         </div>
       ))}
     </>

@@ -4410,11 +4410,11 @@ function CandlestickChartBody({
             <strong>{toolMetaForType(activeTool).label}</strong>
             {mobilePlacement.marker
               ? uiText(
-                  " : glissez pour ajuster, touchez le repère pour valider",
-                  ": drag to adjust, tap the marker to confirm",
-                  ": deslice para ajustar, toque la marca para validar",
+                  " : glissez pour ajuster, touchez le graphique pour valider",
+                  ": drag to adjust, tap the chart to confirm",
+                  ": deslice para ajustar, toque el gráfico para validar",
                 )
-              : uiText(" : touchez le graphique pour placer le point", ": tap the chart to place the point", ": toque el gráfico para colocar el punto")}
+              : uiText(" : touchez le graphique pour placer le point, ou glissez pour l'ajuster", ": tap the chart to place the point, or drag to adjust it", ": toque el gráfico para colocar el punto, o deslice para ajustarlo")}
           </span>
           {mobilePlacement.marker && (
             <button type="button" className="lq-chart__placement-cancel lq-chart__placement-confirm" onClick={() => mobilePlacement.confirm()}>

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 
 /** How far a finger may travel between down and up and still count as a tap rather than a drag.
@@ -87,6 +87,13 @@ export function useMobilePointPlacement({ enabled, plotRef, onCommit, onPreview 
 
   function onPointerDown(e: ReactPointerEvent<SVGRectElement>) {
     if (!enabled) return;
+    e.stopPropagation();
+    beginGesture(e, e.currentTarget);
+  }
+
+  /** Corps du geste, partagé par le toucher direct sur le tracé et par celui qui tombe sur un élément posé
+   *  par-dessus (dessin, badge, ligne de prix) : au doigt, tout le graphique valide le point. */
+  function beginGesture(e: { clientX: number; clientY: number; pointerId: number }, captureTarget: Element) {
     // One gesture at a time. A second contact landing on the plot mid-drag (the other thumb, a
     // palm) used to re-enter here and register a competing set of window listeners with its own
     // origin — two handlers writing conflicting positions until one of them tore everything down.
@@ -94,11 +101,9 @@ export function useMobilePointPlacement({ enabled, plotRef, onCommit, onPreview 
     const rect = plotRef.current?.getBoundingClientRect();
     if (!rect) return;
     gestureInFlightRef.current = true;
-    e.stopPropagation();
     // Deliberately no `e.preventDefault()` here: on a pointerdown it does nothing against touch
     // scrolling (only touch-action and the underlying touch events' own preventDefault do), and
     // leaving one in place made this hook look defended when it had no defence at all.
-    const captureTarget = e.currentTarget;
     try {
       captureTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -201,8 +206,10 @@ export function useMobilePointPlacement({ enabled, plotRef, onCommit, onPreview 
       // A tap on an *already staged* marker is the confirmation. A tap that created the marker is
       // the first half of the gesture and leaves it staged; a drag of either kind likewise leaves
       // it staged, so the position can be adjusted, and re-adjusted, before being committed.
-      if (moved || createdNow) return;
-      // Un toucher n'importe où valide le repère (demande utilisateur) : seul le glisser le déplace.
+      // Toucher et relâcher aussitôt, n'importe où sur le graphique, valide le point (demande utilisateur) : au premier
+      // toucher il est validé là où le doigt s'est posé, ensuite c'est le repère posé qui l'est. Seul le glisser
+      // laisse le repère en attente, pour l'ajuster.
+      if (moved) return;
       setMarker(null);
       onCommit(toClient(origin));
     };
@@ -210,6 +217,27 @@ export function useMobilePointPlacement({ enabled, plotRef, onCommit, onPreview 
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
   }
+
+  // Un toucher qui tombe sur un élément dessiné par-dessus le tracé (dessin existant, badge, ligne de prix…) n'atteint
+  // pas le rectangle du tracé : on le capte avant lui, tant qu'il reste dans la zone du tracé et hors des boutons.
+  const beginGestureRef = useRef(beginGesture);
+  beginGestureRef.current = beginGesture;
+  useEffect(() => {
+    if (!enabled) return;
+    const onDownCapture = (ev: PointerEvent) => {
+      const plot = plotRef.current;
+      if (!plot || ev.target === plot) return;
+      const target = ev.target as Element | null;
+      if (target?.closest?.("button, a, input, select, textarea, [role='button'], [role='menu'], [role='dialog'], .lq-chart__placement-banner")) return;
+      const r = plot.getBoundingClientRect();
+      if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return;
+      ev.stopPropagation();
+      ev.preventDefault();
+      beginGestureRef.current(ev, plot);
+    };
+    window.addEventListener("pointerdown", onDownCapture, true);
+    return () => window.removeEventListener("pointerdown", onDownCapture, true);
+  }, [enabled, plotRef]);
 
   /** Drops the staged marker without committing it — for whoever cancels the tool (Escape, picking
    *  another tool, finishing a drawing), so a stale marker can't outlive what it was placing. */

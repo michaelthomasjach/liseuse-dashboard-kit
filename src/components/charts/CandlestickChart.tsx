@@ -172,7 +172,7 @@ import { formatPercentFromReference, computeOhlcReadout, computeDayQuote, toDayI
 import { supportsProjection, projectionSettingsOf } from "./candlestick/indicatorProjection";
 import { bindDepthToBars, packDepth } from "./candlestick/marketDepth";
 import { stableMemo } from "./candlestick/stableMemo";
-import { pushRecentIndicator } from "./candlestick/recentIndicators";
+import { pushRecentIndicator, toggleFavoriteIndicatorKey } from "./candlestick/recentIndicators";
 import { resolveIndicatorWatermark } from "./candlestick/indicatorWatermark";
 import { ChartMenuTargetHighlight } from "./candlestick/components/ChartMenuTargetHighlight";
 import type { ChartMenuTarget } from "./candlestick/components/ChartContextMenu";
@@ -374,6 +374,8 @@ function CandlestickChartBody({
   recentSymbols,
   recentIndicatorIds: recentIndicatorIdsProp,
   onRecentIndicatorIdsChange,
+  favoriteIndicatorIds: favoriteIndicatorIdsProp,
+  onFavoriteIndicatorIdsChange,
   onAddToSymbolList,
   onRemoveFromSymbolList,
   onCreateSymbolList,
@@ -885,11 +887,21 @@ function CandlestickChartBody({
     closedPrefixes: closedStrategyPrefixes,
   } = useStrategyPanelState({ scripts: scriptingState.scripts, withheldScriptIds: scriptingState.withheldScriptIds,
     restoreScriptOutput: scriptingState.restoreScriptOutput });
-  // Starred picker rows (see IndicatorModals' own `favoriteIndicatorIds`). Chart-local for now,
-  // which is enough for it to survive the modal closing but not a reload — persisting it is the
-  // caller's to own, the same way `favoriteSymbolIds` already is for symbol search, and this can be
-  // lifted to a prop pair the day someone needs it to.
-  const [favoriteIndicatorIds, setFavoriteIndicatorIds] = useState<string[]>([]);
+  // Favoris de l'onglet Indicateurs : tenus par l'application quand elle les fournit (une liste pour tout le compte,
+  // la même dans chaque fenêtre et pour chaque symbole), sinon par ce graphique seul.
+  const [ownFavoriteIndicatorIds, setOwnFavoriteIndicatorIds] = useState<string[]>([]);
+  const favoriteIndicatorIds = favoriteIndicatorIdsProp ?? ownFavoriteIndicatorIds;
+  const favoriteIndicatorIdsRef = useRef(favoriteIndicatorIds);
+  favoriteIndicatorIdsRef.current = favoriteIndicatorIds;
+  const toggleFavoriteIndicator = useCallback(
+    (key: string) => {
+      const next = toggleFavoriteIndicatorKey(favoriteIndicatorIdsRef.current, key);
+      favoriteIndicatorIdsRef.current = next;
+      if (favoriteIndicatorIdsProp === undefined) setOwnFavoriteIndicatorIds(next);
+      onFavoriteIndicatorIdsChange?.(next);
+    },
+    [favoriteIndicatorIdsProp, onFavoriteIndicatorIdsChange]
+  );
   // « Utilisés récemment » de l'onglet Indicateurs : tenus par l'application quand elle les fournit (enregistrés sur le
   // compte), sinon par le graphique.
   const [ownRecentIndicatorIds, setOwnRecentIndicatorIds] = useState<string[]>([]);
@@ -4528,9 +4540,7 @@ function CandlestickChartBody({
         favoriteIndicatorIds={favoriteIndicatorIds}
         recentIndicatorIds={recentIndicatorIds}
         onIndicatorUsed={onIndicatorUsed}
-        toggleFavoriteIndicator={(key) =>
-          setFavoriteIndicatorIds((ids) => (ids.includes(key) ? ids.filter((id) => id !== key) : [...ids, key]))
-        }
+        toggleFavoriteIndicator={toggleFavoriteIndicator}
         setScriptParamValue={scriptingState.setScriptParamValue}
         indicatorsManagerOpen={indicatorsManagerOpen}
         setIndicatorsManagerOpen={setIndicatorsManagerOpen}

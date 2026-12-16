@@ -26,3 +26,10 @@ export function visibleRecentIndicators(
   }
   return out;
 }
+
+/** Favoris de l'onglet Indicateurs (même clé de ligne) : la liste après un clic sur l'étoile de `key` — retiré s'il y
+ *  était, sinon ajouté à la fin. Sans doublon, même si la liste reçue en contenait (fusion de listes enregistrées). */
+export function toggleFavoriteIndicatorKey(list: readonly string[], key: string): string[] {
+  const unique = Array.from(new Set(list));
+  return unique.includes(key) ? unique.filter((k) => k !== key) : [...unique, key];
+}

@@ -750,6 +750,12 @@ export interface CandlestickChartProps {
   /** La liste mise à jour après un ajout (en tête, sans doublon, 8 au plus — voir `pushRecentIndicator`), à
    *  enregistrer par l'application. */
   onRecentIndicatorIdsChange?: (ids: string[]) => void;
+  /** Indicateurs mis en favori (étoile d'une ligne de l'onglet « Indicateurs », section « Favoris »), par la même clé
+   *  de ligne que `recentIndicatorIds`. Fourni par l'application : une seule liste pour tout le compte, partagée par
+   *  toutes les fenêtres et tous les symboles. Absent : liste tenue par ce graphique seul, perdue au rechargement. */
+  favoriteIndicatorIds?: string[];
+  /** La liste mise à jour après un clic sur une étoile, à enregistrer par l'application. */
+  onFavoriteIndicatorIdsChange?: (ids: string[]) => void;
   /** Ajout et retrait d'un symbole dans une des `symbolLists`, depuis la recherche : l'étoile d'un résultat ouvre
    *  alors « Ajouter à une liste » (chaque liste, cochée si elle contient déjà le symbole) au lieu des favoris propres
    *  au graphique. `ChartWorkspace` les relie à ses `onAddWatchlistSymbol` / `onRemoveWatchlistSymbol`. */

@@ -3190,6 +3190,14 @@ button.lq-chart__legend-item {
   container-type: inline-size;
 }
 
+/* Même marge à droite qu'à gauche : le nom est à 8 px du bord du fond (padding du bouton principal),
+   le dernier bouton icône (« ? », (i)…) n'a que ses 3 px de padding ; 5 px de plus sur la ligne
+   placent son glyphe à 8 px du bord, comme le texte. Sans bouton icône final, le badge est déjà à
+   8 px (padding du bouton principal) et rien n'est ajouté. */
+.lq-chart__indicator-picker-option:has(> .lq-chart__pane-header-action:last-child) {
+  padding-inline-end: 5px;
+}
+
 /* A built-in/custom indicator already on the chart (see IndicatorModals.tsx's own
    PickerOption.alreadyPresent doc) — a persistent tint (not just a hover state) so it reads as
    "already there" at a glance, before the checkmark badge inside its own button is even parsed. */

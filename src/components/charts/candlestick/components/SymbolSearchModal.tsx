@@ -12,6 +12,7 @@ import { symbolSearchCategories, symbolSearchText, defaultSymbolLogoColor } from
 import { uiText } from "../uiText";
 import { observeElementSize } from "../../../../internal/observeElementSize";
 import { RotatingTitle } from "./RotatingTitle";
+import { useInertialScrollRegion } from "../../../primitives/inertialScrollRegion";
 
 export interface SymbolSearchModalProps {
   /** Default "Symbol search" (CandlestickChart's own usage) — override for a differently-purposed
@@ -227,6 +228,10 @@ export function SymbolSearchModal({
   // élément placé par transform / largeur sous l'onglet actif. Premier placement (ouverture) et redimensionnement sans
   // transition ; changement d'onglet, manuel ou automatique, en glissant.
   const modeBarRef = useRef<HTMLDivElement>(null);
+  // Toutes les zones qui défilent dans la fenêtre (symboles et menu de gauche, indicateurs et leur aperçu, fil de
+  // l'Assistant IA) : inertie de la molette et du glisser à la souris, comme le graphique.
+  const splitRef = useRef<HTMLDivElement>(null);
+  useInertialScrollRegion(splitRef);
   const modeThumbRef = useRef<HTMLSpanElement>(null);
   const modeThumbPlacedRef = useRef(false);
   const modeTabCount = symbolSearchOpen ? tabs.length : 0;
@@ -416,7 +421,7 @@ export function SymbolSearchModal({
       )}
       {/* Left/right split (see .lq-chart__modal-split's own doc) — filters on the left, results on the right, each
           scrolling on its own ; l'Assistant IA prend toute la largeur. */}
-      <div className={["lq-chart__modal-split lq-chart__symbol-search-split", showAi && "lq-chart__symbol-search-split--ai"].filter(Boolean).join(" ")}>
+      <div ref={splitRef} className={["lq-chart__modal-split lq-chart__symbol-search-split", showAi && "lq-chart__symbol-search-split--ai"].filter(Boolean).join(" ")}>
         {showAi ? (
           <div className="lq-chart__modal-split-content lq-chart__symbol-search-results lq-chart__symbol-search-results--ai">
             <div className="lq-chart__symbol-search-ai">{ai!.panel}</div>

@@ -1759,6 +1759,16 @@ button.lq-chart__legend-item {
   cursor: grabbing !important;
 }
 
+/* Zone glissée à la souris dans la fenêtre de recherche (useInertialScrollRegion) : main fermée, pas de sélection. */
+.lq-inertial-scroll--dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.lq-inertial-scroll--dragging * {
+  cursor: grabbing !important;
+}
+
 .lq-chart__header > * {
   flex-shrink: 0;
 }

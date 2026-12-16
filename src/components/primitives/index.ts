@@ -101,3 +101,5 @@ export { MarqueeText, useMarquee, MARQUEE_SPEED, MARQUEE_PAUSE_MS } from "./Marq
 export type { MarqueeTextProps } from "./MarqueeText";
 export { InertialScroller, useInertialScroll, clampScroll, smoothingFactor, glideDistance, wheelDeltaPx, isNotchedWheel, WHEEL_SMOOTH_MIN_STEP, WHEEL_SCROLL_SMOOTHING_MS } from "./inertialScroll";
 export type { ScrollAxes } from "./inertialScroll";
+export { attachInertialScrollRegion, useInertialScrollRegion, findScrollTarget, canScrollAxis, hasRoomToScroll } from "./inertialScrollRegion";
+export type { InertialScrollRegionOptions } from "./inertialScrollRegion";

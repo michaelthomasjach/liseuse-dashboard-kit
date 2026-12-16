@@ -1130,7 +1130,7 @@
 /* Posé exactement sur les filets existants (pas 1 px à l'intérieur) : la fenêtre éclaircit ses propres filets droit et
    bas, et une ombre décalée d'1 px recouvre les filets haut et gauche, qui appartiennent aux fenêtres voisines. */
 .lq-chart-workspace__grid > .lq-chart.lq-chart-workspace__panel--active:not(.lq-chart-workspace__panel--selected) {
-  --lq-ws-active-line: color-mix(in srgb, var(--lq-color-text) 32%, var(--lq-color-bg));
+  --lq-ws-active-line: color-mix(in srgb, var(--lq-color-text) 62%, var(--lq-color-bg));
   border-right-color: var(--lq-ws-active-line);
   border-bottom-color: var(--lq-ws-active-line);
   box-shadow: -1px -1px 0 0 var(--lq-ws-active-line);

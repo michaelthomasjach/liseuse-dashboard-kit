@@ -974,6 +974,9 @@ function ChartWorkspaceBody({
     if (Array.prototype.indexOf.call(e.currentTarget.children, node) !== activeSymbolTarget) setSymbolTargetPanel(null);
   }
 
+  // Éléments de chaque fenêtre (voir plus bas : un enfant unique est un modèle répété dans chaque fenêtre).
+  const rawChildren = Children.toArray(children) as ReactElement<CandlestickChartProps>[];
+  const panelElements = rawChildren.length === 1 ? Array.from({ length: panels }, () => rawChildren[0]) : rawChildren.slice(0, panels);
   const { resolvedSymbol, setPanelSymbol, pendingRow: pendingSymbolRow, handleRowClick: handleWatchlistRowClick, confirmTarget: confirmSymbolTarget, closeTargetModal: closeSymbolTargetModal } =
     useWorkspaceSymbolRouting({
       panels,
@@ -984,6 +987,8 @@ function ChartWorkspaceBody({
       targetPanel: activeSymbolTarget,
       onTargetApplied: clearSymbolTarget,
       onPanelSymbolChange,
+      // Symbole donné par l'application à chaque fenêtre : un changement de sa part (autre onglet) l'emporte.
+      childSymbols: panelElements.map((child) => child?.props.symbol),
     });
 
   function handleGridLayoutChange(next: ChartWorkspaceGridLayout) {
@@ -998,7 +1003,6 @@ function ChartWorkspaceBody({
   // mounts a fresh instance per distinct key regardless of them all starting from the same
   // element), it's only the initial props that are shared. Multiple children keep the older
   // "one config per panel" behavior unchanged.
-  const rawChildren = Children.toArray(children) as ReactElement<CandlestickChartProps>[];
   // Ticker → nom complet, d'après les listes de surveillance (`row.name`).
   const watchlistNames = useMemo(() => {
     const names = new Map<string, string>();
@@ -1007,7 +1011,6 @@ function ChartWorkspaceBody({
     }
     return names;
   }, [watchlists]);
-  const panelElements = rawChildren.length === 1 ? Array.from({ length: panels }, () => rawChildren[0]) : rawChildren.slice(0, panels);
   // Unité de temps changée par l'application elle-même, pas l'écho d'un choix fait dans le sélecteur d'une fenêtre (repli
   // vers une unité plus fine quand celle choisie n'a pas d'historique, par exemple) : les fenêtres qui affichent cet
   // élément reprennent la valeur de l'application au lieu de garder celle choisie auparavant dans leur sélecteur

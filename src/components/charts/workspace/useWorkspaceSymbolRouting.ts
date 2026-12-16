@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import type { CandlestickChartProps } from "../CandlestickChart";
 import type { ChartWorkspaceWatchlistRow } from "./ChartWorkspaceWatchlist.interface";
@@ -19,6 +19,23 @@ export interface UseWorkspaceSymbolRoutingArgs {
   onTargetApplied: () => void;
   /** Reports every symbol given to a panel individually — see ChartWorkspace's own prop. */
   onPanelSymbolChange?: (panelIndex: number, symbol: string) => void;
+  /** Symbole porté par l'élément de chaque fenêtre (`symbol` de l'enfant), dans l'ordre des fenêtres. Quand
+   *  l'application en change un elle-même (autre onglet, autre espace de travail), la fenêtre reprend ce symbole au
+   *  lieu de garder celui choisi avant dans sa recherche ou la liste ; l'écho d'un choix fait dans la fenêtre ne libère
+   *  rien. Absent : comportement d'avant (le choix d'une fenêtre l'emporte pour de bon). */
+  childSymbols?: ReadonlyArray<string | undefined>;
+}
+
+/** Fenêtres dont le symbole vient d'être changé par l'application, et non l'écho d'un symbole qu'une fenêtre vient
+ *  d'annoncer (`reported` : ceux annoncés depuis le dernier changement des enfants) : leur propre choix doit céder.
+ *  `seen` est mis à jour avec les symboles actuels. */
+export function panelsReleasedByApp(seen: Map<number, string | undefined>, childSymbols: ReadonlyArray<string | undefined>, reported: ReadonlySet<string>): number[] {
+  const released: number[] = [];
+  childSymbols.forEach((symbol, i) => {
+    if (seen.has(i) && seen.get(i) !== symbol && symbol !== undefined && !reported.has(symbol)) released.push(i);
+    seen.set(i, symbol);
+  });
+  return released;
 }
 
 /** Which symbol each panel is showing, and where a watchlist row click ends up.
@@ -36,8 +53,27 @@ export function useWorkspaceSymbolRouting({
   targetPanel,
   onTargetApplied,
   onPanelSymbolChange,
+  childSymbols,
 }: UseWorkspaceSymbolRoutingArgs) {
   const [symbolByPanel, setSymbolByPanel] = useState<Record<number, string | undefined>>({});
+  // Symbole changé par l'application elle-même (changement d'onglet) : la fenêtre le reprend. Sans cela, la fenêtre de
+  // gauche d'un onglet à deux fenêtres, dont on avait changé le symbole, gardait ce symbole en passant à un autre onglet
+  // (le symbole de l'onglet n° 1 semblait changer avec elle), l'espace de travail n'étant pas remonté entre onglets.
+  const reportedRef = useRef<Set<string>>(new Set());
+  const seenChildSymbolsRef = useRef<Map<number, string | undefined>>(new Map());
+  const childSymbolsKey = childSymbols ? JSON.stringify(childSymbols) : null;
+  useEffect(() => {
+    if (childSymbolsKey === null) return;
+    const released = panelsReleasedByApp(seenChildSymbolsRef.current, (JSON.parse(childSymbolsKey) as Array<string | null>).map((x) => x ?? undefined), reportedRef.current);
+    reportedRef.current = new Set();
+    if (released.length === 0) return;
+    setSymbolByPanel((prev) => {
+      if (!released.some((i) => i in prev)) return prev;
+      const next = { ...prev };
+      for (const i of released) delete next[i];
+      return next;
+    });
+  }, [childSymbolsKey]);
   // The watchlist row awaiting a "which window(s)" answer from SymbolTargetModal — non-null is
   // what actually keeps that modal open (see its own `open` prop), not a separate boolean, so
   // there's never a stale row hanging around once the modal's done with it.
@@ -64,6 +100,7 @@ export function useWorkspaceSymbolRouting({
   /** Assigns a symbol to specific panels — the path a panel's own symbol search takes. */
   const setPanelSymbol = useCallback(
     (panelIndex: number, ticker: string) => {
+      reportedRef.current.add(ticker);
       setSymbolByPanel((prev) => ({ ...prev, [panelIndex]: ticker }));
       onPanelSymbolChange?.(panelIndex, ticker);
     },
@@ -115,6 +152,7 @@ export function useWorkspaceSymbolRouting({
     (panelIndices: number[]) => {
       if (!pendingRow) return;
       const { row, watchlistId } = pendingRow;
+      reportedRef.current.add(row.ticker);
       setSymbolByPanel((prev) => {
         const next = { ...prev };
         for (const i of panelIndices) next[i] = row.ticker;

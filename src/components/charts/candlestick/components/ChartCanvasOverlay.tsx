@@ -30,6 +30,7 @@ import { TABLE_DEFAULT_ROWS, TABLE_DEFAULT_COLS } from "../constants";
 import { tableCellRect } from "../drawingGeometry";
 import { defaultYAxisGutter, type ChartYAxisGutter } from "../chartStyle";
 import { uiText } from "../uiText";
+import { MeasureClearButton } from "./MeasureClearButton";
 import { deviationOf } from "../lineDeviation";
 import { drawingAxis, usesPaneFrame, type PaneFrame } from "../paneDrawings";
 
@@ -126,6 +127,8 @@ export interface ChartCanvasOverlayProps {
   handleEndpointPointerMove: (e: React.PointerEvent<SVGCircleElement>) => void;
   handleEndpointPointerUp: (e: React.PointerEvent<SVGCircleElement>) => void;
   measurePoints: { p1: DataPoint; p2: DataPoint } | null;
+  /** Efface la mesure (même chemin que Suppr) : la croix au coin de son encart, seule sortie au doigt sur téléphone. */
+  onClearMeasure?: () => void;
   /** Sélection multiple (Ctrl + glisser, Ctrl + clic) : ses dessins affichent leurs poignées, comme la sélection simple. */
   selectedDrawingIds?: string[];
   /** Rectangle du sélecteur Ctrl + glisser en cours, en pixels du graphique. */
@@ -305,6 +308,7 @@ export function ChartCanvasOverlay({
   handleEndpointPointerMove,
   handleEndpointPointerUp,
   measurePoints,
+  onClearMeasure,
   selectedDrawingIds = EMPTY_IDS,
   selectionBox = null,
   handleMeasureHandlePointerDown,
@@ -927,6 +931,17 @@ export function ChartCanvasOverlay({
                   onPointerMove={handleMeasureHandlePointerMove}
                   onPointerUp={handleMeasureHandlePointerUp}
                 />
+                {onClearMeasure && (
+                  <MeasureClearButton
+                    measurePoints={measurePoints}
+                    x={(d) => zoomedXScale(indexForDate(d) + 0.5)}
+                    y={zoomedPriceScale}
+                    indexForDate={indexForDate}
+                    canvas={canvasRef.current}
+                    bounds={{ width: dims.boundedWidth, height: priceHeight }}
+                    onClear={onClearMeasure}
+                  />
+                )}
               </>
             )}
           </g>

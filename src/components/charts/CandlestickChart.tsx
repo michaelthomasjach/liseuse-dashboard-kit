@@ -493,6 +493,7 @@ function CandlestickChartBody({
     setDrawingsLocked,
     visibleDrawings: visibleDrawingsRaw,
     measurePoints,
+    clearMeasurement,
     setMeasurePoints,
     quickMeasureRef,
     placementAxisRef,
@@ -4147,6 +4148,7 @@ function CandlestickChartBody({
           handleEndpointPointerMove={handleEndpointPointerMove}
           handleEndpointPointerUp={handleEndpointPointerUp}
           measurePoints={measurePoints}
+          onClearMeasure={clearMeasurement}
           selectedDrawingIds={selectedDrawingIds}
           selectionBox={selectionBox}
           handleMeasureHandlePointerDown={handleMeasureHandlePointerDown}

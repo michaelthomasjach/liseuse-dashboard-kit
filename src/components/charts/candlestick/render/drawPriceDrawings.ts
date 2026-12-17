@@ -22,7 +22,6 @@ import {
   rangeForecastMaxMin,
 } from "../drawingGeometry";
 import { lineDashArray, drawDrawingText, drawArrowhead } from "../drawingRender";
-import { formatCompactNumber, formatPlainNumber } from "../formatting";
 import { channelEdges, channelMarginPctOf, marginBand } from "../channelMargin";
 import { drawRegressionTrend } from "./drawRegressionTrend";
 import { FILL_ALPHA, PALE_GREEN, PALE_NEUTRAL, PALE_RED, rectangleXs } from "../drawingFills";
@@ -46,6 +45,7 @@ import { drawTableDrawings } from "./drawTable";
 import { drawHighlighterPreview, drawShapeDrawings, drawShapePreview } from "./drawShapes";
 import { SHAPE_LINE_TYPES } from "../shapeGeometry";
 import { canvasPrice, textPx } from "./canvasTextScale";
+import { MEASURE_LABEL_LINE_HEIGHT, MEASURE_LABEL_PADDING, measureLabelBox, measureLabelFont, measureLabelLines } from "./measureLabel";
 import { drawSupportResistance } from "./drawSupportResistance";
 import { srAutoActive } from "../supportResistance";
 import { deviationDashArray, deviationLineWidthOf, deviationOf } from "../lineDeviation";
@@ -957,43 +957,19 @@ export function drawPriceDrawings(ctx: CanvasRenderingContext2D, params: RenderC
       ctx.lineTo(mx2, my2);
       ctx.stroke();
 
-      // Un nombre entier de barres : indexForDate rend un index fractionnaire pour un point posé au-delà des
-      // données (voir sa doc), d'où l'arrondi — l'encart écrivait « 50.000 barres ».
-      const bars = Math.round(Math.abs(indexForDate(p2.x) - indexForDate(p1.x)));
-      const durationMs = Math.abs(p2.x.getTime() - p1.x.getTime());
-      const days = Math.round(durationMs / 86_400_000);
-      const priceDelta = p2.y - p1.y;
-      const pct = p1.y !== 0 ? (priceDelta / p1.y) * 100 : 0;
-      // Format du kit : pas de zéros inutiles, k / M / B au-delà de 10 000, « + » devant une hausse, « − » devant une
-      // baisse. Le pourcentage garde deux décimales au plus (0,004 % s'écrit « 0% »).
-      const signed = (text: string, value: number) => (value > 0 && text !== "0" ? `+${text}` : text);
-      const pctText = formatCompactNumber(pct, (v) => String(Number(v.toFixed(2))));
-      const priceText = formatCompactNumber(priceDelta, formatPlainNumber);
-      const integer = (v: number) => formatCompactNumber(v, (x) => String(x));
-      const lines = [
-        `${signed(pctText, pct)}%`,
-        `${integer(bars)} barre${bars > 1 ? "s" : ""}`,
-        // Sous une journée (unités intrajournalières), la durée en heures et minutes plutôt que « 0 jour ».
-        durationMs < 86_400_000 ? formatShortDuration(durationMs) : `${integer(days)} jour${days > 1 ? "s" : ""}`,
-        `${signed(priceText, priceDelta)} point${Math.abs(priceDelta) >= 2 ? "s" : ""}`,
-      ];
+      const lines = measureLabelLines(p1, p2, indexForDate);
       ctx.setLineDash([]);
-      ctx.font = `600 ${textPx(11)}px ${fontFamily}`;
+      ctx.font = measureLabelFont(fontFamily);
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      const padding = 6;
-      const lineHeight = 14;
-      const boxWidth = Math.max(...lines.map((l) => ctx.measureText(l).width)) + padding * 2;
-      const boxHeight = lines.length * lineHeight + padding * 2;
-      const labelX = Math.max(mx1, mx2) + 8;
-      const labelY = Math.min(my1, my2);
+      const box = measureLabelBox(mx1, my1, mx2, my2, Math.max(...lines.map((l) => ctx.measureText(l).width)), lines.length);
       ctx.fillStyle = colorBg;
-      ctx.fillRect(labelX, labelY, boxWidth, boxHeight);
+      ctx.fillRect(box.x, box.y, box.width, box.height);
       ctx.strokeStyle = boxColor;
       ctx.lineWidth = 1;
-      ctx.strokeRect(labelX, labelY, boxWidth, boxHeight);
+      ctx.strokeRect(box.x, box.y, box.width, box.height);
       ctx.fillStyle = boxColor;
-      lines.forEach((line, i) => ctx.fillText(line, labelX + padding, labelY + padding + i * lineHeight));
+      lines.forEach((line, i) => ctx.fillText(line, box.x + MEASURE_LABEL_PADDING, box.y + MEASURE_LABEL_PADDING + i * MEASURE_LABEL_LINE_HEIGHT));
       ctx.restore();
     }
 
@@ -1193,13 +1169,4 @@ function strokeMedian(ctx: CanvasRenderingContext2D, ax: number, ay: number, bx:
   ctx.lineTo(bx, by);
   ctx.stroke();
   ctx.restore();
-}
-
-/** Durée de moins d'un jour, pour l'encart de la mesure : « 45 min », « 3 h », « 3 h 20 min ». */
-function formatShortDuration(ms: number): string {
-  const totalMinutes = Math.round(ms / 60_000);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes} min`;
-  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
 }

@@ -626,6 +626,16 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawings]);
 
+  /** Efface la mesure affichée : le chemin de Suppr, et celui de la croix « Supprimer la mesure » posée au coin de
+   *  son encart (ChartCanvasOverlay), seule sortie au doigt sur un téléphone, qui n'a pas de touche Suppr. */
+  function clearMeasurement() {
+    setMeasurePoints(null);
+    quickMeasureRef.current = false;
+    measureBodyHoveredRef.current = false;
+    dragMeasureRef.current = null;
+    dragMeasureBodyRef.current = null;
+  }
+
   // Delete/Backspace also removes the measure tool's measurement — it isn't a `drawings` entry, so
   // the handler above never saw it and only Escape or switching tools could clear it. A hovered
   // drawing still wins (that handler deletes it; this one stands down), and a measurement still
@@ -639,11 +649,7 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
       const isEditableFocused = active instanceof HTMLElement && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable);
       if (isEditableFocused || hoveredDrawingIdRef.current) return;
       e.preventDefault();
-      setMeasurePoints(null);
-      quickMeasureRef.current = false;
-      measureBodyHoveredRef.current = false;
-      dragMeasureRef.current = null;
-      dragMeasureBodyRef.current = null;
+      clearMeasurement();
       if (placingMeasure) cancelDrawingTool();
     }
     window.addEventListener("keydown", onKeyDown);
@@ -809,6 +815,7 @@ export function useDrawingState({ data, defaultDrawings, onDrawingsChange, onAdd
     visibleDrawings,
     measurePoints,
     setMeasurePoints,
+    clearMeasurement,
     quickMeasureRef,
     placementAxisRef,
     brushPreview,

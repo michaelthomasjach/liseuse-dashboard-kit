@@ -257,61 +257,119 @@ Two points specific to this implementation, and the first one matters a lot:
 
 Finally, it gives no direction on its own: it is a reference level, not a signal.`,
 
-  bollinger: `**Bollinger Bands frame price between two envelopes that widen or narrow with its volatility.** In the middle, a simple moving average, the **middle band**; on either side, an **upper band** and a **lower band**, placed a chosen number of standard deviations away from that average, calculated over the same window.
+  bollinger: `**Bollinger Bands frame price between two envelopes that widen or narrow with its volatility.**
 
-Since standard deviation measures the dispersion of closes, **the bands narrow when the market calms down and widen when it gets agitated**. The indicator is used to measure volatility, to place price within its usual range (high or low *relative* to its recent history) and to spot the compression phases that often precede a large move.
+Three lines, calculated over the same window:
+
+- in the middle, the **middle band**: a simple moving average;
+- on either side, an **upper band** and a **lower band**, placed a chosen number of *standard deviations* away from that average.
+
+:::note The key idea
+The standard deviation measures how spread out the closes are: **the bands narrow when the market calms down, and widen when it gets agitated**.
+:::
+
+The indicator is used to measure volatility, to place price within its usual range (high or low *relative* to its recent history) and to spot the compression phases that often precede a large move.
 
 ## History
 
-The bands were developed by the American analyst **John Bollinger** in the early 1980s. They extend the older idea of envelopes placed at a fixed percentage around an average, with one decisive difference: the width is no longer set in advance, it adapts to volatility as measured by standard deviation.
+The bands were developed by the American analyst **John Bollinger** in the early 1980s. They extend the older idea of envelopes placed at a fixed percentage around a moving average, with one decisive difference: the width is no longer fixed in advance, it **adapts to volatility** as measured by the standard deviation.
 
-Bollinger detailed their use in his book *Bollinger on Bollinger Bands* (2001), where he also presents two derived indicators: *%b*, the position of price between the bands, and *BandWidth*, their relative width. In it, he recommends not using the bands alone, but together with indicators from another family.
+Bollinger detailed their use in his book *Bollinger on Bollinger Bands* (2001), where he also introduces two derived indicators: *%b*, the position of price between the bands, and *BandWidth*, their relative width. He recommends not using the bands on their own, but together with indicators from another family.
 
 ## The basics
 
-By default, 20 candles and 2 standard deviations: the middle band is the SMA 20 of the closes, and the bands sit two standard deviations of those same 20 closes away from it. With these settings, the vast majority of closes stay inside the bands; a touch therefore signals a price that is *relatively* high or low compared with its own recent history, not a price that is "too" high or "too" low in absolute terms.
+By default, **20 candles and 2 standard deviations**: the middle band is the 20-period SMA of the closes, and the bands sit twice the standard deviation of those same 20 closes away from it.
 
-Three things can be read:
+With these settings, the vast majority of closes stay inside the bands. A touch therefore signals a price that is ++relatively++ high or low compared with its own recent history, not a price that is "too" high or "too" low in absolute terms.
 
-- **the width**: its narrowing or widening tells whether volatility is falling or rising;
-- **the position of price**: near the upper band, it is high for the period; near the lower band, it is low; around the middle band, it is at its average;
-- **the middle band** itself, which reads like a moving average: its slope gives the trend, and it often acts as support during pullbacks.
+#### Three things to read
 
-The bands can also be placed on a pane's series: right-click on the RSI, the volume or another indicator, then "Add indicator on…". **Bollinger(20, 2) on the RSI** shows when momentum leaves its usual range; **on volume**, they spot abnormally active sessions. Same settings, same three lines and same fill as on price; the value tracked by alerts is the middle band.
+1. **The width**: its narrowing or widening tells you whether volatility is falling or rising.
+2. **The position of price**: near the upper band, it is high for the period; near the lower band, it is low; around the middle band, it is at its average.
+3. **The middle band** itself, which reads like a moving average: its slope gives the trend, and it often acts as support during pullbacks.
+
+:::note Tip: on another indicator
+The bands can also be placed on a pane's series: right-click the RSI, the volume or another indicator, then "Add indicator on…".
+
+- **Bollinger(20, 2) on the RSI** shows when momentum leaves its usual range;
+- **on the volume**, they pick out unusually active sessions.
+
+Same settings, same three lines and same fill as on price; the value tracked by alerts is the middle band.
+:::
 
 ## What to look for
 
 ### The squeeze
 
-A marked narrowing of the bands, the *squeeze*, signals a compression of volatility. These calm phases do not last: they frequently precede a sharp breakout, accompanied by a sudden widening of the bands. The squeeze **does not tell you which way**: it is the first decisive close outside the bands, or another indicator, that settles it.
+:::side
+A marked narrowing of the bands, the *squeeze*, signals a **compression of volatility**.
+
+These calm phases do not last: they frequently precede a sharp breakout, accompanied by a sudden widening of the bands.
+
+[The squeeze does not say in which direction]{.warn}: the first decisive close outside the bands, or another indicator, settles it.
 
 [[illustration:example-bollinger-squeeze|Downtrend: the bands narrow during each consolidation, then widen when the decline resumes.]]
+:::
 
 ### Price riding a band
 
-In a strong trend, price can **ride the upper band for dozens of candles**, touching or exceeding it repeatedly without reversing. Each touch is then a sign of strength, not a sell signal. The trend remains intact as long as pullbacks stop around the middle band; a pullback that crosses the middle band and runs all the way to the opposite band signals a regime change. In a decline, price symmetrically rides the lower band.
+:::side left
+In a strong trend, price can **ride the upper band for dozens of candles**, touching or crossing it repeatedly without turning. Each touch is then [a sign of strength]{.up}, not a sell signal.
+
+The trend remains intact as long as pullbacks stop around the middle band. A pullback that crosses the middle band and runs all the way to the opposite band signals [a regime change]{.warn}.
+
+In a downtrend, price rides the lower band in the same way.
 
 [[illustration:example-bollinger-uptrend|Uptrend: price rides the upper band during the rallies, and pullbacks stop around the middle band.]]
+:::
 
 ### The return to the middle band in a range
 
-Without a trend, the middle band meanders without direction and price moves from one band to the other: a touch of the upper band is followed by a return toward the middle band, then often toward the lower band. This is the only context where selling the upper band and buying the lower band makes sense, and you need to know when to stop as soon as the bands start to widen.
+:::side
+Without a trend, the middle band drifts sideways and price moves from one band to the other: a touch of the upper band is followed by a return to the middle band, then often to the lower band.
+
+This is **the only context** in which selling the upper band and buying the lower band makes sense, and you need to stop as soon as the bands start to widen.
 
 [[illustration:example-bollinger-range|Range: price touches the two bands alternately and returns toward the middle band each time.]]
+:::
 
 ### Double bottoms and double tops
 
-A first low that pierces the lower band, then a second low at the same price level, or even lower, that this time stays inside the bands: selling pressure is weakening, even if price does not show it yet. The symmetrical pattern at a top signals that the rally is running out of steam. These readings, which John Bollinger describes as W and M patterns, are best confirmed by an oscillator such as the RSI.
+:::columns
+:::up Double bottom (W)
+A first low **pierces the lower band**, then a second low at the same price level, or even lower, **stays inside the bands**: selling pressure is weakening, even if price does not show it yet.
+:::
+|||
+:::down Double top (M)
+The mirror pattern, at the top: the first peak pierces the upper band, the second stays inside. It signals a rally running out of steam.
+:::
+:::
+
+These readings, which John Bollinger describes as W and M patterns, are best confirmed by an oscillator such as the RSI.
 
 ## Summary
 
-Bollinger Bands sum up at a glance the trend (the middle band), volatility (the width) and the relative position of price (where it sits between the bands). They read differently depending on the context: in a trend, price riding a band confirms the move; in a range, the bands act as boundaries; in all cases, a squeeze heralds a return of volatility. They pair well with a momentum oscillator (RSI, MACD) to judge the strength of a move, with the ATR for volatility in absolute terms, and with the Choppiness Index to know whether the market is trending.
+:::note
+Bollinger Bands sum up at a glance the **trend** (the middle band), **volatility** (the width) and the **relative position of price** (its place between the bands).
+:::
+
+They are read differently depending on the context:
+
+- **in a trend**, price riding a band confirms the move;
+- **in a range**, the bands act as boundaries;
+- **in every case**, a squeeze announces a revival of volatility.
+
+They pair well with a momentum oscillator (RSI, MACD) to judge the strength of a move, with the ATR for volatility in absolute terms, and with the Choppiness Index to tell whether the market is directional.
 
 ## What they don't tell you
 
-The classic mistake is to treat a touch of the upper band as a sell signal. In a strong trend, the touch indicates a statistically extreme move, not a reversal.
+:::warn The classic mistake
+Treating a touch of the upper band as a sell signal. In a strong trend, the touch indicates a **statistically extreme** move, not a reversal.
+:::
 
-The squeeze announces a move without giving either its direction or its timing. And standard deviation assumes prices neatly distributed around their average: markets produce more extremes than this model, so band breakouts are more frequent than the statistics would suggest.`,
+The squeeze announces a move without giving **either its direction or its timing**.
+
+And the standard deviation assumes prices neatly distributed around their average: markets produce more extremes than this model allows, so band breakouts are more frequent than the statistics would suggest.`,
 
   donchian: `**Donchian Channels frame the price between the highest high and the lowest low of the last N candles.** Three lines: the **upper band**, the highest price reached over the window; the **lower band**, the lowest; and the **basis**, halfway between the two.
 
@@ -372,25 +430,51 @@ A touched band is a past fact: the channel merely records a new extreme, it does
 
   rsi: `**The RSI (*Relative Strength Index*) is an oscillator that compares the size of recent gains with that of recent losses, on a bounded scale from 0 to 100.**
 
-It measures the speed and strength of price changes, in other words the market's *momentum*. An RSI of 70 means gains have largely outweighed losses over the window, **not** that the price is "too high" in absolute terms. It is used to spot excesses (overbought, oversold), to detect exhaustion through divergences, and to gauge the market's bias around its 50 midline. It is displayed in its own pane: its scale has nothing to do with the price scale.
+It measures the speed and strength of price changes, in other words the market's *momentum*. It is displayed in its own pane: its scale has nothing to do with the price scale.
+
+:::warn A reading trap
+An RSI of 70 means gains have largely outweighed losses over the window, ++not++ that the price is "too high" in absolute terms.
+:::
+
+It is used to:
+
+- spot **excesses** (overbought, oversold);
+- detect **exhaustion**, through divergences;
+- gauge the market's **bias** around its 50 midline.
 
 ## History
 
-The RSI was created by the American engineer **J. Welles Wilder Jr.** and published in 1978 in his book *New Concepts in Technical Trading Systems*, the same work that introduced the ATR, the Parabolic SAR and the directional movement system (ADX). Wilder proposed the 14-period setting and the 70 and 30 thresholds, still used as defaults today.
+The RSI was created by the American engineer **J. Welles Wilder Jr.** and published in 1978 in his book *New Concepts in Technical Trading Systems*, the same work that introduced the ATR, the Parabolic SAR and the directional movement system (ADX). Wilder proposed the **14**-period setting and the **70** and **30** thresholds, still used as defaults today.
 
-Despite its name, it does not compare a security with the market, as "relative strength" does in the classic sense: it compares a security with itself. Later practitioners, notably Andrew Cardwell and Constance Brown, showed that its range of fluctuation shifts with the trend, which greatly enriched how it is read.
+Despite its name, it does not compare a security with the market, as "relative strength" does in the classic sense: it compares a security **with itself**.
+
+Later practitioners, notably Andrew Cardwell and Constance Brown, showed that its range of fluctuation shifts with the trend, which greatly enriched how it is read.
 
 ## The basics
 
-On each candle, the change in close is classified as a gain or a loss. Gains and losses are smoothed separately over the period (14 by default), using Wilder's own smoothing method, then compared: when gains dominate, the RSI rises toward 100; when losses dominate, it falls toward 0; when they balance out, it hovers around 50.
+On each candle, the change in close is classified as a gain or a loss. Gains and losses are smoothed separately over the period (**14** by default), using Wilder's own smoothing method, then compared:
 
-The reference levels:
+- when gains dominate, the RSI [rises toward 100]{.up};
+- when losses dominate, it [falls toward 0]{.down};
+- when they balance out, it hovers [around 50]{.muted}.
 
-- **above 70**, the overbought zone: gains have clearly dominated;
-- **below 30**, the oversold zone: losses have clearly dominated;
-- **50**, the midline, which separates bullish bias from bearish bias.
+#### The reference levels
 
-These thresholds must be read in context. In a solid uptrend, the RSI tends to move between 40 and 80 and can stay above 70 for weeks; in a downtrend, rather between 20 and 60. Selling at the first cross above 70 in an uptrend often means exiting at the start of the move.
+:::columns
+:::up Above 70: overbought
+Gains have clearly dominated.
+:::
+|||
+:::down Below 30: oversold
+Losses have clearly dominated.
+:::
+:::
+
+The **50** line, the midline, separates bullish bias from bearish bias.
+
+:::note These thresholds must be read in context
+In a solid uptrend, the RSI tends to move **between 40 and 80** and can stay above 70 for weeks; in a downtrend, rather **between 20 and 60**. Selling at the first cross above 70 in an uptrend often means exiting at the start of the move.
+:::
 
 The period sets the sensitivity: shorter, the RSI becomes jumpy and often hits the extremes; longer, it smooths out and hardly ever reaches them.
 
@@ -398,39 +482,70 @@ The period sets the sensitivity: shorter, the RSI becomes jumpy and often hits t
 
 ### Overbought and oversold in a range
 
-In a trendless market, the RSI swings back and forth between its two thresholds: moves above 70 accompany the range highs, moves below 30 the lows. The classic signal is not the entry into the zone but the **exit**: an RSI falling back below 70, or rising back above 30, indicates that the excess is fading.
+:::side
+In a trendless market, the RSI swings back and forth between its two thresholds: moves above 70 accompany the range highs, moves below 30 the lows.
+
+The classic signal is not the entry into the zone but the **exit**: an RSI falling back below 70, or rising back above 30, indicates that the excess is fading.
 
 [[illustration:example-rsi-range|Range: the RSI swings from one threshold to the other in step with the price highs and lows.]]
+:::
 
 ### A trend range
 
-In an uptrend, the RSI holds above 40 to 50 and often visits the overbought zone; its pullbacks stop before 30. The reverse holds in a downtrend. An RSI that can no longer hold its usual range, dropping below 40 in the middle of an uptrend for example, is an early sign of a regime change.
+:::side left
+In an uptrend, the RSI holds **above 40 to 50** and often visits the overbought zone; its pullbacks stop before 30. The reverse holds in a downtrend.
+
+[An early sign of a regime change]{.warn}: an RSI that can no longer hold its usual range, dropping below 40 in the middle of an uptrend for example.
 
 [[illustration:example-rsi-uptrend|Uptrend: the RSI never drops below 50 and often rises above 70.]]
+:::
 
 ### Divergences
 
-The price sets a new high while the RSI makes a lower peak: this is a **bearish divergence**, a loss of momentum visible before the price turns. The bullish divergence is the mirror image: a new price low, a higher RSI trough.
+:::columns
+:::down Bearish divergence
+The price sets a **new high**, the RSI a **lower peak**: momentum is fading, before the price turns.
+:::
+|||
+:::up Bullish divergence
+The price sets a **new low**, the RSI a **higher trough**: the mirror image.
+:::
+:::
 
-A divergence is not an entry signal on its own: it can repeat several times before the reversal, and is confirmed by a break in the price structure (a previous trough taken out, a broken trend line).
+:::side
+A divergence is ++not an entry signal on its own++: it can repeat several times before the reversal, and is confirmed by a break in the price structure (a previous trough taken out, a broken trend line).
 
 The "Divergences" option in the settings draws them automatically, between two RSI pivots, in the pane and on the price.
 
 [[illustration:example-rsi-divergence|Reversal: the price climbs to the top through successive higher highs, while the RSI peaks decline; the fall follows.]]
+:::
 
 ### Crossing 50
 
-An RSI moving back above 50 indicates that gains dominate again over the period; below it, that losses have taken over. Slower than the thresholds, this level serves as a trend filter: favour buying as long as the RSI holds above 50. The midline can be shown from the Style tab.
+An RSI moving back **above 50** indicates that gains dominate again over the period; **below it**, that losses have taken over.
+
+Slower than the thresholds, this level serves as a **trend filter**: favour buying as long as the RSI holds above 50. The midline can be shown from the Style tab.
 
 ## Summary
 
-The RSI measures momentum on a fixed scale from 0 to 100. Its 70 and 30 thresholds flag excesses, to be read in context: a reversal signal in a range, a sign of strength in a trend. Its divergences with price and its position relative to 50 are often more informative than the raw thresholds. It pairs well with a trend tool (moving averages, ADX), with the Choppiness Index to tell whether the market is ranging, and with the MACD for another reading of momentum. The "RSI: oversold and overbought zones" variant adapts the thresholds to the security's own behaviour.
+:::note
+The RSI measures **momentum** on a fixed scale from 0 to 100. Its 70 and 30 thresholds flag excesses, to be read in context: **a reversal signal in a range, a sign of strength in a trend**.
+:::
+
+Its divergences with price and its position relative to 50 are often more informative than the raw thresholds. It pairs well with:
+
+- a **trend** tool: moving averages, ADX;
+- the **Choppiness Index**, to tell whether the market is ranging;
+- the **MACD**, for another reading of momentum.
+
+The "RSI: oversold and overbought zones" variant adapts the thresholds to the security's own behaviour.
 
 ## What it doesn't tell you
 
-An extreme is not a deadline: the RSI says a move is unusual, never that it will stop, nor when.
+An extreme is not a deadline: the RSI says a move is **unusual**, never that it will stop, nor when.
 
-It measures neither the size of the move in price terms nor volume. And its thresholds are the same for every security, even though some live permanently near the extremes and others almost never get there.`,
+- It measures neither the size of the move in price terms, nor volumes.
+- Its thresholds are the same for every security, whereas some live permanently near the extremes and others almost never go there.`,
 
   rsiZones: `**This indicator is an RSI that remembers its own extremes.** In addition to the RSI curve and its two thresholds, it draws four horizontal lines, measured over the **last 30 visits** to each zone: the **average** and the **highest** of the peaks reached in overbought territory, then the **average** and the **lowest** of the troughs reached in oversold territory. The same lines can be added to the classic RSI by ticking "Computed overbought and oversold lines".
 
@@ -480,62 +595,113 @@ A past maximum is neither a floor nor a ceiling: the RSI can always go further. 
 
   chop: `**The Choppiness Index (CHOP) measures whether the market is moving forward or going round in circles**, on a scale of roughly 0 to 100.
 
-It says nothing about the direction of the move: it measures its *nature*. A high value describes a choppy, directionless market that goes back and forth; a low value, a directional market that moves decisively. It is used mainly as a **filter**: choosing between a trend-following method and a range method, and weeding out false signals from trend tools when the market hesitates. It occupies its own pane.
+It says nothing about the **direction** of the move: it measures its *nature*. It sits in its own pane.
+
+:::columns
+:::note Low value: the market is moving
+A **directional** market, moving decisively, up or down.
+:::
+|||
+:::warn High value: it is going in circles
+A **choppy** market, with no direction, moving back and forth.
+:::
+:::
+
+It is mainly used as a **filter**: choosing between a trend-following method and a range method, and discarding the false signals of trend tools when the market hesitates.
 
 ## History
 
-The Choppiness Index is attributed to the Australian commodity trader **E. W. Dreiss**, who drew on chaos theory and fractal geometry. The index indeed compares the length of the path travelled by the price with the range it actually covered, an idea close to the fractal dimension of a curve: a straight line is "simple", a zigzagging line fills more of the space.
+The Choppiness Index is attributed to the Australian commodity trader **E. W. Dreiss**, who drew on chaos theory and fractal geometry.
 
-Its usual thresholds, 61.8 and 38.2, are borrowed from Fibonacci ratios, which are widespread in technical analysis.
+The index compares the length of the path travelled by the price with the range it actually covered, an idea close to the *fractal dimension* of a curve: a straight line is "simple", a zigzagging line fills more of the space.
+
+Its usual thresholds, **61.8** and **38.2**, are borrowed from the Fibonacci ratios, widely used in technical analysis.
 
 ## The basics
 
-Over the window (14 candles by default), the indicator takes two measurements:
+Over the window (**14 candles** by default), the indicator takes two measurements:
 
-- the sum of each candle's range, gaps included: the **path** travelled candle after candle;
-- the distance between the highest high and the lowest low of the whole window: the **range** actually covered.
+:::columns
+#### The path
+The sum of each candle's range, gaps included: the distance travelled **candle after candle**.
+|||
+#### The extent
+The gap between the highest high and the lowest low of **the whole window**: the ground actually covered.
+:::
 
-It then compares the two on a logarithmic scale, mapped to 0-100. The intuition fits in one sentence: *if the price has travelled a long way candle after candle but ends up in the same corridor it started in, it has been going back and forth.* The value rises. In a straight line, path and range get closer, and it falls.
+It then compares the two on a logarithmic scale, brought back to 0-100.
 
-The reference levels:
+:::note The intuition
+If the price has travelled a long way candle after candle but ends up in the same corridor it started in, it has been going back and forth: **the value rises**. In a straight line, path and extent come closer together: **it falls**.
+:::
 
-- above about **61.8**: an undecided market, consolidating or ranging;
-- below about **38.2**: a directional, trending market;
-- in between: a transition zone, with no clear verdict.
+#### The reference levels
 
-Extreme values do not last: after a very clear trend (very low CHOP), the market eventually rests; after a long consolidation (very high CHOP), a trend eventually takes off again.
+- above roughly [**61.8**]{.warn}: an undecided market, consolidating or ranging;
+- below roughly [**38.2**]{.accent}: a directional, trending market;
+- in between: [a transition zone, with no clear verdict]{.muted}.
+
+Extreme values do not last: after a very clear trend (very low CHOP), the market ends up resting; after a long consolidation (very high CHOP), a trend eventually starts again.
 
 ## What to look for
 
 ### A trend in progress
 
-A CHOP falling below 38.2 confirms that the market is moving: this is the context where trend-following tools (moving averages, breakouts, trailing stops) work best. The lower it goes, the straighter the move, and the more stretched it is.
+:::side
+A CHOP falling **below 38.2** confirms that the market is moving.
+
+This is the context in which trend-following tools (moving averages, breakouts, trailing stops) work best.
+
+The lower it goes, the straighter the move, and the more stretched it is.
 
 [[illustration:example-chop-uptrend|Stepwise rise: the CHOP dives below 38.2 during each leg up and climbs back above 61.8 during the consolidations.]]
+:::
 
 ### A consolidation
 
-A CHOP rising above 61.8 signals a hesitant market: moving average crossovers and breakouts often fail there. It is time to lighten trend positions, or to switch to range methods (oscillators, buying near the floor and selling near the ceiling).
+A CHOP rising **above 61.8** signals a hesitant market: moving average crossovers and breakouts often fail there.
+
+:::warn What to do
+Lighten trend positions, or switch to range methods: oscillators, buying near the floor and selling near the ceiling.
+:::
 
 ### The exit from consolidation
 
-The most useful signal is the **CHOP falling from high levels**: after a period of hesitation, an index that drops back decisively signals that a direction is emerging. It does not say which one: the price, or a directional indicator, provides that.
+:::side
+The most useful signal is the **CHOP falling from high levels**: after a period of hesitation, an index dropping decisively signals that a direction is emerging.
+
+It does ++not say which one++: the price, or a directional indicator, provides it.
 
 [[illustration:example-chop-reversal|Reversal: the pause before the top pushes the CHOP above 61.8; during the fall that follows, it stays below 30.]]
+:::
 
 ### A filter for another method
 
-The CHOP is rarely used on its own. Combined with a trend signal, it acts as a safeguard: you take a moving average crossover only if the CHOP is below a threshold, and you take a range oscillator's signal only if it is above.
+The CHOP is rarely used on its own. Paired with a trend signal, it acts as a safeguard:
+
+- take a **moving average crossover** only if the CHOP is **below** a threshold;
+- take a **range oscillator** signal only if it is **above**.
 
 ## Summary
 
-The Choppiness Index answers a question that comes before any decision: is the market trending or ranging? Low, it validates trend methods; high, it warns against them. It never gives a direction: it is therefore paired with an indicator that does (moving averages, MACD, ADX with its +DI and −DI) and, in a range, with an oscillator such as the RSI. This library's "Range detection (early)" actually relies on it.
+:::note
+The Choppiness Index answers a question that comes before any decision: **is the market trending or ranging?** Low, it validates trend methods; high, it warns against them.
+:::
+
+It never gives a direction. It therefore pairs with:
+
+- an indicator that does: moving averages, MACD, ADX with its +DI and −DI;
+- in a range, an oscillator such as the RSI.
+
+This library's "Range detection (early)" relies on it.
 
 ## What it doesn't tell you
 
-**Nothing about the direction of the move**, only about its nature.
+**Nothing about the direction of the move**, only its nature.
 
-It is descriptive, not predictive: it records a regime that is already in place and takes time to acknowledge a change. Its 61.8 and 38.2 thresholds are conventions, not laws: depending on the instrument and the timeframe, other levels sometimes separate regimes better. Finally, it depends heavily on the period: a slow, wide oscillation can look directional over 14 candles, while it forms a range over a longer horizon.`,
+- **Descriptive, not predictive**: it observes a regime already in place and takes time to register its change.
+- **Conventional thresholds**: 61.8 and 38.2 are not laws; depending on the instrument and the timeframe, other levels sometimes separate the regimes better.
+- **Highly dependent on the period**: a slow, wide oscillation can look directional over 14 candles, while it forms a range over a longer horizon.`,
 
   macd: `**The MACD (*Moving Average Convergence Divergence*) measures the gap between two exponential moving averages of price, a fast one and a slow one, to track both the trend and its momentum.** It is read through three elements, drawn in its own pane:
 

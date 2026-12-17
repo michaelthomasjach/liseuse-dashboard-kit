@@ -1,14 +1,11 @@
-import type { ComponentType, MouseEvent, ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import type { IndicatorKind } from "../interfaces/IndicatorKind.interface";
 import { INDICATOR_HELP_KINDS, indicatorHelpPage, type IndicatorHelpParam } from "../indicatorHelp";
-import { ShotImage } from "../diagrams/diagramShot";
-import { MtfInertiaSchema } from "./MtfInertiaSchema";
-import { MtfInertiaNestSchema } from "./MtfInertiaNestSchema";
-import { MtfiCarrySchema, MtfiNestShiftSchema, MtfiPhaseSchema, MtfiRegressionSchema, MtfiTanhSchema } from "./MtfInertiaDocSchemas";
 import { INDICATOR_CATALOG, indicatorKindName } from "../indicatorCatalog";
 import { INDICATOR_DIAGRAMS } from "../diagrams/indicatorDiagramRegistry";
 import { CodeBlock } from "../../../primitives/CodeBlock";
 import { InfoText } from "./InfoText";
+import { renderDescriptionIllustration } from "./descriptionIllustration";
 import "./IndicatorHelpArticle.css";
 import { uiText } from "../uiText";
 
@@ -38,49 +35,9 @@ function scrollToPart(e: MouseEvent<HTMLAnchorElement>) {
   target.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-/** `[[illustration:example-…|Légende]]`, seul sur sa ligne : une capture d'exemple (diagramShots/exampleShots.ts). */
-const ILLUSTRATION = /^\[\[illustration:([\w-]+)(?:\|([^\]]*))?\]\]$/;
-
-/** Illustrations dessinées en SVG aux couleurs du thème (plutôt qu'une capture), par identifiant. */
-const SVG_ILLUSTRATIONS: Record<string, ComponentType> = {
-  "mtfi-schema": MtfInertiaSchema,
-  "mtfi-nest": MtfInertiaNestSchema,
-  "mtfi-regression": MtfiRegressionSchema,
-  "mtfi-tanh": MtfiTanhSchema,
-  "mtfi-carry": MtfiCarrySchema,
-  "mtfi-nest-shift": MtfiNestShiftSchema,
-  "mtfi-phase": MtfiPhaseSchema,
-};
-
-/** Un texte de description (dialecte d'`InfoText`) dont certaines lignes sont des illustrations. */
+/** Un texte de description (dialecte d'`InfoText`), illustrations comprises. */
 function RichText({ text }: { text: string }) {
-  const blocks: ReactNode[] = [];
-  let buffer: string[] = [];
-  const flush = () => {
-    const chunk = buffer.join("\n").trim();
-    if (chunk) blocks.push(<InfoText key={`t${blocks.length}`}>{chunk}</InfoText>);
-    buffer = [];
-  };
-  for (const line of text.split("\n")) {
-    const match = ILLUSTRATION.exec(line.trim());
-    if (!match) {
-      buffer.push(line);
-      continue;
-    }
-    flush();
-    const caption = match[2]?.trim() ?? "";
-    const Svg = SVG_ILLUSTRATIONS[match[1]];
-    blocks.push(
-      <figure key={`f${blocks.length}`} className="lq-indicator-help__figure">
-        <div className={Svg ? "lq-indicator-help__diagram lq-indicator-help__diagram--svg" : "lq-indicator-help__diagram"}>
-          {Svg ? <Svg /> : <ShotImage id={match[1]} alt={caption || uiText("Exemple sur un graphique", "Example on a chart", "Ejemplo en un gráfico")} />}
-        </div>
-        {caption && <figcaption className="lq-indicator-help__caption">{caption}</figcaption>}
-      </figure>,
-    );
-  }
-  flush();
-  return <>{blocks}</>;
+  return <InfoText renderIllustration={renderDescriptionIllustration}>{text}</InfoText>;
 }
 
 /** Les réglages d'un onglet, à la manière d'une fiche : le nom en titre, la valeur par défaut et les bornes, puis ce

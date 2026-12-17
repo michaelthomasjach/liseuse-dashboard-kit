@@ -10,10 +10,13 @@ import { INDICATOR_DESCRIPTIONS_EN, VOLUME_DESCRIPTION_EN } from "./indicatorDes
  *
  *  ## The shape these are written in
  *
- *  Rendered by `InfoText`, which reads a small dialect: a blank line separates paragraphs, a line
- *  starting with `## ` is a heading, consecutive `- ` lines are one list, and `**bold**` / `*italic*`
- *  work inside any of them. That replaced a single block of `white-space: pre-line`, which could
- *  show line breaks and nothing else.
+ *  Rendered by `InfoText`, which reads a small dialect documented in `components/infoTextSyntax.ts`:
+ *  `## ` parts, `### ` cases, `#### ` minor titles (inside boxes and columns, where the help page never
+ *  splits), bulleted / numbered / nested lists, `**bold**`, `*italic*`, `++underline++` (rare emphasis),
+ *  semantic colours `[text]{.up|.down|.warn|.accent|.muted}`, tinted boxes `:::note|warn|up|down Title`
+ *  … `:::`, two columns `:::columns` … `|||` … `:::`, text beside its picture `:::side` (`:::side left`),
+ *  and `[[illustration:id|Caption]]`. Keep paragraphs short (two or three sentences), one idea each;
+ *  a box or a colour only where it helps the reader find something, never on every paragraph.
  *
  *  Every entry follows the same four beats, because the reader is always asking the same four
  *  questions in the same order:
@@ -277,61 +280,119 @@ Deux points propres à cette implémentation, et le premier compte beaucoup :
 
 Il ne donne enfin aucune direction à lui seul : c'est un niveau de référence, pas un signal.`,
 
-  bollinger: `**Les bandes de Bollinger encadrent le prix entre deux enveloppes qui s'écartent ou se resserrent selon sa volatilité.** Au centre, une moyenne mobile simple, la **médiane** ; de part et d'autre, une **bande haute** et une **bande basse**, placées à un nombre choisi d'écarts-types de cette moyenne, calculés sur la même fenêtre.
+  bollinger: `**Les bandes de Bollinger encadrent le prix entre deux enveloppes qui s'écartent ou se resserrent selon sa volatilité.**
 
-Comme l'écart-type mesure la dispersion des clôtures, **les bandes se resserrent quand le marché se calme et s'écartent quand il s'agite**. L'indicateur sert à mesurer la volatilité, à situer le prix dans sa plage habituelle (haut ou bas *relatif* à son histoire récente) et à repérer les phases de compression qui précèdent souvent un mouvement ample.
+Trois lignes, calculées sur la même fenêtre :
+
+- au centre, la **médiane** : une moyenne mobile simple ;
+- de part et d'autre, une **bande haute** et une **bande basse**, placées à un nombre choisi d'*écarts-types* de cette moyenne.
+
+:::note L'idée clé
+L'écart-type mesure la dispersion des clôtures : **les bandes se resserrent quand le marché se calme, et s'écartent quand il s'agite**.
+:::
+
+L'indicateur sert à mesurer la volatilité, à situer le prix dans sa plage habituelle (haut ou bas *relatif* à son histoire récente) et à repérer les phases de compression qui précèdent souvent un mouvement ample.
 
 ## Histoire
 
-Les bandes ont été mises au point par l'analyste américain **John Bollinger** au début des années 1980. Elles prolongent l'idée plus ancienne des enveloppes placées à un pourcentage fixe autour d'une moyenne, avec une différence décisive : la largeur n'est plus fixée à l'avance, elle s'adapte à la volatilité mesurée par l'écart-type.
+Les bandes ont été mises au point par l'analyste américain **John Bollinger** au début des années 1980. Elles prolongent l'idée plus ancienne des enveloppes placées à un pourcentage fixe autour d'une moyenne, avec une différence décisive : la largeur n'est plus fixée à l'avance, elle **s'adapte à la volatilité** mesurée par l'écart-type.
 
 Bollinger en a détaillé l'usage dans son livre *Bollinger on Bollinger Bands* (2001), où il présente aussi deux indicateurs dérivés : le *%b*, la position du prix entre les bandes, et la *BandWidth*, leur largeur relative. Il y recommande de ne pas utiliser les bandes seules, mais avec des indicateurs d'une autre famille.
 
 ## Les bases
 
-Par défaut, 20 bougies et 2 écarts-types : la médiane est la SMA 20 des clôtures, et les bandes s'en écartent de deux fois l'écart-type de ces mêmes 20 clôtures. Avec ces réglages, la grande majorité des clôtures reste à l'intérieur des bandes ; un contact signale donc un prix *relativement* haut ou bas par rapport à sa propre histoire récente, pas un prix « trop » haut ou « trop » bas dans l'absolu.
+Par défaut, **20 bougies et 2 écarts-types** : la médiane est la SMA 20 des clôtures, et les bandes s'en écartent de deux fois l'écart-type de ces mêmes 20 clôtures.
 
-Trois choses se lisent :
+Avec ces réglages, la grande majorité des clôtures reste à l'intérieur des bandes. Un contact signale donc un prix ++relativement++ haut ou bas par rapport à sa propre histoire récente, pas un prix « trop » haut ou « trop » bas dans l'absolu.
 
-- **la largeur** : son resserrement ou son élargissement dit si la volatilité baisse ou monte ;
-- **la position du prix** : près de la bande haute, il est haut pour la période ; près de la basse, il est bas ; autour de la médiane, il est dans sa moyenne ;
-- **la médiane** elle-même, qui se lit comme une moyenne mobile : sa pente donne la tendance, et elle sert souvent d'appui lors des replis.
+#### Trois choses se lisent
 
-Les bandes se posent aussi sur la série d'un panneau : clic droit sur le RSI, le volume ou un autre indicateur, puis « Ajouter un indicateur sur… ». **Bollinger(20, 2) sur le RSI** montre quand l'élan sort de sa plage habituelle ; **sur le volume**, elles repèrent les séances anormalement actives. Mêmes réglages, mêmes trois lignes et même fond qu'en prix ; la valeur suivie par les alertes est la médiane.
+1. **La largeur** : son resserrement ou son élargissement dit si la volatilité baisse ou monte.
+2. **La position du prix** : près de la bande haute, il est haut pour la période ; près de la basse, il est bas ; autour de la médiane, il est dans sa moyenne.
+3. **La médiane** elle-même, qui se lit comme une moyenne mobile : sa pente donne la tendance, et elle sert souvent d'appui lors des replis.
+
+:::note Astuce : sur un autre indicateur
+Les bandes se posent aussi sur la série d'un panneau : clic droit sur le RSI, le volume ou un autre indicateur, puis « Ajouter un indicateur sur… ».
+
+- **Bollinger(20, 2) sur le RSI** montre quand l'élan sort de sa plage habituelle ;
+- **sur le volume**, elles repèrent les séances anormalement actives.
+
+Mêmes réglages, mêmes trois lignes et même fond qu'en prix ; la valeur suivie par les alertes est la médiane.
+:::
 
 ## Ce qu'il faut rechercher
 
 ### Le squeeze
 
-Un resserrement marqué des bandes, le *squeeze*, signale une compression de la volatilité. Ces phases calmes ne durent pas : elles précèdent fréquemment une sortie vive, que l'écartement brutal des bandes accompagne. Le squeeze **ne dit pas dans quel sens** : c'est la première clôture franche hors des bandes, ou un autre indicateur, qui tranche.
+:::side
+Un resserrement marqué des bandes, le *squeeze*, signale une **compression de la volatilité**.
+
+Ces phases calmes ne durent pas : elles précèdent fréquemment une sortie vive, que l'écartement brutal des bandes accompagne.
+
+[Le squeeze ne dit pas dans quel sens]{.warn} : c'est la première clôture franche hors des bandes, ou un autre indicateur, qui tranche.
 
 [[illustration:example-bollinger-squeeze|Tendance baissière : les bandes se resserrent pendant chaque consolidation, puis s'écartent quand la baisse reprend.]]
+:::
 
 ### Le prix qui longe une bande
 
-En tendance forte, le prix peut **longer la bande haute pendant des dizaines de bougies**, la touchant ou la dépassant à répétition sans se retourner. Chaque contact est alors un signe de force, pas un signal de vente. La tendance reste intacte tant que les replis s'arrêtent vers la médiane ; un repli qui traverse la médiane et file jusqu'à la bande opposée signale un changement de régime. En baisse, le prix longe symétriquement la bande basse.
+:::side left
+En tendance forte, le prix peut **longer la bande haute pendant des dizaines de bougies**, la touchant ou la dépassant à répétition sans se retourner. Chaque contact est alors [un signe de force]{.up}, pas un signal de vente.
+
+La tendance reste intacte tant que les replis s'arrêtent vers la médiane. Un repli qui traverse la médiane et file jusqu'à la bande opposée signale [un changement de régime]{.warn}.
+
+En baisse, le prix longe symétriquement la bande basse.
 
 [[illustration:example-bollinger-uptrend|Tendance haussière : le prix longe la bande haute pendant les phases de hausse, et les replis s'arrêtent vers la médiane.]]
+:::
 
 ### Le retour vers la médiane en range
 
-Sans tendance, la médiane ondule sans direction et le prix va d'une bande à l'autre : un contact de la bande haute est suivi d'un retour vers la médiane, puis souvent vers la bande basse. C'est le seul contexte où vendre la bande haute et acheter la bande basse a un sens, et il faut savoir s'arrêter dès que les bandes se mettent à s'écarter.
+:::side
+Sans tendance, la médiane ondule sans direction et le prix va d'une bande à l'autre : un contact de la bande haute est suivi d'un retour vers la médiane, puis souvent vers la bande basse.
+
+C'est **le seul contexte** où vendre la bande haute et acheter la bande basse a un sens, et il faut savoir s'arrêter dès que les bandes se mettent à s'écarter.
 
 [[illustration:example-bollinger-range|Range : le prix touche alternativement les deux bandes et revient à chaque fois vers la médiane.]]
+:::
 
 ### Les doubles creux et doubles sommets
 
-Un premier creux qui perce la bande basse, puis un second creux au même niveau de prix, voire plus bas, qui reste cette fois à l'intérieur des bandes : la pression vendeuse faiblit, même si le prix ne le montre pas encore. La figure symétrique, au sommet, signale un essoufflement de la hausse. Ces lectures, que John Bollinger décrit en W et en M, gagnent à être confirmées par un oscillateur comme le RSI.
+:::columns
+:::up Double creux (W)
+Un premier creux **perce la bande basse**, puis un second creux au même niveau de prix, voire plus bas, **reste à l'intérieur des bandes** : la pression vendeuse faiblit, même si le prix ne le montre pas encore.
+:::
+|||
+:::down Double sommet (M)
+La figure symétrique, au sommet : le premier sommet perce la bande haute, le second reste à l'intérieur. Elle signale un essoufflement de la hausse.
+:::
+:::
+
+Ces lectures, que John Bollinger décrit en W et en M, gagnent à être confirmées par un oscillateur comme le RSI.
 
 ## Résumé
 
-Les bandes de Bollinger résument d'un coup d'œil la tendance (la médiane), la volatilité (la largeur) et la position relative du prix (sa place entre les bandes). Elles se lisent différemment selon le contexte : en tendance, un prix qui longe une bande confirme le mouvement ; en range, les bandes servent de bornes ; dans tous les cas, un squeeze annonce un réveil de la volatilité. Elles se complètent d'un oscillateur d'élan (RSI, MACD) pour juger de la force d'un mouvement, de l'ATR pour la volatilité en valeur absolue, et du Choppiness Index pour savoir si le marché est directionnel.
+:::note
+Les bandes de Bollinger résument d'un coup d'œil la **tendance** (la médiane), la **volatilité** (la largeur) et la **position relative du prix** (sa place entre les bandes).
+:::
+
+Elles se lisent différemment selon le contexte :
+
+- **en tendance**, un prix qui longe une bande confirme le mouvement ;
+- **en range**, les bandes servent de bornes ;
+- **dans tous les cas**, un squeeze annonce un réveil de la volatilité.
+
+Elles se complètent d'un oscillateur d'élan (RSI, MACD) pour juger de la force d'un mouvement, de l'ATR pour la volatilité en valeur absolue, et du Choppiness Index pour savoir si le marché est directionnel.
 
 ## Ce qu'elles ne disent pas
 
-L'erreur classique consiste à traiter un contact de la bande haute comme un signal de vente. En tendance forte, le contact indique un mouvement statistiquement extrême, pas un retournement.
+:::warn L'erreur classique
+Traiter un contact de la bande haute comme un signal de vente. En tendance forte, le contact indique un mouvement **statistiquement extrême**, pas un retournement.
+:::
 
-Le squeeze annonce un mouvement sans en donner ni le sens ni le moment. Et l'écart-type suppose des prix sagement répartis autour de leur moyenne : les marchés produisent plus d'extrêmes que ce modèle, si bien que les sorties de bandes sont plus fréquentes que la statistique ne le laisserait croire.`,
+Le squeeze annonce un mouvement sans en donner **ni le sens ni le moment**.
+
+Et l'écart-type suppose des prix sagement répartis autour de leur moyenne : les marchés produisent plus d'extrêmes que ce modèle, si bien que les sorties de bandes sont plus fréquentes que la statistique ne le laisserait croire.`,
 
   donchian: `**Les canaux de Donchian encadrent le prix entre le plus haut et le plus bas des N dernières bougies.** Trois lignes : la **bande supérieure**, le plus haut atteint sur la fenêtre ; la **bande inférieure**, le plus bas ; et la **base**, à mi-chemin entre les deux.
 
@@ -392,25 +453,51 @@ Une bande touchée est un fait passé : le canal ne fait que constater un nouvel
 
   rsi: `**Le RSI (*Relative Strength Index*, indice de force relative) est un oscillateur qui compare l'ampleur des hausses récentes à celle des baisses, sur une échelle bornée de 0 à 100.**
 
-Il mesure la vitesse et la force des variations de prix, autrement dit l'*élan* du marché. Un RSI à 70 signifie que les hausses ont largement dominé les baisses sur la fenêtre, **pas** que le prix est « trop haut » dans l'absolu. Il sert à repérer les excès (surachat, survente), à détecter les essoufflements grâce aux divergences, et à qualifier le biais du marché autour de sa ligne médiane de 50. Il s'affiche dans son propre panneau : son échelle n'a rien à voir avec celle des cours.
+Il mesure la vitesse et la force des variations de prix, autrement dit l'*élan* du marché. Il s'affiche dans son propre panneau : son échelle n'a rien à voir avec celle des cours.
+
+:::warn Un piège de lecture
+Un RSI à 70 signifie que les hausses ont largement dominé les baisses sur la fenêtre, ++pas++ que le prix est « trop haut » dans l'absolu.
+:::
+
+Il sert à :
+
+- repérer les **excès** (surachat, survente) ;
+- détecter les **essoufflements**, grâce aux divergences ;
+- qualifier le **biais** du marché autour de sa ligne médiane de 50.
 
 ## Histoire
 
-Le RSI a été créé par l'ingénieur américain **J. Welles Wilder Jr.** et publié en 1978 dans son livre *New Concepts in Technical Trading Systems*, le même ouvrage qui a introduit l'ATR, le Parabolic SAR et le système directionnel (ADX). Wilder y proposait la période de 14 et les seuils de 70 et 30, toujours utilisés par défaut.
+Le RSI a été créé par l'ingénieur américain **J. Welles Wilder Jr.** et publié en 1978 dans son livre *New Concepts in Technical Trading Systems*, le même ouvrage qui a introduit l'ATR, le Parabolic SAR et le système directionnel (ADX). Wilder y proposait la période de **14** et les seuils de **70** et **30**, toujours utilisés par défaut.
 
-Malgré son nom, il ne compare pas un titre au marché, comme la « force relative » au sens classique : il compare un titre à lui-même. Des praticiens ultérieurs, notamment Andrew Cardwell et Constance Brown, ont montré que sa plage de fluctuation se déplace selon la tendance, ce qui a beaucoup enrichi sa lecture.
+Malgré son nom, il ne compare pas un titre au marché, comme la « force relative » au sens classique : il compare un titre **à lui-même**.
+
+Des praticiens ultérieurs, notamment Andrew Cardwell et Constance Brown, ont montré que sa plage de fluctuation se déplace selon la tendance, ce qui a beaucoup enrichi sa lecture.
 
 ## Les bases
 
-À chaque bougie, la variation de clôture est classée en gain ou en perte. Gains et pertes sont lissés séparément sur la période (14 par défaut), avec la méthode de lissage propre à Wilder, puis comparés : quand les gains dominent, le RSI monte vers 100 ; quand les pertes dominent, il descend vers 0 ; quand ils s'équilibrent, il se tient autour de 50.
+À chaque bougie, la variation de clôture est classée en gain ou en perte. Gains et pertes sont lissés séparément sur la période (**14** par défaut), avec la méthode de lissage propre à Wilder, puis comparés :
 
-Les repères :
+- quand les gains dominent, le RSI [monte vers 100]{.up} ;
+- quand les pertes dominent, il [descend vers 0]{.down} ;
+- quand ils s'équilibrent, il se tient [autour de 50]{.muted}.
 
-- **au-dessus de 70**, la zone de surachat : les hausses ont nettement dominé ;
-- **sous 30**, la zone de survente : les baisses ont nettement dominé ;
-- **50**, la ligne médiane, qui sépare biais haussier et biais baissier.
+#### Les repères
 
-Ces seuils se lisent selon le contexte. Dans une tendance haussière solide, le RSI évolue plutôt entre 40 et 80 et peut rester au-dessus de 70 pendant des semaines ; dans une tendance baissière, plutôt entre 20 et 60. Vendre au premier franchissement de 70 dans une hausse revient souvent à sortir au début du mouvement.
+:::columns
+:::up Au-dessus de 70 : surachat
+Les hausses ont nettement dominé.
+:::
+|||
+:::down Sous 30 : survente
+Les baisses ont nettement dominé.
+:::
+:::
+
+La ligne **50**, la médiane, sépare biais haussier et biais baissier.
+
+:::note Ces seuils se lisent selon le contexte
+Dans une tendance haussière solide, le RSI évolue plutôt **entre 40 et 80** et peut rester au-dessus de 70 pendant des semaines ; dans une tendance baissière, plutôt **entre 20 et 60**. Vendre au premier franchissement de 70 dans une hausse revient souvent à sortir au début du mouvement.
+:::
 
 La période règle la sensibilité : plus courte, le RSI devient nerveux et touche souvent les extrêmes ; plus longue, il se lisse et ne les atteint presque plus.
 
@@ -418,39 +505,70 @@ La période règle la sensibilité : plus courte, le RSI devient nerveux et touc
 
 ### Surachat et survente en range
 
-Dans un marché sans tendance, le RSI va et vient entre ses deux seuils : les passages au-dessus de 70 accompagnent les hauts du range, les passages sous 30 les bas. Le signal classique n'est pas l'entrée dans la zone mais la **sortie** : un RSI qui repasse sous 70, ou au-dessus de 30, indique que l'excès se résorbe.
+:::side
+Dans un marché sans tendance, le RSI va et vient entre ses deux seuils : les passages au-dessus de 70 accompagnent les hauts du range, les passages sous 30 les bas.
+
+Le signal classique n'est pas l'entrée dans la zone mais la **sortie** : un RSI qui repasse sous 70, ou au-dessus de 30, indique que l'excès se résorbe.
 
 [[illustration:example-rsi-range|Range : le RSI oscille d'un seuil à l'autre au rythme des hauts et des bas du prix.]]
+:::
 
 ### Une plage de tendance
 
-En tendance haussière, le RSI se maintient au-dessus de 40 à 50 et visite souvent la zone de surachat ; ses replis s'arrêtent avant 30. L'inverse en tendance baissière. Un RSI qui ne parvient plus à tenir sa plage habituelle, qui tombe sous 40 en pleine hausse par exemple, est un premier signe de changement de régime.
+:::side left
+En tendance haussière, le RSI se maintient **au-dessus de 40 à 50** et visite souvent la zone de surachat ; ses replis s'arrêtent avant 30. L'inverse en tendance baissière.
+
+[Premier signe de changement de régime]{.warn} : un RSI qui ne parvient plus à tenir sa plage habituelle, qui tombe sous 40 en pleine hausse par exemple.
 
 [[illustration:example-rsi-uptrend|Tendance haussière : le RSI ne descend jamais sous 50 et passe souvent au-dessus de 70.]]
+:::
 
 ### Les divergences
 
-Le prix inscrit un nouveau plus haut alors que le RSI fait un sommet plus bas : c'est une **divergence baissière**, un essoufflement de l'élan visible avant que le prix ne se retourne. La divergence haussière est symétrique : nouveau plus bas du prix, creux plus haut du RSI.
+:::columns
+:::down Divergence baissière
+Le prix inscrit un **nouveau plus haut**, le RSI un **sommet plus bas** : l'élan s'essouffle, avant que le prix ne se retourne.
+:::
+|||
+:::up Divergence haussière
+Le prix inscrit un **nouveau plus bas**, le RSI un **creux plus haut** : la figure symétrique.
+:::
+:::
 
-Une divergence n'est pas un signal d'entrée à elle seule : elle peut se répéter plusieurs fois avant le retournement, et se confirme par une cassure dans la structure du prix (un creux précédent enfoncé, une ligne de tendance rompue).
+:::side
+Une divergence n'est ++pas un signal d'entrée à elle seule++ : elle peut se répéter plusieurs fois avant le retournement, et se confirme par une cassure dans la structure du prix (un creux précédent enfoncé, une ligne de tendance rompue).
 
 L'option « Divergences » des paramètres les trace d'elle-même, entre deux pivots du RSI, dans le panneau et sur les prix.
 
 [[illustration:example-rsi-divergence|Retournement : le prix monte jusqu'au sommet par des plus hauts successifs, tandis que les sommets du RSI baissent ; la chute suit.]]
+:::
 
 ### Le franchissement de 50
 
-Un RSI qui repasse au-dessus de 50 indique que les hausses dominent de nouveau sur la période ; en dessous, que les baisses ont repris la main. Plus lent que les seuils, ce repère sert de filtre de tendance : on privilégie les achats tant que le RSI tient au-dessus de 50. La ligne médiane s'affiche depuis l'onglet Style.
+Un RSI qui repasse **au-dessus de 50** indique que les hausses dominent de nouveau sur la période ; **en dessous**, que les baisses ont repris la main.
+
+Plus lent que les seuils, ce repère sert de **filtre de tendance** : on privilégie les achats tant que le RSI tient au-dessus de 50. La ligne médiane s'affiche depuis l'onglet Style.
 
 ## Résumé
 
-Le RSI mesure l'élan sur une échelle fixe de 0 à 100. Ses seuils de 70 et 30 signalent des excès, à lire selon le contexte : signal de retournement en range, signe de force en tendance. Ses divergences avec le prix et sa position face à 50 sont souvent plus instructives que les seuils bruts. Il se complète d'un outil de tendance (moyennes mobiles, ADX), du Choppiness Index pour savoir si le marché est en range, et du MACD pour une autre lecture de l'élan. La variante « RSI : zones de survente et de surachat » adapte les seuils au comportement propre du titre.
+:::note
+Le RSI mesure l'**élan** sur une échelle fixe de 0 à 100. Ses seuils de 70 et 30 signalent des excès, à lire selon le contexte : **signal de retournement en range, signe de force en tendance**.
+:::
+
+Ses divergences avec le prix et sa position face à 50 sont souvent plus instructives que les seuils bruts. Il se complète :
+
+- d'un outil de **tendance** : moyennes mobiles, ADX ;
+- du **Choppiness Index**, pour savoir si le marché est en range ;
+- du **MACD**, pour une autre lecture de l'élan.
+
+La variante « RSI : zones de survente et de surachat » adapte les seuils au comportement propre du titre.
 
 ## Ce qu'il ne dit pas
 
-Un extrême n'est pas une échéance : le RSI dit qu'un mouvement est inhabituel, jamais qu'il va s'arrêter, ni quand.
+Un extrême n'est pas une échéance : le RSI dit qu'un mouvement est **inhabituel**, jamais qu'il va s'arrêter, ni quand.
 
-Il ne mesure ni l'ampleur du mouvement en prix, ni les volumes. Et ses seuils sont les mêmes pour tous les titres, alors que certains vivent en permanence près des extrêmes et que d'autres n'y vont presque jamais.`,
+- Il ne mesure ni l'ampleur du mouvement en prix, ni les volumes.
+- Ses seuils sont les mêmes pour tous les titres, alors que certains vivent en permanence près des extrêmes et que d'autres n'y vont presque jamais.`,
 
   rsiZones: `**Cet indicateur est un RSI qui garde la mémoire de ses propres extrêmes.** En plus de la courbe du RSI et de ses deux seuils, il trace quatre lignes horizontales, relevées sur les **30 derniers passages** en zone : la **moyenne** et le **plus haut** des pics atteints en surachat, puis la **moyenne** et le **plus bas** des creux atteints en survente. Les mêmes lignes s'ajoutent au RSI classique en cochant « Lignes de surachat et de survente calculées ».
 
@@ -500,28 +618,51 @@ Un maximum passé n'est pas un plancher ni un plafond : le RSI peut toujours all
 
   chop: `**Le Choppiness Index (CHOP) mesure si le marché avance ou tourne en rond**, sur une échelle d'environ 0 à 100.
 
-Il ne dit rien du sens du mouvement : il en mesure la *nature*. Une valeur élevée décrit un marché agité, sans direction, qui fait des allers-retours ; une valeur basse, un marché directionnel, qui avance franchement. Il sert surtout de **filtre** : choisir entre une méthode de suivi de tendance et une méthode de range, et écarter les faux signaux des outils de tendance quand le marché hésite. Il occupe son propre panneau.
+Il ne dit rien du **sens** du mouvement : il en mesure la *nature*. Il occupe son propre panneau.
+
+:::columns
+:::note Valeur basse : le marché avance
+Un marché **directionnel**, qui avance franchement, à la hausse comme à la baisse.
+:::
+|||
+:::warn Valeur élevée : il tourne en rond
+Un marché **agité**, sans direction, qui fait des allers-retours.
+:::
+:::
+
+Il sert surtout de **filtre** : choisir entre une méthode de suivi de tendance et une méthode de range, et écarter les faux signaux des outils de tendance quand le marché hésite.
 
 ## Histoire
 
-Le Choppiness Index est attribué au trader australien de matières premières **E. W. Dreiss**, qui s'est inspiré de la théorie du chaos et de la géométrie fractale. L'indice compare en effet la longueur du chemin parcouru par le prix à l'étendue qu'il a réellement couverte, une idée proche de la dimension fractale d'une courbe : une ligne droite est « simple », une ligne qui zigzague remplit davantage l'espace.
+Le Choppiness Index est attribué au trader australien de matières premières **E. W. Dreiss**, qui s'est inspiré de la théorie du chaos et de la géométrie fractale.
 
-Ses seuils usuels, 61,8 et 38,2, sont empruntés aux rapports de Fibonacci, très présents en analyse technique.
+L'indice compare la longueur du chemin parcouru par le prix à l'étendue qu'il a réellement couverte, une idée proche de la *dimension fractale* d'une courbe : une ligne droite est « simple », une ligne qui zigzague remplit davantage l'espace.
+
+Ses seuils usuels, **61,8** et **38,2**, sont empruntés aux rapports de Fibonacci, très présents en analyse technique.
 
 ## Les bases
 
-Sur la fenêtre (14 bougies par défaut), l'indicateur fait deux mesures :
+Sur la fenêtre (**14 bougies** par défaut), l'indicateur fait deux mesures :
 
-- la somme des amplitudes de chaque bougie, gaps compris : le **chemin** parcouru bougie après bougie ;
-- l'écart entre le plus haut et le plus bas de toute la fenêtre : l'**étendue** réellement couverte.
+:::columns
+#### Le chemin
+La somme des amplitudes de chaque bougie, gaps compris : la distance parcourue **bougie après bougie**.
+|||
+#### L'étendue
+L'écart entre le plus haut et le plus bas de **toute la fenêtre** : le terrain réellement couvert.
+:::
 
-Il compare ensuite les deux sur une échelle logarithmique, ramenée à 0-100. L'intuition tient en une phrase : *si le prix a parcouru beaucoup de chemin bougie après bougie mais termine dans le même couloir qu'au départ, c'est qu'il a fait des allers-retours.* La valeur monte. En ligne droite, chemin et étendue se rapprochent, et elle descend.
+Il compare ensuite les deux sur une échelle logarithmique, ramenée à 0-100.
 
-Les repères :
+:::note L'intuition
+Si le prix a parcouru beaucoup de chemin bougie après bougie mais termine dans le même couloir qu'au départ, c'est qu'il a fait des allers-retours : **la valeur monte**. En ligne droite, chemin et étendue se rapprochent : **elle descend**.
+:::
 
-- au-dessus d'environ **61,8** : marché indécis, en consolidation ou en range ;
-- en dessous d'environ **38,2** : marché directionnel, en tendance ;
-- entre les deux : zone de transition, sans verdict net.
+#### Les repères
+
+- au-dessus d'environ [**61,8**]{.warn} : marché indécis, en consolidation ou en range ;
+- en dessous d'environ [**38,2**]{.accent} : marché directionnel, en tendance ;
+- entre les deux : [zone de transition, sans verdict net]{.muted}.
 
 Les valeurs extrêmes ne durent pas : après une tendance très nette (CHOP très bas), le marché finit par se reposer ; après une longue consolidation (CHOP très haut), une tendance finit par repartir.
 
@@ -529,33 +670,61 @@ Les valeurs extrêmes ne durent pas : après une tendance très nette (CHOP trè
 
 ### Une tendance en cours
 
-Un CHOP qui descend sous 38,2 confirme que le marché avance : c'est le contexte où les outils de suivi de tendance (moyennes mobiles, cassures, stops suiveurs) fonctionnent le mieux. Plus il descend, plus le mouvement est rectiligne, et plus il est étiré.
+:::side
+Un CHOP qui descend **sous 38,2** confirme que le marché avance.
+
+C'est le contexte où les outils de suivi de tendance (moyennes mobiles, cassures, stops suiveurs) fonctionnent le mieux.
+
+Plus il descend, plus le mouvement est rectiligne, et plus il est étiré.
 
 [[illustration:example-chop-uptrend|Hausse par paliers : le CHOP plonge sous 38,2 pendant chaque jambe de hausse et remonte au-dessus de 61,8 pendant les consolidations.]]
+:::
 
 ### Une consolidation
 
-Un CHOP qui monte au-dessus de 61,8 signale un marché qui hésite : les croisements de moyennes et les cassures y échouent souvent. C'est le moment d'alléger les positions de tendance, ou de passer à des méthodes de range (oscillateurs, achat près du plancher et vente près du plafond).
+Un CHOP qui monte **au-dessus de 61,8** signale un marché qui hésite : les croisements de moyennes et les cassures y échouent souvent.
+
+:::warn Que faire
+Alléger les positions de tendance, ou passer à des méthodes de range : oscillateurs, achat près du plancher et vente près du plafond.
+:::
 
 ### La sortie de consolidation
 
-Le signal le plus utile est la **baisse du CHOP depuis des niveaux élevés** : après une période d'hésitation, un indice qui redescend franchement signale qu'une direction se dégage. Il ne dit pas laquelle : c'est le prix, ou un indicateur de direction, qui la donne.
+:::side
+Le signal le plus utile est la **baisse du CHOP depuis des niveaux élevés** : après une période d'hésitation, un indice qui redescend franchement signale qu'une direction se dégage.
+
+Il ne dit ++pas laquelle++ : c'est le prix, ou un indicateur de direction, qui la donne.
 
 [[illustration:example-chop-reversal|Retournement : la pause qui précède le sommet fait monter le CHOP au-dessus de 61,8 ; pendant la chute qui suit, il reste sous 30.]]
+:::
 
 ### Un filtre pour une autre méthode
 
-Le CHOP s'utilise rarement seul. Couplé à un signal de tendance, il sert de garde-fou : on ne prend un croisement de moyennes que si le CHOP est sous un seuil, et on ne prend le signal d'un oscillateur de range que s'il est au-dessus.
+Le CHOP s'utilise rarement seul. Couplé à un signal de tendance, il sert de garde-fou :
+
+- on ne prend un **croisement de moyennes** que si le CHOP est **sous** un seuil ;
+- on ne prend le signal d'un **oscillateur de range** que s'il est **au-dessus**.
 
 ## Résumé
 
-Le Choppiness Index répond à une question préalable à toute décision : le marché est-il en tendance ou en range ? Bas, il valide les méthodes de tendance ; haut, il les met en garde. Il ne donne jamais de direction : il se complète donc d'un indicateur qui en donne une (moyennes mobiles, MACD, ADX avec ses +DI et −DI) et, en range, d'un oscillateur comme le RSI. La « Détection de range (précoce) » de cette bibliothèque s'appuie d'ailleurs sur lui.
+:::note
+Le Choppiness Index répond à une question préalable à toute décision : **le marché est-il en tendance ou en range ?** Bas, il valide les méthodes de tendance ; haut, il les met en garde.
+:::
+
+Il ne donne jamais de direction. Il se complète donc :
+
+- d'un indicateur qui en donne une : moyennes mobiles, MACD, ADX avec ses +DI et −DI ;
+- en range, d'un oscillateur comme le RSI.
+
+La « Détection de range (précoce) » de cette bibliothèque s'appuie d'ailleurs sur lui.
 
 ## Ce qu'il ne dit pas
 
 **Rien du sens du mouvement**, seulement de sa nature.
 
-Il est descriptif, pas prédictif : il constate un régime déjà installé et met du temps à acter son changement. Ses seuils de 61,8 et 38,2 sont des conventions, pas des lois : selon l'instrument et l'unité de temps, d'autres niveaux séparent parfois mieux les régimes. Enfin, il dépend fortement de la période : une oscillation lente et ample peut paraître directionnelle sur 14 bougies, alors qu'elle forme un range sur un horizon plus long.`,
+- **Descriptif, pas prédictif** : il constate un régime déjà installé et met du temps à acter son changement.
+- **Des seuils conventionnels** : 61,8 et 38,2 ne sont pas des lois ; selon l'instrument et l'unité de temps, d'autres niveaux séparent parfois mieux les régimes.
+- **Très dépendant de la période** : une oscillation lente et ample peut paraître directionnelle sur 14 bougies, alors qu'elle forme un range sur un horizon plus long.`,
 
   macd: `**Le MACD (*Moving Average Convergence Divergence*) mesure l'écart entre deux moyennes mobiles exponentielles du prix, une rapide et une lente, pour suivre à la fois la tendance et son élan.** Il se lit sur trois éléments, tracés dans son propre panneau :
 

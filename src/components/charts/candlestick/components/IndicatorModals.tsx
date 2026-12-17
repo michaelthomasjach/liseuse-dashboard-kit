@@ -10,6 +10,7 @@ import type { ScriptParamValue } from "../interfaces/ScriptParam.interface";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../../../primitives/Modal";
 import { InfoText } from "./InfoText";
+import { renderDescriptionIllustration } from "./descriptionIllustration";
 import { Tabs } from "../../../primitives/Tabs";
 import { SettingsIcon, TrashIcon, OverlayBadgeIcon, PaneBadgeIcon, FutureCandlesIcon } from "../../../icons";
 import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface";
@@ -445,7 +446,7 @@ export function IndicatorModals({
               }
             >
               {Diagram && <Diagram />}
-              {description && <InfoText>{description}</InfoText>}
+              {description && <InfoText renderIllustration={renderDescriptionIllustration}>{description}</InfoText>}
             </Modal>
           );
         })()}

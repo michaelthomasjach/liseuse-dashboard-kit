@@ -1,46 +1,91 @@
-/* One explanation — an indicator's, a drawing tool's — as real paragraphs rather than one block of
-   pre-wrapped text. The shape is part of the explanation: this is read by someone who has just
-   clicked something unfamiliar and is scanning for the one line that answers their question. */
+/* Une explication (indicateur, outil de dessin) en vrais paragraphes, titres, listes, encadrés et colonnes. Lue par
+   quelqu'un qui parcourt avant de lire : de l'air entre les parties, des titres qu'on repère, et les rares mots qui
+   comptent mis en valeur. Aucune barre de couleur sur un bord, aucun filet sous un titre : un encadré se distingue
+   par son fond teinté, une couleur par le texte lui-même. */
 
 .lq-info-text {
+  --lq-info-tint: 10%;
   font-size: var(--lq-text-sm);
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--lq-color-text);
+  overflow-wrap: break-word;
 }
 
-.lq-info-text__paragraph {
-  margin: 0 0 var(--lq-space-2);
+.lq-root[data-lq-surface="dark"] .lq-info-text {
+  --lq-info-tint: 16%;
 }
 
-/* The lede — the first paragraph — carries the sentence that says what the thing *is*. Slightly
-   larger, so a reader who reads nothing else reads that one. */
-.lq-info-text__paragraph:first-child {
-  font-size: calc(var(--lq-text-sm) * 1.05);
-}
-
-/* Section headings, in the same uppercase register the rest of this library uses for them. Their
-   job is to be scanned past, not read — which is exactly why they are small and quiet. */
-.lq-info-text__heading {
-  margin: var(--lq-space-3) 0 var(--lq-space-1);
-  font-size: var(--lq-label-size, var(--lq-text-xs));
-  font-weight: var(--lq-label-weight, 600);
-  font-family: var(--lq-label-font, inherit);
-  text-transform: uppercase;
-  letter-spacing: var(--lq-label-tracking, 0.08em);
-  color: var(--lq-color-text-muted);
-}
-
-.lq-info-text__heading:first-child {
+.lq-info-text > :first-child,
+.lq-info-text__callout > :first-child,
+.lq-info-text__column > :first-child {
   margin-top: 0;
 }
 
+.lq-info-text > :last-child,
+.lq-info-text__callout > :last-child,
+.lq-info-text__column > :last-child {
+  margin-bottom: 0;
+}
+
+.lq-info-text__paragraph {
+  margin: 0 0 var(--lq-space-3);
+}
+
+/* Le chapeau, la première phrase, dit ce qu'est la chose : un peu plus grand, pour celui qui ne lira qu'elle. */
+.lq-info-text > .lq-info-text__paragraph:first-child {
+  font-size: calc(var(--lq-text-sm) * 1.08);
+  line-height: 1.6;
+}
+
+/* `## ` : une partie. Un vrai titre, qu'on retrouve en faisant défiler, avec de l'air au-dessus. */
+.lq-info-text__heading {
+  margin: var(--lq-space-6) 0 var(--lq-space-3);
+  font-family: var(--lq-heading-font, inherit);
+  font-size: calc(var(--lq-text-sm) * 1.32);
+  font-weight: 650;
+  letter-spacing: var(--lq-heading-tracking, -0.01em);
+  line-height: 1.3;
+  color: var(--lq-color-text);
+}
+
+/* `### ` : un cas dans une partie. */
+.lq-info-text__subheading {
+  margin: var(--lq-space-5) 0 var(--lq-space-2);
+  font-family: var(--lq-heading-font, inherit);
+  font-size: calc(var(--lq-text-sm) * 1.06);
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--lq-color-text);
+}
+
+/* `#### ` : le titre d'un encadré ou d'une colonne. */
+.lq-info-text__minor-heading {
+  margin: var(--lq-space-3) 0 var(--lq-space-1);
+  font-size: var(--lq-text-sm);
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--lq-color-text);
+}
+
 .lq-info-text__list {
-  margin: 0 0 var(--lq-space-2);
-  padding-left: var(--lq-space-3);
+  margin: 0 0 var(--lq-space-3);
+  padding-left: var(--lq-space-5);
 }
 
 .lq-info-text__list li {
-  margin-bottom: 2px;
+  margin-bottom: var(--lq-space-1);
+}
+
+.lq-info-text__list li::marker {
+  color: var(--lq-color-text-muted);
+}
+
+.lq-info-text__list--ordered li::marker {
+  font-weight: 650;
+}
+
+.lq-info-text__list .lq-info-text__list {
+  margin: var(--lq-space-1) 0 0;
 }
 
 .lq-info-text code {
@@ -51,12 +96,180 @@
   font-size: 0.92em;
 }
 
-/* Italic carries a term being named — *range vrai*, *squeeze* — not emphasis. Emphasis is bold's
-   job, and having the two mean different things is what keeps either of them meaning anything. */
+/* L'italique nomme un terme (*range vrai*, *squeeze*) ; l'emphase est le travail du gras. */
 .lq-info-text em {
   font-style: italic;
 }
 
 .lq-info-text strong {
   font-weight: var(--lq-font-weight-bold, 700);
+}
+
+/* `++souligné++` : une emphase dans le texte, rare. Jamais sous un titre ni un menu. */
+.lq-info-text__underline {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+/* `[texte]{.up}` : un jeu fermé de couleurs qui ont un sens, mêlées à la couleur du texte pour rester lisibles en
+   clair comme en sombre. Un peu de gras, pour que le sens ne repose pas sur la couleur seule. */
+.lq-info-text__tone {
+  font-weight: 600;
+}
+
+.lq-info-text__tone--up {
+  color: color-mix(in srgb, var(--lq-color-up) 80%, var(--lq-color-text));
+}
+
+.lq-info-text__tone--down {
+  color: color-mix(in srgb, var(--lq-color-down) 80%, var(--lq-color-text));
+}
+
+.lq-info-text__tone--warn {
+  color: color-mix(in srgb, var(--lq-color-warning) 70%, var(--lq-color-text));
+}
+
+.lq-info-text__tone--accent {
+  color: color-mix(in srgb, var(--lq-color-accent) 85%, var(--lq-color-text));
+}
+
+.lq-info-text__tone--muted {
+  font-weight: inherit;
+  color: var(--lq-color-text-muted);
+}
+
+/* `:::note` et ses variantes : un encadré au fond teinté (jamais une barre sur le bord). */
+.lq-info-text__callout {
+  --lq-info-callout: var(--lq-color-accent);
+  margin: var(--lq-space-4) 0;
+  padding: var(--lq-space-3) var(--lq-space-4);
+  border-radius: var(--lq-radius-md, 8px);
+  background-color: color-mix(in srgb, var(--lq-info-callout) var(--lq-info-tint), transparent);
+}
+
+.lq-info-text__callout--warn {
+  --lq-info-callout: var(--lq-color-warning);
+}
+
+.lq-info-text__callout--up {
+  --lq-info-callout: var(--lq-color-up);
+}
+
+.lq-info-text__callout--down {
+  --lq-info-callout: var(--lq-color-down);
+}
+
+.lq-info-text__callout-title {
+  margin: 0 0 var(--lq-space-1);
+  font-weight: 650;
+  color: color-mix(in srgb, var(--lq-info-callout) 70%, var(--lq-color-text));
+}
+
+.lq-info-text__callout .lq-info-text__paragraph,
+.lq-info-text__callout .lq-info-text__list {
+  margin-bottom: var(--lq-space-2);
+}
+
+/* Deux colonnes, ou un texte et son image : côte à côte dans une fenêtre large, l'un sous l'autre sous 560 px. La
+   requête porte sur la largeur de l'explication elle-même, pas sur celle de l'écran : le même texte passe dans une
+   fenêtre, un volet étroit ou une page. */
+.lq-info-text__layout {
+  container-type: inline-size;
+  margin: var(--lq-space-4) 0;
+}
+
+.lq-info-text__columns,
+.lq-info-text__side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lq-space-4) var(--lq-space-5);
+  align-items: start;
+}
+
+.lq-info-text__side {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.lq-info-text__side--media-left {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+.lq-info-text__side--media-left > .lq-info-text__side-media {
+  order: -1;
+}
+
+/* Dans une colonne, un encadré n'a pas besoin de sa marge du haut : la colonne en tient lieu. */
+.lq-info-text__column > .lq-info-text__callout {
+  margin: 0 0 var(--lq-space-3);
+}
+
+.lq-info-text__column > .lq-info-text__callout:last-child {
+  margin-bottom: 0;
+}
+
+/* Deux encadrés côte à côte : même hauteur. */
+.lq-info-text__columns > .lq-info-text__column:has(> .lq-info-text__callout:only-child) {
+  display: flex;
+}
+
+.lq-info-text__columns > .lq-info-text__column > .lq-info-text__callout:only-child {
+  flex: 1;
+}
+
+@container (max-width: 559px) {
+  .lq-info-text__columns,
+  .lq-info-text__side,
+  .lq-info-text__side--media-left {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lq-info-text__side--media-left > .lq-info-text__side-media {
+    order: 0;
+  }
+}
+
+/* Une illustration : la capture (jour ou nuit, selon la surface) et sa légende. */
+.lq-info-text__media {
+  margin: var(--lq-space-4) 0;
+}
+
+.lq-info-text__side-media > .lq-info-text__media,
+.lq-info-text__column > .lq-info-text__media {
+  margin: 0;
+}
+
+.lq-info-text__figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lq-space-2);
+}
+
+.lq-info-text__figure .lq-chart__info-diagram-image {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin-inline: 0;
+  border: 1px solid var(--lq-color-border-subtle);
+  border-radius: var(--lq-radius-sm, 4px);
+}
+
+.lq-info-text__figure-svg {
+  overflow-x: auto;
+}
+
+.lq-info-text__figure-svg > svg {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  height: auto;
+}
+
+.lq-info-text__caption {
+  font-size: var(--lq-text-xs);
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--lq-color-text-muted);
 }

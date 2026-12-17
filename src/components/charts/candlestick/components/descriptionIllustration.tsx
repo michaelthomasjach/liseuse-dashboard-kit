@@ -16,6 +16,11 @@ const SVG_ILLUSTRATIONS: Record<string, ComponentType> = {
   "mtfi-phase": MtfiPhaseSchema,
 };
 
+/** Vrai si `[[illustration:id|…]]` désigne un schéma SVG (les captures, chargées à la demande, se vérifient à part). */
+export function isSvgDescriptionIllustration(id: string): boolean {
+  return id in SVG_ILLUSTRATIONS;
+}
+
 /** `[[illustration:id|Légende]]` d'une description d'indicateur : une capture d'exemple (diagramShots, en version jour
  *  ou nuit selon la surface) ou un schéma SVG, avec sa légende. Partagé par la fenêtre d'explication et la page
  *  d'aide complète, pour qu'une illustration ait partout la même allure. */

@@ -5,6 +5,9 @@ import { parseInfoText, parseInline } from "./components/infoTextSyntax";
 import { INDICATOR_DESCRIPTIONS, VOLUME_DESCRIPTION } from "./indicatorDescriptions";
 import { INDICATOR_DESCRIPTIONS_EN, VOLUME_DESCRIPTION_EN } from "./indicatorDescriptions.en";
 import { DRAWING_TOOL_DESCRIPTIONS } from "./drawingDescriptions";
+import { isSvgDescriptionIllustration } from "./components/descriptionIllustration";
+import { DIAGRAM_SHOT_IMAGES } from "./diagrams/diagramShotImages";
+import { DIAGRAM_SHOT_IMAGES_DARK } from "./diagrams/diagramShotImagesDark";
 
 // Le moteur des explications (fenêtre « ? » d'un indicateur, page d'aide, volet du sélecteur). Bug corrigé : un titre
 // `### Une tendance en cours` s'affichait avec ses trois dièses, une liste numérotée se fondait en un seul paragraphe,
@@ -141,6 +144,32 @@ describe("descriptions : rien de brut à l'écran", () => {
       expect(out, name).not.toContain(":::");
       expect(out, name).not.toContain("[[illustration");
       expect(out, name).not.toMatch(/\]\{\./);
+      expect(out, name).not.toContain("++");
+      expect(out, name).not.toContain("|||");
+    }
+  });
+
+  it("chaque ligne qui ressemble à un titre, une balise ou une liste est bien lue comme telle (source)", () => {
+    for (const [name, text] of all) {
+      // Un titre `### ` en début de ligne doit devenir un titre : jamais de paragraphe qui commence par des dièses.
+      const paragraphs = parseInfoText(text).flatMap(function flat(b): string[] {
+        if (b.type === "paragraph") return [b.content.map((n) => (typeof n === "string" ? n : "")).join("")];
+        if (b.type === "callout" || b.type === "side") return b.blocks.flatMap(flat);
+        if (b.type === "columns") return b.columns.flat().flatMap(flat);
+        return [];
+      });
+      for (const p of paragraphs) expect(p, name).not.toMatch(/^#{1,6}\s|^:::|^\|\|\|$/);
+      // Gras : un nombre pair de `**` dans la source (aucun gras ouvert jamais refermé).
+      expect((text.match(/\*\*/g) ?? []).length % 2, `${name} : ** non refermé`).toBe(0);
+    }
+  });
+
+  it("chaque illustration citée existe (capture jour/nuit ou schéma)", () => {
+    for (const [name, text] of all) {
+      for (const m of text.matchAll(/\[\[illustration:([\w-]+)\|/g)) {
+        const id = m[1];
+        expect(isSvgDescriptionIllustration(id) || (id in DIAGRAM_SHOT_IMAGES && id in DIAGRAM_SHOT_IMAGES_DARK), `${name} : ${id}`).toBe(true);
+      }
     }
   });
 });

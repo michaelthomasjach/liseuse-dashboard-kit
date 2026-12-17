@@ -2598,7 +2598,12 @@ button.lq-chart__legend-item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 2px;
+  /* Le fond d'une ligne survolée ou sélectionnée ne touche jamais le bord de la colonne : 4 px de marge intérieure,
+     rendus par une marge négative pour que les noms restent alignés sur la ligne du symbole au-dessus (et à ≥ 4 px du
+     bord du panneau des prix, la colonne étant posée à la marge gauche du tracé). */
+  padding: 4px;
+  margin: -4px 0 -4px -4px;
   pointer-events: none;
   /* Never taller than half the chart. Past that the list stops annotating the candles and starts
      covering them, which is the one thing a legend must not do — so it scrolls instead of growing.
@@ -2703,7 +2708,7 @@ button.lq-chart__legend-item {
   /* A transparent border at rest, not none: the outline on hover must not change the row's own
      size, or every neighbour shifts by a pixel the moment the pointer arrives. */
   border: 1px solid transparent;
-  border-radius: var(--lq-radius-sm);
+  border-radius: var(--lq-radius-md);
   /* Vertical padding back to 2px now the border takes a pixel of its own: at 1px the larger text
      ran its action icons into the row below. */
   padding: 2px 5px;
@@ -2844,6 +2849,29 @@ button.lq-chart__legend-item {
 @media (hover: hover) and (pointer: fine) {
   .lq-chart__indicator-legend-action {
     opacity: 0;
+  }
+
+  /* Au repos (ni survolée, ni sélectionnée au clavier, ni menu « … » ouvert), les boutons invisibles ne prennent pas de
+     place : le fond d'une ligne sélectionnée se limite à la pastille et au nom, au lieu de s'étirer sur des boutons qu'on
+     ne voit pas. Ils restent dans l'ordre de tabulation (largeur nulle, pas `display: none`) ; au survol la ligne
+     s'allonge vers la droite, sans rien décaler d'autre. La cloche d'une alerte reste visible, seule. */
+  .lq-chart__indicator-legend-item:not(:hover):not(:focus-within):not(.lq-chart__indicator-legend-item--hovered):not(:has(.lq-chart__indicator-legend-action--open)) {
+    gap: 0;
+  }
+  .lq-chart__indicator-legend-item:not(:hover):not(:focus-within):not(.lq-chart__indicator-legend-item--hovered):not(:has(.lq-chart__indicator-legend-action--open))
+    .lq-chart__indicator-legend-actions {
+    gap: 0;
+  }
+  .lq-chart__indicator-legend-item:not(:hover):not(:focus-within):not(.lq-chart__indicator-legend-item--hovered):not(:has(.lq-chart__indicator-legend-action--open))
+    .lq-chart__indicator-legend-action:not(.lq-chart__indicator-legend-action--alert-active) {
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .lq-chart__indicator-legend-item:not(:hover):not(:focus-within):not(.lq-chart__indicator-legend-item--hovered):not(:has(.lq-chart__indicator-legend-action--open))
+    .lq-chart__indicator-legend-action--alert-active {
+    margin-left: 4px;
   }
 
   /* `--hovered` as well as `:hover`: the row is marked hovered when the pointer is on this

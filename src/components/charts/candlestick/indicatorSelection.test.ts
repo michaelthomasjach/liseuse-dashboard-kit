@@ -171,3 +171,18 @@ describe("points de sélection sur toutes les lignes de l'indicateur", () => {
     expect(distanceToIndicator(ind("bb", false, "bollinger"), values, x(3.5), y(8), ctx)).toBeLessThan(1);
   });
 });
+
+describe("légende des indicateurs : le fond d'une ligne ne touche pas le bord", () => {
+  const css = readFileSync(resolve(__dirname, "../charts-shared.css"), "utf8");
+  it("colonne avec marge intérieure compensée, lignes arrondies et espacées", () => {
+    const block = css.match(/^\.lq-chart__indicator-legend \{[^}]*\}/m)?.[0] ?? "";
+    expect(block).toMatch(/padding: 4px;/);
+    expect(block).toMatch(/margin: -4px 0 -4px -4px;/);
+    expect(block).toMatch(/gap: 2px;/);
+    const item = css.match(/^\.lq-chart__indicator-legend-item \{[^}]*\}/m)?.[0] ?? "";
+    expect(item).toMatch(/border-radius: var\(--lq-radius-md\)/);
+  });
+  it("au repos, les boutons invisibles ne prennent pas de place (fond limité à la pastille et au nom)", () => {
+    expect(css).toMatch(/\.lq-chart__indicator-legend-action:not\(\.lq-chart__indicator-legend-action--alert-active\) \{\s*width: 0;/);
+  });
+});

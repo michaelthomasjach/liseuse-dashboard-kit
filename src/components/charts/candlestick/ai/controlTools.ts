@@ -467,9 +467,9 @@ const BOOLEAN_FIELDS = new Set([
   "tpoSplitByBlocks", "atrAsPercent", "legendHidden", "projection", "hidden", "macdCrossColors", "zoneShowLabels", "zoneShowMarkers",
   "paneCollapsed", "priceOverlay", "sideAxesVisible", "expVolShowLow", "expVolShowSma", "expVolShowLabels", "expVolShowMedian", "strategyShowLabels", "strategyTradeFill", "lsigEveryBar",
   "rangeShowProbable", "rangeShowLabels", "rangeShowMidline", "srbShowLabels", "srbShowFactors", "rsiZonesEnabled",
-  "macdZonesEnabled", "divergences", "divergenceHidden", "divergenceOnPrice", "divergenceShowLabels",
+  "macdZonesEnabled", "chopZones", "divergences", "divergenceHidden", "divergenceOnPrice", "divergenceShowLabels",
 ]);
-const OBJECT_FIELDS = new Set(["seriesColors", "watermark", "valueFormat", "seriesCross", "rsiZoneLines", "macdZoneLines", "levelLines", "donchianLines", "donchianBackground", "cdlPatterns"]);
+const OBJECT_FIELDS = new Set(["seriesColors", "watermark", "valueFormat", "seriesCross", "rsiZoneLines", "macdZoneLines", "levelLines", "donchianLines", "donchianBackground", "cdlPatterns", "chopZoneText"]);
 const ARRAY_FIELDS = new Set(["fills", "styleRules", "areaFills", "ribbonLengths", "ribbonColors"]);
 const NUMBER_FIELDS = new Set([
   "period", "stdDev", "fastPeriod", "slowPeriod", "signalPeriod", "macdSignalWidth", "zigzagDeviation", "supertrendMultiplier", "strategyTp1", "strategyTp2", "strategyTp3", "strategyOpacity", "strategyTradeFillOpacity", "lsigSmaFast", "lsigSmaSlow", "lsigMacdFast", "lsigMacdSlow", "lsigMacdSignal", "lsigLines", "lsigLevel", "lsigLookback", "ribbonOpacity", "sarStep", "sarMax", "gapsMinPercent",

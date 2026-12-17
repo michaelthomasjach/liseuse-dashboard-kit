@@ -2,6 +2,8 @@ import type { Indicator } from "./interfaces/Indicator.interface";
 import type { IndicatorLineStyle } from "./interfaces/IndicatorLineStyle.interface";
 import type { DrawingLineStyle } from "./components/LineStrokePickers";
 import { RSI_LEVEL_COLOR, RSI_MIDDLE_COLOR } from "./indicatorCatalog";
+import { chopZonesEnabled } from "./chopZones";
+import { uiText } from "./uiText";
 
 /** Les lignes de niveau fixes tracées dans le panneau d'un oscillateur : seuils et médiane du RSI, seuils du CHOP, seuil
  *  de l'ADX, ligne neutre (0) du MACD, ligne neutre et seuils de la corrélation. Chacune se règle (affichée, couleur,
@@ -56,11 +58,13 @@ export function paneLevelLines(ind: Indicator): PaneLevelLine[] {
       ];
     }
     case "chop": {
+      // Les lignes des seuils font partie des zones de lecture du CHOP (option `chopZones`, activée par défaut).
+      if (!chopZonesEnabled(ind)) return [];
       const up = ind.chopUpperThreshold ?? 61.8;
       const down = ind.chopLowerThreshold ?? 38.2;
       return [
-        { key: "chopUpper", value: up, name: `Seuil haut (${fmt(up)})` },
-        { key: "chopLower", value: down, name: `Seuil bas (${fmt(down)})` },
+        { key: "chopUpper", value: up, name: uiText(`Seuil haut, marché indécis (${fmt(up)})`, `Upper threshold, choppy market (${up})`, `Umbral alto, mercado indeciso (${fmt(up)})`) },
+        { key: "chopLower", value: down, name: uiText(`Seuil bas, marché directionnel (${fmt(down)})`, `Lower threshold, directional market (${down})`, `Umbral bajo, mercado direccional (${fmt(down)})`) },
       ];
     }
     case "adx": {

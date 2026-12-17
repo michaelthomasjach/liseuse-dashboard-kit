@@ -7,6 +7,7 @@ import type { IndicatorADXPoint } from "../interfaces/IndicatorADXPoint.interfac
 import type { IndicatorBand } from "../interfaces/IndicatorBand.interface";
 import { defaultIndicatorColor, isFundamentalKind } from "../indicatorCatalog";
 import { paneLevelLineDash, paneLevelLines, resolvePaneLevelLine } from "../paneLevelLines";
+import { chopZonesEnabled, layoutChopZoneTexts, resolveChopZoneText } from "../chopZones";
 import { applyLineStyle } from "./drawPriceCandles";
 import { strokeCrossColoredLine } from "./strokeCrossColoredLine";
 import { isRsiKind, resolveRsiZoneLine, RSI_ZONE_LINE_KEYS, RSI_ZONE_LINE_LABELS, type RsiZoneLevels } from "../rsiZones";
@@ -81,6 +82,8 @@ function drawOwnPaneSeries(
     // épaisseur, style et visibilité réglables (onglet Style, voir paneLevelLines.ts), sous la courbe.
     drawPaneLevelLines(ctx, ind, scale, width, style);
     if (rsiZoneLevels) drawRsiZoneLines(ctx, ind, rsiZoneLevels, scale, width, style);
+    // Zones de lecture du CHOP : le texte de chaque zone, sous la courbe (voir chopZones.ts).
+    if (ind.kind === "chop") drawChopZoneTexts(ctx, ind, scale, width, style);
 
     ctx.strokeStyle = color;
     ctx.lineWidth = ind.lineWidth ?? 1.5;
@@ -443,6 +446,43 @@ function drawPaneLevelLines(ctx: CanvasRenderingContext2D, ind: Indicator, scale
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Hauteur réservée à l'en-tête du panneau (nom et valeur de l'indicateur, en haut à gauche), en px. */
+const PANE_HEADER_HEIGHT = 22;
+
+/** Les textes des zones du CHOP (« Marché indécis », « Zone de transition », « Marché directionnel ») : couleur réglée,
+ *  sinon la couleur atténuée du thème ; en e-ink, la couleur du texte. */
+export function drawChopZoneTexts(ctx: CanvasRenderingContext2D, ind: Indicator, scale: ScaleLinear<number, number>, width: number, style: ChartCanvasStyle) {
+  const cfg = resolveChopZoneText(ind);
+  if (!chopZonesEnabled(ind) || !cfg.show) return;
+  const [r0, r1] = scale.range();
+  ctx.save();
+  const size = textPx(cfg.size);
+  ctx.font = `${cfg.bold ? 600 : 400} ${size}px ${style.fontFamily}`;
+  const boxes = layoutChopZoneTexts({
+    ind,
+    yOf: (v) => scale(v),
+    top: Math.min(r0, r1),
+    bottom: Math.max(r0, r1),
+    width,
+    lineHeight: Math.ceil(size * 1.2),
+    measure: (t) => ctx.measureText(t).width,
+    headerHeight: textPx(PANE_HEADER_HEIGHT),
+  });
+  ctx.fillStyle = style.isEink ? style.colorText : (cfg.color ?? style.colorMuted);
+  // Un détourage de la couleur du fond sous chaque texte : lisible même quand la courbe le traverse, de jour comme de nuit.
+  ctx.strokeStyle = style.colorBg;
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.setLineDash([]);
+  for (const b of boxes) {
+    ctx.textAlign = b.align;
+    ctx.textBaseline = b.baseline;
+    if (style.colorBg) ctx.strokeText(b.text, b.x, b.y);
+    ctx.fillText(b.text, b.x, b.y);
   }
   ctx.restore();
 }

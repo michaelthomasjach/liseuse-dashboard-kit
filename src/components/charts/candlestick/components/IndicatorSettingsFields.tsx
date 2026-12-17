@@ -29,6 +29,7 @@ import { DIVERGENCE_DEFAULTS as DIV, divergencesActive, supportsDivergences } fr
 import { Select, type SelectOption } from "../../../forms/Select";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import { indicatorCatalogEntry, indicatorLabel, isFundamentalKind, defaultIndicatorColor } from "../indicatorCatalog";
+import { CHOP_ZONE_TEXT_DEFAULTS, CHOP_ZONE_TEXT_SIZE_MAX, CHOP_ZONE_TEXT_SIZE_MIN, chopZonesEnabled, patchChopZoneText, resolveChopZoneText, type ChopZoneTextAlign, type ChopZoneTextStyle, type ChopZoneTextVAlign } from "../chopZones";
 import { PANE_LEVEL_LINE_THEME_SWATCH, paneLevelLines, patchPaneLevelLine, resolvePaneLevelLine } from "../paneLevelLines";
 import { LineStylePicker, LineWidthPicker, type DrawingLineStyle } from "./LineStrokePickers";
 import { toDateInputValue, fromDateInputValue, normalizeValueFormat, formatWithValueFormat } from "../formatting";
@@ -439,6 +440,14 @@ export function IndicatorSettingsInputs({ indicatorDraft: d, setIndicatorDraft, 
   }
   if (d.kind === "chop") {
     thresholds.push(
+      // Zones de lecture : lignes aux deux seuils et texte de chaque zone (activées par défaut, voir chopZones.ts).
+      <SettingCheckRow key="czon">
+        <Checkbox
+          label={uiText("Zones de lecture : lignes aux seuils et texte de chaque zone", "Reading zones: lines at the thresholds and a label in each zone", "Zonas de lectura: líneas en los umbrales y texto en cada zona")}
+          checked={chopZonesEnabled(d)}
+          onChange={(checked) => set({ chopZones: checked ? undefined : false })}
+        />
+      </SettingCheckRow>,
       <NumberSetting key="cu" label={uiText("Haut (marché indécis)", "High (choppy market)", "Alto (mercado indeciso)")} min={50} max={99} step={0.1} value={d.chopUpperThreshold} def={61.8} onSet={(v) => set({ chopUpperThreshold: v })} />,
       <NumberSetting key="cl" label={uiText("Bas (directionnel)", "Low (trending)", "Bajo (direccional)")} min={1} max={50} step={0.1} value={d.chopLowerThreshold} def={38.2} onSet={(v) => set({ chopLowerThreshold: v })} />
     );
@@ -1405,6 +1414,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
       </SettingsSection>
       {rsiZonesActive(d) && <RsiZoneLinesSection indicatorDraft={d} set={set} />}
       {macdZonesActive(d) && <MacdZoneLinesSection indicatorDraft={d} set={set} />}
+      {chopZonesEnabled(d) && <ChopZoneTextSection indicatorDraft={d} set={set} />}
       {d.kind === "donchian" && <DonchianStyleSection indicatorDraft={d} set={set} />}
       {(ownPane || d.kind === "atr") && (
         <SettingsSection title={uiText("Valeurs", "Values", "Valores")}>
@@ -1458,6 +1468,61 @@ function RsiZoneLinesSection({ indicatorDraft: d, set }: { indicatorDraft: Indic
       patch={(key: RsiZoneLineKey, p: RsiZoneLineStyle) => set({ rsiZoneLines: { ...d.rsiZoneLines, [key]: { ...d.rsiZoneLines?.[key], ...p } } })}
     />
   );
+}
+
+/** « Textes des zones » du CHOP (option `chopZones`) : affichés, couleur (opacité comprise), taille, position et
+ *  graisse. Les lignes des seuils se règlent dans « Tracé ». Enregistré avec l'indicateur (`chopZoneText`). */
+function ChopZoneTextSection({ indicatorDraft: d, set }: { indicatorDraft: Indicator; set: (patch: Partial<Indicator>) => void }) {
+  const cfg = resolveChopZoneText(d);
+  const patch = (p: ChopZoneTextStyle) => set(patchChopZoneText(d, p));
+  const name = uiText("Textes des zones", "Zone labels", "Textos de las zonas");
+  return (
+    <SettingsSection title={name}>
+      <div className="lq-ind-settings__trace" role="table" aria-label={name}>
+        <TraceRow
+          name={name}
+          visible={{ checked: cfg.show, onChange: (checked) => patch({ show: checked ? undefined : false }) }}
+          colors={[{ value: cfg.color ?? themeMutedHex(), onChange: (c) => patch({ color: c }), onReset: () => patch({ color: undefined }) }]}
+        />
+      </div>
+      {cfg.show && (
+        <>
+          <NumberSetting label={uiText("Taille du texte", "Text size", "Tamaño del texto")} suffix="px" min={CHOP_ZONE_TEXT_SIZE_MIN} max={CHOP_ZONE_TEXT_SIZE_MAX} value={d.chopZoneText?.size} def={CHOP_ZONE_TEXT_DEFAULTS.size} onSet={(v) => patch({ size: v === CHOP_ZONE_TEXT_DEFAULTS.size ? undefined : v })} />
+          <SelectSetting<ChopZoneTextAlign>
+            label={uiText("Position horizontale", "Horizontal position", "Posición horizontal")}
+            value={cfg.align}
+            options={[
+              { value: "left", label: uiText("À gauche", "Left", "A la izquierda") },
+              { value: "center", label: uiText("Au centre", "Center", "En el centro") },
+              { value: "right", label: uiText("À droite", "Right", "A la derecha") },
+            ]}
+            onChange={(v) => patch({ align: v === CHOP_ZONE_TEXT_DEFAULTS.align ? undefined : v })}
+          />
+          <SelectSetting<ChopZoneTextVAlign>
+            label={uiText("Position dans la zone", "Position in the zone", "Posición en la zona")}
+            value={cfg.vAlign}
+            options={[
+              { value: "top", label: uiText("En haut", "Top", "Arriba") },
+              { value: "middle", label: uiText("Au milieu", "Middle", "En el medio") },
+              { value: "bottom", label: uiText("En bas", "Bottom", "Abajo") },
+            ]}
+            onChange={(v) => patch({ vAlign: v === CHOP_ZONE_TEXT_DEFAULTS.vAlign ? undefined : v })}
+          />
+          <SettingCheckRow>
+            <Checkbox label={uiText("Texte en gras", "Bold text", "Texto en negrita")} checked={cfg.bold} onChange={(checked) => patch({ bold: checked ? true : undefined })} />
+          </SettingCheckRow>
+        </>
+      )}
+    </SettingsSection>
+  );
+}
+
+/** Couleur atténuée du thème en hexadécimal : celle des textes des zones du CHOP tant qu'elle n'est pas réglée. */
+function themeMutedHex(): string {
+  if (typeof document === "undefined") return "#787b86";
+  const el = document.querySelector("[data-lq-surface]") ?? document.documentElement;
+  const v = getComputedStyle(el).getPropertyValue("--lq-color-text-muted").trim();
+  return /^#[0-9a-f]{3,8}$/i.test(v) ? v : "#787b86";
 }
 
 /** « Lignes des pics et des creux » d'un MACD (option `macdZonesEnabled`) : mêmes réglages que celles du RSI. */

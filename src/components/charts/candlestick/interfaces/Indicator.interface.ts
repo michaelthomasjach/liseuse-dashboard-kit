@@ -12,6 +12,7 @@ import type { MacdZoneLineKey } from "./MacdZoneLine.interface";
 import type { DonchianBackground, DonchianLineKey, IndicatorLineStyle } from "./IndicatorLineStyle.interface";
 import type { CandleDetectionPattern } from "../candleDetection";
 import type { PaneLevelLineKey } from "../paneLevelLines";
+import type { ChopZoneTextStyle } from "../chopZones";
 
 export interface Indicator {
   id: string;
@@ -299,6 +300,12 @@ export interface Indicator {
    *  (above the upper one: choppy/ranging; below the lower one: trending). */
   chopUpperThreshold?: number;
   chopLowerThreshold?: number;
+  /** "chop" only — zones de lecture : les lignes aux deux seuils et, dans chaque zone, son texte (« Marché indécis »,
+   *  « Zone de transition », « Marché directionnel »). Absent = activé (y compris pour un CHOP enregistré avant cette
+   *  option) ; `false` masque les lignes et les textes. Voir chopZones.ts. */
+  chopZones?: boolean;
+  /** "chop" only — réglages des textes des zones (affichés, taille, couleur, position, graisse). Voir chopZones.ts. */
+  chopZoneText?: ChopZoneTextStyle;
   /** "atr" only — divides each value by that candle's own close (×100) before plotting, so the
    *  pane reads "volatility as a % of price" instead of a raw price-unit amount. Makes ATR
    *  comparable across symbols/timeframes at very different price levels, at the cost of no longer

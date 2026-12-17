@@ -18,10 +18,15 @@
   align-self: flex-start;
   color: inherit;
 }
+/* Survol : la poignée s'affirme et prend un fond teinté, sans contour ; le cadre reste réservé au focus clavier. */
 .lq-chart__pane-legend-handle:hover,
 .lq-chart__pane-legend-handle:focus-visible,
 .lq-chart__indicator-legend-handle:hover,
 .lq-chart__indicator-legend-handle:focus-visible {
   opacity: 1;
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+.lq-chart__pane-legend-handle:focus-visible,
+.lq-chart__indicator-legend-handle:focus-visible {
   border-color: var(--lq-color-border-subtle);
 }

@@ -186,3 +186,13 @@ describe("légende des indicateurs : le fond d'une ligne ne touche pas le bord",
     expect(css).toMatch(/\.lq-chart__indicator-legend-action:not\(\.lq-chart__indicator-legend-action--alert-active\) \{\s*width: 0;/);
   });
 });
+
+describe("légende des indicateurs : survol sans contour", () => {
+  it("survol et ligne pointée sur le graphique : fond teinté (9 %), pas de bordure colorée", () => {
+    const css = readFileSync(resolve(__dirname, "../charts-shared.css"), "utf8");
+    const hovered = css.match(/^\.lq-chart__indicator-legend-item--hovered,[^}]*\}/m)?.[0] ?? "";
+    expect(hovered).toMatch(/color-mix\(in srgb, currentColor 9%, var\(--lq-color-panel\)\)/);
+    expect(hovered).not.toMatch(/border-color/);
+    expect(css).not.toMatch(/indicator-legend-item--hovered \{\s*border-color/);
+  });
+});

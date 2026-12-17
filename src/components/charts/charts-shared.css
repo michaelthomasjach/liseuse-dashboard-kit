@@ -2657,11 +2657,15 @@ button.lq-chart__legend-item {
     color 150ms ease;
 }
 
+/* Survol : fond teinté et texte d'accent, le cadre ne change pas. L'anneau d'accent reste réservé au clavier. */
 .lq-chart__indicator-legend-fold:hover,
 .lq-chart__indicator-legend-fold:focus-visible {
-  border-color: var(--lq-color-accent);
-  background-color: var(--lq-color-panel);
+  background-color: color-mix(in srgb, var(--lq-color-accent) 10%, var(--lq-color-panel));
   color: var(--lq-color-accent);
+}
+
+.lq-chart__indicator-legend-fold:focus-visible {
+  border-color: var(--lq-color-accent);
 }
 
 .lq-chart__indicator-legend-fold svg {
@@ -2719,20 +2723,13 @@ button.lq-chart__legend-item {
   pointer-events: auto;
 }
 
-/* Outlined whenever this indicator is the hovered one — from this list, or from its own line on
-   the plot. One rule, one piece of state: pointing at a curve and pointing at its name light up
-   the same row, which is the whole point of tying the two together. */
-.lq-chart__indicator-legend-item--hovered {
-  border-color: currentColor;
-  background-color: var(--lq-color-panel);
-}
-
-/* No background at rest — only appears on hover/focus, matching the same panel background
-   other labels/badges in this chart use (the header/rail buttons, the pre-hover version of this
-   very item). */
+/* Survolée (ici, ou sa courbe sur le graphique : un seul état pour les deux), ou un de ses boutons pris au clavier : la
+   ligne est teintée légèrement de la couleur de l'indicateur (9 %), plus pâle que la ligne sélectionnée (16 %). Pas de
+   contour : la bordure transparente ne sert qu'à garder la taille de la ligne. Pas de fond au repos. */
+.lq-chart__indicator-legend-item--hovered,
 .lq-chart__indicator-legend-item:hover,
 .lq-chart__indicator-legend-item:focus-within {
-  background-color: var(--lq-color-panel);
+  background-color: color-mix(in srgb, currentColor 9%, var(--lq-color-panel));
 }
 
 /* L'indicateur sélectionné sur le graphique (clic sur une de ses lignes ou sur son nom ici) : sa ligne teintée de sa
@@ -2767,8 +2764,8 @@ button.lq-chart__legend-item {
 .lq-chart__indicator-legend-item--dragging {
   z-index: 3;
   cursor: grabbing;
-  background-color: var(--lq-color-panel);
-  border-color: currentColor;
+  /* Soulevée (ombre portée), teintée comme au survol, sans contour. */
+  background-color: color-mix(in srgb, currentColor 9%, var(--lq-color-panel));
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.18);
 }
 

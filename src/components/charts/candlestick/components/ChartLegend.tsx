@@ -46,6 +46,12 @@ function overlayQuoteAt(series: OverlayDataPoint[], at: Date) {
   return { point, hasOHLC, delta, deltaPct, sign: delta >= 0 ? "+" : "" };
 }
 
+/** Un clic sur la ligne d'un indicateur la sélectionne, sauf sur l'un de ses boutons (œil, code, aide, corbeille, menu
+ *  « … » et ses entrées) : ceux-là gardent leur propre action. */
+export function legendClickSelects(target: Pick<Element, "closest"> | null): boolean {
+  return !target?.closest(".lq-chart__indicator-legend-actions, button, [role='menu'], [role='menuitem']");
+}
+
 export interface ChartLegendProps {
   /** Menu « … » et plein écran au bout de la ligne du symbole (panneau des prix). Absent : ni l'un ni l'autre. */
   priceMenu?: PricePaneMenuProps;
@@ -112,6 +118,12 @@ export interface ChartLegendProps {
   /** Œil au survol de la ligne du symbole : masque ou affiche tous les indicateurs du graphique. */
   indicatorsVisibility?: { allHidden: boolean; toggle: () => void };
   hoveredIndicatorId: string | null;
+  /** L'indicateur sélectionné sur le graphique (clic sur l'une de ses lignes, ou sur son nom ici) : sa ligne de légende
+   *  est mise en évidence (fond teinté de sa couleur, pastille). */
+  selectedIndicatorId?: string | null;
+  /** Clic sur le nom (ou une zone neutre) de la ligne d'un indicateur : le sélectionne sur le graphique, comme un clic
+   *  sur sa courbe. Les boutons de la ligne (œil, code, aide, corbeille, menu) gardent leur action. Absent : rien. */
+  onSelectIndicator?: (id: string) => void;
   indicatorLabel: (indicator: Indicator) => string;
   toggleIndicatorHidden: (id: string) => void;
   /** Change des réglages d'un indicateur depuis son menu « … » (bascules rapides, ex. étiquettes du Supertrend). Absent : pas de bascule. */
@@ -199,6 +211,8 @@ export function ChartLegend({
   indicatorLegendValue,
   symbolIsEquity,
   hoveredIndicatorId,
+  selectedIndicatorId = null,
+  onSelectIndicator,
   indicatorLabel,
   toggleIndicatorHidden,
   patchIndicator,
@@ -571,6 +585,7 @@ export function ChartLegend({
             className={[
               "lq-chart__indicator-legend-item",
               hoveredIndicatorId === indicator.id && "lq-chart__indicator-legend-item--hovered",
+              selectedIndicatorId === indicator.id && "lq-chart__indicator-legend-item--selected",
               reorderable && "lq-chart__indicator-legend-item--reorderable",
               dragged && "lq-chart__indicator-legend-item--dragging",
               legendDrag.dropBeforeId === indicator.id && "lq-chart__indicator-legend-item--drop-before",
@@ -589,6 +604,14 @@ export function ChartLegend({
                   title: uiText("Glisser pour réordonner · double-clic : paramètres", "Drag to reorder · double-click: settings", "Arrastrar para reordenar · doble clic: configuración"),
                 }
               : {})}
+            {...(selectedIndicatorId === indicator.id ? { "aria-current": true } : {})}
+            // Clic sur le nom ou une zone neutre : sélectionne l'indicateur sur le graphique. Un clic sur l'un des
+            // boutons de la ligne (ou dans son menu) garde sa propre action ; la fin d'un glisser est déjà écartée
+            // plus haut (onClickCapture).
+            onClick={(e: ReactMouseEvent) => {
+              // `contains` : un clic dans une fenêtre ouverte depuis la ligne (rendue en portail) remonte ici par l'arbre React.
+              if (onSelectIndicator && e.currentTarget.contains(e.target as Node) && legendClickSelects(e.target as Element | null)) onSelectIndicator(indicator.id);
+            }}
             onDoubleClick={() => openIndicatorSettings(indicator.id)}
             onMouseEnter={() => setHoveredIndicatorId(indicator.id)}
             onMouseLeave={() => setHoveredIndicatorId((id) => (id === indicator.id ? null : id))}
@@ -598,6 +621,7 @@ export function ChartLegend({
                 .filter(Boolean)
                 .join(" ")}
             >
+              {selectedIndicatorId === indicator.id && <span className="lq-chart__indicator-legend-selected-dot" aria-hidden="true" />}
               {showIndicatorTitles && indicatorLabel(indicator)}
               {/* « Vol. jour ATR » : ATR et SMA toujours lisibles ici, ses lignes ne les écrivent qu'en étiquettes. */}
               {unavailableForSymbol(indicator, symbolIsEquity) ? (

@@ -171,7 +171,15 @@ export function indicatorSeries(
       push("score", i, v.score);
       v.uts.forEach((u, k) => push(`ut${k}`, i, u.plot ?? u.value));
     } else if ("multi" in v) {
-      for (const [key, sub] of Object.entries(v.multi)) push(key, i, sub === null ? null : typeof sub === "number" ? sub : sub.middle);
+      // Une série en bande compte pour ses trois lignes : un clic sur sa bande haute ou basse sélectionne l'indicateur.
+      for (const [key, sub] of Object.entries(v.multi)) {
+        if (sub === null || typeof sub === "number") push(key, i, sub);
+        else {
+          push(`${key}.upper`, i, sub.upper);
+          push(key, i, sub.middle);
+          push(`${key}.lower`, i, sub.lower);
+        }
+      }
     }
   }
 

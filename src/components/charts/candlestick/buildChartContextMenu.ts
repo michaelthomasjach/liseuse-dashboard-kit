@@ -22,6 +22,8 @@ const priceScaleLabels = (): Record<PriceScaleMode, string> => ({
 /** Libellés des entrées du menu reprises par le menu d'un axe (comparées par libellé), dans la langue en cours. */
 export const priceScaleMenuLabel = (): string => uiText("Échelle des prix", "Price scale", "Escala de precios");
 export const resetZoomMenuLabel = (): string => uiText("Réinitialiser le zoom", "Reset zoom", "Restablecer el zoom");
+export const isolateIndicatorMenuLabel = (): string => uiText("Isoler l'indicateur", "Isolate indicator", "Aislar el indicador");
+export const isolationRestoreMenuLabel = (): string => uiText("Réafficher les indicateurs", "Show indicators again", "Volver a mostrar los indicadores");
 
 /** Where the right-click landed, in both coordinate spaces the menu needs. */
 export interface ChartContextMenuAnchor {
@@ -123,6 +125,10 @@ export interface BuildChartContextMenuArgs {
   openVolumeSettings?: () => void;
   /** Masque / réaffiche la légende d'un indicateur (`Indicator.legendHidden`) ; entrées absentes sans elle. */
   toggleIndicatorLegend?: (id: string) => void;
+  /** « Isoler l'indicateur » : l'indicateur sélectionné (son nom), qui masque tous les autres. Absent : pas d'entrée. */
+  isolateIndicator?: { label: string; onIsolate: () => void };
+  /** « Réafficher les indicateurs » : rallume ceux qu'un isolement a masqués (leur nombre). Absent : pas d'entrée. */
+  restoreIndicators?: { count: number; onRestore: () => void };
   /** Légende du panneau Volume masquée, et la bascule. */
   volumeLegendHidden?: boolean;
   toggleVolumeLegend?: () => void;
@@ -174,6 +180,8 @@ export function buildChartContextMenu({
   customToolbarItems,
   appActions,
   toggleIndicatorLegend,
+  isolateIndicator,
+  restoreIndicators,
   openVolumeSettings,
   volumeLegendHidden,
   toggleVolumeLegend,
@@ -416,6 +424,14 @@ export function buildChartContextMenu({
       : []),
     H("Affichage", "Display", "Visualización"),
     { label: resetZoomMenuLabel(), hint: uiText("Espace", "Space", "Espacio"), onSelect: resetZoom, target: onChart },
+    // L'indicateur sélectionné seul sur le graphique, puis le retour des indicateurs que cet isolement a masqués (ceux
+    // qui l'étaient déjà restent masqués).
+    ...(restoreIndicators
+      ? [{ label: isolationRestoreMenuLabel(), hint: String(restoreIndicators.count), onSelect: restoreIndicators.onRestore, target: onChart }]
+      : []),
+    ...(isolateIndicator
+      ? [{ label: isolateIndicatorMenuLabel(), hint: short(isolateIndicator.label), onSelect: isolateIndicator.onIsolate, target: onChart }]
+      : []),
     ...(!inSubPane && setPriceScaleMode && setPriceAutoFit
       ? ([
           {

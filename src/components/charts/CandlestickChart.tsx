@@ -147,6 +147,7 @@ import { unavailableForSymbol } from "./candlestick/equityOnly";
 import { drawingAxisAnnotations, indicatorAxisAnnotations } from "./candlestick/axisAnnotations";
 import { ChartContextMenu } from "./candlestick/components/ChartContextMenu";
 import { buildChartContextMenu, type ChartContextMenuAnchor } from "./candlestick/buildChartContextMenu";
+import { canIsolate, pendingRestoreIds, planIsolation, withHidden, type IndicatorIsolation } from "./candlestick/indicatorIsolation";
 import { ShortcutsModal } from "./candlestick/components/ShortcutsPanel";
 import { captureChartCanvas, runChartCapture } from "./candlestick/captureChart";
 import { createChartToolBridge } from "./candlestick/ai/chartToolBridge";
@@ -936,6 +937,9 @@ function CandlestickChartBody({
   // scales (to say what the commands will act on). Captured at click time rather than read from
   // hover state when a command runs — by then the pointer has moved onto the menu itself.
   const [contextMenu, setContextMenu] = useState<ChartContextMenuAnchor | null>(null);
+  // « Isoler l'indicateur » (clic droit, un indicateur sélectionné) : ce que l'isolement a masqué, pour le rendre avec
+  // « Réafficher les indicateurs ». En mémoire, propre à ce graphique (chaque fenêtre a le sien) ; voir indicatorIsolation.
+  const [indicatorIsolation, setIndicatorIsolation] = useState<IndicatorIsolation | null>(null);
   // « Voir les raccourcis… » : l'aide de l'hôte (un espace de travail) s'il en fournit une, sinon la fenêtre du graphique.
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const openShortcuts = onOpenShortcuts ?? (() => setShortcutsOpen(true));
@@ -1431,6 +1435,32 @@ function CandlestickChartBody({
   // `dismissedScriptIndicators` doc), so the legend and the overlay list drop them too rather than
   // still listing a pane that is no longer drawn anywhere.
   const combinedIndicators = useMemo(() => [...indicators, ...activeScriptIndicators], [indicators, activeScriptIndicators]);
+  // Masque / affiche d'un coup : les indicateurs de la liste en une étape (une seule annulation), les sorties de scripts
+  // par leur bascule (`toggleIndicatorHidden`, qui ne les touche que si leur état change vraiment).
+  const setIndicatorsHidden = (hide: ReadonlySet<string>, show: ReadonlySet<string>) => {
+    const next = withHidden(indicators, hide, show);
+    if (next !== indicators) commitIndicators(next);
+    const crud = new Set(indicators.map((ind) => ind.id));
+    for (const ind of activeScriptIndicators) {
+      if (crud.has(ind.id)) continue;
+      if ((hide.has(ind.id) && !ind.hidden) || (show.has(ind.id) && ind.hidden)) toggleIndicatorHidden(ind.id);
+    }
+  };
+  const isolateIndicator = (id: string) => {
+    const plan = planIsolation(combinedIndicators, id, indicatorIsolation);
+    setIndicatorsHidden(new Set(plan.hideIds), new Set(plan.showIds));
+    setIndicatorIsolation(plan.isolation);
+  };
+  const isolationRestoreIds = pendingRestoreIds(combinedIndicators, indicatorIsolation);
+  const restoreIsolatedIndicators = () => {
+    setIndicatorsHidden(new Set(), new Set(isolationRestoreIds));
+    setIndicatorIsolation(null);
+  };
+  // Clic sur le nom d'un indicateur dans la légende : la même sélection qu'un clic sur sa courbe (ou dans l'arborescence).
+  const selectIndicatorFromList = (id: string) => {
+    setDrawingSelection([]);
+    setSelectedIndicatorId(id);
+  };
   // « Vol. jour ATR » sur une autre échelle que le graphique : l'application charge les bougies de cette échelle.
   const neededTimeframesKey = useMemo(
     () =>
@@ -3147,6 +3177,17 @@ function CandlestickChartBody({
           ]
         : contextMenuActions,
     toggleIndicatorLegend,
+    // « Isoler l'indicateur » : l'indicateur sélectionné, s'il y a d'autres indicateurs affichés à masquer ;
+    // « Réafficher les indicateurs » tant qu'un isolement a masqué des indicateurs encore masqués.
+    ...(() => {
+      const target = selectedIndicatorId === null ? undefined : combinedIndicators.find((ind) => ind.id === selectedIndicatorId);
+      const isolate =
+        target && canIsolate(combinedIndicators, target.id) && !(indicatorIsolation?.isolatedId === target.id && isolationRestoreIds.length > 0)
+          ? { label: indicatorLabel(target), onIsolate: () => isolateIndicator(target.id) }
+          : undefined;
+      const restore = isolationRestoreIds.length > 0 ? { count: isolationRestoreIds.length, onRestore: restoreIsolatedIndicators } : undefined;
+      return { ...(isolate ? { isolateIndicator: isolate } : {}), ...(restore ? { restoreIndicators: restore } : {}) };
+    })(),
     openVolumeSettings: () => setVolumeSettingsOpen(true),
     ...(volumeVisible ? { volumeLegendHidden, toggleVolumeLegend } : {}),
   });
@@ -3902,6 +3943,8 @@ function CandlestickChartBody({
             openIndicatorSettings={openIndicatorSettings}
             setHoveredIndicatorId={setHoveredIndicatorId}
             hoveredIndicatorId={hoveredIndicatorId}
+            selectedIndicatorId={selectedIndicatorId}
+            onSelectIndicator={selectIndicatorFromList}
             priceHeight={priceHeight}
             indicatorLabel={indicatorLabel}
             toggleIndicatorHidden={toggleIndicatorHidden}

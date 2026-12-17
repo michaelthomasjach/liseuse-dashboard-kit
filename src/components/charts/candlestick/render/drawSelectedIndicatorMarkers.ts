@@ -1,15 +1,16 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { defaultIndicatorColor, indicatorCatalogEntry } from "../indicatorCatalog";
-import { mainValue } from "../attachedIndicators";
+import { selectionLinePoints } from "../selectionLines";
 
 /** Écart visé entre deux cercles, en pixels : assez pour lire la ligne entre eux, assez serré pour la suivre. */
 const SPACING_PX = 56;
 const RADIUS = 3.5;
 
 /**
- * L'indicateur sélectionné (un clic sur sa ligne) : des cercles creux à intervalle régulier le long de sa ligne
- * principale, à la manière des poignées d'un dessin sélectionné — on voit lequel est choisi, et que le prochain réglage
+ * L'indicateur sélectionné (un clic sur l'une de ses lignes, ou sur son nom dans la légende) : des cercles creux à
+ * intervalle régulier le long de CHACUNE de ses lignes (les trois bandes de Bollinger, les cinq lignes de l'Ichimoku, le
+ * MACD et son signal…), de la couleur de chaque ligne, à la manière des poignées d'un dessin sélectionné — on voit lequel est choisi, et que le prochain réglage
  * (Suppr, couleur…) s'applique à lui. Sur les prix, dans son panneau, ou dans le panneau où il est posé.
  */
 export function drawSelectedIndicatorMarkers(ctx: CanvasRenderingContext2D, params: RenderCandlestickChartParams, style: ChartCanvasStyle) {
@@ -52,18 +53,18 @@ export function drawSelectedIndicatorMarkers(ctx: CanvasRenderingContext2D, para
   ctx.rect(0, clipTop, dims.boundedWidth, clipHeight);
   ctx.clip();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = color;
   ctx.fillStyle = style.colorBg;
+  const lineColors = { colorUp: style.colorUp, colorDown: style.colorDown, colorMuted: style.colorMuted };
   for (const p of entry.points) {
     if (p.i % step !== 0) continue;
-    const v = mainValue(p.value);
-    if (v === null) continue;
     const x = zoomedXScale(p.i + 0.5);
-    const y = offset + scale(v);
-    ctx.beginPath();
-    ctx.arc(x, y, RADIUS, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    for (const line of selectionLinePoints(ind, p.value, color, lineColors)) {
+      ctx.strokeStyle = line.color;
+      ctx.beginPath();
+      ctx.arc(x, offset + scale(line.value), RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }

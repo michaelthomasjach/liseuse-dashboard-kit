@@ -2730,6 +2730,26 @@ button.lq-chart__legend-item {
   background-color: var(--lq-color-panel);
 }
 
+/* L'indicateur sélectionné sur le graphique (clic sur une de ses lignes ou sur son nom ici) : sa ligne teintée de sa
+   propre couleur (`currentColor`, posée en ligne sur la ligne de légende), avec une pastille pleine devant son nom. Pas de
+   bordure ni de trait : un fond, arrondi, qui ne déborde pas de la ligne. Même rendu dans les trois looks, jour et nuit
+   (la teinte se mélange au fond du thème). */
+.lq-chart__indicator-legend-item--selected,
+.lq-chart__indicator-legend-item--selected:hover,
+.lq-chart__indicator-legend-item--selected:focus-within {
+  background-color: color-mix(in srgb, currentColor 16%, var(--lq-color-panel));
+}
+
+.lq-chart__indicator-legend-selected-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background-color: currentColor;
+  vertical-align: 0.05em;
+}
+
 /* Glisser-déposer des lignes d'indicateurs (useLegendIndicatorDrag), comme les symboles de la liste de surveillance :
    la ligne saisie se soulève et suit le pointeur, un trait d'accent marque l'endroit où elle tombera. */
 .lq-chart__indicator-legend-item--reorderable {

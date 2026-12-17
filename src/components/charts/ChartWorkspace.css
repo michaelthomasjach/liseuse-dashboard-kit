@@ -2861,31 +2861,41 @@
 .lq-chart-workspace--fullscreen .lq-chart-workspace__grid { border-left: 0; }
 .lq-chart-workspace--fullscreen .lq-chart-workspace__side-rail { border-right: 0; }
 
-/* Infobulle d'un onglet d'espace de travail : symboles, unités de temps, nombre de graphiques. */
+/* Infobulle d'un onglet d'espace de travail : symboles, cours, unités de temps, nombre de graphiques. Rendue hors de la
+   barre du haut (dans `.lq-chart-workspace`, voir TabInfoCard) : au-dessus de l'en-tête des fenêtres et des graphiques. */
 .lq-ws-top__tab { position: relative; }
 .lq-ws-top__tab-card {
   position: fixed;
-  z-index: 600;
-  align-self: flex-start;
-  margin-top: calc(var(--lq-ws-top-height, 44px) + 6px);
-  display: none;
+  z-index: 1150;
+  display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 220px;
+  max-width: min(420px, calc(100vw - 16px));
+  box-sizing: border-box;
   padding: 10px 12px;
   font-size: 0.78rem;
   color: var(--lq-color-text);
-  background: var(--lq-color-panel);
+  background: var(--lq-color-panel, var(--lq-color-bg));
   border: 1px solid var(--lq-color-border);
   border-radius: var(--lq-radius-md);
   box-shadow: var(--lq-shadow-modal);
   pointer-events: none;
+  animation: lq-ws-card-in 120ms ease-out 250ms both;
 }
-.lq-ws-top__tab:hover > .lq-ws-top__tab-card { display: flex; animation: lq-ws-card-in 120ms ease-out 250ms both; }
 @keyframes lq-ws-card-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lq-ws-top__tab-card { animation: none; } }
 .lq-ws-top__tab-card-title { font-weight: 700; }
 .lq-ws-top__tab-card-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.lq-ws-top__tab-card-item { display: inline-flex; align-items: center; gap: 6px; }
+.lq-ws-top__tab-card-item { display: contents; }
+.lq-ws-top__tab-card-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+/* Cours et variation du jour en colonnes alignées à droite, chiffres à chasse fixe (ils bougent en direct). */
+.lq-ws-top__tab-card-price,
+.lq-ws-top__tab-card-change { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lq-ws-top__tab-card-price { font-weight: 600; }
+.lq-ws-top__tab-card-change { color: var(--lq-color-text-muted); }
+.lq-ws-top__tab-card-change.is-up { color: var(--lq-color-up, var(--lq-color-success, #16a34a)); }
+.lq-ws-top__tab-card-change.is-down { color: var(--lq-color-down, var(--lq-color-danger, #dc2626)); }
 .lq-ws-top__tab-card-muted { display: inline-flex; align-items: center; gap: 4px; color: var(--lq-color-text-muted); }
 
 /* Onglet actif : il recouvre le filet du haut des fenêtres et se fond dans la zone du graphique ; les onglets inactifs
@@ -3217,7 +3227,7 @@
 /* Logo rond du symbole (onglet à une fenêtre, infobulle, menu des onglets ouverts). */
 .lq-ws-tab-badge { width: 16px; height: 16px; font-size: 0.42rem; line-height: 1; }
 .lq-ws-top__tab-card-row { justify-content: space-between; flex-wrap: nowrap; align-items: flex-start; }
-.lq-ws-top__tab-card-symbols { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lq-ws-top__tab-card-symbols { display: grid; grid-template-columns: minmax(0, auto) auto auto; align-items: center; gap: 4px 12px; min-width: 0; }
 .lq-ws-top__tab-card-row > .lq-ws-top__tab-card-muted { flex: none; margin-left: auto; }
 
 /* Barres qui défilent sans barre de défilement visible (onglets, barre mobile, barre d'état) : classe doublée pour

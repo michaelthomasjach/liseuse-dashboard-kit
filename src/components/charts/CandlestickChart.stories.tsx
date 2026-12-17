@@ -376,6 +376,15 @@ const DEMO_WATCHLISTS: ChartWorkspaceWatchlist[] = [
  *  a second hand-kept table of the same numbers is a second table to forget to update. Rows a user
  *  adds from the search modal are not in here and simply sit still, which is the honest thing for
  *  a symbol this story has no feed for. */
+/** Onglets de démonstration de la barre du haut : leurs symboles et un cours qui bouge, montrés dans l'infobulle. */
+const DEMO_TAB_QUOTES: Record<string, LiveQuote> = { "^FCHI": { price: 8207.8, change: 0.52 }, "^GDAXI": { price: 23415.12, change: -0.31 }, "EURUSD=X": { price: 1.0612, change: 0 } };
+const DEMO_TAB_DECIMALS: Record<string, number> = { "^FCHI": 2, "^GDAXI": 2, "EURUSD=X": 4 };
+const DEMO_TABS: { id: string; label: string; symbols: { symbol: string; name: string; timeframe?: string }[]; panels: number; gridLayoutId?: string }[] = [
+  { id: "t-indices", label: "Indices européens", symbols: [{ symbol: "^FCHI", name: "CAC 40", timeframe: "15 min" }, { symbol: "^GDAXI", name: "DAX" }, { symbol: "EURUSD=X", name: "EUR/USD" }], panels: 3, gridLayoutId: "3-columns" },
+  { id: "t-cac", label: "CAC 40", symbols: [{ symbol: "^FCHI", name: "CAC 40", timeframe: "1J" }], panels: 1 },
+  { id: "t-msft", label: "MSFT", symbols: [{ symbol: "MSFT", name: "Microsoft", timeframe: "1J" }], panels: 1 },
+];
+
 const DEMO_QUOTES: Record<string, LiveQuote> = Object.fromEntries(
   DEMO_WATCHLISTS.flatMap((list) => [...list.rows, ...(list.sections?.flatMap((section) => section.rows) ?? [])]).map((row) => [
     row.id,
@@ -887,6 +896,26 @@ export const AllFeatures: Story = {
     // resurrects a row somebody just deleted.
     const liveQuotes = useLiveQuotes(DEMO_QUOTES);
     const liveWatchlists = useMemo(() => watchlistsAtQuotes(watchlists, liveQuotes), [watchlists, liveQuotes]);
+    // Onglets de la barre du haut : leur infobulle liste les symboles avec leur cours et la variation du jour, en direct
+    // (MSFT n'a pas de cotation : ni cours ni variation).
+    const tabQuotes = useLiveQuotes(DEMO_TAB_QUOTES);
+    const [activeTab, setActiveTab] = useState(DEMO_TABS[0].id);
+    const topBarTabs = useMemo(
+      () =>
+        DEMO_TABS.map((t) => ({
+          id: t.id,
+          label: t.label,
+          gridLayoutId: t.gridLayoutId,
+          info: { symbols: t.symbols, panels: t.panels, updated: "Modifié à l'instant" },
+          tickerLabels: t.symbols.flatMap((x) => {
+            const q = tabQuotes[x.symbol];
+            if (!q) return [];
+            const price = q.price.toLocaleString("fr-FR", { minimumFractionDigits: DEMO_TAB_DECIMALS[x.symbol], maximumFractionDigits: DEMO_TAB_DECIMALS[x.symbol] });
+            return [{ label: x.name, symbol: x.symbol, price, changePct: q.change, dir: (Math.sign(q.change) as 1 | -1 | 0) }];
+          }),
+        })),
+      [tabQuotes],
+    );
     // Its own results list, independent of the main chart's own `results` above — a real app
     // could well feed both symbol-search modals from the same source, but they don't have to.
     const [watchlistSearchResults, setWatchlistSearchResults] = useState<SymbolSearchResult[]>(MOCK_SYMBOL_DB);
@@ -994,6 +1023,7 @@ export const AllFeatures: Story = {
             part. Voir `simulateConnect`. */}
         <ChartWorkspace
           defaultPanels={1}
+          topBar={{ tabs: topBarTabs, activeTabId: activeTab, onSelectTab: setActiveTab, search: true }}
           scripting
           brokers={SAMPLE_BROKERS}
           ai={STORY_ASSISTANT}

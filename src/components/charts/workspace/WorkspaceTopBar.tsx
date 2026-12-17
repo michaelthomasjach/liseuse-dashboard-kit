@@ -2,18 +2,19 @@ import type { CSSProperties } from "react";
 import type { WorkspaceLayoutMenuProps } from "./WorkspaceLayoutMenu";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AlarmClockIcon, CloseIcon, WatchlistIcon, GridIcon, PlusIcon, SearchIcon } from "../../icons";
+import { AlarmClockIcon, CloseIcon, WatchlistIcon, PlusIcon, SearchIcon } from "../../icons";
 import { uiText } from "../candlestick/uiText";
 import type { ChartCaptureActionKind } from "../candlestick/captureChart";
 import type { ChartWorkspaceGridLayout } from "./gridLayouts";
 import type { ChartTemplateSnapshot } from "../candlestick/interfaces/ChartTemplate.interface";
 import type { ChartStyleSettings } from "../candlestick/chartStyle";
 import { WorkspaceLayoutMenu } from "./WorkspaceLayoutMenu";
-import { SymbolBadge, TabLayoutIcon, TabTickerLabel } from "./tabTicker";
+import { TabLayoutIcon, TabTickerLabel } from "./tabTicker";
 import { CaptureMenuButton } from "./WorkspaceSideRail";
 import { WorkspaceLayoutsMenu, type WorkspaceLayoutsControls } from "./WorkspaceLayoutsMenu";
 import { useDragPan } from "../../primitives/useDragPan";
 import { TabCloseConfirm } from "./TabCloseConfirm";
+import { TabInfoCard } from "./TabInfoCard";
 
 /** Appui tenu (ms) avant qu'un glisser d'onglet le déplace, quand la bande d'onglets déborde : un glisser rapide la fait défiler. */
 export const TAB_REORDER_HOLD_MS = 300;
@@ -28,7 +29,15 @@ export interface WorkspaceTab {
   info?: { symbols: { symbol: string; timeframe?: string; name?: string; logoUrl?: string; logoColor?: string }[]; panels?: number; updated?: string };
   /** Cours de ses symboles, affichés à tour de rôle avec le nom de l'onglet (« CAC 40 : 8 207,8 »), en phase avec la
    *  ligne du menu « Onglets ouverts ». `dir` : sens de la variation du jour (teinte discrète). */
-  tickerLabels?: { label: string; price: string; dir?: 1 | -1 | 0 }[];
+  tickerLabels?: {
+    label: string;
+    price: string;
+    dir?: 1 | -1 | 0;
+    /** Symbole coté (`info.symbols[].symbol`) : l'infobulle montre ce cours et `changePct` en face de lui. */
+    symbol?: string;
+    /** Variation du jour en % (0,52 = +0,52 %), en vert ou en rouge dans l'infobulle. Absent : cours seul. */
+    changePct?: number;
+  }[];
   /** Disposition des fenêtres de cet onglet (`ChartWorkspaceGridLayout.id`) : l'icône de l'onglet la dessine, comme le
    *  menu de disposition. Absent : la disposition par défaut pour `info.panels`, sinon la grille générique. */
   gridLayoutId?: string;
@@ -129,6 +138,8 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
   // onglet le remplacent.
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
+  // Onglet survolé : son infobulle s'ouvre sous lui, hors de la barre (voir TabInfoCard).
+  const hoverEl = useRef<HTMLElement | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropBefore, setDropBefore] = useState<string | null>(null);
   // Milieux des onglets figés au début du glisser : l'espace ouvert ne décale pas la cible (pas de clignotement).
@@ -210,7 +221,10 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                 key={t.id}
                 className={["lq-ws-top__tab", active && "lq-ws-top__tab--active", dragId === t.id && "lq-ws-top__tab--dragging", dropBefore === t.id && dragId !== t.id && "lq-ws-top__tab--drop"].filter(Boolean).join(" ")}
                 data-tab-id={t.id}
-                onMouseEnter={() => setHoverId(t.id)}
+                onMouseEnter={(e) => {
+                  hoverEl.current = e.currentTarget;
+                  setHoverId(t.id);
+                }}
                 onMouseLeave={() => setHoverId((h) => (h === t.id ? null : h))}
                 draggable={Boolean(onReorderTabs) && tabs.length > 1 && editing?.id !== t.id}
                 onDragStart={(e) => {
@@ -295,32 +309,6 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
                     {t.hint && <span className="lq-ws-top__tab-hint">{t.hint}</span>}
                   </button>
                 )}
-                {t.info && editing?.id !== t.id && (
-                  <div className="lq-ws-top__tab-card" role="tooltip">
-                    <div className="lq-ws-top__tab-card-title">{t.label}</div>
-                    <div className="lq-ws-top__tab-card-row">
-                      <span className="lq-ws-top__tab-card-symbols">
-                      {t.info.symbols.map((x) => (
-                        <span key={x.symbol} className="lq-ws-top__tab-card-item">
-                          <SymbolBadge symbol={x.symbol} name={x.name} logoUrl={x.logoUrl} logoColor={x.logoColor} />
-                          <strong>{x.symbol}</strong>
-                          {x.timeframe && (
-                            <span className="lq-ws-top__tab-card-muted">
-                              {x.timeframe}
-                            </span>
-                          )}
-                        </span>
-                      ))}
-                      </span>
-                      {t.info.panels !== undefined && (
-                        <span className="lq-ws-top__tab-card-muted">
-                          <GridIcon size={11} /> {uiText(`${t.info.panels} graphique${t.info.panels > 1 ? "s" : ""}`, `${t.info.panels} chart${t.info.panels > 1 ? "s" : ""}`, `${t.info.panels} gráfico${t.info.panels > 1 ? "s" : ""}`)}
-                        </span>
-                      )}
-                    </div>
-                    {t.info.updated && <div className="lq-ws-top__tab-card-muted">{t.info.updated}</div>}
-                  </div>
-                )}
                 {onCloseTab && tabs.length > 1 && (
                   <button type="button" className="lq-ws-top__tab-close" aria-haspopup="dialog" onClick={(e) => {
                     const trigger = e.currentTarget;
@@ -333,6 +321,10 @@ export function WorkspaceTopBar({ brand, layouts, tabs, activeTabId, onSelectTab
               </div>
             );
           })}
+          {(() => {
+            const t = hoverId && !dragId && editing?.id !== hoverId && closing?.id !== hoverId ? tabs.find((x) => x.id === hoverId) : undefined;
+            return t?.info && hoverEl.current ? <TabInfoCard key={t.id} tab={t} anchor={hoverEl.current} /> : null;
+          })()}
           {closing && onCloseTab && tabs.some((t) => t.id === closing.id) && (
             <TabCloseConfirm
               key={closing.id}

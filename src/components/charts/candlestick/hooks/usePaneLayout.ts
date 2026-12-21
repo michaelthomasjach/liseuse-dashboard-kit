@@ -999,9 +999,9 @@ export function usePaneLayout({
     };
     const cleanup = () => {
       guide?.remove();
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onCancel, true);
       window.removeEventListener("keydown", onKey, true);
     };
     const onUp = (ev: PointerEvent) => {
@@ -1017,9 +1017,12 @@ export function usePaneLayout({
       ev.stopPropagation();
       cleanup();
     };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
+    // En phase de capture : une zone qui défile au glisser (le tableau « Tendance MTF », useDragPan) arrête la
+    // propagation des mouvements du pointeur qui la survolent. Écoutés en remontée, ils n'arrivaient plus ici dès que
+    // la ligne guide passait sur le tableau : impossible de réduire ce panneau en tirant sa séparation vers le bas.
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onCancel, true);
     window.addEventListener("keydown", onKey, true);
   }
 

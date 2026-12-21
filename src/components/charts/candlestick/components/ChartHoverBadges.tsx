@@ -516,7 +516,14 @@ export function ChartHoverBadges({
           const prevCandle = data.length > 1 ? data[data.length - 2] : null;
           const up = prevCandle ? lastCandle.close >= prevCandle.close : true;
           const y = dims.margin.top + clampToPriceAxis(zoomedPriceScale(lastCandle.close));
-          const remainingMs = candleRemainingMs(lastCandle.date, prevCandle?.date ?? null, now);
+          // Pas de la série : le plus petit écart parmi les dernières bougies, pour qu'un saut de nuit ou de week-end
+          // entre les deux dernières (première bougie de la séance) ne passe pas pour l'unité de temps.
+          let step = Infinity;
+          for (let i = data.length - 1; i > 0 && i >= data.length - 6; i--) {
+            const g = data[i].date.getTime() - data[i - 1].date.getTime();
+            if (g > 0 && g < step) step = g;
+          }
+          const remainingMs = candleRemainingMs(lastCandle.date, Number.isFinite(step) ? new Date(lastCandle.date.getTime() - step) : null, now);
           return (
             <>
               {chartStyle?.lastPriceLabel !== false && <div

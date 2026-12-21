@@ -120,7 +120,13 @@ export function candleRemainingMs(lastDate: Date, prevDate: Date | null, now: nu
   const gap = lastDate.getTime() - prevDate.getTime();
   if (gap <= 0) return null;
   const HOUR = 3_600_000;
-  if (gap < 20 * HOUR) return lastDate.getTime() + gap - now;
+  if (gap < 20 * HOUR) {
+    // Hors séance (ou si les bougies cessent d'arriver), la bougie suivante n'existe pas encore : le chrono
+    // repart vers la prochaine fin de bougie de la grille au lieu de rester figé à 00:00.
+    const start = lastDate.getTime();
+    const elapsed = Math.max(0, now - start);
+    return start + (Math.floor(elapsed / gap) + 1) * gap - now;
+  }
   const today = new Date(now);
   let end: Date;
   if (gap < 5 * 24 * HOUR) {

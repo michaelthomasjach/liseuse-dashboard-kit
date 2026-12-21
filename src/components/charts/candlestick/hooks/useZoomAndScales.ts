@@ -540,7 +540,10 @@ export function useZoomAndScales({
   // effect immediately recomputes over it on the next render.
   // `syncFit` (ce graphique suit un graphique lié) force l'ajustement même avec `YAutoScaling` coupé ;
   // un réglage manuel fait depuis reste respecté.
-  useEffect(() => {
+  // Effet de mise en page : l'ajustement passe avant que le navigateur peigne. En effet passif, la première image avec
+  // les bougies était peinte sur l'échelle de tout l'historique, puis l'axe se recalait sur les bougies visibles : les
+  // bougies « sautaient » au chargement du graphique.
+  useLayoutEffect(() => {
     if (data.length === 0) return;
     if (!compareMode && (yManuallyAdjusted || (!yAutoScalingState && !syncFit))) return;
     // Replay reveals candles [0, cutoffIndex] — everything past that is still in `data` (see
@@ -975,7 +978,34 @@ export function useZoomAndScales({
   // width measurement; the `prevWidth === dims.boundedWidth` guard makes every other dependency
   // change (panning/zooming also touches `transform`) a harmless no-op run rather than something
   // that needs excluding from the dependency list.
-  useEffect(() => {
+  // Bougies ajoutées ou remplacées sans changement de `viewResetKey` (bougies relues, historique plus ancien ajouté devant,
+  // nouvelle bougie en direct) : la transformation, en pixels sur [0, data.length], montrerait d'autres bougies. Les dates
+  // montrées sont gardées, calées sur la première bougie d'avant (bougies ajoutées devant décalées d'autant).
+  const prevDataSpanRef = useRef<{ length: number; real: number; domain: number; first: number; key: typeof viewResetKey } | null>(null);
+  useLayoutEffect(() => {
+    const prev = prevDataSpanRef.current;
+    const first = data.length > 0 ? data[0]!.date.getTime() : NaN;
+    prevDataSpanRef.current = data.length > 0 ? { length: data.length, real: domainLength, domain: xScale.domain()[1]!, first, key: viewResetKey } : null;
+    if (!prev || prev.key !== viewResetKey || !initialViewAppliedRef.current || dims.boundedWidth <= 0 || data.length === 0) return;
+    if (prev.length === data.length && prev.first === first) return;
+    const shift = prependedBars(data, prev.first);
+    if (shift === 0 && prev.length === data.length) return;
+    const oldXScale = d3.scaleLinear().domain([0, prev.domain]).range([0, dims.boundedWidth]);
+    const [i0, i1] = lastZoomRef.current.rescaleX(oldXScale).domain();
+    // Collée au bord droit (dernière bougie visible) : elle le reste, la nouvelle bougie en direct comprise.
+    const followRight = i1 >= prev.real - 0.5 && i1 <= prev.domain + 1;
+    const grow = followRight ? domainLength - prev.real - shift : 0;
+    const x0 = xScale(i0 + shift + grow);
+    const x1 = xScale(i1 + shift + grow);
+    if (x1 - x0 <= 0) return;
+    const k = Math.min(maxXZoom, Math.max(1, dims.boundedWidth / (x1 - x0)));
+    setXTransformSilently(new d3.ZoomTransform(k, -k * x0, 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
+  // Effet de mise en page : la vue corrigée est peinte directement (largeur changée par l'arrivée des bougies, dont les
+  // libellés élargissent l'axe des prix), sans une image intermédiaire sur l'ancienne largeur.
+  useLayoutEffect(() => {
     const prevWidth = prevBoundedWidthRef.current;
     prevBoundedWidthRef.current = dims.boundedWidth;
     if (!initialViewAppliedRef.current) return;
@@ -1284,4 +1314,17 @@ export function useZoomAndScales({
 export function rescaleYTransformToHeight(t: d3.ZoomTransform, fromHeight: number, toHeight: number): d3.ZoomTransform {
   if (!(fromHeight > 0) || !(toHeight > 0) || fromHeight === toHeight || t.y === 0) return t;
   return new d3.ZoomTransform(t.k, t.x, (t.y * toHeight) / fromHeight);
+}
+
+/** Nombre de bougies placées devant `previousFirst` (date de la première bougie d'avant) : historique ajouté au début. */
+export function prependedBars(data: readonly { date: Date }[], previousFirst: number): number {
+  if (!Number.isFinite(previousFirst)) return 0;
+  let lo = 0;
+  let hi = data.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (data[mid]!.date.getTime() < previousFirst) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChartWorkspace } from "../../ChartWorkspace";
+import type { ChartWorkspacePanelCount } from "../../workspace/gridLayouts";
 import { CandlestickChart } from "../../CandlestickChart";
 import { generateCandles } from "../../../../test-data/financeSampleData";
 import type { Candle } from "../interfaces/Candle.interface";
@@ -85,9 +86,11 @@ export interface HoverBenchSceneProps {
   workspace: boolean;
   candles: number;
   page: boolean;
+  /** Fenêtres de l’espace de travail (grille de plusieurs graphiques). */
+  windows?: number;
 }
 
-export function HoverBenchScene({ panes, workspace, candles, page }: HoverBenchSceneProps) {
+export function HoverBenchScene({ panes, workspace, candles, page, windows = 1 }: HoverBenchSceneProps) {
   const data = generateCandles(candles, 180, 42);
   const defs = PANES.slice(0, panes).map((p, k) => stepPane(data, p, k));
   const indicators: Indicator[] = defs.map((def) => ({ id: def.id, kind: "custom", period: 0, customData: def }));
@@ -106,7 +109,7 @@ export function HoverBenchScene({ panes, workspace, candles, page }: HoverBenchS
     />
   );
   const body = workspace ? (
-    <ChartWorkspace defaultPanels={1} panelHeight={780 + panes * 110}>
+    <ChartWorkspace defaultPanels={windows as ChartWorkspacePanelCount} panelHeight={windows > 1 ? undefined : 780 + panes * 110}>
       {chart}
     </ChartWorkspace>
   ) : (

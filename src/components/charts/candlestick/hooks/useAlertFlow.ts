@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 /** Shared empty list (a fresh `[]` per render defeated the memoized modals that receive it). */
 const NO_ALERTS: never[] = [];
@@ -64,6 +64,9 @@ export function useAlertFlow(alerts: ChartAlert[], selectedDrawingId: string | n
     setEditingAlert(null);
   }
 
+  // Gardé tant que les alertes ne changent pas : un Set neuf à chaque rendu redessinait les en-têtes de panneaux
+  // mémorisés (voir stableMemo) à chaque image d’un glisser.
+  const alertedIndicatorIds = useMemo(() => new Set(alerts.filter((a) => a.drawingId === null).map((a) => a.conditionIndicatorId)), [alerts]);
   const currentTargetAlerts = target ? alertsFor(target) : NO_ALERTS;
 
   return {
@@ -71,7 +74,7 @@ export function useAlertFlow(alerts: ChartAlert[], selectedDrawingId: string | n
     openFor,
     openForIndicator,
     selectedDrawingHasAlert: selectedDrawingId ? alerts.some((a) => a.drawingId === selectedDrawingId) : false,
-    alertedIndicatorIds: new Set(alerts.filter((a) => a.drawingId === null).map((a) => a.conditionIndicatorId)),
+    alertedIndicatorIds,
     modalProps: {
       open: mode === "create",
       onClose: close,

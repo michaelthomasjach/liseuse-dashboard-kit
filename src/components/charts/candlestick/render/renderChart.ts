@@ -1,3 +1,4 @@
+import { canvasPixelRatio } from "./canvasPixelRatio";
 import { drawRangeAskPreview } from "./drawRangeAskPreview";
 import { drawPriceAlertLines } from "./drawPriceAlertLines";
 import { indicatorAxisAnnotations } from "../axisAnnotations";
@@ -66,7 +67,7 @@ export function renderCandlestickChart(canvas: HTMLCanvasElement, wrapper: HTMLE
   setCanvasTextScale(params.textScale);
   setCanvasPriceFormat(params.priceFormat);
 
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = canvasPixelRatio();
   fitCanvas(canvas, dims.boundedWidth, plotBoundedHeight, dpr);
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
@@ -138,7 +139,7 @@ export function renderCrosshair(canvas: HTMLCanvasElement, params: RenderCandles
   if (dims.boundedWidth <= 0 || plotBoundedHeight <= 0) return;
   setCanvasTextScale(params.textScale);
   setCanvasPriceFormat(params.priceFormat);
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = canvasPixelRatio();
   fitCanvas(canvas, dims.boundedWidth, plotBoundedHeight, dpr);
   const ctx = canvas.getContext("2d");
   if (!ctx) return;

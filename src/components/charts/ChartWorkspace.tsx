@@ -1648,7 +1648,7 @@ function ChartWorkspaceBody({
       {showTopBar && topBar && panels >= 2 && !isMobileWorkspace && <div className="lq-chart-workspace__rail-dock" />}
       <div
         ref={gridRef}
-        className={["lq-chart-workspace__grid", fillHeight && "lq-chart-workspace__grid--fill", lockHold.locked && "lq-chart-workspace__grid--locked", loadingLabel && "lq-chart-workspace__grid--loading"]
+        className={["lq-chart-workspace__grid", fillHeight && "lq-chart-workspace__grid--fill", lockHold.locked && "lq-chart-workspace__grid--locked", loadingLabel && "lq-chart-workspace__grid--loading", effectiveFocusedPanelIndex !== null && "lq-chart-workspace__grid--focused"]
           .filter(Boolean)
           .join(" ")}
         data-grid-layout={currentGridLayout.id}

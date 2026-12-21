@@ -11,6 +11,6 @@ const flag = (k: string, d: boolean) => (q.has(k) ? q.get(k) === "1" || q.get(k)
 
 createRoot(document.getElementById("root")!).render(
   <LqThemeProvider palette="eink" surface="light">
-    <HoverBenchScene panes={num("panes", 5)} workspace={flag("workspace", true)} candles={num("candles", 600)} page={flag("page", false)} />
+    <HoverBenchScene panes={num("panes", 5)} workspace={flag("workspace", true)} candles={num("candles", 600)} page={flag("page", false)} windows={num("windows", 1)} />
   </LqThemeProvider>,
 );

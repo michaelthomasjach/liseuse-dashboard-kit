@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Candle } from "../interfaces/Candle.interface";
 import { getIndicatorLanguage, type IndicatorLanguage } from "../indicatorLanguage";
 
@@ -163,6 +163,8 @@ export interface UseBarRangeSelectionArgs {
 export function useBarRangeSelection({ data, timeframe, setVisibleCandleCount, rangeLabels }: UseBarRangeSelectionArgs) {
   const [rangeOpen, setRangeOpen] = useState(false);
   const [selectedRange, setSelectedRange] = useState<BarRangeValue | null>(null);
+  const selectedRangeRef = useRef(selectedRange);
+  selectedRangeRef.current = selectedRange;
   const rangeAnchorRef = useRef<HTMLButtonElement>(null);
 
   // Instant du dernier choix de plage : le zoom qu'il provoque ne doit pas le défaire (voir noteXZoom).
@@ -170,6 +172,7 @@ export function useBarRangeSelection({ data, timeframe, setVisibleCandleCount, r
 
   function applyRange(range: BarRangeValue) {
     appliedAtRef.current = performance.now();
+    selectedRangeRef.current = range;
     setSelectedRange(range);
     setRangeOpen(false);
     if (data.length === 0) return;
@@ -201,8 +204,18 @@ export function useBarRangeSelection({ data, timeframe, setVisibleCandleCount, r
    *  zone visible n'est plus celle choisie — « Custom ». */
   function noteXZoom() {
     if (performance.now() - appliedAtRef.current < 1000) return;
-    setSelectedRange((current) => (current === null ? current : null));
+    // Rien de choisi : pas de mise à jour du tout (même sans effet, elle refait passer le graphique dans React, à
+    // chaque image d’un glisser).
+    if (selectedRangeRef.current === null) return;
+    selectedRangeRef.current = null;
+    setSelectedRange(null);
   }
+
+  // Gardés d’un rendu à l’autre : des tableaux neufs à chaque rendu redessinaient l’en-tête mémorisé (voir stableMemo)
+  // à chaque image d’un glisser.
+  const language = getIndicatorLanguage();
+  const options = useMemo(() => barRangeOptions(rangeLabels, language), [rangeLabels, language]);
+  const labels = useMemo(() => barRangeLabels(rangeLabels, language), [rangeLabels, language]);
 
   return {
     rangeOpen,
@@ -211,7 +224,7 @@ export function useBarRangeSelection({ data, timeframe, setVisibleCandleCount, r
     selectedRange,
     applyRange,
     noteXZoom,
-    barRangeOptions: barRangeOptions(rangeLabels),
-    barRangeLabels: barRangeLabels(rangeLabels),
+    barRangeOptions: options,
+    barRangeLabels: labels,
   };
 }

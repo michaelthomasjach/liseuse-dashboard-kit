@@ -1,3 +1,4 @@
+import { canvasPixelRatio } from "./canvasPixelRatio";
 import type { SidePaneColumnRenderParams } from "../interfaces/SidePaneColumnRenderParams.interface";
 import { readChartCanvasStyle } from "./readChartCanvasStyle";
 import { snapPixel } from "../drawingGeometry";
@@ -34,7 +35,7 @@ export function renderSidePaneColumn(canvas: HTMLCanvasElement, wrapper: HTMLEle
   } = params;
   if (columnWidth <= 0 || plotBoundedHeight <= 0) return;
 
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = canvasPixelRatio();
   canvas.width = columnWidth * dpr;
   canvas.height = plotBoundedHeight * dpr;
   const ctx = canvas.getContext("2d");

@@ -544,7 +544,9 @@
   text-transform: none;
   letter-spacing: normal;
 }
-.lq-ind-settings__script-params .lq-field:has(> .lq-field__label) > :not(.lq-field__label) {
+/* Sans :has() devant un sujet universel (« > :not(…) ») : Chrome revérifiait alors le style de toute la page à chaque
+   insertion dans le DOM, c’est-à-dire à chaque image d’un glisser sur un graphique. Le libellé vient en premier. */
+.lq-ind-settings__script-params .lq-field > .lq-field__label ~ * {
   grid-column: 2;
   justify-self: start;
 }
@@ -652,7 +654,7 @@
     min-height: var(--lq-ind-row-h, 40px);
   }
   .lq-ind-settings__hint,
-  .lq-ind-settings__script-params .lq-field:has(> .lq-field__label) > :not(.lq-field__label) {
+  .lq-ind-settings__script-params .lq-field > .lq-field__label ~ * {
     grid-column: 1;
   }
   .lq-ind-settings__number,

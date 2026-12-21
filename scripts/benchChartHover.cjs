@@ -151,7 +151,7 @@ async function waitForChart(page, timeoutMs = 60_000) {
         const d = c.getContext('2d').getImageData(0, 0, c.width, Math.min(c.height, 300)).data;
         const seen = new Set();
         for (let i = 0; i < d.length; i += 4 * 97) seen.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
-        if (seen.size < 4) return null;
+        if (seen.size < (new URLSearchParams(location.search).has("windows") ? 2 : 4)) return null;
         const r = c.getBoundingClientRect();
         return { x: r.x, y: r.y, width: r.width, height: r.height };
       })()`,
@@ -168,6 +168,8 @@ const collector = (move) => `(() => {
   // Fin du traitement de chaque mouvement (après les gestionnaires du graphique) : coût propre de l'événement.
   addEventListener('${move}', (e) => { s.handled = (s.handled ?? []); s.handled.push(performance.now() - e.timeStamp); }, { passive: true });
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) s.long.push(e.duration); }).observe({ type: 'longtask' }); } catch {}
+  // Repeints de la toile principale d un graphique (renderCandlestickChart commence par ctx.reset()) : images réellement montrées.
+  s.paints = 0; const reset0 = CanvasRenderingContext2D.prototype.reset; if (reset0) CanvasRenderingContext2D.prototype.reset = function () { s.paints++; return reset0.call(this); };
   const tick = (t) => {
     s.frames.push(t);
     const now = performance.now();
@@ -208,9 +210,12 @@ function panPath(rect, steps) {
   const left = rect.x + rect.width * 0.15;
   const right = rect.x + rect.width * 0.75;
   const y = Math.round(rect.y + Math.min(rect.height * 0.3, 160));
+  // Au moins 4 px par mouvement : un doigt qui reste dans la marge d’un appui tenu lance le dessin à main levée
+  // (sketchDrawing) au lieu de déplacer la vue — c’est le cas des petites fenêtres d’une grille sur téléphone.
+  const n = Math.max(2, Math.min(100, Math.floor((right - left) / 4)));
   for (let i = 0; i < steps; i++) {
-    const u = (i % 100) / 99;
-    const x = Math.floor(i / 100) % 2 === 0 ? left + u * (right - left) : right - u * (right - left);
+    const u = (i % n) / (n - 1);
+    const x = Math.floor(i / n) % 2 === 0 ? left + u * (right - left) : right - u * (right - left);
     pts.push({ x: Math.round(x), y });
   }
   return pts;
@@ -222,7 +227,7 @@ async function runScenario(conn, baseUrl, storyId, sc, opts) {
     ? opts.site
     : storyId
     ? `${baseUrl}/iframe.html?id=${storyId}&viewMode=story&args=panes:${sc.panes};workspace:!${sc.workspace};page:!${Boolean(sc.page)}`
-    : `${baseUrl}/index.html?panes=${sc.panes}&workspace=${sc.workspace ? 1 : 0}&page=${sc.page ? 1 : 0}${arg("candles") ? `&candles=${arg("candles")}` : ""}`;
+    : `${baseUrl}/index.html?panes=${sc.panes}&workspace=${sc.workspace ? 1 : 0}&page=${sc.page ? 1 : 0}&windows=${sc.windows ?? 1}${arg("candles") ? `&candles=${arg("candles")}` : ""}`;
   await page("Emulation.setCPUThrottlingRate", { rate: 1 });
   await page("Page.navigate", { url });
   await sleep(500);
@@ -230,18 +235,27 @@ async function runScenario(conn, baseUrl, storyId, sc, opts) {
   await sleep(800);
   const pts = opts.pan ? panPath(rect, opts.steps) : sweepPath(rect, opts.steps);
   const touch = (type, p) => page("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: p.x, y: p.y, id: 1 }] });
-  const move = (p) => (opts.pan ? touch("touchMove", p) : page("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x, y: p.y }));
+  const cx = Math.round(rect.x + rect.width * 0.45);
+  const cy = Math.round(rect.y + Math.min(rect.height * 0.3, 160));
+  // --pinch : deux doigts qui s écartent puis se rapprochent (zoom au doigt) ; --wheel : molette (zoom de bureau).
+  const pinch = (type, p) => page("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: cx - p.d, y: cy, id: 1 }, { x: cx + p.d, y: cy, id: 2 }] });
+  if (opts.pinch) pts.splice(0, pts.length, ...pts.map((_, i) => ({ d: Math.round(20 + (Math.floor(i / 60) % 2 === 0 ? (i % 60) : 59 - (i % 60)) * 1.5), x: 0, y: 0 })));
+  const move = (p) =>
+    opts.pinch ? pinch("touchMove", p)
+    : opts.wheel ? page("Input.dispatchMouseEvent", { type: "mouseWheel", x: cx, y: cy, deltaX: 0, deltaY: Math.floor(p.i / 40) % 2 === 0 ? 40 : -40 })
+    : opts.pan ? touch("touchMove", p) : page("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x, y: p.y });
+  if (opts.wheel) pts.forEach((p, i) => (p.i = i));
   await page("Emulation.setCPUThrottlingRate", { rate: sc.throttle });
   // Échauffement (JIT, caches) hors mesure.
-  if (opts.pan) await touch("touchStart", pts[0]);
+  if (opts.pinch) await pinch("touchStart", pts[0]); else if (opts.pan) await touch("touchStart", pts[0]);
   for (const p of pts.slice(0, 40)) {
     await move(p);
     await sleep(opts.gap);
   }
-  if (opts.pan) await touch("touchEnd", pts[39]);
+  if (opts.pinch) await pinch("touchEnd", pts[39]); else if (opts.pan) await touch("touchEnd", pts[39]);
   if (opts.css) await evaluate(page, `(() => { const st = document.createElement('style'); st.textContent = ${JSON.stringify(String(opts.css))}; document.head.appendChild(st); return true; })()`);
   if (opts.js) await evaluate(page, String(opts.js));
-  await evaluate(page, collector(opts.pan ? "touchmove" : "mousemove"));
+  await evaluate(page, collector(opts.pan || opts.pinch ? "touchmove" : opts.wheel ? "wheel" : "mousemove"));
   if (opts.profile) {
     await page("Profiler.enable");
     await page("Profiler.setSamplingInterval", { interval: 200 });
@@ -250,12 +264,12 @@ async function runScenario(conn, baseUrl, storyId, sc, opts) {
   const before = await metricsOf(page);
   const t0 = Date.now();
   const sweep = async () => {
-    if (opts.pan) await touch("touchStart", pts[0]);
+    if (opts.pinch) await pinch("touchStart", pts[0]); else if (opts.pan) await touch("touchStart", pts[0]);
     for (const p of pts) {
       await move(p);
       await sleep(opts.gap);
     }
-    if (opts.pan) await touch("touchEnd", pts[pts.length - 1]);
+    if (opts.pinch) await pinch("touchEnd", pts[pts.length - 1]); else if (opts.pan) await touch("touchEnd", pts[pts.length - 1]);
     await sleep(300);
   };
   const trace = opts.trace ? await traced(conn, sweep) : (await sweep(), null);
@@ -263,7 +277,7 @@ async function runScenario(conn, baseUrl, storyId, sc, opts) {
   const after = await metricsOf(page);
   let profile = null;
   if (opts.profile) profile = (await page("Profiler.stop")).profile;
-  const s = await evaluate(page, `(() => { const s = window.__bench; s.running = false; return { frames: s.frames, moves: s.moves, lat: s.lat, long: s.long, handled: s.handled ?? [] }; })()`);
+  const s = await evaluate(page, `(() => { const s = window.__bench; s.running = false; return { paints: s.paints, frames: s.frames, moves: s.moves, lat: s.lat, long: s.long, handled: s.handled ?? [] }; })()`);
   const intervals = s.frames.slice(1).map((t, i) => t - s.frames[i]);
   const d = (k) => (after[k] - before[k]) * 1000;
   const r = {
@@ -282,6 +296,8 @@ async function runScenario(conn, baseUrl, storyId, sc, opts) {
     frameP95: pct(intervals, 95),
     latP50: pct(s.lat, 50),
     latP95: pct(s.lat, 95),
+    chartFps: (s.paints / wall) * 1000,
+    msPerPaint: d("TaskDuration") / Math.max(1, s.paints),
     longTasks: s.long.length,
     longTaskMs: s.long.reduce((a, b) => a + b, 0),
   };
@@ -374,12 +390,13 @@ async function main() {
   };
   process.on("exit", cleanup);
 
-  const pan = Boolean(arg("pan"));
+  const pinchMode = Boolean(arg("pinch"));
+  const pan = Boolean(arg("pan")) || pinchMode;
   const conn = pan
     ? await connect(cdpPort, Number(arg("width") ?? 412), Number(arg("height") ?? 915), { dpr: Number(arg("dpr") ?? 3) })
     : await connect(cdpPort, 1600, Number(arg("height") ?? 1500));
   const { page, close } = conn;
-  const opts = { steps: Number(arg("steps") ?? 400), gap: Number(arg("gap") ?? 8), profile: Boolean(arg("profile")), trace: Boolean(arg("trace")), css: arg("css"), js: arg("js"), site: arg("site"), before: arg("before"), pan };
+  const opts = { steps: Number(arg("steps") ?? 400), gap: Number(arg("gap") ?? 8), profile: Boolean(arg("profile")), trace: Boolean(arg("trace")), css: arg("cssfile") ? fs.readFileSync(String(arg("cssfile")), "utf8") : arg("css"), js: arg("js"), site: arg("site"), before: arg("before"), pan, pinch: pinchMode, wheel: Boolean(arg("wheel")) };
   const throttles = String(arg("throttles") ?? "1,4,6").split(",").map(Number);
   const scenarios = [];
   for (const throttle of throttles) {
@@ -388,13 +405,15 @@ async function main() {
     // La page lourde (trois colonnes) n'a pas de sens sur un téléphone.
     if (!opts.profile && !opts.pan) scenarios.push({ name: "5 panneaux, page lourde", panes: 5, workspace: true, page: true, throttle });
   }
+  // --windows N : un espace de travail de N graphiques (grille), geste sur le premier.
+  if (arg("windows")) scenarios.splice(0, scenarios.length, ...throttles.map((throttle) => ({ name: `${arg("windows")} fenêtres, ${arg("panes") ?? 2} panneaux`, panes: Number(arg("panes") ?? 2), workspace: true, windows: Number(arg("windows")), throttle })));
   if (arg("heavy")) scenarios.splice(0, scenarios.length, ...throttles.map((throttle) => ({ name: "5 panneaux, page lourde", panes: 5, workspace: true, page: true, throttle })));
   const results = [];
   for (const sc of scenarios) {
     const { r, profile, trace } = await runScenario(conn, baseUrl, entry.id, sc, opts);
     results.push(r);
     console.log(
-      `${sc.name.padEnd(32)} ×${sc.throttle}  mvts ${String(r.moves).padStart(3)}  occupé ${(r.busyShare * 100).toFixed(0).padStart(3)} %  ${r.busyMsPerMove.toFixed(1).padStart(5)} ms/mvt  traitement p50/p95 ${r.handlerP50.toFixed(1)}/${r.handlerP95.toFixed(1)} ms  ${r.fps.toFixed(0).padStart(3)} i/s  image p95 ${r.frameP95.toFixed(0)} ms  mvt→image p95 ${r.latP95.toFixed(0)} ms  longues ${r.longTasks}`,
+      `${sc.name.padEnd(32)} ×${sc.throttle}  mvts ${String(r.moves).padStart(3)}  occupé ${(r.busyShare * 100).toFixed(0).padStart(3)} %  ${r.busyMsPerMove.toFixed(1).padStart(5)} ms/mvt  traitement p50/p95 ${r.handlerP50.toFixed(1)}/${r.handlerP95.toFixed(1)} ms  ${r.fps.toFixed(0).padStart(3)} i/s  image p95 ${r.frameP95.toFixed(0)} ms  mvt→image p95 ${r.latP95.toFixed(0)} ms  longues ${r.longTasks}  graphique ${r.chartFps.toFixed(1)} i/s  ${r.msPerPaint.toFixed(1)} ms/image`,
     );
     if (trace) console.log(trace.map(([k, ms]) => `${(ms / r.moves).toFixed(2).padStart(8)} ms/mvt  ${k}`).join("\n"));
     if (profile) console.log(hotspots(profile).join("\n") + "\n--- inclusif ---\n" + inclusive(profile).join("\n"));

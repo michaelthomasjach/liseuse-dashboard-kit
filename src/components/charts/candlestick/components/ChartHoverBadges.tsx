@@ -20,6 +20,26 @@ import { paneValueFormatter, indicatorCatalogEntry, defaultIndicatorColor } from
 import { defaultYAxisGutter, type ChartStyleSettings, type ChartYAxisGutter } from "../chartStyle";
 import { uiText } from "../uiText";
 
+/** Largeur de l'étiquette de date du réticule et débord de son « + », mesurés une fois par longueur de texte.
+ *
+ *  La mesure (offsetWidth, getBoundingClientRect) force une mise en page de toute la page au moment du commit : faite à
+ *  chaque rendu, c'est-à-dire à chaque image d'un glisser au doigt (le réticule suit le doigt), elle prenait près de la
+ *  moitié du temps du fil principal sur un téléphone avec plusieurs graphiques. Les dates d'une même longueur ont
+ *  presque la même largeur : la mesure est gardée tant que la longueur du texte ne change pas. */
+const dateBadgeSizes = new WeakMap<HTMLElement, { key: number; w: number; extra: number }>();
+function measureDateBadge(el: HTMLElement): { w: number; extra: number } {
+  const key = el.textContent?.length ?? 0;
+  const hit = dateBadgeSizes.get(el);
+  if (hit && hit.key === key && hit.w > 0) return hit;
+  const w = el.offsetWidth;
+  const add = el.querySelector<HTMLElement>(".lq-chart__crosshair-add--beside");
+  const extra = add ? Math.max(0, add.getBoundingClientRect().right - el.getBoundingClientRect().right) : 0;
+  const size = { key, w, extra };
+  dateBadgeSizes.set(el, size);
+  return size;
+}
+
+
 export interface ChartHoverBadgesProps {
   /** Colonne des axes Y (côté, largeur, axes visibles) — voir ChartCanvasOverlay. */
   yGutter?: ChartYAxisGutter;
@@ -433,10 +453,8 @@ export function ChartHoverBadges({
               ref={(el) => {
                 // L'étiquette reste dans la largeur du graphique : près d'un bord, elle se décale au lieu de déborder.
                 if (!el) return;
-                const w = el.offsetWidth;
                 // Le « + » rangé à droite de l'étiquette compte aussi : il ne dépasse pas sur l'axe des prix.
-                const add = el.querySelector<HTMLElement>(".lq-chart__crosshair-add--beside");
-                const extra = add ? Math.max(0, add.getBoundingClientRect().right - el.getBoundingClientRect().right) : 0;
+                const { w, extra } = measureDateBadge(el);
                 const c = Math.min(Math.max(crosshairLeft, w / 2), Math.max(w / 2, dims.boundedWidth - w / 2 - extra));
                 el.style.left = `${dims.margin.left + c}px`;
               }}

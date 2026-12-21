@@ -3,7 +3,7 @@ import { ThemedColorContext } from "../forms/themedColor";
 import { resolveRegressionDrawings } from "./candlestick/regressionTrend";
 import { CHANNEL_MARGIN_TYPES, clampChannelMarginPct } from "./candlestick/channelMargin";
 import { ChartStyleDefaultsContext } from "./candlestick/chartStyle";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { RunStatsBand, RUN_STATS_BAND_HEIGHT } from "./candlestick/components/RunStatsBand";
 import { computeColorRunStats, heikinAshiDirection } from "./candlestick/runStats";
 import type { ChartTemplateSnapshot } from "./candlestick/interfaces/ChartTemplate.interface";
@@ -176,6 +176,8 @@ import { formatPercentFromReference, computeOhlcReadout, computeDayQuote, toDayI
 import { supportsProjection, projectionSettingsOf } from "./candlestick/indicatorProjection";
 import { bindDepthToBars, packDepth } from "./candlestick/marketDepth";
 import { stableMemo } from "./candlestick/stableMemo";
+import { cachedBy } from "./candlestick/renderCache";
+import type { ChartStyleSettings } from "./candlestick/chartStyle";
 import { pushRecentIndicator, toggleFavoriteIndicatorKey } from "./candlestick/recentIndicators";
 import { resolveIndicatorWatermark } from "./candlestick/indicatorWatermark";
 import { ChartMenuTargetHighlight } from "./candlestick/components/ChartMenuTargetHighlight";
@@ -184,6 +186,27 @@ import { claimChartContextMenu } from "../../internal/chartContextMenu";
 import { ColorPreferencesProvider } from "../forms/ColorPreferences";
 import { hasPatternTags, patternTagsShown, withPatternTags } from "./candlestick/patternTags";
 import { drawingsWithoutPanes, toolDrawsOnPanes } from "./candlestick/paneDrawings";
+
+/** Les interrupteurs du menu des types de graphique, gardés tant que le style ne change pas (voir renderCache) : un objet
+ *  neuf à chaque rendu redessinait l’en-tête mémorisé à chaque image d’un glisser. */
+type ChartTypeSwitches = NonNullable<ComponentProps<typeof ChartHeader>["chartTypeSwitches"]>;
+const chartTypeSwitchesCache = new WeakMap<ChartStyleSettings, { deps: readonly unknown[]; value: ChartTypeSwitches }>();
+function chartTypeSwitchesFor(chartStyle: ChartStyleSettings, setChartStyle: (next: ChartStyleSettings) => void): ChartTypeSwitches {
+  return cachedBy(chartTypeSwitchesCache, chartStyle, [setChartStyle, getIndicatorLanguage()], () => ({
+    candle: { label: uiText("Bougie creuse", "Hollow candles", "Velas huecas"), checked: chartStyle.hollowCandles === true, onToggle: () => setChartStyle({ ...chartStyle, hollowCandles: chartStyle.hollowCandles ? undefined : true }) },
+    line: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.lineFill === true, onToggle: () => setChartStyle({ ...chartStyle, lineFill: chartStyle.lineFill ? undefined : true }) },
+    lineMarkers: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.lineMarkersArea === true, onToggle: () => setChartStyle({ ...chartStyle, lineMarkersArea: chartStyle.lineMarkersArea ? undefined : true }) },
+    stepLine: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.stepLineArea === true, onToggle: () => setChartStyle({ ...chartStyle, stepLineArea: chartStyle.stepLineArea ? undefined : true }) },
+    heikinAshi: { label: uiText("Statistiques des séries", "Run statistics", "Estadísticas de series"), checked: chartStyle.heikinAshiRunStats === true, onToggle: () => setChartStyle({ ...chartStyle, heikinAshiRunStats: chartStyle.heikinAshiRunStats ? undefined : true }) },
+    renko: { label: uiText("Statistiques des séries", "Run statistics", "Estadísticas de series"), checked: chartStyle.renkoRunStats === true, onToggle: () => setChartStyle({ ...chartStyle, renkoRunStats: chartStyle.renkoRunStats ? undefined : true }) },
+    lineBreak: { label: uiText("Statistiques des séries", "Run statistics", "Estadísticas de series"), checked: chartStyle.lineBreakRunStats === true, onToggle: () => setChartStyle({ ...chartStyle, lineBreakRunStats: chartStyle.lineBreakRunStats ? undefined : true }) },
+  }));
+}
+/** Voir renderCache : la liste des segments de bougies futures, gardée tant que les segments n’ont pas changé. */
+const futureSegmentListCache = new WeakMap<object, { deps: readonly unknown[]; value: { key: string; label: string; detail: string }[] }>();
+/** Sans alertes de l’application : le même tableau à chaque rendu (voir useAlertFlow). */
+const NO_CHART_ALERTS: NonNullable<CandlestickChartProps["alerts"]> = [];
+const NO_FUTURE_SEGMENTS: { key: string; label: string; detail: string }[] = [];
 
 // Subtrees that show nothing about the cursor: memoized so a mouse move (which re-renders this
 // chart for its crosshair) no longer re-renders them too — see stableMemo.
@@ -692,6 +715,8 @@ function CandlestickChartBody({
   // (emplacement `.lq-chart-workspace__rail-dock`), celle de la fenêtre active ; les autres fenêtres n'en ont pas.
   const [railProbe, setRailProbe] = useState<HTMLSpanElement | null>(null);
   const [railDock, setRailDock] = useState<{ el: HTMLElement | null; header: HTMLElement | null; active: boolean }>({ el: null, header: null, active: false });
+  const railDockRef = useRef(railDock);
+  railDockRef.current = railDock;
   useEffect(() => {
     const probe = railProbe;
     const ws = probe?.closest(".lq-chart-workspace");
@@ -703,7 +728,12 @@ function CandlestickChartBody({
       const active = ws.querySelector(".lq-chart-workspace__panel--active")
         ? !!probe.closest(".lq-chart-workspace__panel--active")
         : ws.querySelector("[data-lq-rail-probe]") === probe;
-      setRailDock((p) => (p.el === el && p.header === header && p.active === active ? p : { el, header, active }));
+      // Comparé avant d’appeler le setter : l’observateur se déclenche à chaque image d’un glisser (le graphique déplacé
+      // modifie l’espace de travail), et même une mise à jour sans effet refaisait passer le graphique dans React.
+      const p = railDockRef.current;
+      if (p.el === el && p.header === header && p.active === active) return;
+      railDockRef.current = { el, header, active };
+      setRailDock(railDockRef.current);
     };
     update();
     const mo = new MutationObserver(update);
@@ -1162,7 +1192,7 @@ function CandlestickChartBody({
     plotLeft: dims.margin.left,
     plotBottom: dims.margin.bottom,
   });
-  const alertFlow = useAlertFlow(alerts ?? [], selectedDrawingId);
+  const alertFlow = useAlertFlow(alerts ?? NO_CHART_ALERTS, selectedDrawingId);
   // Cloches des alertes sur le graphique : dessins concernés, et niveaux des alertes de prix sans dessin.
   const alertMarkers = useMemo(() => {
     const list = alerts ?? [];
@@ -3088,8 +3118,8 @@ function CandlestickChartBody({
   const futureSegmentsForList = futureCandles.segments;
   // Calcul direct (pas de hook : on est après les retours anticipés du composant).
   const futureSegmentList =
-      futureCandlesTool
-        ? futureSegmentsForList.map((seg, i) => {
+      futureCandlesTool && futureSegmentsForList.length > 0
+        ? cachedBy(futureSegmentListCache, futureSegmentsForList, [formatDate, locale, appliedStyle, intradayCandles, getIndicatorLanguage()], () => futureSegmentsForList.map((seg, i) => {
             const first = seg.c[0];
             const last = seg.c[seg.c.length - 1];
             const change = first && last && first[1] > 0 ? (last[4] / first[1] - 1) * 100 : 0;
@@ -3099,8 +3129,8 @@ function CandlestickChartBody({
               label: `${seg.c.length} ${seg.c.length > 1 ? uiText("bougies", "candles", "velas") : uiText("bougie", "candle", "vela")} ${sign}${Math.abs(change).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`,
               detail: first && last ? `${dFmt(new Date(first[0]))} → ${dFmt(new Date(last[0]))}` : "",
             };
-          })
-        : [];
+          }))
+        : NO_FUTURE_SEGMENTS;
   const baseContextMenuItems = buildChartContextMenu({
     timeframeMove: (() => {
       const options = (timeframes ?? []).flatMap((entry) => (isTimeframeGroup(entry) ? entry.options : [entry]));
@@ -3539,15 +3569,7 @@ function CandlestickChartBody({
           setChartDisplayMode={setChartDisplayMode}
           onChartDisplayModeChange={onChartDisplayModeChange}
           onOpenChartTypeSettings={(mode) => openSettingsAt("bougies", mode)}
-          chartTypeSwitches={{
-            candle: { label: uiText("Bougie creuse", "Hollow candles", "Velas huecas"), checked: chartStyle.hollowCandles === true, onToggle: () => setChartStyle({ ...chartStyle, hollowCandles: chartStyle.hollowCandles ? undefined : true }) },
-            line: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.lineFill === true, onToggle: () => setChartStyle({ ...chartStyle, lineFill: chartStyle.lineFill ? undefined : true }) },
-            lineMarkers: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.lineMarkersArea === true, onToggle: () => setChartStyle({ ...chartStyle, lineMarkersArea: chartStyle.lineMarkersArea ? undefined : true }) },
-            stepLine: { label: uiText("Aire sous la courbe", "Area under the curve", "Área bajo la curva"), checked: chartStyle.stepLineArea === true, onToggle: () => setChartStyle({ ...chartStyle, stepLineArea: chartStyle.stepLineArea ? undefined : true }) },
-            heikinAshi: { label: uiText("Statistiques des séries", "Run statistics", "Estadísticas de series"), checked: chartStyle.heikinAshiRunStats === true, onToggle: () => setChartStyle({ ...chartStyle, heikinAshiRunStats: chartStyle.heikinAshiRunStats ? undefined : true }) },
-            renko: { label: uiText("Statistiques des séries", "Run statistics", "Estadísticas de series"), checked: chartStyle.renkoRunStats === true, onToggle: () => setChartStyle({ ...chartStyle, renkoRunStats: chartStyle.renkoRunStats ? undefined : true }) },
-            lineBreak: { label: uiText("Statistiques des séries", "Run statistics", "Estadísticas de series"), checked: chartStyle.lineBreakRunStats === true, onToggle: () => setChartStyle({ ...chartStyle, lineBreakRunStats: chartStyle.lineBreakRunStats ? undefined : true }) },
-          }}
+          chartTypeSwitches={chartTypeSwitchesFor(chartStyle, setChartStyle)}
           showIndicators={showIndicators}
           openIndicatorPicker={() => openIndicatorPicker()}
           seasonality={seasonality}

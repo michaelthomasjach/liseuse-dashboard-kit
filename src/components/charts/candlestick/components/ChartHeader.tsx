@@ -273,6 +273,8 @@ export function ChartHeader({
   // Téléphone : l'ouverture, le cours et la variation du jour de la fenêtre active vont au bout de la rangée des onglets
   // (emplacement `.lq-chart-workspace__mobile-quote`, ChartWorkspace), l'en-tête étant trop étroit pour les montrer.
   const [replaySlot, setReplaySlot] = useState<{ el: HTMLElement | null; active: boolean; quoteEl: HTMLElement | null }>({ el: null, active: false, quoteEl: null });
+  const replaySlotRef = useRef(replaySlot);
+  replaySlotRef.current = replaySlot;
   useEffect(() => {
     const header = headerRef.current;
     const ws = header?.closest(".lq-chart-workspace");
@@ -282,7 +284,12 @@ export function ChartHeader({
       const quoteEl = ws.querySelector<HTMLElement>(".lq-chart-workspace__mobile-quote");
       const anyActive = ws.querySelector(".lq-chart-workspace__panel--active");
       const active = !anyActive || !!header.closest(".lq-chart-workspace__panel--active, .lq-chart-workspace__header-dock");
-      setReplaySlot((p) => (p.el === el && p.active === active && p.quoteEl === quoteEl ? p : { el, active, quoteEl }));
+      // Comparé avant d’appeler le setter (voir le même observateur dans CandlestickChart) : il se déclenche à chaque
+      // image d’un glisser.
+      const p = replaySlotRef.current;
+      if (p.el === el && p.active === active && p.quoteEl === quoteEl) return;
+      replaySlotRef.current = { el, active, quoteEl };
+      setReplaySlot(replaySlotRef.current);
     };
     update();
     const mo = new MutationObserver(update);

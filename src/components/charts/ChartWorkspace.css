@@ -3123,7 +3123,9 @@
    de .lq-chart--fullscreen). Pour que les autres fenêtres ne transparaissent pas sous un fond translucide, elles sont
    masquées le temps de l'agrandissement (invisibles et non cliquables), sans être démontées : leur état est intact au
    retour à la grille. */
-.lq-chart-workspace__grid:has(> .lq-chart-workspace__panel--focused) > :not(.lq-chart-workspace__panel--focused) {
+/* Classe posée par ChartWorkspace plutôt qu’un :has() : devant un sujet universel (« > :not(…) »), il faisait revérifier
+   le style de toute la page à chaque insertion dans le DOM, à chaque image d’un glisser sur un graphique. */
+.lq-chart-workspace__grid--focused > :not(.lq-chart-workspace__panel--focused) {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;

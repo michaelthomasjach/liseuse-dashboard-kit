@@ -245,7 +245,21 @@ export function useZoomAndScales({
     () => rescaleYTransformToHeight(yTransformState.t, yTransformState.h, priceHeight),
     [yTransformState, priceHeight],
   );
-  const setYTransform = useCallback((t: d3.ZoomTransform) => setYTransformState({ t, h: priceHeightRef.current }), []);
+  // La même transformation à la même hauteur garde l'état tel quel : l'ajustement automatique de l'axe des prix la
+  // recalcule après chaque image d'un glisser, et un objet neuf relançait alors un second rendu complet du graphique
+  // par image, alors que les extrêmes visibles changent rarement d'une image à l'autre.
+  // Comparée à l’état déjà en place AVANT d’appeler le setter : une mise à jour qui ne change rien fait quand même
+  // repasser tout le corps du graphique dans React.
+  const yTransformStateRef = useRef(yTransformState);
+  yTransformStateRef.current = yTransformState;
+  const setYTransform = useCallback((t: d3.ZoomTransform) => {
+    const h = priceHeightRef.current;
+    const prev = yTransformStateRef.current;
+    if (prev.h === h && prev.t.k === t.k && prev.t.x === t.x && prev.t.y === t.y) return;
+    const next = { t, h };
+    yTransformStateRef.current = next;
+    setYTransformState(next);
+  }, []);
   // Set the moment the user manually zooms/pans the Y axis themselves (wheel/drag on the axis,
   // or the Y component of the 2D plot-drag) — while true, `YAutoScaling` stops overwriting their
   // adjustment. Cleared by resetZoom/resetYAxis, which re-engages auto-fit.

@@ -6651,3 +6651,9 @@ button.lq-chart__legend-item {
     transform: rotate(90deg);
   }
 }
+
+/* Téléphone : boutons des modèles masqués (commandes dans le menu contextuel) ; l'ouverture, le cours et la variation
+   du jour restent dans cet en-tête (et plus dans la rangée des onglets). */
+.lq-chart__header-templates[hidden] { display: none; }
+.lq-chart__header.lq-chart__header--phone .lq-chart__day-price { display: inline-flex; height: 24px; padding: 0 2px; font-size: 10px; line-height: 11px; }
+.lq-chart__header.lq-chart__header--phone .lq-chart__day-change { display: inline-flex; height: 22px; padding: 0 6px; font-size: 12px; }

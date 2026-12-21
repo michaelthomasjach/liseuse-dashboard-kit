@@ -33,7 +33,7 @@ function flattenTimeframeOptions(entries: TimeframeEntry[] | undefined): Timefra
   return (entries ?? []).flatMap((e) => (isTimeframeGroup(e) ? e.options : [e]));
 }
 import { barRangeLabels as defaultBarRangeLabels, type BarRangeLabels, type BarRangeOption, type BarRangeValue } from "../hooks/useBarRangeSelection";
-import { TemplateControls } from "./TemplateControls";
+import { TemplateControls, type TemplateControlsHandle } from "./TemplateControls";
 import { uiText } from "../uiText";
 import { Toggle } from "../../../primitives/Toggle";
 import { getIndicatorLanguage } from "../indicatorLanguage";
@@ -129,6 +129,10 @@ export interface ChartHeaderProps {
   sidePanelOpen: boolean;
   onToggleSidePanel: () => void;
   showTemplates: boolean;
+  /** Téléphone : les boutons des modèles sont masqués (commandes dans le menu contextuel, via `templateControlsRef`) et
+   *  l'ouverture, le cours et la variation du jour restent dans cet en-tête. */
+  phone?: boolean;
+  templateControlsRef?: RefObject<TemplateControlsHandle | null>;
   /** Voir `CandlestickChartProps.templateMenuSections`. */
   templateMenuSections?: ChartTemplateMenuSection[];
   templates: ChartTemplate[];
@@ -234,6 +238,8 @@ export function ChartHeader({
   sidePanelOpen,
   onToggleSidePanel,
   showTemplates,
+  phone = false,
+  templateControlsRef,
   templateMenuSections,
   templates,
   activeTemplateId,
@@ -287,7 +293,7 @@ export function ChartHeader({
     replaySlot.el ? (replaySlot.active ? createPortal(<div className="lq-ws-top__replay">{node}</div>, replaySlot.el) : null) : node;
 
   return (
-    <div ref={headerRef} className={["lq-chart__header", compact && "lq-chart__header--compact"].filter(Boolean).join(" ")}>
+    <div ref={headerRef} className={["lq-chart__header", compact && "lq-chart__header--compact", phone && "lq-chart__header--phone"].filter(Boolean).join(" ")}>
       {onSymbolButtonClick && symbolButtonLabel !== undefined && (
         <button
           type="button"
@@ -765,25 +771,6 @@ export function ChartHeader({
           .lq-chart__header-right's own CSS comment — so the link button and TemplateControls
           land flush together at the bar's far right edge instead of each fighting the other for
           the same leftover space. */}
-      {dayPriceText && dayChangeText && replaySlot.quoteEl && replaySlot.active &&
-        createPortal(
-          <span className="lq-chart-workspace__mobile-quote-body" title={uiText("Ouverture du jour, cours actuel et variation du jour", "Day open, current price and day change", "Apertura del día, precio actual y variación del día")}>
-            <span className="lq-chart__day-price">
-              {dayOpenText && (
-                <span className="lq-chart__day-price-row">
-                  <span className="lq-chart__day-price-k">O</span>
-                  {dayOpenText}
-                </span>
-              )}
-              <span className={["lq-chart__day-price-row", dayAboveOpen === undefined ? "" : dayAboveOpen ? "lq-chart__day-price-row--up" : "lq-chart__day-price-row--down"].join(" ").trim()}>
-                <span className="lq-chart__day-price-k">C</span>
-                {dayPriceText}
-              </span>
-            </span>
-            <span className={["lq-chart__day-change", dayChangeUp ? "lq-chart__day-change--up" : "lq-chart__day-change--down"].join(" ")}>{dayChangeText}</span>
-          </span>,
-          replaySlot.quoteEl,
-        )}
       {dayPriceText && dayChangeText && (
         <span className="lq-chart__day-price" title={uiText("Ouverture du jour et cours actuel", "Day open and current price", "Apertura del día y precio actual")}>
           {dayOpenText && (
@@ -857,6 +844,8 @@ export function ChartHeader({
           {(showTemplates || hasTemplateMenu) && (
             <TemplateControls
               showSaved={showTemplates}
+              hideButtons={phone}
+              controlRef={templateControlsRef}
               menuSections={templateMenuSections}
               templates={templates}
               activeTemplateId={activeTemplateId}

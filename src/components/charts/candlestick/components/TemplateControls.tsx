@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { shortcutLabel } from "../../internal/platformShortcut";
 import { Modal } from "../../../primitives/Modal";
 import { DropdownPanel } from "../../../primitives/DropdownPanel";
@@ -7,7 +7,18 @@ import { SaveIcon, PlusIcon, FolderIcon, CheckIcon, TrashIcon, StarIcon } from "
 import type { ChartTemplate, ChartTemplateMenuSection } from "../interfaces/ChartTemplate.interface";
 import { uiText } from "../uiText";
 
+/** Commandes des modèles appelées hors des boutons (menu contextuel sur téléphone, où les boutons sont masqués). */
+export interface TemplateControlsHandle {
+  save: () => void;
+  saveAs: () => void;
+  openList: () => void;
+}
+
 export interface TemplateControlsProps {
+  /** Téléphone : les trois boutons (enregistrer, enregistrer sous, dossier) ne sont pas affichés ; les commandes restent
+   *  accessibles par `controlRef` (menu contextuel du graphique). */
+  hideButtons?: boolean;
+  controlRef?: Ref<TemplateControlsHandle | null>;
   /** Bouton Enregistrer, « Enregistrer sous » et modèles enregistrés (`showTemplates`). Faux : le dossier seul, avec
    *  les rubriques de l'application (`menuSections`). Défaut true. */
   showSaved?: boolean;
@@ -55,6 +66,8 @@ export function TemplateControls({
   onOverwrite,
   onLoad,
   onDelete,
+  hideButtons = false,
+  controlRef,
 }: TemplateControlsProps) {
   const sections = (menuSections ?? []).filter((s) => s.items.length > 0);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -108,6 +121,19 @@ export function TemplateControls({
   // La liste sous le champ : tous les modèles tant que rien n'est saisi, puis ceux dont le nom contient la saisie.
   const suggestedTemplates = normalizedName ? templates.filter((t) => t.name.toLowerCase().includes(normalizedName)) : templates;
   const overwriteTarget = templates.find((t) => t.id === overwriteTargetId) ?? null;
+
+  // Sans bouton visible (téléphone), la liste s'ouvre sous l'en-tête du graphique.
+  const panelAnchorRef = {
+    get current(): HTMLElement | null {
+      const btn = dropdownAnchorRef.current;
+      return btn && btn.getClientRects().length > 0 ? btn : (btn?.closest<HTMLElement>(".lq-chart__header") ?? btn);
+    },
+  };
+  useImperativeHandle(controlRef, () => ({
+    save: () => handleSaveClick(),
+    saveAs: () => handleSaveAsClick(),
+    openList: () => setDropdownOpen(true),
+  }));
 
   function handleSaveClick() {
     if (activeTemplateId) {
@@ -280,7 +306,7 @@ export function TemplateControls({
       {/* Just a plain flex group here — pushing this to the header's own far right edge is
           .lq-chart__header-right's job (see ChartHeader), shared with the link button so both
           land flush together instead of each claiming their own leftover space. */}
-      <div className="lq-chart__header-templates">
+      <div className="lq-chart__header-templates" hidden={hideButtons || undefined}>
         {showSaved && (
         <>
         <button
@@ -336,7 +362,7 @@ export function TemplateControls({
       <DropdownPanel
         open={dropdownOpen}
         onClose={() => setDropdownOpen(false)}
-        anchorRef={dropdownAnchorRef}
+        anchorRef={panelAnchorRef}
         placement="bottom"
         header={
           <div className="lq-dropdown-panel__header-row">

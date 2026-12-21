@@ -17,12 +17,20 @@ describe("cours du jour dans la rangée des onglets (téléphone)", () => {
     expect(quote).toBeGreaterThan(scroll);
   });
 
-  it("l'en-tête de la fenêtre active y porte ouverture, cours et variation", () => {
+  it("n'y est plus posé : il reste dans l'en-tête du graphique (téléphone, demande utilisateur)", () => {
     const header = read("candlestick/components/ChartHeader.tsx");
-    expect(header).toContain('querySelector<HTMLElement>(".lq-chart-workspace__mobile-quote")');
-    expect(header).toMatch(/replaySlot\.quoteEl && replaySlot\.active &&\s*createPortal\(/);
-    const portal = header.slice(header.indexOf("lq-chart-workspace__mobile-quote-body"), header.indexOf("replaySlot.quoteEl,"));
-    for (const cls of ["lq-chart__day-price", "lq-chart__day-price-row--up", "lq-chart__day-change--up", "lq-chart__day-change--down"]) expect(portal).toContain(cls);
+    expect(header).not.toMatch(/replaySlot\.quoteEl && replaySlot\.active &&\s*createPortal\(/);
+    expect(header).toContain('phone && "lq-chart__header--phone"');
+    const css = read("charts-shared.css");
+    expect(css).toMatch(/\.lq-chart__header--phone \.lq-chart__day-price \{[^}]*display: inline-flex/);
+    expect(css).toMatch(/\.lq-chart__header--phone \.lq-chart__day-change \{[^}]*display: inline-flex/);
+  });
+
+  it("téléphone : les boutons des modèles sont masqués, leurs commandes passent dans le menu contextuel", () => {
+    const src = read("CandlestickChart.tsx");
+    expect(src).toContain("isPhoneLayout && hasTemplateCommands");
+    for (const fn of ["save()", "saveAs()", "openList()"]) expect(src).toContain(`templateControlsRef.current?.${fn}`);
+    expect(read("candlestick/components/TemplateControls.tsx")).toContain("hidden={hideButtons || undefined}");
   });
 
   it("n'est pas masqué par la règle des barres étroites, et la zone des onglets reste défilante", () => {

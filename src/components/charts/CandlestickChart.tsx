@@ -82,6 +82,8 @@ import { useSidePanel } from "./candlestick/hooks/useSidePanel";
 import { useChartScripting } from "./candlestick/hooks/useChartScripting";
 import { ScriptRunnerHost } from "./candlestick/scripting/components/ScriptRunnerHost";
 import { ChartHeader, shortTimeframeLabel } from "./candlestick/components/ChartHeader";
+import type { TemplateControlsHandle } from "./candlestick/components/TemplateControls";
+import type { ChartContextMenuItem } from "./candlestick/components/ChartContextMenu";
 import { ChartMarketState } from "./candlestick/components/ChartMarketState";
 import { ChartSidePanel } from "./candlestick/components/ChartSidePanel";
 import { ChartStrategyHost } from "./candlestick/strategy/ChartStrategyHost";
@@ -747,6 +749,10 @@ function CandlestickChartBody({
         ? layout === "mobile"
         : (viewportWidth > 0 && viewportWidth < MOBILE_LAYOUT_BREAKPOINT) || (rawDims.width > 0 && rawDims.width < NARROW_EMBED_BREAKPOINT);
   const isMobileRail = drawingTools && isNarrowLayout;
+  // Téléphone (largeur de l'écran, pas celle d'une fenêtre d'un partage) : en-tête allégé, voir ChartHeader `phone`.
+  const isPhoneLayout =
+    layoutOverride !== null ? layoutOverride === "mobile" : layout !== "auto" ? layout === "mobile" : viewportWidth > 0 && viewportWidth < MOBILE_LAYOUT_BREAKPOINT;
+  const templateControlsRef = useRef<TemplateControlsHandle | null>(null);
   // Clamped, never widened past the caller's own gutter — a caller that already asked for a
   // narrower one keeps it. Within that, wide enough for the widest price label: a flat 44 px fitted
   // "60,00" but cut four-digit prices ("1 234,56") down to their last characters. Estimated from
@@ -3095,7 +3101,7 @@ function CandlestickChartBody({
             };
           })
         : [];
-  const contextMenuItems = buildChartContextMenu({
+  const baseContextMenuItems = buildChartContextMenu({
     timeframeMove: (() => {
       const options = (timeframes ?? []).flatMap((entry) => (isTimeframeGroup(entry) ? entry.options : [entry]));
       if (!timeframeMove || options.length < 2) return undefined;
@@ -3191,6 +3197,22 @@ function CandlestickChartBody({
     openVolumeSettings: () => setVolumeSettingsOpen(true),
     ...(volumeVisible ? { volumeLegendHidden, toggleVolumeLegend } : {}),
   });
+  // Téléphone : les boutons des modèles ne sont plus dans l'en-tête ; leurs commandes passent dans ce menu.
+  const hasTemplateCommands = showTemplates || !!templateMenuSections?.some((sec) => sec.items.length > 0);
+  const contextMenuItems: ChartContextMenuItem[] =
+    isPhoneLayout && hasTemplateCommands
+      ? [
+          ...baseContextMenuItems,
+          { separator: true, heading: uiText("Modèles", "Templates", "Plantillas") },
+          ...(showTemplates
+            ? [
+                { label: uiText("Enregistrer le modèle", "Save template", "Guardar la plantilla"), family: "templates", onSelect: () => templateControlsRef.current?.save() },
+                { label: uiText("Enregistrer sous (nouveau modèle)", "Save as (new template)", "Guardar como (nueva plantilla)"), family: "templates", onSelect: () => templateControlsRef.current?.saveAs() },
+              ]
+            : []),
+          { label: showTemplates ? uiText("Modèles enregistrés…", "Saved templates…", "Plantillas guardadas…") : uiText("Modèles…", "Templates…", "Plantillas…"), family: "templates", onSelect: () => templateControlsRef.current?.openList() },
+        ]
+      : baseContextMenuItems;
   const currentTimeframeLabel = findTimeframeLabel(timeframes, timeframe);
   const currentTimeframeShortLabel = findTimeframeShortLabel(timeframes, timeframe);
 
@@ -3562,6 +3584,8 @@ function CandlestickChartBody({
           sidePanelOpen={sidePanelState.open}
           onToggleSidePanel={() => sidePanelState.commitOpen(!sidePanelState.open)}
           showTemplates={showTemplates}
+          phone={isPhoneLayout}
+          templateControlsRef={templateControlsRef}
           templateMenuSections={templateMenuSections}
           templates={templates}
           activeTemplateId={activeTemplateId}

@@ -1182,6 +1182,18 @@ export const CompactPanes: Story = {
   ),
 };
 
+const SHORT_HISTORY_DATASET = generateCandles(20, 180, 7);
+
+/** Court historique (20 bougies) : la molette, le pincement et les boutons dézooment quand même, avec du vide autour. */
+export const ShortHistoryZoomOut: Story = {
+  name: "Court historique : dézoom au-delà des données",
+  render: () => (
+    <div style={{ height: 520 }}>
+      <CandlestickChart data={SHORT_HISTORY_DATASET} symbol="DEMO" height={520} />
+    </div>
+  ),
+};
+
 /**
  * Paramètres d'un panneau en onglets, et zones remplies (`Indicator.areaFills`). Le volume porte deux moyennes (SMA 14
  * et SMA 50) : sous la SMA 14 jusqu'à 0 en bleu pâle, et entre les deux en vert quand la 14 passe au-dessus de la 50, en

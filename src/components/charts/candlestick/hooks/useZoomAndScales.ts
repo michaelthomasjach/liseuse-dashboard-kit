@@ -176,6 +176,16 @@ export interface UseZoomAndScalesArgs {
  *  onto the main one's price space) that the price-scale auto-fit effect right below it directly
  *  consumes, so splitting them into different hooks would only mean threading the same few values
  *  back and forth between two hooks that both need them on nearly every line. */
+/** Nombre d'emplacements de bougies qu'un dézoom peut montrer quand l'historique est court. */
+export const MIN_ZOOMED_OUT_BARS = 300;
+
+/** Zoom X minimal : 1 (toutes les bougies) pour un long historique ; en dessous de
+ *  MIN_ZOOMED_OUT_BARS bougies, assez petit pour en montrer MIN_ZOOMED_OUT_BARS. */
+export function minXZoomFor(barCount: number): number {
+  if (!(barCount > 0) || barCount >= MIN_ZOOMED_OUT_BARS) return 1;
+  return barCount / MIN_ZOOMED_OUT_BARS;
+}
+
 export function useZoomAndScales({
   data,
   dims,
@@ -659,6 +669,10 @@ export function useZoomAndScales({
   // viewport, regardless of how many candles are in `data` (a fixed cap like 20 would only
   // ever reveal ~20 candles at max zoom on a large dataset).
   const maxXZoom = Math.max(20, data.length);
+  // Dézoom au-delà des données : sur un symbole à court historique, la vue peut montrer jusqu'à
+  // MIN_ZOOMED_OUT_BARS emplacements de bougies (du vide avant la première et après la dernière).
+  // Inchangé (1) dès que l'historique dépasse ce nombre.
+  const minXZoom = minXZoomFor(domainLength + Math.max(0, futureBars));
 
   // Lets panning reveal empty space past the data's own edges (index 0 and data.length), capped
   // at MAX_EMPTY_FRACTION of the *current* viewport width on either side — derived by requiring
@@ -675,6 +689,12 @@ export function useZoomAndScales({
     const maxTx = w * MAX_EMPTY_FRACTION;
     // Bougies futures au-delà de l'axe : la place de les montrer toutes, en plus de la marge habituelle.
     const extraWidth = extraBars > 0 ? (extraBars / Math.max(1, domainLength + Math.max(0, futureBars))) * w : 0;
+    if (t.k < 1) {
+      // Dézoomé plus large que les données : elles restent au moins à moitié à l'écran.
+      const dataW = t.k * (w + extraWidth);
+      const tx = Math.min(w - dataW * MAX_EMPTY_FRACTION, Math.max(-dataW * MAX_EMPTY_FRACTION, t.x));
+      return new d3.ZoomTransform(t.k, tx, t.y);
+    }
     const minTx = -(t.k - 1 + MAX_EMPTY_FRACTION) * w - t.k * extraWidth;
     const tx = Math.min(maxTx, Math.max(minTx, t.x));
     return new d3.ZoomTransform(t.k, tx, t.y);
@@ -751,7 +771,7 @@ export function useZoomAndScales({
     // Toujours attaché : la molette zoome même quand un outil de dessin est armé (voir `acceptsPlotZoomGesture`, qui
     // laisse les clics et les glisser à l'outil).
     enabled: zoomable,
-    scaleExtent: [1, maxXZoom],
+    scaleExtent: [minXZoom, maxXZoom],
     onZoom: handleZoom,
     filter: (event: Event) =>
       acceptsPlotZoomGesture({
@@ -1024,7 +1044,7 @@ export function useZoomAndScales({
       suspendReplayFollow();
       setXTransformViaZoom(t);
     },
-    scaleExtent: [1, maxXZoom],
+    scaleExtent: [minXZoom, maxXZoom],
   });
   // Wraps setYTransform for the axis's own drag/wheel controls specifically — these are always
   // a deliberate manual Y adjustment, so they also flag `yManuallyAdjusted` to stop
@@ -1051,7 +1071,7 @@ export function useZoomAndScales({
       setXTransformViaZoom(t);
     },
     enabled: zoomable,
-    scaleExtent: [1, maxXZoom],
+    scaleExtent: [minXZoom, maxXZoom],
     size: dims.boundedWidth,
   });
   const yAxisWheelRef = useAxisWheelZoom<SVGRectElement>({
@@ -1128,7 +1148,7 @@ export function useZoomAndScales({
     const current = transformRef.current;
     const w = dims.boundedWidth;
     if (w <= 0) return;
-    const k = Math.min(maxXZoom, Math.max(1, current.k * factor));
+    const k = Math.min(maxXZoom, Math.max(minXZoom, current.k * factor));
     if (k === current.k) return;
     const x = w - ((w - current.x) * k) / current.k;
     setXTransformAnimated(constrainXPan(new d3.ZoomTransform(k, x, current.y), [[0, 0], [w, plotBoundedHeight]]));

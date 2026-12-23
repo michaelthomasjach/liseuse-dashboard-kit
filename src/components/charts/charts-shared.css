@@ -6657,3 +6657,37 @@ button.lq-chart__legend-item {
 .lq-chart__header-templates[hidden] { display: none; }
 .lq-chart__header.lq-chart__header--phone .lq-chart__day-price { display: inline-flex; height: 24px; padding: 0 2px; font-size: 10px; line-height: 11px; }
 .lq-chart__header.lq-chart__header--phone .lq-chart__day-change { display: inline-flex; height: 22px; padding: 0 6px; font-size: 12px; }
+
+/* Téléphone au doigt : mêmes boutons, à la même place, simplement plus grands. Les cibles de 26 px de haut se visaient
+   mal, surtout l'unité de temps. Rien ne bouge : seules les tailles (bouton, icône, zone de toucher) changent, dans
+   les hauteurs de barres existantes (en-tête et onglets 40 px, rail des dessins 44 px). */
+@media (pointer: coarse) and (max-width: 900px) {
+  .lq-chart__header .lq-chart__icon-button,
+  .lq-chart__header .lq-chart__timeframe-trigger,
+  .lq-chart__header .lq-chart__reset-button {
+    height: 34px;
+    min-width: 34px;
+  }
+  .lq-chart__header .lq-chart__timeframe-trigger { font-size: 0.82rem; padding: 4px 10px; }
+  .lq-chart__header .lq-chart__icon-button > svg,
+  .lq-chart__tools-rail--horizontal .lq-chart__icon-button > svg { width: 20px; height: 20px; }
+  .lq-chart__tools-rail--horizontal .lq-chart__icon-button { height: 40px; min-width: 40px; }
+  .lq-chart-workspace__mobile-topbar .lq-chart__timeframe-trigger,
+  .lq-chart-workspace__mobile-topbar .lq-chart__icon-button { height: 32px; min-width: 32px; }
+  /* Listes déroulantes (unités de temps, outils, modes d'affichage) : des lignes de 40 px. */
+  .lq-chart__timeframe-option,
+  .lq-chart__tool-menu-option,
+  .lq-chart__display-mode-option { min-height: 40px; font-size: 0.9rem; }
+  .lq-chart__tf-quick { min-height: 34px; min-width: 34px; }
+  /* Grille des unités de temps : cases de 29 px portées à 44 px, texte un peu plus grand. */
+  .lq-chart__tf-cell-button { min-height: 44px; font-size: 0.95rem; }
+  /* Légende et nom du symbole : boutons de 22-24 px portés à 32 px. */
+  .lq-chart__symbol-info-action { width: 32px; height: 32px; }
+  .lq-chart__indicator-legend-action { min-width: 32px; min-height: 32px; }
+  .lq-chart__display-mode-settings { width: 32px; height: 32px; opacity: 0.8; pointer-events: auto; }
+  /* Coin des axes (ETH, A, L, alarme) : mêmes boutons, un peu plus grands, zone de toucher élargie. */
+  .lq-chart__axis-corner, .lq-chart__axis-corner--touch { height: 22px; }
+  .lq-chart__axis-corner .lq-chart__log-toggle { width: 22px; height: 22px; font-size: 0.9rem; }
+  .lq-chart__axis-corner .lq-chart__session-toggle { width: auto; min-width: 32px; font-size: 0.7rem; }
+  .lq-chart__axis-corner .lq-chart__log-toggle::after { inset: -8px -3px; }
+}

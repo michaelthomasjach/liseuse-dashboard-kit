@@ -255,3 +255,10 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Téléphone au doigt : 16 px minimum dans les champs, sinon Safari iOS zoome la page à chaque saisie. */
+@media (pointer: coarse) and (max-width: 900px) {
+  .lq-field__input,
+  .lq-field textarea,
+  .lq-field select { font-size: max(16px, 1em); }
+}

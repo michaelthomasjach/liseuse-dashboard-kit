@@ -84,3 +84,8 @@
   text-transform: uppercase;
   vertical-align: middle;
 }
+
+/* Téléphone au doigt : options de 28 px portées à 40 px de haut, même place. */
+@media (pointer: coarse) and (max-width: 900px) {
+  .lq-segmented__option { min-height: 40px; }
+}

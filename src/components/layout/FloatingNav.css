@@ -212,3 +212,8 @@
     background-color: var(--lq-color-accent);
   }
 }
+
+/* Téléphone au doigt : entrées de 33 px portées à 40 px de haut, même place. */
+@media (pointer: coarse) and (max-width: 900px) {
+  .lq-floating-nav__item { min-height: 40px; }
+}

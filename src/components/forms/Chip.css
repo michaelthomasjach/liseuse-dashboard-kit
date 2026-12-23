@@ -57,3 +57,8 @@
   flex-wrap: wrap;
   gap: 4px;
 }
+
+/* Téléphone au doigt : puces de 23 px portées à 32 px de haut, même place. */
+@media (pointer: coarse) and (max-width: 900px) {
+  .lq-chip { min-height: 32px; }
+}

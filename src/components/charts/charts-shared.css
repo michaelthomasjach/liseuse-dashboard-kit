@@ -6541,6 +6541,37 @@ button.lq-chart__legend-item {
   .lq-chart__pane-header .lq-chart__pane-header-action,
   .lq-chart__pane-header .lq-chart__pane-drag-handle { min-width: 28px; min-height: 24px; }
 }
+/* Panneau déplié : les pastilles de la ligne de titre sont à la même distance (4 px) du bord gauche du panneau que du
+   trait de séparation au-dessus, et la poignée tombe sur la même verticale que celle d'un panneau replié (8 px de marge
+   à gauche, sans pastille). Pastilles de 22 px de haut : le chevron qui replie les moyennes posées (16 px) y garde 3 px
+   de fond de chaque côté, sans toucher leurs bords. */
+.lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) {
+  align-items: flex-start;
+  padding-top: 4px;
+  padding-left: 4px;
+}
+.lq-chart__pane-header:not(.lq-chart__pane-header--collapsed) > :not(:empty) {
+  box-sizing: border-box;
+  min-height: 22px;
+  align-items: center;
+}
+/* Le nom, les valeurs et le chevron centrés dans la pastille : pas de ligne de texte autour qui la ferait grandir. */
+.lq-chart__pane-header .lq-chart__pane-header-text { display: flex; align-items: center; }
+.lq-chart__pane-header .lq-chart__pane-header-text > .lq-marquee__track { flex: none; }
+.lq-chart__pane-legend-fold-slot { display: inline-flex; align-items: center; }
+.lq-chart__indicator-legend-fold.lq-chart__pane-legend-fold {
+  align-self: center;
+  min-height: 0;
+  height: 16px;
+  min-width: 20px;
+  padding: 0 3px;
+  gap: 3px;
+  vertical-align: middle;
+}
+.lq-chart__indicator-legend-fold.lq-chart__pane-legend-fold svg {
+  width: 12px;
+  height: 12px;
+}
 
 /* Valeurs d'un panneau, une par série, dans la couleur de son trait (PaneValueReadout). */
 .lq-chart__pane-readout { display: inline-flex; align-items: baseline; gap: 8px; }

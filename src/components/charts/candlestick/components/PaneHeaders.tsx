@@ -201,7 +201,7 @@ export function PaneHeaders({
                     </span>
                   );
                 }),
-      fold ? <span key="fold">{fold}</span> : null,
+      fold ? <span key="fold" className="lq-chart__pane-legend-fold-slot">{fold}</span> : null,
     ];
   };
 

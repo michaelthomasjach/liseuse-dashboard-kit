@@ -1874,3 +1874,64 @@ export const IndicatorSettingsMemory: Story = {
     );
   },
 };
+
+/** Étiquettes de l'axe des prix lisibles quelle que soit la couleur du dessin ou de l'indicateur : fond opaque (une
+ *  couleur translucide est posée sur le fond du graphique) et texte noir ou blanc choisi au contraste (au moins
+ *  4,5:1). Lignes horizontales en vert avec déviation, vert pâle, blanc, jaune, bleu translucide et couleur « Auto »
+ *  (`light-dark()`), plus les valeurs des indicateurs (SMA jaune pâle, EMA bleu nuit). Les boutons simulent le mode
+ *  jour / nuit du site. */
+export const AxisLabelContrast: Story = {
+  name: "Étiquettes d'axe lisibles (contraste)",
+  render: () => {
+    const data = LOCKED_ZONE_DATASET;
+    const [host, setHost] = useState<"light" | "dark">("light");
+    const a = data[Math.floor(data.length * 0.2)];
+    const b = data[Math.floor(data.length * 0.9)];
+    const last = data[data.length - 1];
+    if (!a || !b || !last) return <div />;
+    const p = last.close;
+    const h = (id: string, k: number, color: string, extra: Partial<TrendLineDrawing> = {}): TrendLineDrawing => ({
+      id,
+      lineType: "horizontal",
+      x1: a.date,
+      y1: p * k,
+      x2: b.date,
+      y2: p * k,
+      color,
+      ...extra,
+    });
+    return (
+      <div style={{ height: 600 }}>
+        <p style={{ margin: "0 0 8px", font: "13px sans-serif", display: "flex", gap: 8 }}>
+          <button type="button" onClick={() => setHost("light")} aria-pressed={host === "light"}>
+            Jour
+          </button>
+          <button type="button" onClick={() => setHost("dark")} aria-pressed={host === "dark"}>
+            Nuit
+          </button>
+        </p>
+        <CandlestickChart
+          data={data}
+          symbol="DEMO"
+          height={540}
+          drawingTools
+          showIndicators
+          hostColorScheme={host}
+          defaultAppearance={{ style: { indicatorAxisLabels: true } }}
+          defaultIndicators={[
+            { id: "sma-pale", kind: "sma", period: 20, color: "#fff59d" },
+            { id: "ema-dark", kind: "ema", period: 50, color: "#1a237e" },
+          ]}
+          defaultDrawings={[
+            h("dev", 0.97, "#26a65b", { deviationOn: true }),
+            h("pale", 0.93, "#c8e6c9"),
+            h("white", 0.9, "#ffffff"),
+            h("yellow", 0.915, "#ffeb3b"),
+            h("translucent", 0.95, "rgba(41, 98, 255, 0.25)"),
+            h("auto", 0.99, "light-dark(#1b5e20, #a5d6a7) /*auto*/"),
+          ]}
+        />
+      </div>
+    );
+  },
+};

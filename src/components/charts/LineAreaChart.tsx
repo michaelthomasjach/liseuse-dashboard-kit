@@ -12,6 +12,7 @@ import { CHART_PALETTE } from "./internal/palette";
 import { splitAtReference, splitBetweenSeries } from "./internal/areaFillSegments";
 import { MaximizeIcon, MinimizeIcon, ZoomOutIcon } from "../icons";
 import { dayMonthYearFormat, timeTickFormat } from "./internal/dateFormat";
+import { useAxisBadgeContrast } from "./internal/axisBadgeContrast";
 import "./charts-shared.css";
 import "./LineAreaChart.css";
 
@@ -440,6 +441,8 @@ export const LineAreaChart = forwardRef<LineAreaChartHandle, LineAreaChartProps>
   }
 
   useImperativeHandle(handleRef, () => ({ resetZoom }), [resetZoom]);
+  // Étiquettes de l'axe à la couleur de chaque série : fond opaque, texte noir ou blanc lisible dessus.
+  useAxisBadgeContrast(ref);
 
   useEffect(() => {
     onZoomChange?.(isZoomed);

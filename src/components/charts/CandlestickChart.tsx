@@ -186,6 +186,7 @@ import { claimChartContextMenu } from "../../internal/chartContextMenu";
 import { ColorPreferencesProvider } from "../forms/ColorPreferences";
 import { hasPatternTags, patternTagsShown, withPatternTags } from "./candlestick/patternTags";
 import { drawingsWithoutPanes, toolDrawsOnPanes } from "./candlestick/paneDrawings";
+import { useAxisBadgeContrast } from "./internal/axisBadgeContrast";
 
 /** Les interrupteurs du menu des types de graphique, gardés tant que le style ne change pas (voir renderCache) : un objet
  *  neuf à chaque rendu redessinait l’en-tête mémorisé à chaque image d’un glisser. */
@@ -438,6 +439,9 @@ function CandlestickChartBody({
   const undoOrder = useRef<("drawings" | "layout" | "future")[]>([]);
   const redoOrder = useRef<("drawings" | "layout" | "future")[]>([]);
   const mainRef = useRef<HTMLDivElement | null>(null);
+  // Étiquettes des axes (lignes, indicateurs, sélection, dernier cours, curseur) : fond opaque et texte lisible dessus,
+  // quelle que soit la couleur choisie (voir axisBadgeContrast.ts).
+  useAxisBadgeContrast(mainRef);
   // Appelé avant les bougies futures (masquées pendant un replay) et avant useZoomAndScales, pour que `replayState.armed`
   // existe à temps pour suspendre son déplacement et son zoom pendant le choix d'une coupure — voir useReplayState.ts sur
   // la raison pour laquelle `zoomedXScale` ne peut pas en être un argument (la dépendance inverse). Sur les bougies

@@ -6,6 +6,7 @@ import { HOVER_PARAM_KEYS, renderCandlestickChart, renderCrosshair } from "../re
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { readChartCanvasStyle } from "../render/readChartCanvasStyle";
+import { stabilizeParams } from "./stableParams";
 
 export interface UseRenderCandlestickChartArgs extends RenderCandlestickChartParams {
   canvasRef: RefObject<HTMLCanvasElement>;
@@ -37,7 +38,14 @@ export function useRenderCandlestickChart({ canvasRef, crosshairCanvasRef, wrapp
   // Les couleurs « Auto » suivent le fond réellement affiché (toile réglée comprise), pas seulement le mode.
   const themedMode = rawParams.chartStyle?.resolvedMode ?? "light";
   const autoMode = chartAutoMode(rawParams.chartStyle);
-  const params = Object.fromEntries(Object.entries(rawParams).map(([k, v]) => [k, resolveThemedDeep(v, themedMode, autoMode)])) as typeof rawParams;
+  const resolved = Object.fromEntries(Object.entries(rawParams).map(([k, v]) => [k, resolveThemedDeep(v, themedMode, autoMode)])) as typeof rawParams;
+  // Même contenu sous une nouvelle identité (tableau vide recréé, alertes remappées, petit objet reconstruit à chaque
+  // rendu de l'hôte) : la valeur d'avant est gardée, et le canevas n'est repeint que si ce qu'il montre change. Sans
+  // cela, chaque rendu de la page (un cours, une requête qui répond, un état sans rapport) repeignait tout le
+  // graphique : au retour sur un graphique, une vingtaine de repeints complets en deux secondes.
+  const stableRef = useRef<typeof rawParams | null>(null);
+  const params = stabilizeParams(resolved, stableRef.current);
+  stableRef.current = params;
   const styleRef = useRef<ChartCanvasStyle | null>(null);
   // Couleurs du thème lues sur le DOM une fois par thème, pas à chaque image : relire les variables
   // CSS forçait un recalcul de style de la page à chaque repeint — en plein glisser, à chaque image.

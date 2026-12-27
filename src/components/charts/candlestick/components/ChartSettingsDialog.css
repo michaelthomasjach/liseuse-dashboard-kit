@@ -217,6 +217,11 @@
   cursor: pointer;
 }
 
+/* Téléphone : choix assez hauts pour le doigt. */
+.lq-chart-settings--mobile .lq-chart-settings__segment {
+  min-height: 32px;
+}
+
 .lq-chart-settings__segment--active {
   background-color: color-mix(in srgb, var(--lq-color-text) 12%, transparent);
   color: var(--lq-color-text);

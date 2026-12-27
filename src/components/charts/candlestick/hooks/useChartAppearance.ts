@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CandleColorRule } from "../interfaces/CandleColorRule.interface";
 import type { ChartColorMode, ChartStyleSettings, ChartStyleTemplate, ChartTypeStyle } from "../chartStyle";
 import { CHART_TYPE_STYLE_KEYS } from "../chartStyle";
-import { migrateLegacyColors, resetModeColors, resolveChartStyle, storeChartStyle, storeModeCandleColor } from "../chartStyle";
+import { autoChartColorMode, chartColorModeOf, migrateLegacyColors, resetModeColors, resolveChartStyle, storeChartStyle, storeModeCandleColor } from "../chartStyle";
 import { useHostColorScheme } from "./useHostColorScheme";
 import type { ChartSettingsPage } from "../components/ChartSettingsDialog";
 
@@ -131,8 +131,10 @@ export function useChartAppearance({ YAutoScaling, livePrice, controlledSettings
   });
   const [styleTemplates, setStyleTemplates] = useState<ChartStyleTemplate[]>(defaultAppearance?.styleTemplates ?? []);
   const host = useHostColorScheme(hostColorScheme);
-  const colorMode: ChartColorMode = rawStyle.colorMode ?? host.scheme;
-  const resolvedStyle = useMemo(() => resolveChartStyle(rawStyle, host.scheme, host.palette), [rawStyle, host.scheme, host.palette]);
+  // Mode « Auto » : jour ou nuit selon l'heure, revu chaque minute (seulement quand il est choisi).
+  const autoMode = useAutoChartColorMode(rawStyle.colorMode === "auto");
+  const colorMode: ChartColorMode = chartColorModeOf(rawStyle.colorMode, host.scheme, autoMode);
+  const resolvedStyle = useMemo(() => resolveChartStyle(rawStyle, host.scheme, host.palette, autoMode), [rawStyle, host.scheme, host.palette, autoMode]);
   // Interrupteurs du type de graphique tenus par l'application : ils remplacent ceux de l'apparence commune.
   const typeStyleKey = chartTypeStyle ? CHART_TYPE_STYLE_KEYS.map((k) => (chartTypeStyle[k] ? "1" : "0")).join("") : null;
   const chartStyle = useMemo(() => {
@@ -152,7 +154,7 @@ export function useChartAppearance({ YAutoScaling, livePrice, controlledSettings
     (next: ChartStyleSettings) => {
       const current = typeStyleRef.current;
       if (current === null) {
-        setRawStyle((raw) => storeChartStyle(raw, next, host.scheme, host.palette));
+        setRawStyle((raw) => storeChartStyle(raw, next, host.scheme, host.palette, autoMode));
         return;
       }
       // Les interrupteurs du type vont à l'application ; le reste, à l'apparence commune (inchangée pour eux).
@@ -166,10 +168,10 @@ export function useChartAppearance({ YAutoScaling, livePrice, controlledSettings
           if (raw[k] === undefined) delete rest[k];
           else rest[k] = raw[k];
         }
-        return storeChartStyle(raw, rest, host.scheme, host.palette);
+        return storeChartStyle(raw, rest, host.scheme, host.palette, autoMode);
       });
     },
-    [host.scheme, host.palette],
+    [host.scheme, host.palette, autoMode],
   );
   // Couleurs du corps des bougies : celles du mode affiché, enregistrées par mode.
   const upColorOverride = rawStyle.modeColors?.[colorMode]?.upColor;
@@ -258,4 +260,16 @@ export function useChartAppearance({ YAutoScaling, livePrice, controlledSettings
     setStyleTemplates,
     now,
   };
+}
+
+/** Le mode qu'affiche « Auto » (jour de 7 h à 19 h), revu chaque minute tant que `enabled`. */
+function useAutoChartColorMode(enabled: boolean): ChartColorMode {
+  const [mode, setMode] = useState<ChartColorMode>(() => autoChartColorMode());
+  useEffect(() => {
+    if (!enabled) return;
+    setMode(autoChartColorMode());
+    const id = setInterval(() => setMode(autoChartColorMode()), 60_000);
+    return () => clearInterval(id);
+  }, [enabled]);
+  return mode;
 }

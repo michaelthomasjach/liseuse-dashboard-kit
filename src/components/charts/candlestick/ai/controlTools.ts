@@ -344,7 +344,7 @@ const STYLE_KEYS: Partial<Record<keyof ChartStyleSettings, StyleKeyDoc>> = {
   watermarkColor: { type: "string", description: "Couleur du filigrane." },
   navigationButtons: { type: "string", enum: ["always", "hover", "hidden"], description: "Boutons de navigation en bas des prix : toujours, au survol, masqués." },
   paneButtons: { type: "string", enum: ["always", "hover", "hidden"], description: "Boutons des en-têtes de panneaux et des lignes d'indicateurs." },
-  colorMode: { type: "string", enum: ["light", "dark"], description: "Mode jour (light) ou nuit (dark) du graphique ; null : suivre le thème du site." },
+  colorMode: { type: "string", enum: ["light", "dark", "auto"], description: "Mode jour (light), nuit (dark) ou auto (jour de 7 h à 19 h, nuit le reste du temps) du graphique ; null : comme le site." },
 };
 const APPEARANCE_KEYS = {
   couleur_hausse: { type: "string", description: "Couleur des bougies haussières (null : celle du thème)." },

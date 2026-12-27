@@ -222,6 +222,8 @@ export type { WorkspaceRailAction } from "./workspace/WorkspaceSideRail";
 export type { DaySeparatorSettings } from "./candlestick/daySeparators";
 export type { ChartAppearanceSettings } from "./candlestick/hooks/useChartAppearance";
 export { CHART_TYPE_STYLE_KEYS, pickChartTypeStyle, type ChartTypeStyle } from "./candlestick/chartStyle";
+// Mode jour / nuit / auto du graphique (Paramètres système → Toile → « Mode ») : de quoi l'appliquer aussi à la page.
+export { autoChartColorMode, chartColorModeOf, CHART_AUTO_DAY_START_HOUR, CHART_AUTO_DAY_END_HOUR, type ChartColorMode, type ChartColorModeSetting } from "./candlestick/chartStyle";
 // Derniers styles des dessins par outil (props `defaultDrawingStyles` / `onDrawingStylesChange`).
 export type { DrawingStylesByTool } from "./candlestick/hooks/useLastDrawingStyles";
 // Styles de dessin enregistrés, par outil (props `defaultDrawingStylePresets` / `onDrawingStylePresetsChange`).

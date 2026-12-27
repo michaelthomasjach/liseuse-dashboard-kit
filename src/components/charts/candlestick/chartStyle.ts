@@ -244,9 +244,10 @@ export interface ChartStyleSettings {
   paneButtons?: ChartButtonsVisibility;
 
   // ── Mode jour / nuit ──
-  /** Mode du graphique : jour, nuit, ou absent pour suivre le thème du site (`hostColorScheme`, sinon la surface
-   *  du thème du kit). Un mode différent de celui du site pose ses propres couleurs de toile par défaut. */
-  colorMode?: ChartColorMode;
+  /** Mode du graphique : jour, nuit, `auto` (jour de 7 h à 19 h à l'heure de l'appareil, nuit le reste du temps), ou
+   *  absent pour suivre le thème du site (`hostColorScheme`, sinon la surface du thème du kit). Un mode différent de
+   *  celui du site pose ses propres couleurs de toile par défaut. */
+  colorMode?: ChartColorModeSetting;
   /** Couleurs choisies dans chaque mode, enregistrées séparément pour le jour et pour la nuit : elles passent devant
    *  les couleurs du même nom posées à la racine (réglages d'avant les modes, valables dans les deux). */
   modeColors?: { light?: ChartModeColors; dark?: ChartModeColors };
@@ -262,6 +263,23 @@ export type ChartButtonsVisibility = "always" | "hover" | "hidden";
 
 /** Mode jour (`light`) ou nuit (`dark`) du graphique. */
 export type ChartColorMode = "light" | "dark";
+
+/** Réglage « Mode du graphique » : jour, nuit ou `auto` (selon l'heure) ; absent, le graphique suit le site. */
+export type ChartColorModeSetting = ChartColorMode | "auto";
+
+/** Mode `auto` : jour de 7 h à 19 h (heure de l'appareil), nuit le reste du temps — comme le mode « Auto » du site. */
+export const CHART_AUTO_DAY_START_HOUR = 7;
+export const CHART_AUTO_DAY_END_HOUR = 19;
+
+/** Le mode qu'affiche `auto` à cette heure. */
+export const autoChartColorMode = (now: Date = new Date()): ChartColorMode =>
+  now.getHours() >= CHART_AUTO_DAY_START_HOUR && now.getHours() < CHART_AUTO_DAY_END_HOUR ? "light" : "dark";
+
+/** Le mode affiché : celui du réglage (`auto` : le mode `auto` de l'heure, `autoChartColorMode()`), sinon celui du site. */
+export function chartColorModeOf(setting: ChartColorModeSetting | undefined, host: ChartColorMode, auto: ChartColorMode = autoChartColorMode()): ChartColorMode {
+  if (setting === "auto") return auto;
+  return setting ?? host;
+}
 
 /** Les réglages de couleur enregistrés par mode (jour / nuit). */
 export const MODE_COLOR_KEYS = [
@@ -408,13 +426,13 @@ function withoutUndefined<T extends object>(obj: T): T {
 
 /** Le style à appliquer dans le mode courant : couleurs par défaut du mode imposé (s'il diffère du site), puis les
  *  réglages enregistrés, puis les couleurs propres au mode. `modeColors` n'y figure plus. */
-export function resolveChartStyle(raw: ChartStyleSettings, host: ChartColorMode, palette: "color" | "eink" = "color"): ChartStyleSettings {
-  const mode = raw.colorMode ?? host;
+export function resolveChartStyle(raw: ChartStyleSettings, host: ChartColorMode, palette: "color" | "eink" = "color", auto: ChartColorMode = autoChartColorMode()): ChartStyleSettings {
+  const mode = chartColorModeOf(raw.colorMode, host, auto);
   const rest: ChartStyleSettings = { ...raw };
   delete rest.modeColors;
   delete rest.surfaceTokens;
   delete rest.resolvedMode;
-  const forced = raw.colorMode !== undefined && raw.colorMode !== host ? MODE_PRESETS[palette][mode] : undefined;
+  const forced = raw.colorMode !== undefined && mode !== host ? MODE_PRESETS[palette][mode] : undefined;
   const bucket: ChartModeColors = { ...raw.modeColors?.[mode] };
   delete bucket.upColor;
   delete bucket.downColor;
@@ -455,11 +473,11 @@ function legacyColorsOf(raw: ChartStyleSettings): ChartModeColors {
  *  les couleurs modifiées vont dans le mode courant, le reste à la racine. La première couleur modifiée recopie les
  *  couleurs d'avant les modes dans les deux modes, pour que l'autre mode garde ce qu'il affichait. Un style rendu tel
  *  quel par `resolveChartStyle` (« Annuler » de la fenêtre) rend son objet enregistré. */
-export function storeChartStyle(raw: ChartStyleSettings, next: ChartStyleSettings, host: ChartColorMode, palette: "color" | "eink" = "color"): ChartStyleSettings {
+export function storeChartStyle(raw: ChartStyleSettings, next: ChartStyleSettings, host: ChartColorMode, palette: "color" | "eink" = "color", auto: ChartColorMode = autoChartColorMode()): ChartStyleSettings {
   const meta = STYLE_META.get(next);
   if (meta) return meta.raw;
-  const current = resolveChartStyle(raw, host, palette);
-  const mode = raw.colorMode ?? host;
+  const current = resolveChartStyle(raw, host, palette, auto);
+  const mode = chartColorModeOf(raw.colorMode, host, auto);
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(next)) {
     if (value === undefined || key === "surfaceTokens" || key === "resolvedMode" || key === "modeColors" || MODE_COLOR_KEY_SET.has(key)) continue;

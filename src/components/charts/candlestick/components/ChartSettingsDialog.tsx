@@ -12,7 +12,7 @@ import { CHART_DISPLAY_MODES } from "../chartModes";
 import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface";
 import type { CandleColorRule } from "../interfaces/CandleColorRule.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
-import type { ChartButtonsVisibility, ChartColorMode, ChartDateFormat, ChartLineStyle, ChartStyleSettings, ChartStyleTemplate, ChartTimeFormat } from "../chartStyle";
+import type { ChartButtonsVisibility, ChartColorMode, ChartColorModeSetting, ChartDateFormat, ChartLineStyle, ChartStyleSettings, ChartStyleTemplate, ChartTimeFormat } from "../chartStyle";
 import { CANVAS_STYLE_KEYS, ChartStyleDefaultsContext, DEFAULT_PANE_HEADER_OPACITY, DEFAULT_RESET_ZOOM_BARS, MODE_COLOR_KEYS, chartStyleMeta, templateStyle } from "../chartStyle";
 import { CandleColorRulesEditor } from "./CandleColorRulesEditor";
 import { ChartFontSizeSettings } from "./ChartFontSizeSettings";
@@ -61,11 +61,20 @@ const TEXT_SIZE_OPTIONS = ["10", "11", "12", "13", "14", "15", "16"].map((v) => 
 
 const AXIS_LABEL_KEYS = ["seriesLabelBg", "seriesLabelText", "seriesLabelBgDown", "seriesLabelTextDown", "crosshairPriceLabelBg", "crosshairPriceLabelText", "crosshairTimeLabelBg", "crosshairTimeLabelText"] as const;
 
-const colorModeOptions = (): { value: ChartColorMode | "auto"; label: string }[] => [
+/** « Comme le site » (défaut, rien d'enregistré) revient au mode choisi dans les paramètres du site. */
+const colorModeOptions = (): { value: ChartColorModeSetting | "site"; label: string }[] => [
+  { value: "site", label: uiText("Comme le site", "Same as the site", "Como el sitio") },
   { value: "light", label: uiText("Jour", "Day", "Día") },
   { value: "dark", label: uiText("Nuit", "Night", "Noche") },
-  { value: "auto", label: uiText("Suivre le thème du site", "Follow the site theme", "Seguir el tema del sitio") },
+  { value: "auto", label: uiText("Auto", "Auto", "Auto") },
 ];
+
+/** Sous le choix du mode : ce que fait le mode choisi. */
+function colorModeHint(setting: ChartColorModeSetting | undefined, host: ChartColorMode): string {
+  if (setting === undefined) return uiText(`Le site est en mode ${host === "dark" ? "nuit" : "jour"}`, `The site is in ${host === "dark" ? "night" : "day"} mode`, `El sitio está en modo ${host === "dark" ? "noche" : "día"}`);
+  if (setting === "auto") return uiText("Jour de 7 h à 19 h, nuit le reste du temps ; passe devant le mode du site", "Day from 7 am to 7 pm, night otherwise; takes over the site mode", "Día de 7 h a 19 h, noche el resto del tiempo; prevalece sobre el modo del sitio");
+  return uiText("Passe devant le mode du site", "Takes over the site mode", "Prevalece sobre el modo del sitio");
+}
 
 const buttonsVisibilityOptions = (): { value: ChartButtonsVisibility; label: string }[] => [
   { value: "always", label: uiText("Toujours visibles", "Always visible", "Siempre visibles") },
@@ -724,10 +733,10 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
       <IllustrationColorsProvider value={{ backgroundGradient: gradient }}>
         {advancedAppearance && (
           <Section title={uiText("Mode", "Mode", "Modo")}>
-            <Row illus="colorMode" label={uiText("Mode du graphique", "Chart mode", "Modo del gráfico")} hint={chartStyle.colorMode === undefined ? uiText(`Le site est en mode ${host === "dark" ? "nuit" : "jour"}`, `The site is in ${host === "dark" ? "night" : "day"} mode`, `El sitio está en modo ${host === "dark" ? "noche" : "día"}`) : undefined}>
-              <div className="lq-chart-settings__segmented" role="radiogroup" aria-label={uiText("Mode jour ou nuit du graphique", "Chart day or night mode", "Modo día o noche del gráfico")}>
+            <Row illus="colorMode" label={uiText("Mode du graphique", "Chart mode", "Modo del gráfico")} hint={colorModeHint(chartStyle.colorMode, host)}>
+              <div className="lq-chart-settings__segmented lq-chart-settings__segmented--wrap" role="radiogroup" aria-label={uiText("Mode jour, nuit ou auto du graphique", "Chart day, night or auto mode", "Modo día, noche o auto del gráfico")}>
                 {colorModeOptions().map((o) => {
-                  const active = (chartStyle.colorMode ?? "auto") === o.value;
+                  const active = (chartStyle.colorMode ?? "site") === o.value;
                   return (
                     <button
                       key={o.value}
@@ -735,7 +744,7 @@ export function ChartSettingsDialog(props: ChartSettingsDialogProps) {
                       role="radio"
                       aria-checked={active}
                       className={["lq-chart-settings__segment", active && "lq-chart-settings__segment--active"].filter(Boolean).join(" ")}
-                      onClick={() => set({ colorMode: o.value === "auto" ? undefined : o.value })}
+                      onClick={() => set({ colorMode: o.value === "site" ? undefined : o.value })}
                     >
                       {o.label}
                     </button>

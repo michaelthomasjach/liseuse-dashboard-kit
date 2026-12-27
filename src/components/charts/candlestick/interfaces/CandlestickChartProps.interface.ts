@@ -599,8 +599,8 @@ export interface CandlestickChartProps {
    *  graphique, en %, réglés à part sur téléphone et sur ordinateur (`ChartStyleSettings.fontScales`). Faux : la
    *  rubrique n'apparaît pas et les tailles enregistrées ne s'appliquent pas. Défaut vrai. */
   fontSizeSettings?: boolean;
-  /** Thème jour / nuit du site qui affiche le graphique. Le choix « Suivre le thème du site » des paramètres système
-   *  (section Toile, « Mode ») le suit, et les couleurs choisies sont enregistrées à part pour le jour et pour la nuit.
+  /** Thème jour / nuit du site qui affiche le graphique. Le choix « Comme le site » des paramètres système
+   *  (section Toile, « Mode ») le suit (Jour, Nuit et Auto passent devant), et les couleurs choisies sont enregistrées à part pour le jour et pour la nuit.
    *  Absent : la surface du thème du kit (`data-lq-surface` de LqThemeProvider). */
   hostColorScheme?: "light" | "dark";
   /** Bouton « ? » d'un indicateur intégré (sélecteur d'indicateurs, légende, en-tête de panneau,

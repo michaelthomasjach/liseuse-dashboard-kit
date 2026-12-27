@@ -193,15 +193,23 @@
 
 .lq-chart-settings__segmented {
   display: inline-flex;
-  padding: 2px;
+  gap: 2px;
+  /* Le fond du choix actif ne touche pas le bord du cadre. */
+  padding: 4px;
   border: 1px solid var(--lq-color-border-subtle);
-  border-radius: var(--lq-radius-sm, 6px);
+  border-radius: var(--lq-radius-md, 8px);
+}
+
+/* Plusieurs choix (mode du graphique) : ils passent à la ligne sur un écran étroit plutôt que de déborder. */
+.lq-chart-settings__segmented--wrap {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .lq-chart-settings__segment {
   padding: 3px 9px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--lq-radius-sm, 6px);
   background: none;
   color: var(--lq-color-text-muted);
   font: inherit;

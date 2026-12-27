@@ -1,6 +1,6 @@
 import type { ChartHeaderAction } from "../interfaces/ChartHeaderAction.interface";
 import { createPortal } from "react-dom";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject, type Dispatch, type SetStateAction } from "react";
 import { Popover } from "../../../forms/Popover";
 import { InertialScroller, isNotchedWheel, wheelDeltaPx } from "../../../primitives/inertialScroll";
 import {
@@ -34,6 +34,7 @@ function flattenTimeframeOptions(entries: TimeframeEntry[] | undefined): Timefra
 }
 import { barRangeLabels as defaultBarRangeLabels, type BarRangeLabels, type BarRangeOption, type BarRangeValue } from "../hooks/useBarRangeSelection";
 import { TemplateControls, type TemplateControlsHandle } from "./TemplateControls";
+import { TimeframeSheet, useTimeframeSheetMedia } from "./TimeframeSheet";
 import { uiText } from "../uiText";
 import { Toggle } from "../../../primitives/Toggle";
 import { getIndicatorLanguage } from "../indicatorLanguage";
@@ -268,6 +269,11 @@ export function ChartHeader({
   const [replayMenuOpen, setReplayMenuOpen] = useState(false);
   const replayMenuAnchorRef = useRef<HTMLButtonElement>(null);
   const { headerRef, compact } = useCompactHeader();
+  // Téléphone au doigt : la liste des unités de temps s'ouvre en feuille depuis le bas, de grandes cases qu'un appui
+  // choisit toujours ; l'étoile des favoris n'y est plus une cible (mode « Favoris » à part). Ordinateur : inchangé.
+  const coarsePhone = useTimeframeSheetMedia();
+  const tfSheet = phone && coarsePhone;
+  const closeTf = useCallback(() => setTfOpen(() => false), [setTfOpen]);
   // « Replay » de la fenêtre active va dans la barre du haut de l'espace de travail (emplacement
   // `.lq-ws-top__replay-slot`), à gauche des alertes ; sans barre du haut il reste dans l'en-tête.
   // Téléphone : l'ouverture, le cours et la variation du jour de la fenêtre active vont au bout de la rangée des onglets
@@ -360,7 +366,21 @@ export function ChartHeader({
               <ChevronDownIcon size={12} />
             </button>
           )}
-          <Popover open={tfOpen} onClose={() => setTfOpen(() => false)} anchorRef={tfAnchorRef} placement="bottom">
+          {tfSheet && (
+            <TimeframeSheet
+              open={tfOpen}
+              onClose={closeTf}
+              groups={timeframes.map((entry) => ({
+                label: isTimeframeGroup(entry) ? entry.group : undefined,
+                options: (isTimeframeGroup(entry) ? entry.options : [entry]).map((o) => ({ value: o.value, label: o.label, short: o.shortLabel ?? shortTimeframeLabel(o.label) })),
+              }))}
+              current={timeframe}
+              favorites={onToggleFavoriteTimeframe ? favoriteTimeframes : undefined}
+              onSelect={(v) => onTimeframeChange?.(v)}
+              onToggleFavorite={onToggleFavoriteTimeframe}
+            />
+          )}
+          <Popover open={tfOpen && !tfSheet} onClose={() => setTfOpen(() => false)} anchorRef={tfAnchorRef} placement="bottom">
             <div className={["lq-chart__timeframe-menu", favoriteTimeframes && "lq-chart__tf-menu"].filter(Boolean).join(" ")}>
               {timeframes.map((entry) => {
                 const options = isTimeframeGroup(entry) ? entry.options : [entry];

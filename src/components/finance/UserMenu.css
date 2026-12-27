@@ -155,3 +155,9 @@
   margin-right: 4px;
   transform-origin: right top;
 }
+
+/* Téléphone au doigt : même bouton, même place, zone de toucher élargie de quelques pixels autour. */
+@media (pointer: coarse) and (max-width: 900px) {
+  .lq-user-menu__trigger { position: relative; }
+  .lq-user-menu__trigger::after { content: ""; position: absolute; inset: -6px -3px; }
+}

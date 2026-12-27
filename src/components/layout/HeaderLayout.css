@@ -257,3 +257,10 @@
 .lq-header-layout__bar--measuring :is(.lq-header-layout__logo, .lq-header-layout__nav-item) {
   white-space: nowrap;
 }
+
+/* Téléphone au doigt : le bouton du menu garde sa taille et sa place, sa zone de toucher déborde de 4 px de chaque côté
+   et prend la hauteur de la barre. */
+@media (pointer: coarse) and (max-width: 900px) {
+  .lq-header-layout__menu-button { position: relative; }
+  .lq-header-layout__menu-button::after { content: ""; position: absolute; inset: -8px -4px; }
+}

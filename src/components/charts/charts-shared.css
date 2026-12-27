@@ -6722,3 +6722,114 @@ button.lq-chart__legend-item {
   .lq-chart__axis-corner .lq-chart__session-toggle { width: auto; min-width: 32px; font-size: 0.7rem; }
   .lq-chart__axis-corner .lq-chart__log-toggle::after { inset: -8px -3px; }
 }
+
+/* Téléphone au doigt : la liste des unités de temps devient une feuille qui monte du bas de l'écran (TimeframeSheet).
+   Des cases de 52 px sur quatre colonnes, dont toute la surface choisit l'unité ; l'étoile n'y est qu'un repère dessiné
+   (`pointer-events: none`), les favoris se règlent dans le mode « Favoris ». */
+.lq-tf-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 3050;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.lq-tf-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #000 45%, transparent);
+  animation: lq-tf-sheet-fade 180ms ease-out;
+}
+.lq-tf-sheet__panel {
+  position: relative;
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 12px calc(14px + env(safe-area-inset-bottom));
+  color: var(--lq-color-text);
+  background: var(--lq-color-panel);
+  border-radius: 18px 18px 0 0;
+  box-shadow: var(--lq-shadow-modal);
+  animation: lq-tf-sheet-up 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lq-tf-sheet__grab {
+  width: 36px;
+  height: 4px;
+  margin: 6px auto 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--lq-color-text) 22%, transparent);
+}
+.lq-tf-sheet__head { display: flex; align-items: center; gap: 6px; min-height: 52px; padding-left: 4px; }
+.lq-tf-sheet__title { flex: 1 1 auto; min-width: 0; font-size: 1.02rem; font-weight: var(--lq-font-weight-semibold, 600); }
+.lq-tf-sheet__edit,
+.lq-tf-sheet__close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  font: inherit;
+  color: var(--lq-color-text);
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.lq-tf-sheet__edit {
+  padding: 0 16px;
+  font-size: 0.9rem;
+  font-weight: var(--lq-font-weight-semibold, 600);
+  background: color-mix(in srgb, var(--lq-color-text) 8%, transparent);
+  border-radius: 999px;
+}
+.lq-tf-sheet__edit--on { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }
+.lq-tf-sheet__close { width: 44px; color: var(--lq-color-text-muted); background: none; border-radius: 50%; }
+.lq-tf-sheet__close:active { background: color-mix(in srgb, var(--lq-color-text) 10%, transparent); }
+.lq-tf-sheet__hint { margin: 0 4px 6px; font-size: 0.85rem; color: var(--lq-color-text-muted); }
+.lq-tf-sheet__group-label {
+  padding: 10px 4px 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--lq-color-text-muted);
+}
+.lq-tf-sheet__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.lq-tf-sheet__cell {
+  position: relative;
+  min-height: 52px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: var(--lq-font-weight-semibold, 600);
+  color: var(--lq-color-text);
+  background: color-mix(in srgb, var(--lq-color-text) 7%, transparent);
+  border: none;
+  border-radius: var(--lq-radius-md);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.lq-tf-sheet__cell:active { background: color-mix(in srgb, var(--lq-color-text) 15%, transparent); }
+.lq-tf-sheet__cell--selected,
+.lq-tf-sheet__cell--selected:active { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }
+.lq-tf-sheet__cell--editing.lq-tf-sheet__cell--fav { background: color-mix(in srgb, var(--lq-color-amber, #e3a008) 20%, transparent); }
+.lq-tf-sheet__star {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  display: inline-flex;
+  color: var(--lq-color-amber, #e3a008);
+  pointer-events: none;
+}
+.lq-tf-sheet__cell--fav .lq-tf-sheet__star svg { fill: currentColor; }
+.lq-tf-sheet__cell--selected .lq-tf-sheet__star { color: var(--lq-color-accent-contrast); }
+.lq-tf-sheet__cell--editing:not(.lq-tf-sheet__cell--fav) .lq-tf-sheet__star { color: var(--lq-color-text-muted); }
+.lq-root[data-lq-palette="eink"] .lq-tf-sheet__panel { border-radius: 0; animation: none; }
+@keyframes lq-tf-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes lq-tf-sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .lq-tf-sheet__panel, .lq-tf-sheet__backdrop { animation: none; }
+}

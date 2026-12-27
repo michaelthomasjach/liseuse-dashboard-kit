@@ -1830,6 +1830,13 @@
    et icônes de 20 px, lisibles et faciles à toucher. */
 .lq-chart-workspace--mobile .lq-chart-workspace__mobile-bottomnav-item { font-size: 0.65rem; }
 .lq-chart-workspace--mobile .lq-chart-workspace__mobile-bottomnav-item svg { width: 20px; height: 20px; }
+/* Téléphone au doigt : aucune case de la barre du bas sous 44 px de large (« Listes » et « IA » en faisaient 31 à 35).
+   Même place : les cases restent égales quand la barre a de la place ; serrée, chacune garde au moins la largeur de
+   son libellé, l'icône portant le minimum (20 px + 2 × 11 px de marge), et la marge des côtés passe de 4 à 1 px. */
+@media (pointer: coarse) and (max-width: 900px) {
+  .lq-chart-workspace--mobile .lq-chart-workspace__mobile-bottomnav-item { padding-inline: 1px; }
+  .lq-chart-workspace--mobile .lq-chart-workspace__mobile-bottomnav-item > :is(svg, .lq-chart-workspace__mobile-bottomnav-icon) { margin-inline: 11px; }
+}
 
 .lq-chart-workspace--mobile .lq-chart-workspace__side-panel-title,
 .lq-chart-workspace--mobile .lq-chart-workspace__watchlist-row-main {

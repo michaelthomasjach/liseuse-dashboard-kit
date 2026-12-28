@@ -185,7 +185,12 @@ const PERIOD_PRESETS: SeasonalityPreset[] = [
   { id: "post-covid", group: "periods", label: T("Post-COVID", "Post-COVID", "Post-COVID"), title: T("Depuis 2022", "From 2022 on", "Desde 2022") },
   { id: "gfc", group: "periods", label: T("Crise financière 2008", "2008 financial crisis", "Crisis financiera de 2008"), title: T("2007 à 2009", "2007 to 2009", "De 2007 a 2009") },
   { id: "us-recession", group: "periods", label: T("Récessions US", "US recessions", "Recesiones de EE. UU."), title: T("Années avec au moins un mois de récession américaine datée par le NBER (2001, 2008, 2009, 2020…)", "Years with at least one month of US recession as dated by the NBER (2001, 2008, 2009, 2020…)", "Años con al menos un mes de recesión en EE. UU. según el NBER (2001, 2008, 2009, 2020…)") },
-  { id: "recent", group: "periods", label: T("5 dernières années", "Last 5 years", "Últimos 5 años"), title: T("Les cinq années les plus récentes de l'historique", "The five most recent years of the history", "Los cinco años más recientes del historial") },
+  ...[5, 10, 20].map((n): SeasonalityPreset => ({
+    id: `recent-${n}`,
+    group: "periods",
+    label: T(`${n} dernières années`, `Last ${n} years`, `Últimos ${n} años`),
+    title: T(`Les ${n} années les plus récentes de l'historique`, `The ${n} most recent years of the history`, `Los ${n} años más recientes del historial`),
+  })),
 ];
 
 const RATE_PRESETS_US: SeasonalityPreset[] = [
@@ -248,7 +253,8 @@ const inTable = (table: number[]) => (y: number) => table.includes(y);
 export function presetYears(id: string, ctx: PresetContext): number[] {
   const { availableYears, currentYear, returns } = ctx;
   const complete = (y: number) => y < currentYear;
-  const recentCutoff = availableYears[Math.max(0, availableYears.length - 5)];
+  // « N dernières années » : rien quand l'historique n'en compte pas plus de N (le préréglage reviendrait à « Toutes »).
+  const recent = (n: number) => (y: number) => availableYears.length > n && y >= availableYears[availableYears.length - n];
   const tests: Record<string, (y: number) => boolean> = {
     "us-election": isUSPresidentialElectionYear,
     "us-post": isUSPostElectionYear,
@@ -269,7 +275,9 @@ export function presetYears(id: string, ctx: PresetContext): number[] {
     "post-covid": (y) => y >= 2022,
     gfc: (y) => y >= 2007 && y <= 2009,
     "us-recession": inTable(US_RECESSION_YEARS),
-    recent: (y) => recentCutoff !== undefined && y >= recentCutoff,
+    "recent-5": recent(5),
+    "recent-10": recent(10),
+    "recent-20": recent(20),
     "fed-hikes": inTable(FED_HIKE_YEARS),
     "fed-cuts": inTable(FED_CUT_YEARS),
     "ecb-hikes": inTable(ECB_HIKE_YEARS),

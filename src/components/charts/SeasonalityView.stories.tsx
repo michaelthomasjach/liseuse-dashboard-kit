@@ -4,7 +4,7 @@ import { fn } from "storybook/test";
 import { BarChart } from "./BarChart";
 import { SeasonalityView } from "./SeasonalityView";
 import { computeSeasonality } from "./internal/seasonality";
-import { BOUGIES_KAPA, BOUGIES_NOVA, MOIS_COURTS } from "../../test-data/storyDemoData";
+import { BOUGIES_KAPA, BOUGIES_LONGUES, BOUGIES_NOVA, MOIS_COURTS } from "../../test-data/storyDemoData";
 import { CODE_LISIBLE, SOURCE_ABREGEE, pourcent } from "../../test-data/storyChartFormat";
 
 /**
@@ -59,6 +59,18 @@ export const FranceFilters: Story = {
     docs: {
       description: {
         story: "`country=\"FR\"` : le filtre d'années (icône calendrier du rail) propose les élections françaises, européennes et américaines, les périodes (COVID, crise de 2008, récessions), les cycles de la Fed et de la BCE, et la performance du symbole. Plusieurs préréglages se combinent en union ou en intersection ; la moyenne ne porte que sur les années cochées.",
+      },
+    },
+  },
+};
+
+export const LongHistory: Story = {
+  name: "Historique long",
+  args: { data: BOUGIES_LONGUES, symbol: "LONG", country: "US" },
+  parameters: {
+    docs: {
+      description: {
+        story: "Trente-six ans de séances (fictives) : en « Années indépendantes », seules les 10 dernières années sont tracées, la légende propose d'afficher les plus anciennes. Le filtre d'années liste les plus récentes en tête et propose « 5 / 10 / 20 dernières années ». Les paramètres de la vue permettent de tracer la médiane au lieu de la moyenne.",
       },
     },
   },

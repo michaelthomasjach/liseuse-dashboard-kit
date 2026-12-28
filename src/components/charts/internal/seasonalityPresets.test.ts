@@ -31,6 +31,20 @@ describe("saisonnalité : régions proposées selon le pays du symbole", () => {
   });
 });
 
+describe("saisonnalité : historique long (depuis 1970)", () => {
+  const long = ctx(range(1970, 2026));
+  it("les préréglages couvrent les années anciennes", () => {
+    expect(presetYears("us-election", long).slice(0, 3)).toEqual([1972, 1976, 1980]);
+    expect(presetYears("fr-presidential", long)).toEqual([1974, 1981, 1988, 1995, 2002, 2007, 2012, 2017, 2022]);
+    expect(presetYears("fr-legislative", long).slice(0, 4)).toEqual([1973, 1978, 1981, 1986]);
+    expect(presetYears("de-bundestag", long).slice(0, 3)).toEqual([1972, 1976, 1980]);
+    expect(presetYears("eu-parliament", long)[0]).toBe(1979);
+    expect(presetYears("gb-general", long).slice(0, 3)).toEqual([1970, 1974, 1979]);
+    expect(presetYears("us-recession", long).slice(0, 6)).toEqual([1970, 1973, 1974, 1975, 1980, 1981]);
+    expect(presetYears("pre-covid", long)).toHaveLength(50);
+  });
+});
+
 describe("saisonnalité : années de chaque préréglage", () => {
   const c = ctx(Y);
   it("cycle présidentiel américain", () => {
@@ -60,7 +74,11 @@ describe("saisonnalité : années de chaque préréglage", () => {
     expect(presetYears("gfc", c)).toEqual([2007, 2008, 2009]);
     expect(presetYears("us-recession", c)).toEqual([2001, 2008, 2009, 2020]);
     expect(presetYears("us-recession", ctx(range(1985, 1995)))).toEqual([1990, 1991]);
-    expect(presetYears("recent", c)).toEqual([2022, 2023, 2024, 2025, 2026]);
+    expect(presetYears("recent-5", c)).toEqual([2022, 2023, 2024, 2025, 2026]);
+    expect(presetYears("recent-10", c)).toEqual(range(2017, 2026));
+    expect(presetYears("recent-20", c)).toEqual(range(2007, 2026));
+    // Pas plus d'années que N dans l'historique : le préréglage n'a pas lieu d'être.
+    expect(presetYears("recent-10", ctx(range(2020, 2026)))).toEqual([]);
   });
   it("cycles de taux : Fed et BCE (variation nette sur l'année)", () => {
     expect(presetYears("fed-hikes", ctx(range(2014, 2026)))).toEqual([2015, 2016, 2017, 2018, 2022, 2023]);

@@ -38,6 +38,9 @@ export interface SeasonalityBucket {
    *  already finished counts at its year-end value in the ordinals past its last session, so the
    *  tail of December is not averaged over a different set of years (see `computeSeasonality`). */
   average: number;
+  /** Médiane des mêmes valeurs que `average` (même report des années finies en fin d'année) : moins tirée par une
+   *  année extrême (+5000 % du bitcoin en 2013) que la moyenne. */
+  median: number;
   occurrences: SeasonalityOccurrence[];
 }
 
@@ -144,12 +147,40 @@ function bucketLabel(index: number, granularity: SeasonalityGranularity): string
  * shared (-1, 0%) anchor before diverging into its own real buckets. Skipped for "year"
  * granularity, whose single real bucket is meant to read as one summary number, not a line.
  */
+/** Médiane d'une liste non vide. */
+function medianOf(values: number[]): number {
+  const sorted = values.slice().sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** Jour de janvier au-delà duquel la première année de l'historique est jugée entamée (premier jour de bourse au plus
+ *  tard vers le 4 janvier ; marge pour un historique qui commence au premier jour ouvré après les fêtes). */
+const FULL_YEAR_FIRST_DAY = 10;
+
+/**
+ * Retire la première année de l'historique quand elle commence en cours d'année (cotation ouverte en octobre,
+ * historique qui démarre en mars…) : la saisonnalité compte les séances de chaque année depuis sa première, une année
+ * entamée en octobre aurait placé ses séances d'octobre sur celles de janvier des autres années. Gardée si c'est la
+ * seule année. Bougies triées par date, comme partout ailleurs.
+ */
+export function withoutPartialFirstYear(candles: Candle[]): Candle[] {
+  const first = candles[0];
+  if (!first) return candles;
+  const year = first.date.getUTCFullYear();
+  const partial = first.date.getUTCMonth() > 0 || first.date.getUTCDate() > FULL_YEAR_FIRST_DAY;
+  if (!partial) return candles;
+  const rest = candles.filter((c) => c.date.getUTCFullYear() > year);
+  return rest.length ? rest : candles;
+}
+
 export function computeSeasonality(
-  data: Candle[],
+  rawData: Candle[],
   granularity: SeasonalityGranularity,
   excludedYears?: ReadonlySet<number> | number[]
 ): SeasonalityResult {
   const excluded = excludedYears instanceof Set ? excludedYears : new Set(excludedYears ?? []);
+  const data = withoutPartialFirstYear(rawData);
 
   // Grouped by year first (not bucketed directly) since each year needs its own reference (its
   // own first close) before any of its candles can be turned into a bucket value.
@@ -213,7 +244,7 @@ export function computeSeasonality(
     const referenceOccurrences = Array.from(contributingYears)
       .sort((a, b) => a - b)
       .map((year) => ({ year, value: 0 }));
-    buckets.push({ index: -1, label: "Réf.", average: 0, occurrences: referenceOccurrences });
+    buckets.push({ index: -1, label: "Réf.", average: 0, median: 0, occurrences: referenceOccurrences });
   }
   for (let idx = 0; idx < bucketCount; idx++) {
     const occurrences = occurrencesByBucket[idx];
@@ -224,16 +255,12 @@ export function computeSeasonality(
     // on the last session of December. A year that has *finished* stays at its year-end value for
     // the remaining ordinals, so every bucket averages over the same finished years. `occurrences`
     // keeps only real sessions: each year's own line still stops where its data does.
-    let sum = occurrences.reduce((total, o) => total + o.value, 0);
-    let count = occurrences.length;
+    const values = occurrences.map((o) => o.value);
     for (const end of finishedYearEnds) {
-      if (end.lastIndex < idx) {
-        sum += end.value;
-        count += 1;
-      }
+      if (end.lastIndex < idx) values.push(end.value);
     }
-    const average = sum / count;
-    buckets.push({ index: idx, label: bucketLabel(idx, granularity), average, occurrences });
+    const average = values.reduce((total, v) => total + v, 0) / values.length;
+    buckets.push({ index: idx, label: bucketLabel(idx, granularity), average, median: medianOf(values), occurrences });
   }
 
   return { granularity, buckets, years: Array.from(contributingYears).sort((a, b) => a - b) };

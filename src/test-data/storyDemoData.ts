@@ -246,6 +246,8 @@ function bougies(annees: number, depart: number, seed: number): Candle[] {
 export const BOUGIES_NOVA = bougies(7, 42, 2026);
 /** Kapalia — fictive — sur trois ans. */
 export const BOUGIES_KAPA = bougies(3, 118, 404);
+/** Trente-six ans de séances fictives (depuis 1990) : historique long de la saisonnalité. */
+export const BOUGIES_LONGUES = bougies(36, 20, 1990);
 
 const jourOuvre = (y: number, m: number, d: number) => {
   const date = new Date(Date.UTC(y, m, d));

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { CURRENT_YEAR_COLORS, dailyCandles, formatDayBucket, seasonalityYearColor } from "./SeasonalityView";
-import { computeSeasonality } from "./internal/seasonality";
+import { computeSeasonality, withoutPartialFirstYear } from "./internal/seasonality";
 import { contrastRatio } from "../forms/themedColor";
 import type { Candle } from "./CandlestickChart";
 
@@ -114,5 +114,36 @@ describe("Saisonnalité : filtre d'années par préréglages", () => {
     expect(view).toMatch(/aria-pressed=\{active\}/);
     const chart = readFileSync(resolve(__dirname, "CandlestickChart.tsx"), "utf8");
     expect(chart).toMatch(/<SeasonalityView [^>]*country=\{seasonalityCountry\}/);
+  });
+});
+
+describe("Saisonnalité : historique long", () => {
+  const day = (iso: string, close: number): Candle => ({ date: new Date(iso), open: close, high: close, low: close, close });
+
+  it("une première année entamée en cours d'année (cotation ouverte en octobre) n'est pas comptée", () => {
+    const data = [day("1985-10-01T00:00:00Z", 100), day("1985-12-31T00:00:00Z", 120), day("1986-01-02T00:00:00Z", 100), day("1986-01-03T00:00:00Z", 105)];
+    expect(withoutPartialFirstYear(data).map((c) => c.date.getUTCFullYear())).toEqual([1986, 1986]);
+    expect(computeSeasonality(data, "day", new Set()).years).toEqual([1986]);
+    // Première année commencée début janvier, ou seule année : gardée.
+    expect(withoutPartialFirstYear([day("1970-01-02T00:00:00Z", 1), day("1971-01-04T00:00:00Z", 1)])).toHaveLength(2);
+    expect(withoutPartialFirstYear([day("2026-06-01T00:00:00Z", 1), day("2026-06-02T00:00:00Z", 1)])).toHaveLength(2);
+  });
+
+  it("médiane à côté de la moyenne : une année extrême ne la tire pas", () => {
+    const data = [
+      day("2020-01-02T00:00:00Z", 100), day("2020-01-03T00:00:00Z", 101), // +1 %
+      day("2021-01-04T00:00:00Z", 100), day("2021-01-05T00:00:00Z", 102), // +2 %
+      day("2022-01-03T00:00:00Z", 100), day("2022-01-04T00:00:00Z", 1000), // +900 %
+    ];
+    const bucket = computeSeasonality(data, "day", new Set()).buckets.find((b) => b.index === 1)!;
+    expect(bucket.average).toBeCloseTo(301);
+    expect(bucket.median).toBeCloseTo(2);
+  });
+
+  it("vue « Années indépendantes » : les 10 dernières années par défaut, les plus anciennes à la demande ; années les plus récentes en tête du filtre", () => {
+    const src = readFileSync(resolve(__dirname, "SeasonalityView.tsx"), "utf8");
+    expect(src).toMatch(/const RECENT_YEAR_LINES = 10;/);
+    expect(src).toMatch(/\? shownYears\s+\.filter\(\(year\) => !hiddenYears\.has\(year\)\)/);
+    expect(src).toMatch(/availableYears\.slice\(\)\.reverse\(\)\.map\(\(year\) =>/);
   });
 });

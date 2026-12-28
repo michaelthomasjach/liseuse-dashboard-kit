@@ -6968,3 +6968,16 @@ button.lq-chart__legend-item {
 .lq-chart__season-filter--mobile .lq-chart__season-chip {
   padding: 6px 12px;
 }
+
+/* Légende des années de la saisonnalité : « + N années plus anciennes » / « Seulement les 10 dernières années ». */
+.lq-chart__season-older {
+  font-family: inherit;
+  font-size: 0.75rem;
+  color: var(--lq-color-text-muted);
+  background: none;
+  cursor: pointer;
+}
+
+.lq-chart__season-older:hover {
+  color: var(--lq-color-text);
+}

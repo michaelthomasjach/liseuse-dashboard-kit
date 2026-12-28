@@ -5,7 +5,7 @@ import { combinePresetYears, GROUP_LABELS, presetYears, REGION_LABELS, seasonali
 import { uiTable, uiText } from "./candlestick/uiText";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Candle } from "./CandlestickChart";
-import { computeSeasonality, type SeasonalityBucket } from "./internal/seasonality";
+import { computeSeasonality, withoutPartialFirstYear, type SeasonalityBucket } from "./internal/seasonality";
 import { LineAreaChart, type LineAreaChartHandle, type ChartSeries, type ChartPoint } from "./LineAreaChart";
 import { Popover } from "../forms/Popover";
 import { Checkbox } from "../forms/Checkbox";
@@ -104,6 +104,9 @@ type SeasonalityViewMode = "independent" | "current";
 // pastel lines sharing one small chart read as a *set* without any one of them fighting for
 // attention — only the current year (drawn thicker, see `series` below) is meant to stand out.
 // Literal hex, not a CSS var: a native `<input type="color">` can't open on a `var()` reference.
+/** « Années indépendantes » : nombre de courbes d'années tracées par défaut (les plus récentes). */
+const RECENT_YEAR_LINES = 10;
+
 const YEAR_PASTEL_COLORS = ["#a8c3e8", "#a8d8b8", "#f0c99a", "#e8b4c8", "#c9b8e8", "#9ed9d3"];
 
 /** Couleur par défaut de la courbe de l'année en cours, dans les deux vues (« Année en cours » et « Années
@@ -206,7 +209,9 @@ export interface SeasonalityViewProps {
  * (`embedded`) since it's nested inside CandlestickChart's own bordered root.
  */
 export function SeasonalityView({ data: rawData, loading = false, country, symbol, onBack, showHeader = true, height: totalHeight = 380, heightIncludesHeader = false, mobile = false, panInertia = true, className }: SeasonalityViewProps) {
-  const data = useMemo(() => dailyCandles(rawData), [rawData]);
+  // Sans la première année quand elle commence en cours d'année (voir withoutPartialFirstYear) : elle ne compte pas
+  // dans la moyenne, elle n'apparaît pas non plus dans la liste des années.
+  const data = useMemo(() => withoutPartialFirstYear(dailyCandles(rawData)), [rawData]);
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
   useLayoutEffect(() => {
@@ -270,6 +275,11 @@ export function SeasonalityView({ data: rawData, loading = false, country, symbo
   const railItemsRef = useRef<HTMLDivElement>(null);
   const [fillUnderCurve, setFillUnderCurve] = useState(false);
   const [fillBetweenCurves, setFillBetweenCurves] = useState(false);
+  // Courbe de synthèse : moyenne (défaut) ou médiane des années, moins tirée par une année extrême.
+  const [centralStat, setCentralStat] = useState<"mean" | "median">("mean");
+  // « Années indépendantes » sur un long historique : seules les RECENT_YEAR_LINES dernières années sont tracées par
+  // défaut (une cinquantaine de courbes ne se lisent plus) ; la légende propose d'afficher les plus anciennes.
+  const [showOlderYears, setShowOlderYears] = useState(false);
 
   const result = useMemo(() => computeSeasonality(data, "day", excludedYears), [data, excludedYears]);
   const includedCount = availableYears.length - excludedYears.size;
@@ -304,11 +314,15 @@ export function SeasonalityView({ data: rawData, loading = false, country, symbo
   // Whichever years currently render as their own individual line — exactly the set the "Années
   // affichées" list below manages — regardless of `hiddenYears` (a hidden year stays listed, with
   // its own eye toggled off, so it can be brought back).
-  const managedYears: number[] = viewMode === "independent" ? result.years : hasCurrentYear ? [currentYear] : [];
+  const olderYearsCutoff = result.years.length > RECENT_YEAR_LINES ? result.years[result.years.length - RECENT_YEAR_LINES] : -Infinity;
+  const olderYearsCount = result.years.filter((y) => y < olderYearsCutoff).length;
+  const shownYears = showOlderYears ? result.years : result.years.filter((y) => y >= olderYearsCutoff);
+  const managedYears: number[] = viewMode === "independent" ? shownYears : hasCurrentYear ? [currentYear] : [];
+  const yearCountLabel = `${result.years.length} année${result.years.length > 1 ? "s" : ""}${excludedYears.size > 0 ? " cochée" + (result.years.length > 1 ? "s" : "") : ""}`;
 
   const series: ChartSeries[] =
     viewMode === "independent"
-      ? result.years
+      ? shownYears
           .filter((year) => !hiddenYears.has(year))
           .map((year) => ({
             id: `year-${year}`,
@@ -322,9 +336,9 @@ export function SeasonalityView({ data: rawData, loading = false, country, symbo
       : [
           {
             id: "seasonality",
-            label: `Moyenne (${result.years.length} année${result.years.length > 1 ? "s" : ""}${excludedYears.size > 0 ? " cochée" + (result.years.length > 1 ? "s" : "") : ""})`,
-            tag: "Moyenne",
-            data: result.buckets.map((b) => ({ x: b.index, y: b.average })),
+            label: `${centralStat === "median" ? "Médiane" : "Moyenne"} (${yearCountLabel})`,
+            tag: centralStat === "median" ? "Médiane" : "Moyenne",
+            data: result.buckets.map((b) => ({ x: b.index, y: centralStat === "median" ? b.median : b.average })),
           },
           ...(hasCurrentYear && !hiddenYears.has(currentYear)
             ? [
@@ -595,7 +609,7 @@ export function SeasonalityView({ data: rawData, loading = false, country, symbo
                     <div className="lq-chart__season-filter-section" role="group" aria-label={uiText("Années", "Years", "Años")}>
                       <div className="lq-chart__season-filter-title">{uiText("Années", "Years", "Años")}</div>
                       <div className="lq-chart__season-filter-years">
-                        {availableYears.map((year) => (
+                        {availableYears.slice().reverse().map((year) => (
                           <Checkbox key={year} checked={!excludedYears.has(year)} onChange={() => toggleYear(year)} label={String(year)} />
                         ))}
                       </div>
@@ -652,7 +666,15 @@ export function SeasonalityView({ data: rawData, loading = false, country, symbo
             className={["lq-chart__indicator-legend", measureActive && "lq-chart__indicator-legend--inert"].filter(Boolean).join(" ")}
             style={{ position: "absolute", top: 8, left: TOOLS_RAIL_WIDTH + 8, zIndex: 6 }}
           >
-            {managedYears.map((year) => {
+            {/* En tête : la légende est coupée en bas du tracé quand elle compte beaucoup d'années. */}
+            {viewMode === "independent" && olderYearsCount > 0 && (
+              <button type="button" className="lq-chart__indicator-legend-item lq-chart__season-older" onClick={() => setShowOlderYears((v) => !v)}>
+                {showOlderYears
+                  ? uiText(`Seulement les ${RECENT_YEAR_LINES} dernières années`, `Only the last ${RECENT_YEAR_LINES} years`, `Solo los últimos ${RECENT_YEAR_LINES} años`)
+                  : uiText(`+ ${olderYearsCount} années plus anciennes`, `+ ${olderYearsCount} older years`, `+ ${olderYearsCount} años más antiguos`)}
+              </button>
+            )}
+            {managedYears.slice().reverse().map((year) => {
               const hidden = hiddenYears.has(year);
               const label = `${year}${year === currentYear ? " (en cours)" : ""}`;
               return (
@@ -801,9 +823,27 @@ export function SeasonalityView({ data: rawData, loading = false, country, symbo
               use in `series`/`fillBetween`) — a shared note here instead of repeating it on each
               checkbox's own label, which is a plain string everywhere else this component is
               used (see ChartSettingsModals' own Checkbox calls). */}
-          <p className="lq-chart__indicator-picker-empty">Les deux réglages ci-dessous ne s'appliquent qu'en mode Année en cours.</p>
+          <p className="lq-chart__indicator-picker-empty">Ces réglages ne s'appliquent qu'en mode Année en cours.</p>
           <Checkbox checked={fillUnderCurve} onChange={() => setFillUnderCurve((v) => !v)} label="Colorer l'aire entre la courbe et l'axe 0%" />
           <Checkbox checked={fillBetweenCurves} onChange={() => setFillBetweenCurves((v) => !v)} label="Colorer l'aire entre les deux courbes" />
+          <div className="lq-field">
+            <span className="lq-field__label">{uiText("Courbe des années", "Years curve", "Curva de los años")}</span>
+            <div className="lq-chart__season-combine" style={{ marginLeft: 0, alignSelf: "flex-start" }} role="radiogroup" aria-label={uiText("Courbe des années", "Years curve", "Curva de los años")}>
+              {(["mean", "median"] as const).map((stat) => (
+                <button
+                  key={stat}
+                  type="button"
+                  role="radio"
+                  aria-checked={centralStat === stat}
+                  className={["lq-chart__season-chip", centralStat === stat && "is-active"].filter(Boolean).join(" ")}
+                  title={stat === "median" ? uiText("Moins sensible à une année extrême", "Less sensitive to an extreme year", "Menos sensible a un año extremo") : undefined}
+                  onClick={() => setCentralStat(stat)}
+                >
+                  {stat === "mean" ? uiText("Moyenne", "Mean", "Media") : uiText("Médiane", "Median", "Mediana")}
+                </button>
+              ))}
+            </div>
+          </div>
         </Modal>
       )}
     </div>

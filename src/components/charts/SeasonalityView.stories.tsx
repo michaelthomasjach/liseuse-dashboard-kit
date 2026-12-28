@@ -52,6 +52,18 @@ export const Default: Story = {
   },
 };
 
+export const FranceFilters: Story = {
+  name: "Filtre d'années d'un indice français",
+  args: { country: "FR", symbol: "NOVA" },
+  parameters: {
+    docs: {
+      description: {
+        story: "`country=\"FR\"` : le filtre d'années (icône calendrier du rail) propose les élections françaises, européennes et américaines, les périodes (COVID, crise de 2008, récessions), les cycles de la Fed et de la BCE, et la performance du symbole. Plusieurs préréglages se combinent en union ou en intersection ; la moyenne ne porte que sur les années cochées.",
+      },
+    },
+  },
+};
+
 export const ShortHistory: Story = {
   name: "Historique court",
   args: { data: BOUGIES_KAPA, symbol: "KAPA" },

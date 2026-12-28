@@ -215,6 +215,10 @@ export interface CandlestickChartProps {
    *  site y charge l'historique journalier complet du symbole. Sans lui, la vue prend `data`, regroupée par jour.
    *  Un échec revient à `data`. */
   loadSeasonalityData?: () => Promise<Candle[]>;
+  /** Pays du symbole pour la vue Saisonnalité (code ISO à deux lettres, « EU » pour la zone euro, « WORLD » ou rien
+   *  pour un actif mondial) : le filtre d'années y propose les élections de ce pays et de sa région en plus de celles
+   *  des États-Unis (CAC 40 → France, Union européenne, États-Unis), et les cycles de la BCE pour la zone euro. */
+  seasonalityCountry?: string | null;
   /** Shows a header button that arms "bar replay": moving the pointer over the chart dims
    *  everything to its right, a click freezes that point as a cutoff — hiding everything past it
    *  (candles, volume, indicators) without moving anything still visible — and swaps the button

@@ -6864,3 +6864,107 @@ button.lq-chart__legend-item {
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* Filtre d'années de la saisonnalité : préréglages groupés par section (élections par région, périodes, cycles de
+   taux, performance), puis la grille des années. Corps défilant plus haut que celui d'un DropdownPanel ordinaire,
+   pour une trentaine d'années et une vingtaine de préréglages. Préréglage actif : fond teinté, sans contour ni
+   soulignement ; chaque fond reste à distance des bords de son conteneur (marge intérieure, angles arrondis). */
+.lq-chart__season-filter .lq-dropdown-panel__body {
+  max-height: min(60vh, 460px);
+  gap: var(--lq-space-3);
+  padding: var(--lq-space-2);
+}
+
+.lq-chart__season-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--lq-space-2);
+}
+
+.lq-chart__season-combine {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: var(--lq-radius-md);
+  background-color: var(--lq-color-hover);
+}
+
+.lq-chart__season-filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lq-chart__season-filter-title {
+  padding: 0 4px;
+  font-size: 0.7rem;
+  font-weight: var(--lq-font-weight-semibold, 600);
+  color: var(--lq-color-text-muted);
+}
+
+.lq-chart__season-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lq-chart__season-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: var(--lq-font-weight-semibold, 600);
+  color: var(--lq-color-text);
+  background-color: var(--lq-color-hover);
+  border: 0;
+  border-radius: var(--lq-radius-md);
+  cursor: pointer;
+}
+
+.lq-chart__season-chip:hover,
+.lq-chart__season-chip:focus-visible {
+  background-color: color-mix(in srgb, var(--lq-color-text) 12%, transparent);
+}
+
+.lq-chart__season-chip.is-active,
+.lq-chart__season-chip.is-active:hover {
+  background-color: color-mix(in srgb, var(--lq-color-accent) 45%, var(--lq-color-panel));
+}
+
+.lq-chart__season-chip-count {
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--lq-color-text-muted);
+}
+
+.lq-chart__season-filter-years {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 2px;
+}
+
+.lq-chart__season-filter-years .lq-checkbox {
+  min-height: 30px;
+  padding: 0 6px;
+  border-radius: var(--lq-radius-md);
+}
+
+.lq-chart__season-filter-years .lq-checkbox:hover {
+  background-color: var(--lq-color-hover);
+}
+
+/* Téléphone : cibles d'au moins 40 px. */
+.lq-chart__season-filter--mobile .lq-chart__season-chip,
+.lq-chart__season-filter--mobile .lq-chart__season-filter-years .lq-checkbox {
+  min-height: 40px;
+}
+
+.lq-chart__season-filter--mobile .lq-chart__season-chip {
+  padding: 6px 12px;
+}

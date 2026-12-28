@@ -279,6 +279,7 @@ function CandlestickChartBody({
   panelExpandButton = false,
   seasonality = false,
   loadSeasonalityData,
+  seasonalityCountry,
   replay = false,
   timeMarker = null,
   onReplayChange,
@@ -3667,7 +3668,7 @@ function CandlestickChartBody({
       {leftColumnProps && <ChartSidePaneColumn {...leftColumnProps} />}
       <div ref={ref} className="lq-chart__plot-column" onContextMenu={handlePlotContextMenu} onClick={handlePlotClick}>
       {seasonalityOpen ? (
-        <SeasonalityView data={seasonalityLoading ? NO_SEASONALITY_CANDLES : (seasonalityHistory.candles ?? data)} loading={seasonalityLoading} symbol={symbol} onBack={() => setSeasonalityOpen(false)} showHeader={showHeader} height={plotHeight} heightIncludesHeader mobile={isNarrowLayout} />
+        <SeasonalityView data={seasonalityLoading ? NO_SEASONALITY_CANDLES : (seasonalityHistory.candles ?? data)} loading={seasonalityLoading} country={seasonalityCountry} symbol={symbol} onBack={() => setSeasonalityOpen(false)} showHeader={showHeader} height={plotHeight} heightIncludesHeader mobile={isNarrowLayout} />
       ) : (
       <div
         className="lq-chart__plot"

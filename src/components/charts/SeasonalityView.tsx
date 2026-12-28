@@ -1,6 +1,8 @@
 import { ColorPicker } from "../forms/ColorPicker";
 import { useThemedColorContext, type ThemedColorMode } from "../forms/themedColor";
 import { useLqThemeOptional } from "../../theme/ThemeProvider";
+import { combinePresetYears, GROUP_LABELS, presetYears, REGION_LABELS, seasonalityPresetsFor, yearlyReturns, type PresetContext } from "./internal/seasonalityPresets";
+import { uiTable, uiText } from "./candlestick/uiText";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Candle } from "./CandlestickChart";
 import { computeSeasonality, type SeasonalityBucket } from "./internal/seasonality";
@@ -77,14 +79,8 @@ export function formatDayBucket(index: number): string {
   return DAY_MONTH_FR.format(date);
 }
 
-// US presidential elections land every 4 years on the nose (1788, 1792, … 2024, 2028…) — no
-// lookup table needed, just the one arithmetic fact; the other three phases of the same 4-year
-// cycle follow from it (post-election the year right after, midterm two years after, pre-election
-// the year right before the next one).
-const isUSPresidentialElectionYear = (year: number) => year % 4 === 0;
-const isUSPostElectionYear = (year: number) => year % 4 === 1;
-const isUSMidtermElectionYear = (year: number) => year % 4 === 2;
-const isUSPreElectionYear = (year: number) => year % 4 === 3;
+// Préréglages du filtre d'années (élections par région, périodes, cycles de taux, performance) : voir
+// internal/seasonalityPresets.ts.
 
 // Dedicated pastel tones for the two conditional area-fill settings (see fillUnderCurve/
 // fillBetweenCurves below) — independent of YEAR_PASTEL_COLORS just below (that palette identi-
@@ -163,6 +159,10 @@ export interface SeasonalityViewProps {
   data: Candle[];
   /** Historique en cours de chargement : « Chargement de l'historique… » à la place du message « Pas assez de données ». */
   loading?: boolean;
+  /** Pays du symbole (code ISO à deux lettres, « EU » pour la zone euro, « WORLD » ou rien pour un actif mondial) :
+   *  choisit les élections proposées dans le filtre d'années (CAC 40 → France, Union européenne et États-Unis ;
+   *  voir `seasonalityRegionsFor`) et les cycles de la BCE pour la zone euro. */
+  country?: string | null;
   /** Shown in the header, next to "— Saisonnalité" — same convention as the main chart's own
    *  symbol label. */
   symbol?: string;
@@ -205,7 +205,7 @@ export interface SeasonalityViewProps {
  * `margin` reserving the same rail width on its own left edge) and to drop its own border
  * (`embedded`) since it's nested inside CandlestickChart's own bordered root.
  */
-export function SeasonalityView({ data: rawData, loading = false, symbol, onBack, showHeader = true, height: totalHeight = 380, heightIncludesHeader = false, mobile = false, panInertia = true, className }: SeasonalityViewProps) {
+export function SeasonalityView({ data: rawData, loading = false, country, symbol, onBack, showHeader = true, height: totalHeight = 380, heightIncludesHeader = false, mobile = false, panInertia = true, className }: SeasonalityViewProps) {
   const data = useMemo(() => dailyCandles(rawData), [rawData]);
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -224,6 +224,11 @@ export function SeasonalityView({ data: rawData, loading = false, symbol, onBack
   // Excluded, not included: unchecking a handful of years (an election year, a crash) out of a
   // long history is the common case — a whitelist would make every *other* year the odd one out.
   const [excludedYears, setExcludedYears] = useState<Set<number>>(new Set());
+  // Préréglages actifs du filtre d'années, et leur combinaison : union (une année d'un des préréglages) ou
+  // intersection (une année de tous). Activer ou retirer un préréglage recalcule les années cochées ; cocher ou
+  // décocher une année à la main ensuite ne touche qu'elle.
+  const [activePresets, setActivePresets] = useState<string[]>([]);
+  const [presetCombine, setPresetCombine] = useState<"union" | "intersection">("union");
   const [yearPickerOpen, setYearPickerOpen] = useState(false);
   const yearPickerAnchorRef = useRef<HTMLButtonElement>(null);
   // The chart's own built-in reset button (`LineAreaChart`'s `showZoomReset`) is hidden in favor
@@ -317,7 +322,7 @@ export function SeasonalityView({ data: rawData, loading = false, symbol, onBack
       : [
           {
             id: "seasonality",
-            label: `Moyenne (${result.years.length} année${result.years.length > 1 ? "s" : ""})`,
+            label: `Moyenne (${result.years.length} année${result.years.length > 1 ? "s" : ""}${excludedYears.size > 0 ? " cochée" + (result.years.length > 1 ? "s" : "") : ""})`,
             tag: "Moyenne",
             data: result.buckets.map((b) => ({ x: b.index, y: b.average })),
           },
@@ -373,13 +378,23 @@ export function SeasonalityView({ data: rawData, loading = false, symbol, onBack
   // exclude everything else — a plain re-derivation of `excludedYears` rather than toggling
   // individual years, so each preset always lands on the exact same result regardless of
   // whatever was selected before it.
-  function includeOnly(predicate: (year: number) => boolean) {
-    setExcludedYears(new Set(availableYears.filter((y) => !predicate(y))));
+  const presetContext: PresetContext = useMemo(() => ({ availableYears, currentYear, returns: yearlyReturns(data) }), [availableYears, currentYear, data]);
+  // Les préréglages du pays du symbole qui retiennent au moins une année de l'historique, avec leur nombre d'années.
+  const presets = useMemo(
+    () => seasonalityPresetsFor(country).map((p) => ({ preset: p, count: presetYears(p.id, presetContext).length })).filter((p) => p.count > 0),
+    [country, presetContext],
+  );
+
+  function applyPresets(ids: string[], combine: "union" | "intersection") {
+    setActivePresets(ids);
+    const kept = new Set(combinePresetYears(ids, presetContext, combine));
+    setExcludedYears(new Set(availableYears.filter((y) => !kept.has(y))));
+  }
+  function togglePreset(id: string) {
+    applyPresets(activePresets.includes(id) ? activePresets.filter((p) => p !== id) : [...activePresets, id], presetCombine);
   }
 
-  const yearsLabel = `${includedCount} année${includedCount > 1 ? "s" : ""}`;
-  const recentYearsCount = Math.min(5, availableYears.length);
-  const recentYearsCutoff = availableYears[availableYears.length - recentYearsCount];
+  const yearsLabel = uiText(`${includedCount} année${includedCount > 1 ? "s" : ""}`, `${includedCount} year${includedCount > 1 ? "s" : ""}`, `${includedCount} año${includedCount > 1 ? "s" : ""}`);
 
   // "current" only offered once there's actually a current (in-progress) year in the data to
   // overlay — same gate the old standalone rail button used to hide behind entirely. Without it,
@@ -493,71 +508,101 @@ export function SeasonalityView({ data: rawData, loading = false, symbol, onBack
               // `DropdownPanel` itself has no "a 4th section before the body" slot of its own, so
               // this reuses the same .lq-dropdown-panel__footer row style (border-top, wrapping
               // button row) nested inside `header` instead of passed as its own `footer` prop.
+              width={mobile ? 340 : 380}
+              className={["lq-chart__season-filter", mobile && "lq-chart__season-filter--mobile"].filter(Boolean).join(" ")}
               header={
                 <>
                   <div className="lq-dropdown-panel__header-row">
-                    <span>Années incluses</span>
+                    <span>{uiText("Années incluses", "Included years", "Años incluidos")}</span>
                     <span className="lq-dropdown-panel__header-count">{yearsLabel}</span>
                   </div>
-                  <div className="lq-dropdown-panel__footer">
-                    <button type="button" className="lq-dropdown-panel__footer-action" onClick={() => setExcludedYears(new Set())}>
-                      Tout cocher
+                  <div className="lq-chart__season-filter-actions">
+                    <button type="button" className="lq-chart__season-chip" onClick={() => applyPresets([], presetCombine)}>
+                      {uiText("Toutes", "All", "Todos")}
                     </button>
                     <button
                       type="button"
-                      className="lq-dropdown-panel__footer-action"
-                      onClick={() => setExcludedYears(new Set(availableYears))}
+                      className="lq-chart__season-chip"
+                      onClick={() => {
+                        setActivePresets([]);
+                        setExcludedYears(new Set(availableYears));
+                      }}
                     >
-                      Tout décocher
+                      {uiText("Aucune", "None", "Ninguno")}
                     </button>
-                    <button
-                      type="button"
-                      className="lq-dropdown-panel__footer-action"
-                      onClick={() => includeOnly(isUSPresidentialElectionYear)}
-                      title="Ne garder que les années d'élection présidentielle américaine (1988, 1992, 1996…)"
-                    >
-                      Années d'élection (US)
-                    </button>
-                    <button
-                      type="button"
-                      className="lq-dropdown-panel__footer-action"
-                      onClick={() => includeOnly(isUSMidtermElectionYear)}
-                      title="Ne garder que les années de mi-mandat américaines (1990, 1994, 1998…)"
-                    >
-                      Mi-mandat (US)
-                    </button>
-                    <button
-                      type="button"
-                      className="lq-dropdown-panel__footer-action"
-                      onClick={() => includeOnly(isUSPreElectionYear)}
-                      title="Ne garder que les années précédant une élection présidentielle américaine (1991, 1995, 1999…)"
-                    >
-                      Pré-élection (US)
-                    </button>
-                    <button
-                      type="button"
-                      className="lq-dropdown-panel__footer-action"
-                      onClick={() => includeOnly(isUSPostElectionYear)}
-                      title="Ne garder que les années suivant une élection présidentielle américaine (1989, 1993, 1997…)"
-                    >
-                      Post-élection (US)
-                    </button>
-                    {recentYearsCount < availableYears.length && (
-                      <button
-                        type="button"
-                        className="lq-dropdown-panel__footer-action"
-                        onClick={() => includeOnly((y) => y >= recentYearsCutoff)}
-                      >
-                        {recentYearsCount} dernières années
-                      </button>
-                    )}
+                    <div className="lq-chart__season-combine" role="radiogroup" aria-label={uiText("Combiner les préréglages", "Combine presets", "Combinar preajustes")}>
+                      {(["union", "intersection"] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          role="radio"
+                          aria-checked={presetCombine === mode}
+                          className={["lq-chart__season-chip", presetCombine === mode && "is-active"].filter(Boolean).join(" ")}
+                          title={
+                            mode === "union"
+                              ? uiText("Une année d'au moins un des préréglages choisis", "A year in at least one chosen preset", "Un año de al menos uno de los preajustes elegidos")
+                              : uiText("Une année de tous les préréglages choisis (ex. mi-mandat US et post-COVID)", "A year in every chosen preset (e.g. US midterm and post-COVID)", "Un año de todos los preajustes elegidos (p. ej. mitad de mandato de EE. UU. y post-COVID)")
+                          }
+                          onClick={() => {
+                            setPresetCombine(mode);
+                            if (activePresets.length > 0) applyPresets(activePresets, mode);
+                          }}
+                        >
+                          {mode === "union" ? uiText("Union", "Union", "Unión") : uiText("Intersection", "Intersection", "Intersección")}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </>
               }
             >
-              {availableYears.map((year) => (
-                <Checkbox key={year} checked={!excludedYears.has(year)} onChange={() => toggleYear(year)} label={String(year)} />
-              ))}
+              {(() => {
+                // Sections : une par région d'élections, puis périodes, cycles de taux, performance ; les années à la fin.
+                const sections: { key: string; title: string; items: typeof presets }[] = [];
+                for (const item of presets) {
+                  const p = item.preset;
+                  const key = p.group === "elections" ? `elections-${p.region}` : p.group;
+                  const title = p.group === "elections" ? `${uiTable(GROUP_LABELS.elections)} — ${uiTable(REGION_LABELS[p.region!])}` : uiTable(GROUP_LABELS[p.group]);
+                  let section = sections.find((x) => x.key === key);
+                  if (!section) sections.push((section = { key, title, items: [] }));
+                  section.items.push(item);
+                }
+                return (
+                  <>
+                    {sections.map((section) => (
+                      <div key={section.key} className="lq-chart__season-filter-section" role="group" aria-label={section.title}>
+                        <div className="lq-chart__season-filter-title">{section.title}</div>
+                        <div className="lq-chart__season-filter-chips">
+                          {section.items.map(({ preset, count }) => {
+                            const active = activePresets.includes(preset.id);
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                aria-pressed={active}
+                                className={["lq-chart__season-chip", active && "is-active"].filter(Boolean).join(" ")}
+                                title={uiTable(preset.title)}
+                                onClick={() => togglePreset(preset.id)}
+                              >
+                                {uiTable(preset.label)}
+                                <span className="lq-chart__season-chip-count">{count}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="lq-chart__season-filter-section" role="group" aria-label={uiText("Années", "Years", "Años")}>
+                      <div className="lq-chart__season-filter-title">{uiText("Années", "Years", "Años")}</div>
+                      <div className="lq-chart__season-filter-years">
+                        {availableYears.map((year) => (
+                          <Checkbox key={year} checked={!excludedYears.has(year)} onChange={() => toggleYear(year)} label={String(year)} />
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
             </DropdownPanel>
 
             <button

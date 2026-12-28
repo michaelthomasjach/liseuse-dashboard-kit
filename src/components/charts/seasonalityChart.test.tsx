@@ -106,3 +106,13 @@ describe("Saisonnalité : date du réticule et étiquettes des années", () => {
     expect(src).toMatch(/tag: String\(currentYear\)/);
   });
 });
+
+describe("Saisonnalité : filtre d'années par préréglages", () => {
+  it("les préréglages viennent du pays du symbole, transmis par CandlestickChart", () => {
+    const view = readFileSync(resolve(__dirname, "SeasonalityView.tsx"), "utf8");
+    expect(view).toMatch(/seasonalityPresetsFor\(country\)/);
+    expect(view).toMatch(/aria-pressed=\{active\}/);
+    const chart = readFileSync(resolve(__dirname, "CandlestickChart.tsx"), "utf8");
+    expect(chart).toMatch(/<SeasonalityView [^>]*country=\{seasonalityCountry\}/);
+  });
+});

@@ -268,7 +268,7 @@ export interface Indicator {
    *  (`RSI_LEVEL_COLOR`). */
   rsiUpperColor?: string;
   rsiLowerColor?: string;
-  /** "rsi" only — ligne médiane (50) : `false` la masque ; sa couleur (opacité comprise). Défaut : affichée, gris à 40 %. */
+  /** "rsi" only — ligne médiane (50) : `false` la masque ; sa couleur (opacité comprise). Défaut : affichée, dans la couleur atténuée du thème à 80 % (voir paneLevelLines.ts). */
   rsiShowMiddle?: boolean;
   rsiMiddleColor?: string;
   /** Lignes de niveau fixes du panneau d'un oscillateur (seuils et médiane du RSI, seuils du CHOP, seuil de l'ADX, ligne

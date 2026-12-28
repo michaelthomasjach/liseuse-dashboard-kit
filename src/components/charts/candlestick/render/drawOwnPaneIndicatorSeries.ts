@@ -6,7 +6,7 @@ import type { IndicatorMACD } from "../interfaces/IndicatorMACD.interface";
 import type { IndicatorADXPoint } from "../interfaces/IndicatorADXPoint.interface";
 import type { IndicatorBand } from "../interfaces/IndicatorBand.interface";
 import { defaultIndicatorColor, isFundamentalKind } from "../indicatorCatalog";
-import { paneLevelLineDash, paneLevelLines, resolvePaneLevelLine } from "../paneLevelLines";
+import { crispLineY, paneLevelLineDash, paneLevelLineThemeAlpha, paneLevelLineThemeColor, paneLevelLines, resolvePaneLevelLine } from "../paneLevelLines";
 import { chopZonesEnabled, layoutChopZoneTexts, resolveChopZoneText } from "../chopZones";
 import { applyLineStyle } from "./drawPriceCandles";
 import { strokeCrossColoredLine } from "./strokeCrossColoredLine";
@@ -430,16 +430,25 @@ function drawOwnPaneSeries(
 
 /** Les quatre lignes d'un « rsiZones » (moyenne et extrême de la survente et du surachat), chacune avec sa couleur, son
  *  style, son opacité et son épaisseur, et son libellé avec la valeur. En e-ink, la couleur du texte. */
-/** Les lignes de niveau fixes du panneau (voir paneLevelLines.ts) : couleur réglée, sinon la grille du thème ; en e-ink,
- *  toujours la grille. */
+/** Les lignes de niveau fixes du panneau (voir paneLevelLines.ts) : couleur réglée, sinon la couleur atténuée du thème à
+ *  l'opacité de `paneLevelLineThemeAlpha` (la médiane plus marquée que les seuils) ; en e-ink, toujours celle du thème.
+ *  Calées sur la grille des pixels pour rester nettes. */
 function drawPaneLevelLines(ctx: CanvasRenderingContext2D, ind: Indicator, scale: ScaleLinear<number, number>, width: number, style: ChartCanvasStyle) {
   ctx.save();
   for (const { key, value } of paneLevelLines(ind)) {
     const line = resolvePaneLevelLine(ind, key);
     if (!line.show) continue;
-    const y = scale(value);
-    if (!Number.isFinite(y)) continue;
-    ctx.strokeStyle = style.isEink ? style.colorGrid : (line.color ?? style.colorGrid);
+    const raw = scale(value);
+    if (!Number.isFinite(raw)) continue;
+    const y = crispLineY(raw, line.width);
+    if (style.isEink || line.color === null) {
+      const themed = paneLevelLineThemeColor(key, style.colorMuted, style.colorBg);
+      ctx.strokeStyle = themed ?? (style.colorMuted || style.colorGrid);
+      ctx.globalAlpha = themed ? 1 : paneLevelLineThemeAlpha(key);
+    } else {
+      ctx.strokeStyle = line.color;
+      ctx.globalAlpha = 1;
+    }
     ctx.lineWidth = line.width;
     ctx.setLineDash(paneLevelLineDash(line.lineStyle));
     ctx.beginPath();

@@ -659,6 +659,6 @@ export function defaultIndicatorColor(index: number): string {
   return INDICATOR_COLORS[((index % INDICATOR_COLORS.length) + INDICATOR_COLORS.length) % INDICATOR_COLORS.length];
 }
 
-/** RSI : couleur par défaut des lignes de seuil (gris à 60 %) et de la ligne médiane 50 (gris à 40 %). */
+/** RSI : couleur par défaut des lignes de seuil (gris à 60 %). La médiane 50 suit la couleur atténuée du thème (voir
+ *  paneLevelLines.ts). */
 export const RSI_LEVEL_COLOR = "#787b8699";
-export const RSI_MIDDLE_COLOR = "#787b8666";

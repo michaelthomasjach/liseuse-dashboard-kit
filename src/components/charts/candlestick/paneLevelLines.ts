@@ -1,7 +1,9 @@
 import type { Indicator } from "./interfaces/Indicator.interface";
 import type { IndicatorLineStyle } from "./interfaces/IndicatorLineStyle.interface";
 import type { DrawingLineStyle } from "./components/LineStrokePickers";
-import { RSI_LEVEL_COLOR, RSI_MIDDLE_COLOR } from "./indicatorCatalog";
+import { RSI_LEVEL_COLOR } from "./indicatorCatalog";
+import { formatHex, parseColor } from "../../forms/colorUtils";
+import { blendColors, contrastRatio } from "../../forms/themedColor";
 import { chopZonesEnabled } from "./chopZones";
 import { uiText } from "./uiText";
 
@@ -20,7 +22,8 @@ export type PaneLevelLineKey =
   | "correlationUpper"
   | "correlationLower";
 
-/** Réglages effectifs d'une ligne. `color` nul : la couleur de la grille du thème (le rendu d'avant ces réglages). */
+/** Réglages effectifs d'une ligne. `color` nul : la couleur atténuée du thème (`--lq-color-text-muted`), à l'opacité de
+ *  `paneLevelLineThemeAlpha` — suit le mode jour / nuit et la palette (couleur, e-ink). */
 export interface ResolvedPaneLevelLine {
   show: boolean;
   color: string | null;
@@ -39,8 +42,50 @@ export interface PaneLevelLine {
 export const PANE_LEVEL_LINE_DEFAULT_WIDTH = 1;
 export const PANE_LEVEL_LINE_DEFAULT_STYLE: DrawingLineStyle = "dotted";
 
-/** Couleur montrée dans le sélecteur tant qu'une ligne suit la couleur de la grille du thème. */
+/** Couleur montrée dans le sélecteur tant qu'une ligne de seuil suit la couleur du thème. */
 export const PANE_LEVEL_LINE_THEME_SWATCH = RSI_LEVEL_COLOR;
+/** Couleur montrée dans le sélecteur tant que la ligne médiane / neutre suit la couleur du thème. */
+export const PANE_MIDLINE_THEME_SWATCH = "#787b86cc";
+
+/** Les lignes médianes et neutres : 50 du RSI, 0 du MACD et de la corrélation. La référence qu'on lit en premier sur un
+ *  oscillateur (au-dessus / en dessous), donc plus marquée que les seuils. */
+const MIDLINE_KEYS: ReadonlySet<PaneLevelLineKey> = new Set<PaneLevelLineKey>(["rsiMiddle", "macdZero", "correlationZero"]);
+
+export function isPaneMidline(key: PaneLevelLineKey): boolean {
+  return MIDLINE_KEYS.has(key);
+}
+
+/** Opacité de la couleur atténuée du thème pour une ligne sans couleur réglée. Médiane : 0,8, soit au moins 3:1 de
+ *  contraste avec le fond du panneau en jour comme en nuit (palettes couleur et e-ink), tout en restant plus discrète
+ *  que les courbes de l'indicateur (pleines, 1,5 px). Seuils : 0,55, environ 2,3 à 2,6:1, comme les seuils du RSI.
+ *  Elle remplace la grille du thème (à peine 1,1 à 1,3:1) et le gris à 40 % de la médiane du RSI (1,6:1), presque
+ *  invisibles. */
+export const PANE_MIDLINE_THEME_ALPHA = 0.8;
+export const PANE_LEVEL_LINE_THEME_ALPHA = 0.55;
+
+export function paneLevelLineThemeAlpha(key: PaneLevelLineKey): number {
+  return isPaneMidline(key) ? PANE_MIDLINE_THEME_ALPHA : PANE_LEVEL_LINE_THEME_ALPHA;
+}
+
+/** Contraste minimal avec le fond du graphique d'une ligne sans couleur réglée : 3:1 pour la médiane, 2:1 pour un seuil. */
+export const PANE_MIDLINE_MIN_CONTRAST = 3;
+export const PANE_LEVEL_LINE_MIN_CONTRAST = 2;
+
+/** La couleur d'une ligne sans couleur réglée : la couleur atténuée du thème (`muted`) à l'opacité de
+ *  `paneLevelLineThemeAlpha`, remontée au besoin jusqu'au contraste minimal avec le fond (`bg`) — un thème dont le gris
+ *  atténué est lui-même pâle garde une médiane lisible. Rendue en `#rrggbbaa`. Couleurs illisibles (une `color-mix()`,
+ *  un fond vide) : `null`, l'appelant trace alors `muted` à l'opacité de base. */
+export function paneLevelLineThemeColor(key: PaneLevelLineKey, muted: string, bg: string): string | null {
+  const fg = parseColor(muted);
+  if (!fg) return null;
+  const base = paneLevelLineThemeAlpha(key);
+  const min = isPaneMidline(key) ? PANE_MIDLINE_MIN_CONTRAST : PANE_LEVEL_LINE_MIN_CONTRAST;
+  let alpha = base;
+  if (parseColor(bg)) {
+    while (alpha < 1 && contrastRatio(blendColors(muted, bg, alpha), bg) < min) alpha = Math.min(1, alpha + 0.05);
+  }
+  return formatHex({ ...fg, a: fg.a * alpha });
+}
 
 const fmt = (v: number) => String(v).replace(".", ",");
 
@@ -92,11 +137,19 @@ const LEGACY_COLOR: Partial<Record<PaneLevelLineKey, "rsiUpperColor" | "rsiLower
   rsiMiddle: "rsiMiddleColor",
 };
 
-/** Couleur par défaut d'une ligne (nul : la grille du thème). */
+/** Couleur par défaut d'une ligne (nul : la couleur atténuée du thème, voir `paneLevelLineThemeAlpha`). Les seuils du
+ *  RSI gardent leur gris à 60 % ; la médiane du RSI (autrefois `RSI_MIDDLE_COLOR`, gris à 40 %) suit le thème comme la
+ *  ligne neutre du MACD et de la corrélation. */
 function defaultColor(key: PaneLevelLineKey): string | null {
   if (key === "rsiUpper" || key === "rsiLower") return RSI_LEVEL_COLOR;
-  if (key === "rsiMiddle") return RSI_MIDDLE_COLOR;
   return null;
+}
+
+/** La position verticale d'une ligne horizontale calée sur la grille des pixels : un trait de 1 px posé à cheval sur
+ *  deux rangées de pixels s'étale sur les deux à moitié d'opacité, et perd la moitié de son contraste. */
+export function crispLineY(y: number, lineWidth: number): number {
+  const odd = Math.round(lineWidth) % 2 === 1;
+  return odd ? Math.floor(y) + 0.5 : Math.round(y);
 }
 
 /** Réglages effectifs d'une ligne de niveau : ceux de l'indicateur, sinon le rendu d'avant ces réglages. Pour le RSI,

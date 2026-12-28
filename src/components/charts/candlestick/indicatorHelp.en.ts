@@ -296,7 +296,7 @@ export const INDICATOR_HELP_DETAILS_EN: Partial<Record<IndicatorKind, IndicatorH
       { label: "Oversold threshold", defaultValue: "30", range: "1 to 50", description: "Below it, a value counts in the oversold zone.", tab: "Entrées" },
       ...DIVERGENCE_HELP_PARAMS("the RSI").filter((p) => p.tab === "Entrées"),
       { label: "RSI", defaultValue: "Shown", description: "The RSI curve: color and width in the picker of the “RSI” line.", tab: "Style" },
-      { label: "Overbought and oversold thresholds", defaultValue: "Gray at 60%", description: "The two dotted threshold lines: color and opacity of each. The midline (50) can be added.", tab: "Style" },
+      { label: "Overbought and oversold thresholds", defaultValue: "Gray at 60%", description: "The two dotted threshold lines: color and opacity of each. The midline (50) is shown by default in the theme gray, and can be hidden.", tab: "Style" },
       { label: "Overbought: highest peak", defaultValue: "Shown, red, dotted, 80%", description: "The checkbox shows or hides the line of the highest of the latest overbought peaks. Color and width in the picker, then style (solid, dashed, dotted) and opacity just below.", tab: "Style" },
       { label: "Overbought: average of peaks", defaultValue: "Shown, red, dashed, 80%", description: "The average of the latest overbought peaks. Same settings: display, color, width, style, opacity.", tab: "Style" },
       { label: "Oversold: average of troughs", defaultValue: "Shown, green, dashed, 80%", description: "The average of the latest oversold troughs. Same settings: display, color, width, style, opacity.", tab: "Style" },

@@ -303,7 +303,7 @@ export const INDICATOR_HELP_DETAILS: Partial<Record<IndicatorKind, IndicatorHelp
       { label: "RSI(14)", defaultValue: "Affichée, couleur de la palette, 1,5 px", description: "La courbe du RSI, sous le nom qu'elle porte à l'écran (il suit la période). La case l'affiche ou la masque ; le sélecteur règle sa couleur, son opacité et son épaisseur (1 à 4 px). Sans choix, la couleur vient de la palette du graphique, selon le rang de l'indicateur.", tab: "Style" },
       { label: "Seuil de surachat (70)", defaultValue: "Gris à 60 %", description: "La ligne pointillée du seuil de surachat (son niveau se règle dans l'onglet Entrées). Le sélecteur règle sa couleur et son opacité, par exemple pour la teinter de rouge ou l'estomper. En thème liseuse, elle prend la couleur de la grille.", tab: "Style" },
       { label: "Seuil de survente (30)", defaultValue: "Gris à 60 %", description: "La ligne pointillée du seuil de survente : couleur et opacité dans le sélecteur, comme pour le seuil de surachat.", tab: "Style" },
-      { label: "Ligne médiane (50)", defaultValue: "Masquée, gris à 40 %", description: "La case ajoute une ligne pointillée à 50, la frontière entre biais haussier et biais baissier ; le sélecteur règle sa couleur et son opacité. Utile pour lire le RSI comme filtre de tendance.", tab: "Style" },
+      { label: "Ligne médiane (50)", defaultValue: "Affichée, gris du thème", description: "La case affiche ou masque la ligne pointillée à 50, la frontière entre biais haussier et biais baissier ; le sélecteur règle sa couleur et son opacité. Utile pour lire le RSI comme filtre de tendance.", tab: "Style" },
       ...DIVERGENCE_HELP_PARAMS("le RSI").filter((p) => p.tab === "Style"),
       VALUE_FORMAT_HELP_PARAM,
       LEGEND_HELP_PARAM,

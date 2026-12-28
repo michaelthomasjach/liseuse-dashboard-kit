@@ -4,7 +4,7 @@ import { scaleLinear } from "d3";
 import type { Indicator } from "./interfaces/Indicator.interface";
 import type { ChartCanvasStyle } from "./interfaces/ChartCanvasStyle.interface";
 import { chopZoneLabel, chopZonesEnabled, layoutChopZoneTexts, patchChopZoneText, resolveChopZoneText } from "./chopZones";
-import { paneLevelLines } from "./paneLevelLines";
+import { crispLineY, paneLevelLines } from "./paneLevelLines";
 import { drawOwnPaneIndicatorSeries } from "./render/drawOwnPaneIndicatorSeries";
 import { IndicatorSettingsInputs, IndicatorSettingsStyle } from "./components/IndicatorSettingsFields";
 import { indicatorHelpPage } from "./indicatorHelp";
@@ -77,8 +77,8 @@ describe("zones de lecture du CHOP", () => {
 
   it("dessinent les deux lignes et les trois textes dans leurs zones", () => {
     const { texts, lines } = draw(chop);
-    // Deux lignes de seuil (pointillés) puis la courbe.
-    expect(lines.map((l) => Math.round(l.y))).toEqual([Math.round(scale(61.8)), Math.round(scale(38.2)), Math.round(scale(50))]);
+    // Deux lignes de seuil (pointillés, calées sur la grille des pixels) puis la courbe.
+    expect(lines.map((l) => l.y)).toEqual([crispLineY(scale(61.8), 1), crispLineY(scale(38.2), 1), scale(50)]);
     expect(texts.map((t) => t.text)).toEqual([
       "Marché indécis (consolidation / range)",
       "Zone de transition, sans verdict net",

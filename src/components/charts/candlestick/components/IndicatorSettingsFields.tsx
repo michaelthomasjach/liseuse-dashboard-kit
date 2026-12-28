@@ -30,7 +30,7 @@ import { Select, type SelectOption } from "../../../forms/Select";
 import type { Indicator } from "../interfaces/Indicator.interface";
 import { indicatorCatalogEntry, indicatorLabel, isFundamentalKind, defaultIndicatorColor } from "../indicatorCatalog";
 import { CHOP_ZONE_TEXT_DEFAULTS, CHOP_ZONE_TEXT_SIZE_MAX, CHOP_ZONE_TEXT_SIZE_MIN, chopZonesEnabled, patchChopZoneText, resolveChopZoneText, type ChopZoneTextAlign, type ChopZoneTextStyle, type ChopZoneTextVAlign } from "../chopZones";
-import { PANE_LEVEL_LINE_THEME_SWATCH, paneLevelLines, patchPaneLevelLine, resolvePaneLevelLine } from "../paneLevelLines";
+import { PANE_LEVEL_LINE_THEME_SWATCH, PANE_MIDLINE_THEME_SWATCH, isPaneMidline, paneLevelLines, patchPaneLevelLine, resolvePaneLevelLine } from "../paneLevelLines";
 import { LineStylePicker, LineWidthPicker, type DrawingLineStyle } from "./LineStrokePickers";
 import { toDateInputValue, fromDateInputValue, normalizeValueFormat, formatWithValueFormat } from "../formatting";
 import type { ValueFormat } from "../interfaces/ValueFormat.interface";
@@ -1271,7 +1271,7 @@ export function IndicatorSettingsStyle({ indicatorDraft: d, setIndicatorDraft, i
         name={name}
         visible={{ checked: line.show, onChange: (checked) => patch({ show: checked ? undefined : false }) }}
         stroke={{ width: line.width, onWidthChange: (w) => patch({ width: w }), lineStyle: line.lineStyle, onLineStyleChange: (v) => patch({ lineStyle: v }) }}
-        colors={[{ value: line.color ?? PANE_LEVEL_LINE_THEME_SWATCH, onChange: (c) => patch({ color: c }), onReset: () => patch({ color: undefined }) }]}
+        colors={[{ value: line.color ?? (isPaneMidline(key) ? PANE_MIDLINE_THEME_SWATCH : PANE_LEVEL_LINE_THEME_SWATCH), onChange: (c) => patch({ color: c }), onReset: () => patch({ color: undefined }) }]}
       />
     );
   }

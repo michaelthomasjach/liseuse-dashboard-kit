@@ -209,6 +209,12 @@ export interface CandlestickChartProps {
    *  keep the regular header's own timeframe/display-mode/indicator controls both visible and
    *  meaningful over a view none of them actually apply to. Default false. */
   seasonality?: boolean;
+  /** Historique utilisé par la vue Saisonnalité à la place des bougies affichées, chargé à chaque ouverture de la vue
+   *  (« Chargement de l'historique… » en attendant). La saisonnalité se calcule sur des séances journalières et des
+   *  années entières : en 5 minutes ou en 1 heure, les bougies du graphique ne couvrent que quelques semaines ; le
+   *  site y charge l'historique journalier complet du symbole. Sans lui, la vue prend `data`, regroupée par jour.
+   *  Un échec revient à `data`. */
+  loadSeasonalityData?: () => Promise<Candle[]>;
   /** Shows a header button that arms "bar replay": moving the pointer over the chart dims
    *  everything to its right, a click freezes that point as a cutoff — hiding everything past it
    *  (candles, volume, indicators) without moving anything still visible — and swaps the button

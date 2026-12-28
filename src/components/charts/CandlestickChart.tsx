@@ -238,6 +238,9 @@ const noopPointerHandler = () => {};
 /** The chart Ctrl+Z / Ctrl+Y act on when the pointer is over none of them: the one last clicked. */
 let lastUsedChart: object | null = null;
 
+// Vue Saisonnalité pendant le chargement de son historique : rien à calculer (pas un aperçu sur les bougies affichées).
+const NO_SEASONALITY_CANDLES: AiCandle[] = [];
+
 export function CandlestickChart(props: CandlestickChartProps) {
   // Langue des noms d'indicateurs (légende, liste, réglages, tags de « Détection de bougies ») : posée avant le rendu des
   // enfants. Un graphique qui ne dit rien (ni langue, ni locale) ne touche pas à celle qu'un autre a posée.
@@ -275,6 +278,7 @@ function CandlestickChartBody({
   onToggleWorkspaceFullscreen,
   panelExpandButton = false,
   seasonality = false,
+  loadSeasonalityData,
   replay = false,
   timeMarker = null,
   onReplayChange,
@@ -674,6 +678,25 @@ function CandlestickChartBody({
   // Swaps the whole chart body for SeasonalityView — its own flag, not folded into
   // `chartDisplayMode`: its x-axis shares no meaningful relationship with candle/line/Renko's.
   const [seasonalityOpen, setSeasonalityOpen] = useState(false);
+  // Historique de la vue Saisonnalité (`loadSeasonalityData`), relu à chaque ouverture (et au changement de symbole) ;
+  // sans chargeur ou en cas d'échec, la vue prend les bougies affichées.
+  const [seasonalityHistory, setSeasonalityHistory] = useState<{ candles: AiCandle[] | null; done: boolean }>({ candles: null, done: false });
+  const loadSeasonalityDataRef = useRef(loadSeasonalityData);
+  loadSeasonalityDataRef.current = loadSeasonalityData;
+  useEffect(() => {
+    const load = loadSeasonalityDataRef.current;
+    setSeasonalityHistory({ candles: null, done: false });
+    if (!seasonalityOpen || !load) return;
+    let alive = true;
+    load().then(
+      (candles) => alive && setSeasonalityHistory({ candles: candles.length > 0 ? candles : null, done: true }),
+      () => alive && setSeasonalityHistory({ candles: null, done: true }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [seasonalityOpen, symbol]);
+  const seasonalityLoading = !!loadSeasonalityData && !seasonalityHistory.done;
   const { symbolSearchOpen, setSymbolSearchOpen, symbolSearchMode, symbolSearchReplaceId, openSymbolSearch, symbolSearchQuery, setSymbolSearchQuery, symbolSearchCategory, setSymbolSearchCategory, favoriteSymbolIds, toggleFavoriteSymbol } =
     useSymbolSearchState({ defaultFavoriteSymbolIds, onFavoriteSymbolIdsChange, onSymbolSearchChange });
   // Tickers whose "+" is currently awaiting onAddSymbolOverlay — a Set (not one at a time) since
@@ -3644,7 +3667,7 @@ function CandlestickChartBody({
       {leftColumnProps && <ChartSidePaneColumn {...leftColumnProps} />}
       <div ref={ref} className="lq-chart__plot-column" onContextMenu={handlePlotContextMenu} onClick={handlePlotClick}>
       {seasonalityOpen ? (
-        <SeasonalityView data={data} symbol={symbol} onBack={() => setSeasonalityOpen(false)} showHeader={showHeader} height={plotHeight} mobile={isNarrowLayout} />
+        <SeasonalityView data={seasonalityLoading ? NO_SEASONALITY_CANDLES : (seasonalityHistory.candles ?? data)} loading={seasonalityLoading} symbol={symbol} onBack={() => setSeasonalityOpen(false)} showHeader={showHeader} height={plotHeight} heightIncludesHeader mobile={isNarrowLayout} />
       ) : (
       <div
         className="lq-chart__plot"

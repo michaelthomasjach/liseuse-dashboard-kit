@@ -544,19 +544,7 @@ export function ChartHeader({
           ))}
         </div>
       </Popover>
-      {/* Emplacement du menu « Disposition des fenêtres » de l'espace de travail, juste après le type de graphique. */}
-      <span className="lq-chart__layout-slot" />
-      {showIndicators && (
-        <button
-          type="button"
-          className={["lq-chart__icon-button", !compact && "lq-chart__indicators-button"].filter(Boolean).join(" ")}
-          onClick={() => openIndicatorPicker()}
-          aria-label={addIndicatorButtonLabel()}
-        >
-          {!compact && <span>{uiText("Indicateurs", "Indicators", "Indicadores")}</span>}
-          <ActivityIcon size={14} />
-        </button>
-      )}
+      {/* Saisonnalité : juste à droite du type de graphique (« Mode d'affichage »). */}
       {seasonality && (
         <button
           type="button"
@@ -570,6 +558,19 @@ export function ChartHeader({
           )}
         >
           <CalendarIcon size={14} />
+        </button>
+      )}
+      {/* Emplacement du menu « Disposition des fenêtres » de l'espace de travail, juste après le type de graphique. */}
+      <span className="lq-chart__layout-slot" />
+      {showIndicators && (
+        <button
+          type="button"
+          className={["lq-chart__icon-button", !compact && "lq-chart__indicators-button"].filter(Boolean).join(" ")}
+          onClick={() => openIndicatorPicker()}
+          aria-label={addIndicatorButtonLabel()}
+        >
+          {!compact && <span>{uiText("Indicateurs", "Indicators", "Indicadores")}</span>}
+          <ActivityIcon size={14} />
         </button>
       )}
       {/* "Replay" — arms bar-replay mode (see useReplayState.ts's own doc): moving the pointer

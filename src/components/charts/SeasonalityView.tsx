@@ -1,5 +1,5 @@
 import { ColorPicker } from "../forms/ColorPicker";
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import type { Candle } from "./CandlestickChart";
 import { computeSeasonality, type SeasonalityBucket } from "./internal/seasonality";
@@ -20,6 +20,8 @@ import "./charts-shared.css";
 // data actually supports. See MONTH_TICK_INDEXES below for how the X axis still only *labels*
 // the 12 month boundaries among those points.
 const MONTH_LABELS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+// Téléphone : les douze noms entiers se chevauchaient sur l'axe (« AoûSeptembreOctobre… ») ; un mois sur deux, abrégé.
+const MONTH_LABELS_SHORT = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
 
 // Any non-leap year works as the template — this never names a real year, just the shape one
 // has (Jan 1 is day 0, and no Feb 29 to throw month-start days off from every *other* year's own
@@ -117,8 +119,30 @@ function occurrencesForYear(buckets: SeasonalityBucket[], year: number): ChartPo
   return points;
 }
 
+/** Une bougie par jour (UTC) : ouverture de la première, plus haut et plus bas du jour, clôture de la dernière. La
+ *  saisonnalité compte des séances (rangs de jour de bourse dans l'année) : des bougies de 5 minutes ou d'une heure
+ *  données telles quelles feraient d'une seule journée des dizaines de « séances ». Sans effet sur des bougies
+ *  journalières ou plus longues. */
+export function dailyCandles(data: Candle[]): Candle[] {
+  const out: Candle[] = [];
+  let key = "";
+  for (const c of data) {
+    const k = c.date.toISOString().slice(0, 10);
+    const last = out[out.length - 1];
+    if (last && k === key) {
+      out[out.length - 1] = { ...last, high: Math.max(last.high, c.high), low: Math.min(last.low, c.low), close: c.close, ...(c.volume !== undefined || last.volume !== undefined ? { volume: (last.volume ?? 0) + (c.volume ?? 0) } : {}) };
+    } else {
+      out.push(c);
+      key = k;
+    }
+  }
+  return out;
+}
+
 export interface SeasonalityViewProps {
   data: Candle[];
+  /** Historique en cours de chargement : « Chargement de l'historique… » à la place du message « Pas assez de données ». */
+  loading?: boolean;
   /** Shown in the header, next to "— Saisonnalité" — same convention as the main chart's own
    *  symbol label. */
   symbol?: string;
@@ -135,6 +159,10 @@ export interface SeasonalityViewProps {
   showHeader?: boolean;
   /** Fixed height in px for the chart area. Fills 100% of the container's width regardless. */
   height?: number;
+  /** `height` compte aussi l'en-tête de la vue (retour, titre, mode) : la zone du graphique prend la hauteur moins celle
+   *  de l'en-tête, mesurée. Posé par `CandlestickChart`, qui donne la hauteur du tracé entier ; sans lui, l'axe des
+   *  mois et la barre d'outils du téléphone sortaient par le bas, sous le bord du graphique. Défaut false. */
+  heightIncludesHeader?: boolean;
   /** Inertie au relâchement d'un glisser rapide du graphique (voir `LineAreaChart.panInertia`). Défaut true. */
   panInertia?: boolean;
   className?: string;
@@ -157,7 +185,21 @@ export interface SeasonalityViewProps {
  * `margin` reserving the same rail width on its own left edge) and to drop its own border
  * (`embedded`) since it's nested inside CandlestickChart's own bordered root.
  */
-export function SeasonalityView({ data, symbol, onBack, showHeader = true, height = 380, mobile = false, panInertia = true, className }: SeasonalityViewProps) {
+export function SeasonalityView({ data: rawData, loading = false, symbol, onBack, showHeader = true, height: totalHeight = 380, heightIncludesHeader = false, mobile = false, panInertia = true, className }: SeasonalityViewProps) {
+  const data = useMemo(() => dailyCandles(rawData), [rawData]);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = headerRef.current;
+    if (!heightIncludesHeader || !el) return setHeaderHeight(0);
+    const measure = () => setHeaderHeight(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [heightIncludesHeader, showHeader]);
+  const height = Math.max(120, totalHeight - headerHeight);
   const availableYears = useMemo(() => Array.from(new Set(data.map((d) => d.date.getUTCFullYear()))).sort((a, b) => a - b), [data]);
   // Excluded, not included: unchecking a handful of years (an election year, a crash) out of a
   // long history is the common case — a whitelist would make every *other* year the odd one out.
@@ -326,7 +368,7 @@ export function SeasonalityView({ data, symbol, onBack, showHeader = true, heigh
   return (
     <div className={["lq-chart__seasonality", className].filter(Boolean).join(" ")}>
       {showHeader && (
-        <div className="lq-chart__header">
+        <div ref={headerRef} className="lq-chart__header">
           <button type="button" className="lq-chart__icon-button" onClick={onBack} aria-label="Retour au graphique">
             <ChevronLeftIcon size={14} />
           </button>
@@ -545,7 +587,9 @@ export function SeasonalityView({ data, symbol, onBack, showHeader = true, heigh
                 <div
                   key={year}
                   className="lq-chart__indicator-legend-item"
-                  style={{ color: displayColorForYear(year) }}
+                  // Couleur de la courbe mêlée à celle du texte : les tons pastel des années restaient presque
+                  // illisibles sur le fond clair du mode jour.
+                  style={{ color: `color-mix(in srgb, ${displayColorForYear(year)} 55%, var(--lq-color-text))` }}
                   onDoubleClick={() => setColorModalYear(year)}
                 >
                   <span className={["lq-chart__indicator-legend-label", hidden && "lq-chart__indicator-legend-label--hidden"].filter(Boolean).join(" ")}>
@@ -585,7 +629,7 @@ export function SeasonalityView({ data, symbol, onBack, showHeader = true, heigh
 
         {result.buckets.length <= 1 ? (
           <div className="lq-chart__empty" style={{ paddingLeft: TOOLS_RAIL_WIDTH }}>
-            Pas assez de données pour calculer une saisonnalité.
+            {loading ? "Chargement de l'historique…" : "Pas assez de données pour calculer une saisonnalité."}
           </div>
         ) : (
           <LineAreaChart
@@ -614,7 +658,8 @@ export function SeasonalityView({ data, symbol, onBack, showHeader = true, heigh
             xTickValues={DAY_TICK_VALUES}
             xTickFormat={(x) => {
               const monthIdx = MONTH_TICK_INDEXES.indexOf(Math.round(Number(x)));
-              return monthIdx >= 0 ? MONTH_LABELS[monthIdx] : "";
+              if (monthIdx < 0) return "";
+              return mobile ? (monthIdx % 2 === 0 ? MONTH_LABELS_SHORT[monthIdx] : "") : MONTH_LABELS[monthIdx];
             }}
             // "the space between 2 months (January-February)" on both ends — see
             // MONTH_GAP_WIDTH's own doc.

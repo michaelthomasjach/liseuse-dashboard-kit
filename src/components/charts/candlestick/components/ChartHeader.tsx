@@ -270,7 +270,7 @@ export function ChartHeader({
   const replayMenuAnchorRef = useRef<HTMLButtonElement>(null);
   const { headerRef, compact } = useCompactHeader();
   // Téléphone au doigt : la liste des unités de temps s'ouvre en feuille depuis le bas, de grandes cases qu'un appui
-  // choisit toujours ; l'étoile des favoris n'y est plus une cible (mode « Favoris » à part). Ordinateur : inchangé.
+  // choisit toujours ; seulement les unités, sans favoris ni étoiles. Ordinateur : inchangé.
   const coarsePhone = useTimeframeSheetMedia();
   const tfSheet = phone && coarsePhone;
   const closeTf = useCallback(() => setTfOpen(() => false), [setTfOpen]);
@@ -375,9 +375,7 @@ export function ChartHeader({
                 options: (isTimeframeGroup(entry) ? entry.options : [entry]).map((o) => ({ value: o.value, label: o.label, short: o.shortLabel ?? shortTimeframeLabel(o.label) })),
               }))}
               current={timeframe}
-              favorites={onToggleFavoriteTimeframe ? favoriteTimeframes : undefined}
               onSelect={(v) => onTimeframeChange?.(v)}
-              onToggleFavorite={onToggleFavoriteTimeframe}
             />
           )}
           <Popover open={tfOpen && !tfSheet} onClose={() => setTfOpen(() => false)} anchorRef={tfAnchorRef} placement="bottom">

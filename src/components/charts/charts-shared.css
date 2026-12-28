@@ -6724,8 +6724,7 @@ button.lq-chart__legend-item {
 }
 
 /* Téléphone au doigt : la liste des unités de temps devient une feuille qui monte du bas de l'écran (TimeframeSheet).
-   Des cases de 52 px sur quatre colonnes, dont toute la surface choisit l'unité ; l'étoile n'y est qu'un repère dessiné
-   (`pointer-events: none`), les favoris se règlent dans le mode « Favoris ». */
+   Des cases de 52 px sur quatre colonnes, dont toute la surface choisit l'unité ; seulement les unités, sans favoris. */
 .lq-tf-sheet {
   position: fixed;
   inset: 0;
@@ -6762,32 +6761,22 @@ button.lq-chart__legend-item {
 }
 .lq-tf-sheet__head { display: flex; align-items: center; gap: 6px; min-height: 52px; padding-left: 4px; }
 .lq-tf-sheet__title { flex: 1 1 auto; min-width: 0; font-size: 1.02rem; font-weight: var(--lq-font-weight-semibold, 600); }
-.lq-tf-sheet__edit,
 .lq-tf-sheet__close {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  width: 44px;
   height: 44px;
-  font: inherit;
-  color: var(--lq-color-text);
+  color: var(--lq-color-text-muted);
+  background: none;
   border: none;
+  border-radius: 50%;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-.lq-tf-sheet__edit {
-  padding: 0 16px;
-  font-size: 0.9rem;
-  font-weight: var(--lq-font-weight-semibold, 600);
-  background: color-mix(in srgb, var(--lq-color-text) 8%, transparent);
-  border-radius: 999px;
-}
-.lq-tf-sheet__edit--on { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }
-.lq-tf-sheet__close { width: 44px; color: var(--lq-color-text-muted); background: none; border-radius: 50%; }
 .lq-tf-sheet__close:active { background: color-mix(in srgb, var(--lq-color-text) 10%, transparent); }
-.lq-tf-sheet__hint { margin: 0 4px 6px; font-size: 0.85rem; color: var(--lq-color-text-muted); }
 .lq-tf-sheet__group-label {
   padding: 10px 4px 6px;
   font-size: 0.72rem;
@@ -6798,7 +6787,6 @@ button.lq-chart__legend-item {
 }
 .lq-tf-sheet__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .lq-tf-sheet__cell {
-  position: relative;
   min-height: 52px;
   padding: 0 4px;
   font: inherit;
@@ -6815,18 +6803,6 @@ button.lq-chart__legend-item {
 .lq-tf-sheet__cell:active { background: color-mix(in srgb, var(--lq-color-text) 15%, transparent); }
 .lq-tf-sheet__cell--selected,
 .lq-tf-sheet__cell--selected:active { color: var(--lq-color-accent-contrast); background: var(--lq-color-accent); }
-.lq-tf-sheet__cell--editing.lq-tf-sheet__cell--fav { background: color-mix(in srgb, var(--lq-color-amber, #e3a008) 20%, transparent); }
-.lq-tf-sheet__star {
-  position: absolute;
-  top: 5px;
-  right: 6px;
-  display: inline-flex;
-  color: var(--lq-color-amber, #e3a008);
-  pointer-events: none;
-}
-.lq-tf-sheet__cell--fav .lq-tf-sheet__star svg { fill: currentColor; }
-.lq-tf-sheet__cell--selected .lq-tf-sheet__star { color: var(--lq-color-accent-contrast); }
-.lq-tf-sheet__cell--editing:not(.lq-tf-sheet__cell--fav) .lq-tf-sheet__star { color: var(--lq-color-text-muted); }
 .lq-root[data-lq-palette="eink"] .lq-tf-sheet__panel { border-radius: 0; animation: none; }
 @keyframes lq-tf-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes lq-tf-sheet-fade { from { opacity: 0; } to { opacity: 1; } }

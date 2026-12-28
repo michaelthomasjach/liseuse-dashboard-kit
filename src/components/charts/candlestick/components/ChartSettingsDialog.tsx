@@ -24,6 +24,7 @@ import { CustomWatermarkSettings, WatermarkIcon } from "./CustomWatermarkSetting
 import type { ChartCustomWatermark } from "../interfaces/ChartCustomWatermark.interface";
 import "./ChartSettingsDialog.css";
 import { uiText } from "../uiText";
+import { DEFAULT_LINE_AREA_ALPHA } from "../render/lineArea";
 
 /** Les pages de la fenêtre, dans l'ordre de la navigation. */
 export type ChartSettingsPage = "symbole" | "bougies" | "ligne-etat" | "echelles" | "toile" | "filigrane" | "evenements" | "integration";
@@ -1372,7 +1373,7 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
                     <ColorPicker value={chartStyle.lineFillBottomColor ?? withAlpha(lineColor, 0)} onChange={(c) => set({ lineFillBottomColor: c })} onReset={() => set({ lineFillBottomColor: styleDefaults.lineFillBottomColor })} disabled={!fill} aria-label={uiText("Couleur du bas du dégradé de la ligne", "Line gradient bottom color", "Color inferior del degradado de la línea")} title={uiText("Bas", "Bottom", "Abajo")} />
                   </>
                 ) : (
-                  <ColorPicker value={chartStyle.lineFillColor ?? withAlpha(lineColor, 0.08)} onChange={(c) => set({ lineFillColor: c })} onReset={() => set({ lineFillColor: styleDefaults.lineFillColor })} disabled={!fill} aria-label={uiText("Couleur du remplissage de la ligne", "Line fill color", "Color del relleno de la línea")} />
+                  <ColorPicker value={chartStyle.lineFillColor ?? withAlpha(lineColor, DEFAULT_LINE_AREA_ALPHA)} onChange={(c) => set({ lineFillColor: c })} onReset={() => set({ lineFillColor: styleDefaults.lineFillColor })} disabled={!fill} aria-label={uiText("Couleur du remplissage de la ligne", "Line fill color", "Color del relleno de la línea")} />
                 )}
               </Row>
             )}
@@ -1423,7 +1424,7 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
             </Row>
             {area && (
               <Row label={uiText("Aire", "Area", "Área")} hint={uiText("Couleur de l'aire, opacité comprise", "Area color, opacity included", "Color del área, opacidad incluida")}>
-                <ColorPicker value={chartStyle[`${k}AreaColor`] ?? withAlpha(color, 0.15)} onChange={(c) => set({ [`${k}AreaColor`]: c })} onReset={() => set({ [`${k}AreaColor`]: undefined })} aria-label={uiText("Couleur de l'aire", "Area color", "Color del área")} />
+                <ColorPicker value={chartStyle[`${k}AreaColor`] ?? withAlpha(color, DEFAULT_LINE_AREA_ALPHA)} onChange={(c) => set({ [`${k}AreaColor`]: c })} onReset={() => set({ [`${k}AreaColor`]: undefined })} aria-label={uiText("Couleur de l'aire", "Area color", "Color del área")} />
               </Row>
             )}
           </>

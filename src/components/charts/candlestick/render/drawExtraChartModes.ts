@@ -1,6 +1,7 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface";
+import { fillAreaUnderCurve } from "./lineArea";
 
 /** Types de graphique ajoutés après les bougies classiques, dessinés ici. */
 export const EXTRA_CHART_MODES = new Set<ChartDisplayMode>(["volumeBar", "column", "highLow", "lineMarkers", "stepLine"]);
@@ -26,17 +27,6 @@ export function stepLinePath(points: { x: number; y: number }[]): { x: number; y
     out.push(p);
   });
   return out;
-}
-
-export function colorWithAlpha(color: string, alpha: number): string {
-  const c = color.trim();
-  let m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c);
-  if (m) return `rgba(${parseInt(m[1] + m[1], 16)}, ${parseInt(m[2] + m[2], 16)}, ${parseInt(m[3] + m[3], 16)}, ${alpha})`;
-  m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c);
-  if (m) return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
-  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(c);
-  if (m) return `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${alpha})`;
-  return c;
 }
 
 export function drawExtraChartMode(ctx: CanvasRenderingContext2D, params: RenderCandlestickChartParams, style: ChartCanvasStyle): void {
@@ -98,15 +88,8 @@ export function drawExtraChartMode(ctx: CanvasRenderingContext2D, params: Render
     const color = isEink ? colorText : (lt?.color ?? colorAccent);
     const raw = visible.map(({ d, i }) => ({ x: zoomedXScale(i + 0.5), y: zoomedPriceScale(d.close) }));
     const pts = mode === "stepLine" ? stepLinePath(raw) : raw;
-    if (lt?.area && pts.length > 1) {
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, priceHeight);
-      for (const p of pts) ctx.lineTo(p.x, p.y);
-      ctx.lineTo(pts[pts.length - 1].x, priceHeight);
-      ctx.closePath();
-      ctx.fillStyle = lt.areaColor ?? colorWithAlpha(color, 0.15);
-      ctx.fill();
-    }
+    // Aire sous la courbe (interrupteur « Aire ») : la couleur choisie, sinon celle de la ligne à DEFAULT_LINE_AREA_ALPHA.
+    if (lt?.area && pts.length > 1) fillAreaUnderCurve(ctx, pts, priceHeight, color, lt.areaColor);
     ctx.beginPath();
     pts.forEach((p, k) => (k === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.strokeStyle = color;

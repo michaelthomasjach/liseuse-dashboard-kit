@@ -1,6 +1,7 @@
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import { drawTpoChart } from "./drawTpoChart";
 import { drawExtraChartMode, EXTRA_CHART_MODES } from "./drawExtraChartModes";
+import { drawCloseLine } from "./lineArea";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { CandleColorOverride } from "../interfaces/CandleColorRule.interface";
 import { candleDensity, contextPixelRatio, drawDenseCandles } from "./denseCandles";
@@ -99,7 +100,7 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
   const projectedFrom = projectedCandlesDrawnApart(params);
   const visible = projectedFrom === null ? allVisible : allVisible.filter((v) => v.i < projectedFrom);
   const realParams = projectedFrom === null ? params : { ...params, visible };
-  const { colorUp, colorDown, colorBg, colorText, colorMuted, colorAccent, colorGrid, fontFamily, isEink } = style;
+  const { colorUp, colorDown, colorBg, colorText, colorMuted, colorGrid, fontFamily, isEink } = style;
   const { colorCandleUp, colorCandleDown, wickWidth } = style;
   // Bougies recolorées par une règle ou un script : sorties des passes groupées par sens, peintes ensuite une couleur à
   // la fois (voir `drawRecoloredCandles`). Sans elles (le cas courant), rien ne change au chemin rapide.
@@ -173,62 +174,9 @@ export function drawPriceCandles(ctx: CanvasRenderingContext2D, params: RenderCa
     } else if (EXTRA_CHART_MODES.has(chartDisplayMode)) {
       drawExtraChartMode(ctx, realParams, style);
     } else if (chartDisplayMode === "line") {
-      // A plain close-price line, same treatment as the light area fill under an indicator
-      // band (globalAlpha 0.08) rather than a fully opaque fill, so gridlines/drawings under it
-      // stay legible.
+      // A plain close-price line, with its optional area underneath (interrupteur « Aire » du menu des types).
       if (visible.length > 0) {
-        // Onglet « Bougies » → Ligne de clôture : couleur, épaisseur, style, remplissage (uni ou dégradé, ou aucun).
-        const lt = style.chartTypes?.line;
-        const lineColor = lt?.color ?? colorAccent;
-        ctx.save();
-        if (lt?.strokeGradient) {
-          // Dégradé vertical sur le trait : du point le plus haut de la courbe visible à son point le plus bas.
-          let yTop = Infinity;
-          let yBottom = -Infinity;
-          for (const { d } of visible) {
-            const y = zoomedPriceScale(d.close);
-            if (y < yTop) yTop = y;
-            if (y > yBottom) yBottom = y;
-          }
-          if (!(yBottom > yTop)) yBottom = yTop + 1;
-          const strokeGradient = ctx.createLinearGradient(0, yTop, 0, yBottom);
-          strokeGradient.addColorStop(0, lt.strokeGradient.top);
-          strokeGradient.addColorStop(1, lt.strokeGradient.bottom);
-          ctx.strokeStyle = strokeGradient;
-        } else {
-          ctx.strokeStyle = lineColor;
-        }
-        ctx.lineWidth = lt?.width ?? 1.5;
-        ctx.setLineDash(lt?.dash ?? []);
-        ctx.beginPath();
-        visible.forEach(({ d, i }, k) => {
-          const x = zoomedXScale(i + 0.5);
-          const y = zoomedPriceScale(d.close);
-          if (k === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-        if (visible.length > 1 && lt?.fill === true) {
-          ctx.lineTo(zoomedXScale(visible[visible.length - 1].i + 0.5), priceHeight);
-          ctx.lineTo(zoomedXScale(visible[0].i + 0.5), priceHeight);
-          ctx.closePath();
-          if (lt?.gradient) {
-            // Du haut de la courbe (son point le plus haut à l'écran) jusqu'au bas du panneau des prix.
-            let top = priceHeight;
-            for (const { d } of visible) top = Math.min(top, zoomedPriceScale(d.close));
-            const gradient = ctx.createLinearGradient(0, Math.max(0, top), 0, priceHeight);
-            gradient.addColorStop(0, lt.top ?? colorWithAlpha(lineColor, 0.35));
-            gradient.addColorStop(1, lt.bottom ?? colorWithAlpha(lineColor, 0));
-            ctx.fillStyle = gradient;
-          } else if (lt?.fillColor) {
-            ctx.fillStyle = lt.fillColor;
-          } else {
-            ctx.globalAlpha = 0.08;
-            ctx.fillStyle = lineColor;
-          }
-          ctx.fill();
-        }
-        ctx.restore();
+        drawCloseLine(ctx, params, style, visible);
         // Ligne de clôture : une bougie recolorée devient un point de sa couleur sur la ligne.
         if (candleColors) drawRecoloredCloseDots(ctx, params, candleColors);
       }
@@ -1185,17 +1133,4 @@ function drawRecoloredCloseDots(ctx: CanvasRenderingContext2D, params: RenderCan
     ctx.fill();
   }
   ctx.restore();
-}
-
-/** Une couleur CSS (`#rgb`, `#rrggbb`, `rgb()`) à l'opacité `alpha`, pour les arrêts d'un dégradé ; une autre écriture
- *  reste telle quelle. */
-function colorWithAlpha(color: string, alpha: number): string {
-  const c = color.trim();
-  let m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c);
-  if (m) return `rgba(${parseInt(m[1] + m[1], 16)}, ${parseInt(m[2] + m[2], 16)}, ${parseInt(m[3] + m[3], 16)}, ${alpha})`;
-  m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c);
-  if (m) return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
-  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(c);
-  if (m) return `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${alpha})`;
-  return c;
 }

@@ -15,6 +15,9 @@ export interface HeaderLayoutProps {
   navItems?: HeaderNavItem[];
   /** Right-aligned slot — search, notifications, `UserMenu`. */
   actions?: ReactNode;
+  /** Bas du menu replié (téléphone, tablette étroite) : les commandes que la barre n'a plus la place de montrer
+   *  (l'application les retire alors de `actions`). S'en servir ne referme pas le menu. */
+  menuExtras?: ReactNode;
   children: ReactNode;
   /** Vrai (défaut) : au moins toute la hauteur de la fenêtre, menu replié selon la largeur de la
    *  fenêtre. Faux : remplit son conteneur (`min-height: 100%`) et replie le menu selon **sa
@@ -121,7 +124,7 @@ function useAutoCollapse(enabled: boolean) {
 
 /** App shell with a sticky horizontal top nav; collapses into a hamburger drawer on narrow screens.
  *  L'entrée `active` porte `aria-current="page"`. */
-export function HeaderLayout({ logo, navItems = [], actions, children, fullHeight = true, className }: HeaderLayoutProps) {
+export function HeaderLayout({ logo, navItems = [], actions, menuExtras, children, fullHeight = true, className }: HeaderLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { navRef, indicatorRef } = useNavIndicator(navItems.find((item) => item.active)?.id);
   const { barRef, collapsed } = useAutoCollapse(navItems.length > 0);
@@ -186,6 +189,7 @@ export function HeaderLayout({ logo, navItems = [], actions, children, fullHeigh
               {item.label}
             </a>
           ))}
+          {menuExtras ? <div className="lq-header-layout__menu-extras">{menuExtras}</div> : null}
         </nav>
       )}
 

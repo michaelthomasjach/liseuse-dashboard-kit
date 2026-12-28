@@ -12,7 +12,17 @@ export interface PopoverPosition {
 const GAP = 6;
 const PADDING = 8;
 
-function compute(anchor: DOMRect, panel: DOMRect, preferred: PopoverPlacement): PopoverPosition {
+/**
+ * Taille du panneau dans la mise en page, sans la transformation de son animation d'ouverture (`scale(0.97)`) :
+ * mesuré pendant l'animation, un panneau large paraissait 3 % plus étroit, passait pour tenir dans la fenêtre et
+ * débordait du bord droit une fois à sa vraie taille.
+ */
+export function panelSize(el: Pick<HTMLElement, "offsetWidth" | "offsetHeight" | "getBoundingClientRect">): { width: number; height: number } {
+  const rect = el.getBoundingClientRect();
+  return { width: el.offsetWidth || rect.width, height: el.offsetHeight || rect.height };
+}
+
+function compute(anchor: DOMRect, panel: { width: number; height: number }, preferred: PopoverPlacement): PopoverPosition {
   const viewportW = window.innerWidth;
   const viewportH = window.innerHeight;
 
@@ -74,7 +84,7 @@ export function usePopoverPosition(
       const anchorEl = anchorRef.current;
       const panelEl = panelRef.current;
       if (!anchorEl || !panelEl) return;
-      setPosition(compute(anchorEl.getBoundingClientRect(), panelEl.getBoundingClientRect(), preferred));
+      setPosition(compute(anchorEl.getBoundingClientRect(), panelSize(panelEl), preferred));
     };
 
     update();

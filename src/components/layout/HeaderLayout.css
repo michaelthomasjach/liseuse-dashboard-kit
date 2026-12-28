@@ -153,6 +153,14 @@
   display: none;
 }
 
+/* Commandes passées de la barre au menu replié (`menuExtras`), sous les rubriques, séparées par un écart. */
+.lq-header-layout__menu-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--lq-space-2);
+}
+
 .lq-header-layout__content {
   padding: var(--lq-space-6);
 }

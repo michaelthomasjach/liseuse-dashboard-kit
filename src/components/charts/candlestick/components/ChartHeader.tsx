@@ -330,7 +330,9 @@ export function ChartHeader({
       )}
       {timeframes && timeframes.length > 0 && (
         <>
-          {favoriteTimeframes && !compact ? (
+          {/* Téléphone au doigt (`tfSheet`) : pas de raccourcis des unités favorites à côté du bouton, seulement le
+              bouton de l'unité affichée qui ouvre la feuille (demande utilisateur). Ordinateur : inchangé. */}
+          {favoriteTimeframes && !compact && !tfSheet ? (
             <div className="lq-chart__tf-group" role="group" aria-label={uiText("Unités de temps", "Timeframes", "Temporalidades")}>
               {flattenTimeframeOptions(timeframes)
                 .filter((o) => favoriteTimeframes.includes(o.value) || o.value === timeframe)

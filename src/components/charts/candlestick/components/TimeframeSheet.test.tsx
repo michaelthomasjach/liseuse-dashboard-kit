@@ -46,4 +46,13 @@ describe("feuille des unités de temps (téléphone)", () => {
     const sheet = header.slice(header.indexOf("<TimeframeSheet"), header.indexOf("<Popover open={tfOpen && !tfSheet}"));
     expect(sheet).not.toMatch(/favorite/i);
   });
+
+  it("téléphone au doigt : pas de raccourcis des unités favorites dans la barre, ordinateur inchangé", () => {
+    const header = readFileSync(resolve(__dirname, "ChartHeader.tsx"), "utf8");
+    expect(header).toContain("{favoriteTimeframes && !compact && !tfSheet ? (");
+    // Les raccourcis `.lq-chart__tf-quick` ne sont rendus que dans cette branche.
+    const branch = header.slice(header.indexOf("{favoriteTimeframes && !compact && !tfSheet ? ("), header.indexOf("<TimeframeSheet"));
+    expect(branch).toContain("lq-chart__tf-quick");
+    expect(header.match(/lq-chart__tf-quick"/g)?.length ?? 0).toBeLessThanOrEqual(1);
+  });
 });

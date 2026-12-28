@@ -6830,3 +6830,37 @@ button.lq-chart__legend-item {
 @media (prefers-reduced-motion: reduce) {
   .lq-tf-sheet__panel, .lq-tf-sheet__backdrop { animation: none; }
 }
+
+/* ── Pas de sélection de texte sur le graphique ─────────────────────────────────────────────────
+   Un glisser sur le graphique (déplacement, zoom, tracé) surlignait le texte des légendes de
+   panneau, des statistiques de séries, des axes, des pastilles de date et des barres d'outils.
+   Toute la surface du graphique et de l'espace de travail est donc non sélectionnable, appui long
+   tactile compris (pas de bulle « Copier » du navigateur). Restent sélectionnables : les champs de
+   saisie, l'éditeur de scripts et les textes faits pour être lus ou copiés (réponses de l'assistant,
+   description de l'actif, console et erreurs de script, description d'un script). */
+.lq-chart,
+.lq-chart-workspace {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:is(.lq-chart, .lq-chart-workspace) :is(
+  input,
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable="false"]),
+  .cm-editor,
+  .lq-ai__message,
+  .lq-ai-md,
+  .lq-chart-workspace__symbol-profile-description,
+  .lq-script-editor-panel__console,
+  .lq-script-tutorial__console,
+  .lq-script-error-panel__body,
+  .lq-script-description,
+  .lq-selectable
+) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

@@ -13,6 +13,7 @@ import { splitAtReference, splitBetweenSeries } from "./internal/areaFillSegment
 import { MaximizeIcon, MinimizeIcon, ZoomOutIcon } from "../icons";
 import { dayMonthYearFormat, timeTickFormat } from "./internal/dateFormat";
 import { useAxisBadgeContrast } from "./internal/axisBadgeContrast";
+import { estimateSeriesTagWidth, layoutSeriesTags, SERIES_TAG_HEIGHT, type SeriesTagAnchor } from "./internal/seriesTagLayout";
 import "./charts-shared.css";
 import "./LineAreaChart.css";
 
@@ -24,6 +25,9 @@ export interface ChartPoint {
 export interface ChartSeries {
   id: string;
   label?: string;
+  /** Texte court de l'étiquette posée près de la courbe quand `LineAreaChart.seriesTags` est actif (« 2024 »).
+   *  Par défaut `label`, puis `id`. */
+  tag?: string;
   /** CSS color. Defaults to a color cycled from the theme's categorical palette. */
   color?: string;
   /** Fill the area under this series. Falls back to the chart-level `area` prop. */
@@ -160,6 +164,12 @@ export interface LineAreaChartProps {
    *  shown at once, and unlike "current" mode there's no explicit average *series* already on the
    *  chart to read off instead). Default false (the existing per-series stack). */
   hoverAverage?: boolean;
+  /** Une petite étiquette par courbe (son `tag`), teintée de sa couleur et reliée à elle par un trait fin : près du
+   *  point lu au réticule tant qu'il est affiché (en alternant à gauche et à droite), sinon au dernier point visible
+   *  de chaque courbe. Les étiquettes ne se chevauchent jamais et restent dans le tracé (voir
+   *  `internal/seriesTagLayout.ts`). Pour lire quelle courbe est laquelle sans aller chercher la légende — les années
+   *  de la saisonnalité. Défaut false. */
+  seriesTags?: boolean;
   /** Roughly how many ticks to request on each axis — a hint, not an exact count (d3's own
    *  `.ticks(n)` rounds to whichever "nice" step lands closest to it, same as ChartAxis's own
    *  default already works). Default 5 (ChartAxis's own default) for both when omitted. Ignored
@@ -243,6 +253,7 @@ export const LineAreaChart = forwardRef<LineAreaChartHandle, LineAreaChartProps>
   onZoomChange,
   axisHoverLabels = false,
   hoverAverage = false,
+  seriesTags = false,
   xTicks,
   yTicks,
   xTickValues,
@@ -591,6 +602,33 @@ export const LineAreaChart = forwardRef<LineAreaChartHandle, LineAreaChartProps>
         .map((s) => ({ series: s, color: colorFor(s, series.indexOf(s)), point: closestPointInSeries(s.data, hover.anchorX) }))
     : null;
 
+  // Étiquettes de courbe (`seriesTags`) : au réticule tant qu'il est affiché, sinon à la fin visible de chaque courbe.
+  const seriesTagItems = (() => {
+    if (!seriesTags) return [];
+    const atCrosshair = !measureActive && hover && hoverPoint;
+    const sources: { series: ChartSeries; color: string; point: ChartPoint }[] = [];
+    if (atCrosshair) {
+      for (const h of hoverPoint) if (h.point) sources.push({ series: h.series, color: h.color, point: h.point });
+    } else {
+      const [x0, x1] = zoomedXScale.domain().map(Number);
+      for (const s of visibleSeries) {
+        let last: ChartPoint | undefined;
+        for (const p of s.data) if (+p.x >= Math.min(x0, x1) && +p.x <= Math.max(x0, x1)) last = p;
+        if (last) sources.push({ series: s, color: colorFor(s, series.indexOf(s)), point: last });
+      }
+    }
+    const anchors: SeriesTagAnchor[] = sources.map(({ series: s, point }) => {
+      const text = s.tag ?? s.label ?? s.id;
+      return { id: s.id, x: zoomedXScale(point.x as never), y: scaleFor(s)(point.y), width: estimateSeriesTagWidth(text), height: SERIES_TAG_HEIGHT };
+    });
+    const placed = layoutSeriesTags(anchors, { width: dims.boundedWidth, height: dims.boundedHeight, mode: atCrosshair ? "crosshair" : "end" });
+    return placed.map((p) => {
+      const src = sources.find((x) => x.series.id === p.id)!;
+      const anchor = anchors.find((a) => a.id === p.id)!;
+      return { ...p, text: src.series.tag ?? src.series.label ?? src.series.id, color: src.color, anchorX: anchor.x, anchorY: anchor.y };
+    });
+  })();
+
   return (
     <div ref={ref} className={["lq-chart", isFullscreen && "lq-chart--fullscreen", embedded && "lq-chart--embedded", className].filter(Boolean).join(" ")}>
       <div className="lq-chart__toolbar">
@@ -889,6 +927,36 @@ export const LineAreaChart = forwardRef<LineAreaChartHandle, LineAreaChartProps>
                 );
               })()}
           </g>
+
+          {seriesTagItems.length > 0 && (
+            <g className="lq-chart__series-tags" aria-hidden="true">
+              {seriesTagItems.map((t) => {
+                // Trait courbe du point à l'étiquette : part à l'horizontale du point, arrive à l'horizontale sur le bord de l'étiquette.
+                const midX = (t.anchorX + t.leaderX) / 2;
+                return (
+                  <g key={t.id} className="lq-chart__series-tag" data-series-id={t.id}>
+                    <path
+                      className="lq-chart__series-tag-leader"
+                      d={`M ${t.anchorX} ${t.anchorY} C ${midX} ${t.anchorY}, ${midX} ${t.leaderY}, ${t.leaderX} ${t.leaderY}`}
+                      style={{ stroke: t.color }}
+                    />
+                    <rect
+                      className="lq-chart__series-tag-box"
+                      x={t.x}
+                      y={t.y}
+                      width={t.width}
+                      height={t.height}
+                      rx={4}
+                      style={{ fill: `color-mix(in srgb, ${t.color} 30%, var(--lq-color-panel, var(--lq-color-bg)))` }}
+                    />
+                    <text className="lq-chart__series-tag-text" x={t.x + t.width / 2} y={t.y + t.height / 2}>
+                      {t.text}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          )}
 
           <rect
             ref={zoomRef}

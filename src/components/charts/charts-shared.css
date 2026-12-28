@@ -424,6 +424,27 @@
   stroke-width: 2px;
 }
 
+/* Étiquettes de courbe (LineAreaChart.seriesTags) : fond teinté de la couleur de la courbe (posé en ligne), texte
+   du thème pour rester lisible en jour comme en nuit, aucun contour ; un trait fin de la couleur de la courbe les
+   relie à leur point. Jamais cliquables : le survol du tracé passe dessous. */
+.lq-chart__series-tags {
+  pointer-events: none;
+}
+
+.lq-chart__series-tag-leader {
+  fill: none;
+  stroke-width: 1px;
+}
+
+.lq-chart__series-tag-text {
+  fill: var(--lq-color-text);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
 .lq-chart__toolbar {
   position: absolute;
   /* Inset from the chart's top-right corner by the same spacing the chart keeps around its plot, so the

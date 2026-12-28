@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { dailyCandles } from "./SeasonalityView";
+import { CURRENT_YEAR_COLORS, dailyCandles, formatDayBucket, seasonalityYearColor } from "./SeasonalityView";
 import { computeSeasonality } from "./internal/seasonality";
+import { contrastRatio } from "../forms/themedColor";
 import type { Candle } from "./CandlestickChart";
 
 const at = (iso: string, open: number, high: number, low: number, close: number, volume?: number): Candle => ({
@@ -58,5 +59,50 @@ describe("Saisonnalité : bouton de l'en-tête", () => {
     const src = readFileSync(resolve(__dirname, "CandlestickChart.tsx"), "utf8");
     expect(src).toMatch(/loadSeasonalityDataRef\.current/);
     expect(src).toMatch(/<SeasonalityView data=\{seasonalityLoading \? NO_SEASONALITY_CANDLES : \(seasonalityHistory\.candles \?\? data\)\} loading=\{seasonalityLoading\}/);
+  });
+});
+
+describe("Saisonnalité : couleur de l'année en cours", () => {
+  it("rose par défaut (#ea5c8c en nuit, #e53873 en jour), dans les deux vues ; les autres années gardent leurs pastels", () => {
+    expect(CURRENT_YEAR_COLORS).toEqual({ dark: "#ea5c8c", light: "#e53873" });
+    expect(seasonalityYearColor(2026, 2026, {}, 0, "dark")).toBe("#ea5c8c");
+    expect(seasonalityYearColor(2026, 2026, {}, 5, "dark")).toBe("#ea5c8c");
+    expect(seasonalityYearColor(2026, 2026, {}, 0, "light")).toBe("#e53873");
+    expect(seasonalityYearColor(2024, 2026, {}, 0)).toBe("#a8c3e8");
+    expect(seasonalityYearColor(2024, 2026, {}, 3)).toBe("#e8b4c8");
+  });
+
+  it("une couleur choisie pour l'année en cours la remplace", () => {
+    expect(seasonalityYearColor(2026, 2026, { 2026: "#00ff00" }, 0, "dark")).toBe("#00ff00");
+    expect(seasonalityYearColor(2026, 2026, { 2026: "#00ff00" }, 0, "light")).toBe("#00ff00");
+  });
+
+  it("lisible sur le fond : au moins 3:1 en nuit comme en jour, et distincte de la moyenne blanche en nuit", () => {
+    expect(contrastRatio(CURRENT_YEAR_COLORS.dark, "#0a0a0a")).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(CURRENT_YEAR_COLORS.dark, "#ffffff")).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(CURRENT_YEAR_COLORS.light, "#f1eee6")).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(CURRENT_YEAR_COLORS.light, "#ffffff")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("la liste des années et la courbe lisent la même couleur (displayColorForYear)", () => {
+    const src = readFileSync(resolve(__dirname, "SeasonalityView.tsx"), "utf8");
+    expect(src).toMatch(/style=\{\{ color: `color-mix\(in srgb, \$\{displayColorForYear\(year\)\} 55%, var\(--lq-color-text\)\)` \}\}/);
+    expect((src.match(/color: displayColorForYear\((year|currentYear)\),/g) ?? []).length).toBe(2);
+  });
+});
+
+describe("Saisonnalité : date du réticule et étiquettes des années", () => {
+  it("date du réticule en français, comme les mois de l'axe", () => {
+    // Séance 62 ≈ 90e jour de l'année : 1er avril.
+    expect(formatDayBucket(62)).toBe("1 avr.");
+    expect(formatDayBucket(0)).toBe("1 janv.");
+    expect(formatDayBucket(-1)).toBe("Réf.");
+  });
+
+  it("chaque courbe porte son année en étiquette (seriesTags)", () => {
+    const src = readFileSync(resolve(__dirname, "SeasonalityView.tsx"), "utf8");
+    expect(src).toMatch(/^\s+seriesTags\r?$/m);
+    expect(src).toMatch(/tag: String\(year\)/);
+    expect(src).toMatch(/tag: String\(currentYear\)/);
   });
 });

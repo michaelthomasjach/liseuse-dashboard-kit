@@ -1,6 +1,7 @@
 import { ColorPicker } from "../forms/ColorPicker";
+import { useThemedColorContext, type ThemedColorMode } from "../forms/themedColor";
+import { useLqThemeOptional } from "../../theme/ThemeProvider";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import * as d3 from "d3";
 import type { Candle } from "./CandlestickChart";
 import { computeSeasonality, type SeasonalityBucket } from "./internal/seasonality";
 import { LineAreaChart, type LineAreaChartHandle, type ChartSeries, type ChartPoint } from "./LineAreaChart";
@@ -68,10 +69,12 @@ const MONTH_GAP_WIDTH = MONTH_TICK_INDEXES[1] - MONTH_TICK_INDEXES[0];
 // approxCalendarDayOfYear's own doc for why it's only approximate) — the hover crosshair/ruler's
 // own denser per-point label, as opposed to xTickFormat's sparse month-only axis labels. -1 is
 // the synthetic "Réf." anchor bucket (see computeSeasonality's own doc) rather than a real day.
-function formatDayBucket(index: number): string {
+// En français comme les mois de l'axe (« 1 avr. ») : `d3.timeFormat("%d %b")` donnait « 01 Apr ».
+const DAY_MONTH_FR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
+export function formatDayBucket(index: number): string {
   if (index === -1) return "Réf.";
   const date = new Date(Date.UTC(REFERENCE_YEAR, 0, 1 + approxCalendarDayOfYear(index)));
-  return d3.timeFormat("%d %b")(date);
+  return DAY_MONTH_FR.format(date);
 }
 
 // US presidential elections land every 4 years on the nose (1788, 1792, … 2024, 2028…) — no
@@ -106,6 +109,23 @@ type SeasonalityViewMode = "independent" | "current";
 // attention — only the current year (drawn thicker, see `series` below) is meant to stand out.
 // Literal hex, not a CSS var: a native `<input type="color">` can't open on a `var()` reference.
 const YEAR_PASTEL_COLORS = ["#a8c3e8", "#a8d8b8", "#f0c99a", "#e8b4c8", "#c9b8e8", "#9ed9d3"];
+
+/** Couleur par défaut de la courbe de l'année en cours, dans les deux vues (« Année en cours » et « Années
+ *  indépendantes ») : le rose demandé par l'utilisateur, plus soutenu que les pastels des autres années pour qu'elle
+ *  ressorte. En nuit #ea5c8c (6:1 sur le fond noir) ; en jour la même teinte un peu plus foncée, #e53873, parce que
+ *  #ea5c8c ne fait que 2,8:1 sur le fond papier (#f1eee6) — 3,5:1 ainsi. Une couleur choisie pour l'année (fenêtre de
+ *  paramètres de l'année) la remplace. */
+export const CURRENT_YEAR_COLORS: Record<ThemedColorMode, string> = { dark: "#ea5c8c", light: "#e53873" };
+
+/** Couleur de la courbe d'une année : celle choisie pour elle s'il y en a une, sinon CURRENT_YEAR_COLORS (selon le mode) pour l'année
+ *  en cours, sinon une case de YEAR_PASTEL_COLORS (`fallbackIndex`, la position de l'année). La liste des années (en
+ *  haut à gauche) et la courbe lisent la même couleur. */
+export function seasonalityYearColor(year: number, currentYear: number, overrides: Record<number, string>, fallbackIndex: number, mode: ThemedColorMode = "light"): string {
+  if (overrides[year]) return overrides[year];
+  if (year === currentYear) return CURRENT_YEAR_COLORS[mode];
+  const n = YEAR_PASTEL_COLORS.length;
+  return YEAR_PASTEL_COLORS[((fallbackIndex % n) + n) % n];
+}
 
 /** One year's own occurrence value at every bucket it has data for — gaps (a bucket that year
  *  never reached, e.g. an in-progress current year past "today") are simply omitted rather than
@@ -249,18 +269,22 @@ export function SeasonalityView({ data: rawData, loading = false, symbol, onBack
   const result = useMemo(() => computeSeasonality(data, "day", excludedYears), [data, excludedYears]);
   const includedCount = availableYears.length - excludedYears.size;
   const currentYear = new Date().getUTCFullYear();
+  // Mode jour / nuit du graphique qui nous contient (CandlestickChart), sinon la surface du thème (vue employée seule) :
+  // la couleur par défaut de l'année en cours en dépend.
+  const chartColorMode = useThemedColorContext()?.mode;
+  const themeSurface = useLqThemeOptional()?.surface;
+  const colorMode: ThemedColorMode = chartColorMode ?? (themeSurface === "dark" ? "dark" : "light");
   const hasCurrentYear = result.years.includes(currentYear);
 
   // A year's own line color: a caller override if one was ever set via the "Années affichées"
   // list, else a slot in YEAR_PASTEL_COLORS above — a literal hex palette (a native
   // `<input type="color">` can't open on a `var(--lq-color-x)` reference as its own `value`, so
   // this can't reuse CHART_PALETTE's CSS-var-based colors the way most of this library's
-  // categorical color-cycling does). Slot 0 (pastel blue, nowhere near the plain "average" line's
-  // own accent) is reserved for the lone current-year overlay so the two can never coincide;
-  // `fallbackIndex` is otherwise the caller's choice of which slot — a year's own position among
+  // categorical color-cycling does). The current year itself defaults to CURRENT_YEAR_COLORS (its own
+  // rose, in both modes, never one of the pastels); `fallbackIndex` is otherwise the caller's choice of which slot — a year's own position among
   // every included year, for independentYears.
   function colorForYear(year: number, fallbackIndex: number): string {
-    return yearColors[year] ?? YEAR_PASTEL_COLORS[((fallbackIndex % YEAR_PASTEL_COLORS.length) + YEAR_PASTEL_COLORS.length) % YEAR_PASTEL_COLORS.length];
+    return seasonalityYearColor(year, currentYear, yearColors, fallbackIndex, colorMode);
   }
 
   // The single source of truth for "which color does this year's line actually render in right
@@ -284,6 +308,7 @@ export function SeasonalityView({ data: rawData, loading = false, symbol, onBack
           .map((year) => ({
             id: `year-${year}`,
             label: String(year),
+            tag: String(year),
             color: displayColorForYear(year),
             data: occurrencesForYear(result.buckets, year),
             strokeWidth: year === currentYear ? 3 : 1.5,
@@ -293,6 +318,7 @@ export function SeasonalityView({ data: rawData, loading = false, symbol, onBack
           {
             id: "seasonality",
             label: `Moyenne (${result.years.length} année${result.years.length > 1 ? "s" : ""})`,
+            tag: "Moyenne",
             data: result.buckets.map((b) => ({ x: b.index, y: b.average })),
           },
           ...(hasCurrentYear && !hiddenYears.has(currentYear)
@@ -300,6 +326,7 @@ export function SeasonalityView({ data: rawData, loading = false, symbol, onBack
                 {
                   id: `year-${currentYear}`,
                   label: `${currentYear} (en cours)`,
+                  tag: String(currentYear),
                   color: displayColorForYear(currentYear),
                   data: occurrencesForYear(result.buckets, currentYear),
                   strokeWidth: 3,
@@ -652,6 +679,9 @@ export function SeasonalityView({ data: rawData, loading = false, symbol, onBack
             formatX={(x) => formatDayBucket(Math.round(Number(x)))}
             formatY={(y) => `${Number(y) >= 0 ? "+" : ""}${Number(y).toFixed(1)}%`}
             axisHoverLabels
+            // L'année de chaque courbe dans une petite étiquette près de son point au réticule, ou au bout de la
+            // courbe sans réticule : on lit quelle courbe est quelle année sans revenir à la liste en haut à gauche.
+            seriesTags
             // 365 real tick marks (one per day-bucket, see DAY_TICK_VALUES) but only the 12 that
             // land on a month boundary get an actual label — everything else reads "" via
             // xTickFormat, so the axis stays a bare mark there instead of a crowded 365-label row.

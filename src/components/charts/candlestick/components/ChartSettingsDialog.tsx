@@ -18,6 +18,8 @@ import { CandleColorRulesEditor } from "./CandleColorRulesEditor";
 import { ChartFontSizeSettings } from "./ChartFontSizeSettings";
 import { hasCandleColorOverrides, resetCandleColors } from "../candleColorOverrides";
 import { IllustrationColorsProvider, SettingIllustration, type SettingIllustrationId } from "./settingsIllustrations";
+import { ChartTypeExplainer, type ChartTypeExplainerColors } from "./ChartTypeExplainer";
+import { isExplainedChartType } from "./chartTypeExplanations";
 import { CustomWatermarkSettings, WatermarkIcon } from "./CustomWatermarkSettings";
 import type { ChartCustomWatermark } from "../interfaces/ChartCustomWatermark.interface";
 import "./ChartSettingsDialog.css";
@@ -1459,6 +1461,21 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
       }
     }
   })();
+  // Couleurs des schémas d'explication (Heikin Ashi, Renko, Line Break, TPO) : celles réglées dans le sous-onglet.
+  const explainerColors: ChartTypeExplainerColors =
+    current === "tpo"
+      ? {
+          tpoValue: chartStyle.tpoValueColor ?? (theme.isEink ? "#9a9a9a" : "#6b7280"),
+          tpoOutside: chartStyle.tpoOutsideColor ?? (theme.isEink ? "#d4d4d4" : "#8a4b34"),
+          tpoPoc: chartStyle.tpoPocColor ?? (theme.isEink ? "#ffffff" : "#e5e7eb"),
+        }
+      : eink
+        ? {}
+        : current === "heikinAshi"
+          ? { up: chartStyle.haUpColor ?? up, down: chartStyle.haDownColor ?? down }
+          : current === "renko"
+            ? { up: chartStyle.renkoUpColor ?? up, down: chartStyle.renkoDownColor ?? down }
+            : { up: chartStyle.lineBreakUpColor ?? up, down: chartStyle.lineBreakDownColor ?? down };
   const touched =
     current === "candle" ? hasCandleColorOverrides(p) : CHART_TYPE_KEYS[current].some((k) => chartStyle[k] !== undefined);
   const reset = () => {
@@ -1499,6 +1516,19 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
           </div>
         )}
       </Section>
+      {!p.single && isExplainedChartType(current) && (
+        <ChartTypeExplainer
+          mode={current}
+          settings={{
+            renkoAtrPeriod: chartStyle.renkoAtrPeriod,
+            lineBreakLines: chartStyle.lineBreakLines,
+            tpoBlockMinutes: chartStyle.tpoBlockMinutes,
+            tpoPeriod: chartStyle.tpoPeriod,
+            tpoValueAreaPercent: chartStyle.tpoValueAreaPercent,
+          }}
+          colors={explainerColors}
+        />
+      )}
     </div>
     </IllustrationColorsProvider>
   );

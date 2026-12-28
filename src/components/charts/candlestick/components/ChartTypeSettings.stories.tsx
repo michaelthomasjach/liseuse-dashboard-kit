@@ -77,3 +77,35 @@ export const Vignettes: Story = {
     </div>
   ),
 };
+
+/** Sous les réglages de Heikin Ashi, Renko, Line Break et TPO : à quoi sert le type, un schéma et le détail du calcul,
+ *  avec les réglages en cours (nombre de lignes, période de l'ATR, zone de valeur…). */
+export const Explications: StoryObj<{ mode: ChartDisplayMode }> = {
+  name: "Explications des types (Heikin Ashi, Renko, Line Break, TPO)",
+  args: { mode: "lineBreak" },
+  argTypes: { mode: { control: "select", options: ["heikinAshi", "renko", "lineBreak", "tpo"] } },
+  render: ({ mode }) => {
+    const [style, setStyle] = useState<ChartStyleSettings>({});
+    const [up, setUp] = useState<string | undefined>(undefined);
+    const [down, setDown] = useState<string | undefined>(undefined);
+    return (
+      // Largeur de la page « Bougies » de la fenêtre des paramètres système sur ordinateur (570 px), toute la largeur sur
+      // téléphone.
+      <div className="lq-chart-settings lq-chart-settings--mobile" style={{ width: "min(570px, 100%)" }}>
+        <div className="lq-chart-settings__page">
+        <ChartTypeSettings
+          key={mode}
+          mode={mode}
+          theme={{ up: "#26a69a", down: "#ef5350", isEink: false }}
+          chartStyle={style}
+          setChartStyle={setStyle}
+          upColorOverride={up}
+          setUpColorOverride={setUp}
+          downColorOverride={down}
+          setDownColorOverride={setDown}
+        />
+        </div>
+      </div>
+    );
+  },
+};

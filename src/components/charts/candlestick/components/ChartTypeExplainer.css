@@ -1,0 +1,60 @@
+/* Explication d'un type de graphique (Heikin Ashi, Renko, Line Break, TPO) sous ses réglages : fond légèrement teinté,
+   sans bordure, texte lisible ; le schéma garde sa proportion et tient dans la largeur, du bureau au téléphone. */
+.lq-chart-type-explainer {
+  margin-top: var(--lq-space-3, 12px);
+  padding: var(--lq-space-3, 12px);
+  border-radius: var(--lq-radius-md, 8px);
+  background: color-mix(in srgb, var(--lq-color-text) 4%, transparent);
+  color: var(--lq-color-text);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.lq-chart-type-explainer__title {
+  margin: 0 0 4px;
+  font-size: 0.68rem;
+  font-weight: var(--lq-font-weight-semibold, 600);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lq-color-text-muted);
+}
+
+.lq-chart-type-explainer__title:not(:first-child) {
+  margin-top: var(--lq-space-3, 12px);
+}
+
+.lq-chart-type-explainer__text {
+  margin: 0;
+}
+
+.lq-chart-type-explainer__figure {
+  margin: var(--lq-space-3, 12px) 0 0;
+}
+
+.lq-chart-type-explainer__svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 0 auto;
+  font-family: inherit;
+}
+
+.lq-chart-type-explainer__caption {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--lq-color-text-muted);
+  text-align: center;
+}
+
+.lq-chart-type-explainer__steps {
+  margin: 0;
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lq-chart-type-explainer__steps li::marker {
+  color: var(--lq-color-text-muted);
+}

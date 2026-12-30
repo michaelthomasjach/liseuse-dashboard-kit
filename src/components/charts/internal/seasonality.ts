@@ -1,9 +1,8 @@
 import type { Candle } from "../CandlestickChart";
 
 /** How the reference year is sliced into buckets — "day" is the finest and what SeasonalityView
- *  actually renders with today (a real per-trading-day curve, not smoothed away — every trading
- *  session gets its own bucket, indexed by its ordinal position within its own year rather than
- *  its calendar date, see `computeSeasonality`'s own doc for why). */
+ *  actually renders with today (a real per-session curve, not smoothed away — every session gets
+ *  its own bucket, placed at its own calendar date within the year, see `computeSeasonality`). */
 export type SeasonalityGranularity = "day" | "week" | "month" | "quarter" | "year";
 
 /** One year's own contribution to a bucket — kept around (not collapsed into just the average)
@@ -21,8 +20,9 @@ export interface SeasonalityOccurrence {
 }
 
 export interface SeasonalityBucket {
-  /** 0-based position within the reference year — 0-364 for "day" (a trading-day *ordinal*, e.g.
-   *  index 20 is every included year's own 21st trading session, not its own Jan 21), 0-51 for
+  /** 0-based position within the reference year — 0-364 for "day" (the calendar day of a non-leap
+   *  year, see `calendarDayIndex`: 0 = Jan 1, 59 = Mar 1, 364 = Dec 31, whatever the asset's number
+   *  of sessions per year — 252 for an index, ~260 for forex, 365 for a crypto), 0-51 for
    *  "week", 0-11 for "month", 0-3 for "quarter", always 0 for "year" (a single bucket covering
    *  the whole thing) — except -1, the synthetic "start of year" reference bucket every included
    *  year gets an
@@ -34,9 +34,11 @@ export interface SeasonalityBucket {
   label: string;
   /** Plain arithmetic mean of `occurrences[].value` — deliberately not configurable (weighting is
    *  a listed future extension, see `SeasonalityOccurrence`'s own doc comment) so this stays a
-   *  pure, obvious "average of what's there" today. One exception, "day" only: a year that has
-   *  already finished counts at its year-end value in the ordinals past its last session, so the
-   *  tail of December is not averaged over a different set of years (see `computeSeasonality`). */
+   *  pure, obvious "average of what's there" today. One exception, "day" only: the mean is taken over
+   *  every year at that calendar day, not only the years that happen to have a session on it — a
+   *  year without one (weekend, holiday) counts at its last close before it, a year whose first
+   *  session is still to come at 0 %, and a finished year past its last session at its year-end
+   *  value (see `computeSeasonality`). */
   average: number;
   /** Médiane des mêmes valeurs que `average` (même report des années finies en fin d'année) : moins tirée par une
    *  année extrême (+5000 % du bitcoin en 2013) que la moyenne. */
@@ -56,19 +58,31 @@ export interface SeasonalityResult {
 }
 
 const DAY_BUCKET_COUNT = 365;
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * Jour de l'année d'une date (UTC), compté dans une année non bissextile : 0 = 1er janvier, 59 = 1er mars, 364 =
+ * 31 décembre. Le 29 février d'une année bissextile tombe sur le 28 et les jours suivants reprennent la place qu'ils
+ * ont les autres années : les mois tombent au même endroit pour toutes les années, et l'axe s'arrête au 31 décembre.
+ * C'est la position des séances de la vue Saisonnalité (granularité "day"), quel que soit le nombre de séances par an
+ * de l'actif (5 j/7 pour une action, un indice ou le forex, 7 j/7 pour une crypto).
+ */
+export function calendarDayIndex(date: Date): number {
+  const month = date.getUTCMonth();
+  const day = month === 1 ? Math.min(date.getUTCDate(), 28) : date.getUTCDate();
+  return Math.round((Date.UTC(2001, month, day) - Date.UTC(2001, 0, 1)) / MS_PER_DAY);
+}
 const WEEK_BUCKET_COUNT = 52;
 const MONTH_LABELS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
 // Shared by "week" bucketing below (see bucketIndexFor) — a date's own 0-based offset from Jan 1
 // of its *own* year (so Dec 31 of a leap year is 365, folded down to the last bucket by each
 // caller rather than getting a sparse 366th bucket only leap years could ever contribute to).
-// NOT used for "day" bucketing (see the main loop below) — that one buckets by each year's own
-// trading-day ordinal instead of a calendar offset, precisely to avoid the same cross-year
-// misalignment this calendar-based helper would otherwise reintroduce there.
+// "day" uses `calendarDayIndex` instead (Feb 29 folded onto Feb 28, so months line up exactly).
 function dayOfYear(date: Date): number {
   const yearStart = Date.UTC(date.getUTCFullYear(), 0, 1);
   const today = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-  return Math.round((today - yearStart) / 86_400_000);
+  return Math.round((today - yearStart) / MS_PER_DAY);
 }
 
 function bucketCountFor(granularity: SeasonalityGranularity): number {
@@ -86,7 +100,7 @@ function bucketCountFor(granularity: SeasonalityGranularity): number {
   }
 }
 
-// Not called for "day" (see the main loop's own trading-day-ordinal handling below).
+// Not called for "day" (see the main loop's own calendar-day handling below).
 function bucketIndexFor(date: Date, granularity: Exclude<SeasonalityGranularity, "day">): number {
   switch (granularity) {
     case "week":
@@ -123,15 +137,21 @@ function bucketLabel(index: number, granularity: SeasonalityGranularity): string
  * is one "occurrence": rebased to a % change from its own first available close (so years at very
  * different price levels still compare on equal footing, same rebasing idea `CandlestickChart`'s
  * own symbol-overlay comparison uses), then read off at each bucket's own last available close
- * within it — except "day", read off at each bucket's own trading-day *ordinal* within that year
- * instead (see the main loop below for why: a calendar day-of-year offset lands on a different
- * weekday every year, so on any given calendar-day bucket only *some* years have an actual
- * trading session there, and which ones rotates from one calendar day to the next. Averaging
- * whichever years happen to have data at each individual calendar offset — instead of comparing
- * the same years' Nth trading day to each other — silently swapped in and out very differently-
- * positioned years bucket to bucket, producing sharp, meaningless day-to-day swings with no real
- * seasonal signal behind them). `average` is the plain mean of every year's own value at that
- * bucket — see
+ * within it.
+ *
+ * "day" : chaque séance est placée à sa date dans l'année (`calendarDayIndex`, 0 = 1er janvier, 364 = 31 décembre),
+ * pas à son rang de séance. Le rang supposait une année de 252 séances : le bitcoin (365 séances par an) et le forex
+ * (~260) débordaient au-delà de décembre et le réticule affichait des dates de l'année suivante. Avec la date, une
+ * courbe tient de janvier à décembre quel que soit le nombre de séances de l'actif, et les mois de l'axe tombent au bon
+ * endroit. Les années n'ont pas toutes une séance le même jour (week-ends, jours fériés) : la moyenne et la médiane d'un
+ * jour se calculent donc sur toutes les années, chacune à sa dernière clôture connue ce jour-là (celle du vendredi un
+ * samedi), à 0 % avant sa première séance, à sa valeur de fin d'année après sa dernière séance si elle est terminée —
+ * jamais sur les seules années qui cotent ce jour-là, qui changeraient d'un jour à l'autre et feraient sauter la
+ * courbe. Les `occurrences`, elles, ne gardent que les vraies séances : la courbe de chaque année s'arrête où
+ * s'arrêtent ses données (l'année en cours à sa dernière séance, pas plus loin). Un jour sans aucune séance (1er
+ * janvier d'un indice) n'a pas de bucket.
+ *
+ * `average` is the plain mean of every year's own value at that bucket — see
  * `SeasonalityOccurrence`'s doc comment for how future features (dispersion bands, individual
  * occurrences, weighted averages, automatic filters) are meant to build on the same `occurrences`
  * array instead of changing this traversal.
@@ -196,10 +216,10 @@ export function computeSeasonality(
   const bucketCount = bucketCountFor(granularity);
   const occurrencesByBucket: SeasonalityOccurrence[][] = Array.from({ length: bucketCount }, () => []);
   const contributingYears = new Set<number>();
-  // "day" only: where each finished year's sessions stop, and the value it stopped at — see the
-  // carry-forward in the averaging loop below.
+  // "day" only: each year's value on every calendar day of its range, last close carried over
+  // the days without a session — what the mean and the median read (see this function's doc).
   const latestYear = Math.max(...byYear.keys());
-  const finishedYearEnds: { lastIndex: number; value: number }[] = [];
+  const dayValuesByYear: (number | undefined)[][] = [];
 
   for (const [year, candles] of byYear) {
     if (candles.length === 0) continue;
@@ -207,21 +227,26 @@ export function computeSeasonality(
     if (reference === 0) continue;
 
     if (granularity === "day") {
-      // Each year's own trading-day ordinal (0 = its own reference candle, 1 = the next session,
-      // …) rather than a calendar day-of-year offset — see this function's own doc comment for
-      // why. Every candle already lands in its own bucket this way (one session per index), so
-      // unlike the coarser granularities below there's no "several candles, same bucket" case to
-      // collapse via a last-one-wins map.
-      candles.forEach((candle, i) => {
-        const idx = Math.min(i, DAY_BUCKET_COUNT - 1);
-        occurrencesByBucket[idx].push({ year, value: ((candle.close / reference) - 1) * 100 });
-      });
+      // Each session at its own calendar day (see `calendarDayIndex`); the 29th of February shares
+      // the 28th's bucket, the later of the two (last one wins) kept.
+      const byDay = new Map<number, number>();
+      for (const candle of candles) byDay.set(calendarDayIndex(candle.date), ((candle.close / reference) - 1) * 100);
+      for (const [idx, value] of byDay) occurrencesByBucket[idx].push({ year, value });
       contributingYears.add(year);
+      // Dense row for the mean: 0 before the first session, last close carried forward after
+      // each one, up to Dec 31 for a finished year and up to its last session for the year in
+      // progress (nothing past "today").
       const last = candles[candles.length - 1];
       const finished = year < latestYear || (last.date.getUTCMonth() === 11 && last.date.getUTCDate() >= 24);
-      if (finished) {
-        finishedYearEnds.push({ lastIndex: Math.min(candles.length - 1, DAY_BUCKET_COUNT - 1), value: ((last.close / reference) - 1) * 100 });
+      const lastIndex = finished ? DAY_BUCKET_COUNT - 1 : calendarDayIndex(last.date);
+      const row: (number | undefined)[] = new Array(DAY_BUCKET_COUNT).fill(undefined);
+      let carried = 0;
+      for (let idx = 0; idx <= lastIndex; idx++) {
+        const own = byDay.get(idx);
+        if (own !== undefined) carried = own;
+        row[idx] = carried;
       }
+      dayValuesByYear.push(row);
       continue;
     }
 
@@ -249,16 +274,11 @@ export function computeSeasonality(
   for (let idx = 0; idx < bucketCount; idx++) {
     const occurrences = occurrencesByBucket[idx];
     if (occurrences.length === 0) continue;
-    // Years do not all have the same number of sessions (252, 253, sometimes 251). On a plain mean
-    // the last bucket or two were averaged over the few years that happened to have an extra
-    // session — a different set of years from the bucket before — and the line plunged or jumped
-    // on the last session of December. A year that has *finished* stays at its year-end value for
-    // the remaining ordinals, so every bucket averages over the same finished years. `occurrences`
-    // keeps only real sessions: each year's own line still stops where its data does.
-    const values = occurrences.map((o) => o.value);
-    for (const end of finishedYearEnds) {
-      if (end.lastIndex < idx) values.push(end.value);
-    }
+    // "day": every year at this calendar day, not only the ones with a session on it (see this
+    // function's doc) — otherwise the set of years would change from one day to the next (each
+    // year has its weekends on different dates) and the line would jump for no seasonal reason.
+    // `occurrences` keeps only real sessions: each year's own line still stops where its data does.
+    const values = granularity === "day" ? dayValuesByYear.flatMap((row) => (row[idx] === undefined ? [] : [row[idx] as number])) : occurrences.map((o) => o.value);
     const average = values.reduce((total, v) => total + v, 0) / values.length;
     buckets.push({ index: idx, label: bucketLabel(idx, granularity), average, median: medianOf(values), occurrences });
   }

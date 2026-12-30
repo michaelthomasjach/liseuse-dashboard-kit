@@ -6969,6 +6969,13 @@ button.lq-chart__legend-item {
   padding: 6px 12px;
 }
 
+/* Liste des années de la saisonnalité (en haut à gauche du tracé) : hauteur limitée à celle du tracé, posée en ligne par
+   SeasonalityView (seasonLegendMaxHeight), défilement interne au-delà. Arrivée en bas de la liste, la molette ou le doigt
+   ne font pas défiler la page derrière. */
+.lq-chart__season-legend {
+  overscroll-behavior: contain;
+}
+
 /* Légende des années de la saisonnalité : « + N années plus anciennes » / « Seulement les 10 dernières années ». */
 .lq-chart__season-older {
   font-family: inherit;

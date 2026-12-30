@@ -27,7 +27,7 @@ const meta = {
           "",
           "**Interactions** — celles de `LineAreaChart` : molette pour zoomer, glisser pour se déplacer, survol pour lire les valeurs à une séance donnée.",
           "",
-          "**Le calcul seul** — `computeSeasonality(data, granularite, anneesExclues)` est exporté à part, sans React : granularité `\"day\"`, `\"week\"`, `\"month\"`, `\"quarter\"` ou `\"year\"`, et la liste des années à écarter. Il rend des `buckets` (un par séance, semaine, mois…) avec leur `average` et le détail par année — de quoi bâtir sa propre vue (voir « Le calcul seul »).",
+          "**Le calcul seul** — `computeSeasonality(data, granularite, anneesExclues)` est exporté à part, sans React : granularité `\"day\"`, `\"week\"`, `\"month\"`, `\"quarter\"` ou `\"year\"`, et la liste des années à écarter. Il rend des `buckets` (un par jour de l'année — 0 = 1er janvier, 364 = 31 décembre —, semaine, mois…) avec leur `average` et le détail par année — de quoi bâtir sa propre vue (voir « Le calcul seul »).",
           "",
           "**Thème** — celui de `LineAreaChart` et de `CandlestickChart` : séries sur la palette catégorielle (`--lq-color-accent`, `--lq-color-green`…), aires signées en `--lq-color-up` / `--lq-color-down`, axes en `--lq-color-text-muted`, grille et séparations `--lq-color-border-subtle` ; en-tête et rail suivent `--lq-color-panel`, `--lq-color-hover` et `--lq-radius-sm`.",
         ].join("\n"),
@@ -46,7 +46,7 @@ export const Default: Story = {
   parameters: {
     docs: {
       description: {
-        story: "Sept ans de séances de NOVA (fictives) : l'année 2026 contre la moyenne de 2019 à 2025. Le mode « Années indépendantes », dans l'en-tête, trace une courbe par année. Le décrochage de la moyenne sur les toutes dernières séances de décembre vient du calcul : les 261e et 262e séances n'existent que dans les années qui en comptent autant, et la moyenne n'y repose plus que sur deux années.",
+        story: "Sept ans de séances de NOVA (fictives) : l'année 2026 contre la moyenne de 2019 à 2025. Le mode « Années indépendantes », dans l'en-tête, trace une courbe par année. Chaque séance est placée à sa date dans l'année : les courbes tiennent de janvier au 31 décembre, qu'il y ait 252 séances par an (indice), 260 (forex) ou 365 (crypto).",
       },
     },
   },

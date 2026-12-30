@@ -5,7 +5,7 @@ import { combinePresetYears, GROUP_LABELS, presetYears, REGION_LABELS, seasonali
 import { uiTable, uiText } from "./candlestick/uiText";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Candle } from "./CandlestickChart";
-import { computeSeasonality, withoutPartialFirstYear, type SeasonalityBucket } from "./internal/seasonality";
+import { calendarDayIndex, computeSeasonality, withoutPartialFirstYear, type SeasonalityBucket } from "./internal/seasonality";
 import { LineAreaChart, type LineAreaChartHandle, type ChartSeries, type ChartPoint } from "./LineAreaChart";
 import { Popover } from "../forms/Popover";
 import { Checkbox } from "../forms/Checkbox";
@@ -17,49 +17,33 @@ import { RailScrollThumb } from "./candlestick/components/RailScrollThumb";
 import "./charts-shared.css";
 
 // The only granularity offered now (see this file's own git history for the Semaine/Trimestre/
-// Année options this replaced) — always computed at "day" resolution internally, each bucket a
-// trading-day *ordinal* within its own year rather than a calendar day-of-year offset (see
-// computeSeasonality's own doc for why), for a curve as detailed as the underlying trading-day
-// data actually supports. See MONTH_TICK_INDEXES below for how the X axis still only *labels*
-// the 12 month boundaries among those points.
+// Année options this replaced) — always computed at "day" resolution internally: chaque séance à sa
+// date dans l'année (`calendarDayIndex` : 0 = 1er janvier, 364 = 31 décembre, 29 février replié sur
+// le 28), quel que soit le nombre de séances par an de l'actif. See MONTH_TICK_INDEXES below for how
+// the X axis still only *labels* the 12 month boundaries among those points.
 const MONTH_LABELS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 // Téléphone : les douze noms entiers se chevauchaient sur l'axe (« AoûSeptembreOctobre… ») ; un mois sur deux, abrégé.
 const MONTH_LABELS_SHORT = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
 
-// Any non-leap year works as the template — this never names a real year, just the shape one
-// has (Jan 1 is day 0, and no Feb 29 to throw month-start days off from every *other* year's own
-// day-bucket math).
+// L'année non bissextile de `calendarDayIndex` : ne nomme aucune vraie année, seulement la forme d'une année de 365
+// jours (1er janvier = 0, pas de 29 février).
 const REFERENCE_YEAR = 2001;
+const DAYS_PER_YEAR = 365;
 
-// A trading-day ordinal no longer corresponds to one exact calendar date the way a calendar
-// day-of-year offset used to — different years place their own weekends/holidays on different
-// calendar days, so (say) "trading day 40" lands on a slightly different real date each year
-// (see computeSeasonality's own doc for why bucketing this way, instead of by calendar date, is
-// what actually keeps the average meaningful). Every calendar-facing label below (month-tick
-// placement, the hover crosshair's own date) is therefore only an approximation from here on,
-// spreading a standard-convention 252-trading-day year evenly across the 365-day calendar rather
-// than pretending to name an exact date.
-const TRADING_DAYS_PER_YEAR = 252;
-function approxCalendarDayOfYear(tradingDayIndex: number): number {
-  return Math.round((tradingDayIndex * 365) / TRADING_DAYS_PER_YEAR);
-}
-
-// Which trading-day bucket each month *approximately* starts in — the inverse of
-// approxCalendarDayOfYear above (a calendar day-of-year converted back to the nominal trading-day
-// ordinal it maps to), so the two never drift apart. Used both to label the X axis sparsely (see
-// xTickFormat below) and to size the "space before January/after December" padding (see
-// xDomainPadding).
+// Le jour (0-364) où commence chaque mois : les graduations nommées de l'axe, et la largeur des marges avant janvier et
+// après décembre (xDomainPadding). Une séance est placée à sa date (voir computeSeasonality) : la graduation « Mars »
+// tombe sur le 1er mars de toutes les années, actions (5 j/7) comme cryptos (7 j/7). Avant, l'axe supposait 252 séances
+// par an : les 365 du bitcoin débordaient au-delà de décembre.
 function monthStartDayIndex(monthIdx: number): number {
-  const calendarDay = Math.round((Date.UTC(REFERENCE_YEAR, monthIdx, 1) - Date.UTC(REFERENCE_YEAR, 0, 1)) / 86_400_000);
-  return Math.min(Math.round((calendarDay * TRADING_DAYS_PER_YEAR) / 365), TRADING_DAYS_PER_YEAR - 1);
+  return calendarDayIndex(new Date(Date.UTC(REFERENCE_YEAR, monthIdx, 1)));
 }
 const MONTH_TICK_INDEXES = MONTH_LABELS.map((_, i) => monthStartDayIndex(i));
+/** Jours (0-364) des graduations des mois de l'axe, du 1er janvier au 1er décembre. */
+export const SEASONALITY_MONTH_TICKS: readonly number[] = MONTH_TICK_INDEXES;
 
-// One tick mark per nominal trading day of the year (not the engine's own, more generous 365-slot
-// bucket array — a market that never has more than ~253 real sessions in a year has nothing to
-// mark past that point anyway); xTickFormat below is what actually keeps all but the 12
-// month-boundary ones unlabeled.
-const DAY_TICK_VALUES = Array.from({ length: TRADING_DAYS_PER_YEAR }, (_, i) => i);
+// One tick mark per calendar day of the year; xTickFormat below is what actually keeps all but the
+// 12 month-boundary ones unlabeled.
+const DAY_TICK_VALUES = Array.from({ length: DAYS_PER_YEAR }, (_, i) => i);
 
 // "the space between 2 months (January-February)" — the user's own chosen unit for how wide a
 // margin to leave before January and after December (see xDomainPadding below), applied
@@ -67,16 +51,14 @@ const DAY_TICK_VALUES = Array.from({ length: TRADING_DAYS_PER_YEAR }, (_, i) => 
 // width.
 const MONTH_GAP_WIDTH = MONTH_TICK_INDEXES[1] - MONTH_TICK_INDEXES[0];
 
-// A day-bucket index's own *approximate* calendar date within the reference year (see
-// approxCalendarDayOfYear's own doc for why it's only approximate) — the hover crosshair/ruler's
-// own denser per-point label, as opposed to xTickFormat's sparse month-only axis labels. -1 is
-// the synthetic "Réf." anchor bucket (see computeSeasonality's own doc) rather than a real day.
-// En français comme les mois de l'axe (« 1 avr. ») : `d3.timeFormat("%d %b")` donnait « 01 Apr ».
+// Date d'un jour de l'axe (0-364), en français comme les mois de l'axe (« 1 avr. ») : le libellé du réticule et de la
+// règle. Exacte, la position étant la date elle-même (le 29 février d'une année bissextile se lit « 28 févr. »). -1 est
+// le repère « Réf. » (voir computeSeasonality), avant la première séance.
 const DAY_MONTH_FR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
 export function formatDayBucket(index: number): string {
   if (index === -1) return "Réf.";
-  const date = new Date(Date.UTC(REFERENCE_YEAR, 0, 1 + approxCalendarDayOfYear(index)));
-  return DAY_MONTH_FR.format(date);
+  const day = Math.min(Math.max(index, 0), DAYS_PER_YEAR - 1);
+  return DAY_MONTH_FR.format(new Date(Date.UTC(REFERENCE_YEAR, 0, 1 + day)));
 }
 
 // Préréglages du filtre d'années (élections par région, périodes, cycles de taux, performance) : voir
@@ -104,6 +86,17 @@ type SeasonalityViewMode = "independent" | "current";
 // pastel lines sharing one small chart read as a *set* without any one of them fighting for
 // attention — only the current year (drawn thicker, see `series` below) is meant to stand out.
 // Literal hex, not a CSS var: a native `<input type="color">` can't open on a `var()` reference.
+/** Écart entre le haut du tracé et la liste des années (en haut à gauche). */
+const SEASON_LEGEND_TOP = 8;
+
+/** Hauteur maximale de la liste des années : celle du tracé (`height`, en-tête déjà retiré) moins l'axe des mois, la
+ *  barre d'outils du téléphone et un écart égal à celui du haut. La liste défile au-delà : avec un historique long
+ *  (30 années et plus), toutes restent atteignables, quelle que soit la hauteur de la vue. */
+export function seasonLegendMaxHeight(height: number, mobile: boolean): number {
+  const below = (DEFAULT_MARGIN.bottom ?? 0) + (mobile ? TOOLS_RAIL_HEIGHT_MOBILE : 0) + SEASON_LEGEND_TOP;
+  return Math.max(40, height - SEASON_LEGEND_TOP - below);
+}
+
 /** « Années indépendantes » : nombre de courbes d'années tracées par défaut (les plus récentes). */
 const RECENT_YEAR_LINES = 10;
 
@@ -139,9 +132,9 @@ function occurrencesForYear(buckets: SeasonalityBucket[], year: number): ChartPo
 }
 
 /** Une bougie par jour (UTC) : ouverture de la première, plus haut et plus bas du jour, clôture de la dernière. La
- *  saisonnalité compte des séances (rangs de jour de bourse dans l'année) : des bougies de 5 minutes ou d'une heure
- *  données telles quelles feraient d'une seule journée des dizaines de « séances ». Sans effet sur des bougies
- *  journalières ou plus longues. */
+ *  saisonnalité place une séance par jour de l'année : des bougies de 5 minutes ou d'une heure données telles quelles
+ *  feraient d'une seule journée des dizaines de points au même endroit. Sans effet sur des bougies journalières ou plus
+ *  longues. */
 export function dailyCandles(data: Candle[]): Candle[] {
   const out: Candle[] = [];
   let key = "";
@@ -663,8 +656,12 @@ export function SeasonalityView({ data: rawData, loading = false, country, symbo
             // the *next* click became a degenerate zero-length "measurement" of a single point
             // against itself. `--inert` forces every row back to pointer-events:none for exactly
             // as long as the ruler is active, letting a click there fall through to the plot.
-            className={["lq-chart__indicator-legend", measureActive && "lq-chart__indicator-legend--inert"].filter(Boolean).join(" ")}
-            style={{ position: "absolute", top: 8, left: TOOLS_RAIL_WIDTH + 8, zIndex: 6 }}
+            className={["lq-chart__indicator-legend", "lq-chart__season-legend", measureActive && "lq-chart__indicator-legend--inert"].filter(Boolean).join(" ")}
+            // Hauteur du tracé, pas celle de la fenêtre : la règle commune de la légende (moitié de
+            // `--lq-chart-price-height`, posée par la légende des prix et absente ici, donc 25vh) coupait la liste
+            // à la 7e année dans une grande vue et la faisait sortir sous l'axe des mois dans une petite fenêtre
+            // d'un espace de travail, dernières années hors d'atteinte. Défilement interne au-delà.
+            style={{ position: "absolute", top: SEASON_LEGEND_TOP, left: TOOLS_RAIL_WIDTH + 8, zIndex: 6, maxHeight: seasonLegendMaxHeight(height, mobile) }}
           >
             {/* En tête : la légende est coupée en bas du tracé quand elle compte beaucoup d'années. */}
             {viewMode === "independent" && olderYearsCount > 0 && (
@@ -749,7 +746,7 @@ export function SeasonalityView({ data: rawData, loading = false, country, symbo
             // L'année de chaque courbe dans une petite étiquette près de son point au réticule, ou au bout de la
             // courbe sans réticule : on lit quelle courbe est quelle année sans revenir à la liste en haut à gauche.
             seriesTags
-            // 365 real tick marks (one per day-bucket, see DAY_TICK_VALUES) but only the 12 that
+            // 365 real tick marks (one per calendar day, see DAY_TICK_VALUES) but only the 12 that
             // land on a month boundary get an actual label — everything else reads "" via
             // xTickFormat, so the axis stays a bare mark there instead of a crowded 365-label row.
             xTickValues={DAY_TICK_VALUES}

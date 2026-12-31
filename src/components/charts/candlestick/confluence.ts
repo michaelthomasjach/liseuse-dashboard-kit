@@ -11,6 +11,7 @@ import {
 } from "./indicators";
 import { computeTPOSessionProfiles } from "./chartModes";
 import type { IndicatorLanguage } from "./indicatorLanguage";
+import { formatNumber } from "../../../theme/numberFormat";
 
 /*
  * « Confluence des niveaux » : les prix où plusieurs niveaux importants tombent au même endroit (moyenne mobile d'une unité de
@@ -303,9 +304,9 @@ const PERIOD_TXT: Record<ConfluencePeriod, { fr: string; en: string; frPrev: str
 
 export const confluencePeriodLabel = (p: ConfluencePeriod, lang: IndicatorLanguage = "fr") => (lang === "fr" ? PERIOD_TXT[p].fr : PERIOD_TXT[p].en);
 
-const pctTxt = (r: number, lang: IndicatorLanguage) => {
+const pctTxt = (r: number, _lang: IndicatorLanguage) => {
   const s = (Math.round(r * 1000) / 10).toString();
-  return `${lang === "fr" ? s.replace(".", ",") : s} %`;
+  return `${s}%`;
 };
 
 /** Le libellé de l'unité d'une source : « 1H », « 1J » ou « UT graph. » (celle du graphique). */
@@ -380,7 +381,7 @@ export function decimalsFor(step: number): number {
 
 export function formatConfluencePrice(v: number, decimals: number, lang: IndicatorLanguage = "fr"): string {
   const locale = lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "en-US";
-  return v.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).replace(/ /g, " ");
+  return formatNumber(v, locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).replace(/ /g, " ");
 }
 
 // ------------------------------------------------------------------------------------------------------------------

@@ -72,9 +72,9 @@ describe("explications des types de graphique (Heikin Ashi, Renko, Line Break, T
     expect(def.steps.join(" ")).toContain("il faut deux briques dans l'autre sens");
     expect(def.steps[1]).toContain("la clôture seule");
     const fixed = chartTypeExplanation("renko", { renkoBoxMode: "fixed", renkoBoxSize: 2.5, renkoSource: "hl" }, "fr");
-    expect(fixed.steps[0]).toContain("2,5, la taille fixe");
+    expect(fixed.steps[0]).toContain("2.5, la taille fixe");
     expect(fixed.steps[1]).toContain("le plus haut et le plus bas");
-    expect(fixed.caption).toContain("taille fixe 2,5");
+    expect(fixed.caption).toContain("taille fixe 2.5");
     expect(chartTypeExplanation("renko", { renkoBoxMode: "fixed" }, "fr").steps[0]).toContain("pas encore saisie");
     expect(chartTypeExplanation("renko", { renkoBoxMode: "fixed", renkoBoxSize: 2.5 }, "en").steps[0]).toContain("2.5, the fixed size");
     expect(chartTypeExplanation("renko", {}, "en").steps.join(" ")).toContain("two bricks the other way");

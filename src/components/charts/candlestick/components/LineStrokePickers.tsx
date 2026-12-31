@@ -89,7 +89,7 @@ export function LineWidthPicker({
 }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const shown = uiText(String(value).replace(".", ","), String(value), String(value).replace(".", ","));
+  const shown = String(value);
   return (
     <>
       <button

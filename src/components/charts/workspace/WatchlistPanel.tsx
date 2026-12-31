@@ -29,6 +29,7 @@ import { uiLocale, uiText } from "../candlestick/uiText";
 import type { SymbolSearchCategory } from "../candlestick/interfaces/SymbolSearchCategory.interface";
 import type { SymbolSearchResult } from "../candlestick/interfaces/SymbolSearchResult.interface";
 import type { ChartWorkspaceWatchlist, ChartWorkspaceWatchlistRow, ChartWorkspaceWatchlistSection } from "./ChartWorkspaceWatchlist.interface";
+import { formatNumber } from "../../../theme/numberFormat";
 
 // Matches the CSS default `.lq-chart-workspace__watchlist-cell` itself falls back to — the JS
 // value is what actually drives width from here on (see startColumnResize below), the CSS one is
@@ -640,7 +641,7 @@ export function WatchlistPanel({
                 title={uiText(`Variation moyenne de ${changes.length} symbole${changes.length > 1 ? "s" : ""}`, `Average change of ${changes.length} symbol${changes.length > 1 ? "s" : ""}`, `Variación media de ${changes.length} símbolo${changes.length > 1 ? "s" : ""}`)}
               >
                 {avg > 0 ? "+" : avg < 0 ? "−" : ""}
-                {Math.abs(avg).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{uiText(" %", "%", " %")}
+                {formatNumber(Math.abs(avg), uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{uiText(" %", "%", " %")}
               </span>
             );
           })()}

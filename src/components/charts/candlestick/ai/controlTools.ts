@@ -315,7 +315,7 @@ const STYLE_KEYS: Partial<Record<keyof ChartStyleSettings, StyleKeyDoc>> = {
   barDownColor: { type: "string", description: "Barres OHLC : couleur en baisse." },
   barWidth: { type: "number", description: "Barres OHLC : épaisseur du trait (px)." },
   lineColor: { type: "string", description: "Ligne de clôture : couleur de la ligne." },
-  lineWidth: { type: "number", description: "Ligne de clôture : épaisseur (px, défaut 1,5)." },
+  lineWidth: { type: "number", description: "Ligne de clôture : épaisseur (px, défaut 1.5)." },
   lineStyle: { type: "string", enum: LINE_STYLES, description: "Ligne de clôture : style du trait." },
   lineGradient: { type: "boolean", description: "Ligne de clôture : dégradé vertical sur la ligne elle-même (faux : couleur unie)." },
   lineTopColor: { type: "string", description: "Ligne de clôture : couleur du dégradé au point le plus haut de la ligne." },

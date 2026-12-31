@@ -17,7 +17,7 @@ import {
  * (titre avec les réglages en cours, « Ce que c'est », « Calcul », « Couleurs », remarques).
  */
 
-const num = (v: number, lang: IndicatorLanguage) => (lang === "fr" ? String(v).replace(".", ",") : String(v));
+const num = (v: number, _lang: IndicatorLanguage) => String(v);
 
 function methodTxt(cfg: MtfInertiaSettings, lang: IndicatorLanguage): { short: string; calc: string } {
   const fr = lang === "fr";

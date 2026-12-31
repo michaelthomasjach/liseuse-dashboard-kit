@@ -7,7 +7,7 @@ afterEach(() => setIndicatorLanguage("fr"));
 describe("candleColorRules : libellés selon la langue de l'interface", () => {
   it("garde le français par défaut", () => {
     expect(CANDLE_COLOR_METRICS.find((m) => m.value === "bullish")?.label).toBe("Bougie haussière");
-    expect(CANDLE_COLOR_RULE_TEMPLATES[0].label).toBe("Forte hausse > +0,3 %");
+    expect(CANDLE_COLOR_RULE_TEMPLATES[0].label).toBe("Forte hausse > +0.3 %");
     expect(CANDLE_COLOR_RULE_TEMPLATES[0].rule().name).toBe("Forte hausse");
   });
 

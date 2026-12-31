@@ -11,6 +11,7 @@ import { ChartTooltip } from "./ChartTooltip";
 import { MaximizeIcon, MinimizeIcon, ZoomOutIcon } from "../icons";
 import "./charts-shared.css";
 import "./DeltaChart.css";
+import { formatNumber } from "../../theme/numberFormat";
 
 export interface DeltaChartItem {
   id: string;
@@ -225,7 +226,7 @@ export function DeltaChart({
     return bar.item.value >= 0 ? "var(--lq-color-up)" : "var(--lq-color-down)";
   };
 
-  const fmt = formatValue ?? ((v: number) => v.toLocaleString("fr-FR"));
+  const fmt = formatValue ?? ((v: number) => formatNumber(v, "fr-FR"));
 
   const baseSlot = dims.boundedWidth / Math.max(1, items.length);
   const barThickness = Math.max(4, Math.min(96, baseSlot * catTransform.k * 0.65));

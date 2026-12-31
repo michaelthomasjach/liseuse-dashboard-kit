@@ -892,7 +892,7 @@ Le Choppiness Index est attribué au trader australien de matières premières *
 
 L'indice compare la longueur du chemin parcouru par le prix à l'étendue qu'il a réellement couverte, une idée proche de la *dimension fractale* d'une courbe : une ligne droite est « simple », une ligne qui zigzague remplit davantage l'espace.
 
-Ses seuils usuels, **61,8** et **38,2**, sont empruntés aux rapports de Fibonacci, très présents en analyse technique.
+Ses seuils usuels, **61.8** et **38.2**, sont empruntés aux rapports de Fibonacci, très présents en analyse technique.
 
 ## Les bases
 
@@ -914,8 +914,8 @@ Si le prix a parcouru beaucoup de chemin bougie après bougie mais termine dans 
 
 #### Les repères
 
-- au-dessus d'environ [**61,8**]{.warn} : marché indécis, en consolidation ou en range ;
-- en dessous d'environ [**38,2**]{.accent} : marché directionnel, en tendance ;
+- au-dessus d'environ [**61.8**]{.warn} : marché indécis, en consolidation ou en range ;
+- en dessous d'environ [**38.2**]{.accent} : marché directionnel, en tendance ;
 - entre les deux : [zone de transition, sans verdict net]{.muted}.
 
 Les valeurs extrêmes ne durent pas : après une tendance très nette (CHOP très bas), le marché finit par se reposer ; après une longue consolidation (CHOP très haut), une tendance finit par repartir.
@@ -925,18 +925,18 @@ Les valeurs extrêmes ne durent pas : après une tendance très nette (CHOP trè
 ### Une tendance en cours
 
 :::side
-Un CHOP qui descend **sous 38,2** confirme que le marché avance.
+Un CHOP qui descend **sous 38.2** confirme que le marché avance.
 
 C'est le contexte où les outils de suivi de tendance (moyennes mobiles, cassures, stops suiveurs) fonctionnent le mieux.
 
 Plus il descend, plus le mouvement est rectiligne, et plus il est étiré.
 
-[[illustration:example-chop-uptrend|Hausse par paliers : le CHOP plonge sous 38,2 pendant chaque jambe de hausse et remonte au-dessus de 61,8 pendant les consolidations.]]
+[[illustration:example-chop-uptrend|Hausse par paliers : le CHOP plonge sous 38.2 pendant chaque jambe de hausse et remonte au-dessus de 61.8 pendant les consolidations.]]
 :::
 
 ### Une consolidation
 
-Un CHOP qui monte **au-dessus de 61,8** signale un marché qui hésite : les croisements de moyennes et les cassures y échouent souvent.
+Un CHOP qui monte **au-dessus de 61.8** signale un marché qui hésite : les croisements de moyennes et les cassures y échouent souvent.
 
 :::warn Que faire
 Alléger les positions de tendance, ou passer à des méthodes de range : oscillateurs, achat près du plancher et vente près du plafond.
@@ -949,7 +949,7 @@ Le signal le plus utile est la **baisse du CHOP depuis des niveaux élevés** : 
 
 Il ne dit ++pas laquelle++ : c'est le prix, ou un indicateur de direction, qui la donne.
 
-[[illustration:example-chop-reversal|Retournement : la pause qui précède le sommet fait monter le CHOP au-dessus de 61,8 ; pendant la chute qui suit, il reste sous 30.]]
+[[illustration:example-chop-reversal|Retournement : la pause qui précède le sommet fait monter le CHOP au-dessus de 61.8 ; pendant la chute qui suit, il reste sous 30.]]
 :::
 
 ### Un filtre pour une autre méthode
@@ -977,7 +977,7 @@ La « Détection de range (précoce) » de cette bibliothèque s'appuie d'ailleu
 **Rien du sens du mouvement**, seulement de sa nature.
 
 - **Descriptif, pas prédictif** : il constate un régime déjà installé et met du temps à acter son changement.
-- **Des seuils conventionnels** : 61,8 et 38,2 ne sont pas des lois ; selon l'instrument et l'unité de temps, d'autres niveaux séparent parfois mieux les régimes.
+- **Des seuils conventionnels** : 61.8 et 38.2 ne sont pas des lois ; selon l'instrument et l'unité de temps, d'autres niveaux séparent parfois mieux les régimes.
 - **Très dépendant de la période** : une oscillation lente et ample peut paraître directionnelle sur 14 bougies, alors qu'elle forme un range sur un horizon plus long.`,
 
   macd: `**Le MACD (*Moving Average Convergence Divergence*) mesure l'écart entre deux moyennes mobiles exponentielles du prix, une rapide et une lente, pour suivre à la fois la tendance et son élan.**
@@ -1275,7 +1275,7 @@ En unités de prix, l'ATR suit le niveau du cours : un titre qui double voit son
 :::side left
 Rapporté au prix (case « En % du prix », onglet Style), il redevient **comparable dans le temps et d'un titre à l'autre**.
 
-[[illustration:example-atr-up-percent|La même série en % du prix : l'ATR reste à peu près plat, entre 1,5 et 2,1 %, sans dérive d'un bout à l'autre.]]
+[[illustration:example-atr-up-percent|La même série en % du prix : l'ATR reste à peu près plat, entre 1.5 et 2.1 %, sans dérive d'un bout à l'autre.]]
 :::
 
 ## Résumé
@@ -1411,7 +1411,7 @@ Le Parabolic SAR a été présenté par **J. Welles Wilder Jr.** en 1978, dans *
 
 Wilder y cherchait un stop qui tienne compte non seulement du prix mais aussi du **temps** : plus une position est ancienne et plus la tendance a progressé, plus le stop doit se rapprocher.
 
-Les réglages qu'il proposait, **un pas de 0,02 et un plafond de 0,20**, sont restés les valeurs de référence.
+Les réglages qu'il proposait, **un pas de 0.02 et un plafond de 0.20**, sont restés les valeurs de référence.
 
 ## Les bases
 
@@ -1519,7 +1519,7 @@ La tradition japonaise des chandeliers les connaît aussi, sous le nom de **fen�
 
 ## Les bases
 
-Un **écart minimum** en pourcentage (**0,1 %** par défaut) filtre les écarts insignifiants, pour qu'une série intraday bruitée ne signale pas un gap à chaque fraction de centime.
+Un **écart minimum** en pourcentage (**0.1 %** par défaut) filtre les écarts insignifiants, pour qu'une série intraday bruitée ne signale pas un gap à chaque fraction de centime.
 
 Chaque gap est matérialisé par un **rectangle couvrant la zone de prix laissée vide**, dans la couleur de hausse ou de baisse selon son sens.
 
@@ -1609,7 +1609,7 @@ Il teste ensuite chaque famille de figure sur ces pivots, avec des critères chi
 
 #### Les critères
 
-- **Double sommet** (ou **double creux**) : les deux derniers sommets à moins de 1,5 % l'un de l'autre, séparés par un creux d'au moins 2 %.
+- **Double sommet** (ou **double creux**) : les deux derniers sommets à moins de 1.5 % l'un de l'autre, séparés par un creux d'au moins 2 %.
 - **Épaule-tête-épaule** (ou **inversée**) : sur les trois derniers sommets, une tête dépassant les deux épaules d'au moins 1 %, avec des épaules alignées à 3 % près.
 - **Triangles** : les pentes de la ligne des sommets et de celle des creux sont comparées.
   - ascendant : plafond plat et creux montants ;
@@ -2000,7 +2000,7 @@ Les résistances et les supports s'en déduisent en ajoutant ou en retranchant t
 
 :::columns
 - **Classic** (par défaut) : le pivot est la moyenne haut-bas-clôture ; R1 et S1 sont le reflet du plus bas et du plus haut de part et d'autre du pivot, R2 et S2 à une amplitude du pivot, R3 et S3 plus loin encore.
-- **Fibonacci** : même pivot, niveaux espacés de 38,2 %, 61,8 % et 100 % de l'amplitude.
+- **Fibonacci** : même pivot, niveaux espacés de 38.2 %, 61.8 % et 100 % de l'amplitude.
 |||
 - **Woodie** : la clôture compte double dans le pivot, ce qui **rapproche la grille du dernier prix**.
 - **Camarilla** : les niveaux partent de la clôture, par fractions étroites de l'amplitude. Une grille **beaucoup plus resserrée**, pensée pour le très court terme.
@@ -2531,7 +2531,7 @@ La liste est dans les réglages de l'indicateur (onglet Entrées). Chaque source
 
 :::columns
 - **Moyenne mobile** SMA ou EMA : période et unité de temps (celle du graphique ou une autre, calculée sur ses propres bougies).
-- **Fibonacci** : retracements 23,6 %, 38,2 %, 50 %, 61,8 % et 78,6 % du dernier swing (plus haut et plus bas des N dernières bougies), et en option les extensions 127,2 % et 161,8 %.
+- **Fibonacci** : retracements 23.6 %, 38.2 %, 50 %, 61.8 % et 78.6 % du dernier swing (plus haut et plus bas des N dernières bougies), et en option les extensions 127.2 % et 161.8 %.
 - **Points pivots** du jour, de la semaine ou du mois (P, R1 à R3, S1 à S3), formule classique, Fibonacci, Camarilla ou Woodie, calculés sur la période précédente.
 - **Bandes de Bollinger** : bande haute, médiane et basse (période, écarts-types, unité de temps).
 - **Plus haut et plus bas** de la veille, de la semaine ou du mois précédents (et en option leur clôture).
@@ -2546,22 +2546,22 @@ La liste est dans les réglages de l'indicateur (onglet Entrées). Chaque source
 
 ## Le calcul
 
-1. **Tolérance** : par défaut **0,25 × ATR 14** de l'unité du graphique (elle suit la volatilité), ou un pourcentage du cours.
+1. **Tolérance** : par défaut **0.25 × ATR 14** de l'unité du graphique (elle suit la volatilité), ou un pourcentage du cours.
 2. **Regroupement** : les niveaux sont triés par prix ; une zone part du plus bas niveau restant et prend tous ceux qui sont à moins d'une tolérance au-dessus. Une zone n'est donc **jamais plus large qu'une tolérance**.
-3. **Score** : pour chaque source distincte de la zone, son poids (1 par défaut, 0,5 pour les chiffres ronds) multiplié par le poids de son unité de temps.
+3. **Score** : pour chaque source distincte de la zone, son poids (1 par défaut, 0.5 pour les chiffres ronds) multiplié par le poids de son unité de temps.
 4. **Filtre** : au moins **2 sources distinctes** et un **score d'au moins 2** ; puis les 3 zones les plus proches au-dessus du cours et les 3 plus proches en dessous.
 
 #### Le poids des unités de temps
 
-Moins de 1 h **0,75** ; 1 h **1** ; 4 h **1,25** ; 1 jour **1,5** ; 1 semaine **2** ; 1 mois **2,5**.
+Moins de 1 h **0.75** ; 1 h **1** ; 4 h **1.25** ; 1 jour **1.5** ; 1 semaine **2** ; 1 mois **2.5**.
 
 :::note Une source ne compte qu'une fois
-Deux niveaux d'une même source (Fibo 50 % et 61,8 % du même swing) dans une zone ne comptent qu'une fois : c'est le nombre de sources **distinctes** qui fait la confluence.
+Deux niveaux d'une même source (Fibo 50 % et 61.8 % du même swing) dans une zone ne comptent qu'une fois : c'est le nombre de sources **distinctes** qui fait la confluence.
 :::
 
 ## Comment le lire
 
-- **Survolez une zone** : la bulle liste chaque niveau qui la compose avec sa source et son prix exact (par exemple « SMA 50 (1H) 8 218,4 · Fibo 61,8 % 8 220,1 · Pivot R1 (jour) 8 216,9 »), le score et la distance au cours en ATR.
+- **Survolez une zone** : la bulle liste chaque niveau qui la compose avec sa source et son prix exact (par exemple « SMA 50 (1H) 8 218.4 · Fibo 61.8 % 8 220.1 · Pivot R1 (jour) 8 216.9 »), le score et la distance au cours en ATR.
 - Une bande **plus foncée** a un score plus fort : plus de sources, ou des sources d'unités plus longues.
 - Les zones sont calculées sur la **dernière bougie** : elles bougent avec les cours (une moyenne mobile avance à chaque bougie), et sont les mêmes sur tout le graphique.
 - Une source dont les bougies ne sont pas encore chargées, ou à l'historique trop court, est [simplement ignorée]{.muted}.
@@ -2614,7 +2614,7 @@ Chaque valeur de la légende (score, synchronisation, accélération, phase, cha
 
 Position = courbe de l'unité supérieure + a × (inertie de l'unité − inertie de l'unité supérieure).
 
-a = **0,3** juste sous la référence (réglage « Amplitude des oscillations »), puis × 0,7 à chaque niveau plus bas (0,21, 0,147…). Les courbes restent donc serrées, comme une famille de courbes entrelacées.
+a = **0.3** juste sous la référence (réglage « Amplitude des oscillations »), puis × 0.7 à chaque niveau plus bas (0,21, 0.147…). Les courbes restent donc serrées, comme une famille de courbes entrelacées.
 
 #### La lecture
 
@@ -2636,8 +2636,8 @@ Elle **pousse plus à la baisse**.
 1J +40, 4H −20, 1H +60 :
 
 - la 1J est tracée à **+40** ;
-- la 4H à 40 + 0,3 × (−20 − 40) = **22**, sous la 1J : la 4H corrige ;
-- la 1H à 22 + 0,21 × (60 − (−20)) = **38,8**, au-dessus de la 4H : rebond de court terme.
+- la 4H à 40 + 0.3 × (−20 − 40) = **22**, sous la 1J : la 4H corrige ;
+- la 1H à 22 + 0.21 × (60 − (−20)) = **38.8**, au-dessus de la 4H : rebond de court terme.
 :::
 
 #### Le tracé en détail
@@ -2646,7 +2646,7 @@ Elle **pousse plus à la baisse**.
 - **Échelle** : l'échelle du panneau s'ajuste aux courbes tracées (0 toujours visible) ; les repères ±100 restent en pointillés discrets quand ils sont dans l'échelle. Le score passe en tirets gris, pour ne pas se confondre avec la courbe de référence.
 - **Badges** : de petites pastilles « 5m », « 1H », « 4H », « 1J », « Score » posées le long de chaque courbe, dans sa couleur, pour la reconnaître (réglage « Afficher les badges des courbes », activé par défaut).
 - **Couleurs** par défaut : 1J neutre (noir le jour, blanc la nuit), 4H rouge, 1H vert, 30m violet ; les autres unités ont chacune leur teinte. Mêmes couleurs dans la légende et sur les prix.
-- **Épaisseur automatique selon l'UT** (activée par défaut) : la plus courte unité la plus fine, la plus longue la plus épaisse (de 1 à 3,5 px, réparties entre les unités choisies et recalculées quand vous en ajoutez ou en retirez) ; mêmes épaisseurs pour les droites sur les prix. Décochée : une épaisseur unique, réglable.
+- **Épaisseur automatique selon l'UT** (activée par défaut) : la plus courte unité la plus fine, la plus longue la plus épaisse (de 1 à 3.5 px, réparties entre les unités choisies et recalculées quand vous en ajoutez ou en retirez) ; mêmes épaisseurs pour les droites sur les prix. Décochée : une épaisseur unique, réglable.
 - **Absolu (autour de 0)**, dans les réglages : toutes les unités sur la même échelle fixe −100 … +100, sans lissage.
 
 La légende, les bulles, le score, la synchronisation et la phase utilisent toujours les **inerties brutes** (dernière bougie clôturée de chaque unité) ; la bulle de chaque unité indique autour de quelle courbe elle est tracée et le calcul de sa position.
@@ -2660,10 +2660,10 @@ La position d'une unité part de la courbe de l'unité supérieure : si la 1J de
 :::side left
 Exemple : 4H −20 et 1H +60 sans changement, la 1J passe de +40 à +10.
 
-- Avant : 4H tracée à 40 + 0,3 × (−20 − 40) = **22**, 1H à 22 + 0,21 × 80 = **38,8**.
-- Après : 4H à 10 + 0,3 × (−20 − 10) = **1**, 1H à 1 + 0,21 × 80 = **17,8**.
+- Avant : 4H tracée à 40 + 0.3 × (−20 − 40) = **22**, 1H à 22 + 0.21 × 80 = **38.8**.
+- Après : 4H à 10 + 0.3 × (−20 − 10) = **1**, 1H à 1 + 0.21 × 80 = **17.8**.
 
-Les deux courbes ont baissé de **21 points**, soit 0,7 × 30 : la 4H suit la 1J (−30), mais son écart à elle grandit (0,3 × 30 = +9) ; la 1H suit la 4H point pour point, puisque son propre écart à la 4H n'a pas bougé.
+Les deux courbes ont baissé de **21 points**, soit 0.7 × 30 : la 4H suit la 1J (−30), mais son écart à elle grandit (0.3 × 30 = +9) ; la 1H suit la 4H point pour point, puisque son propre écart à la 4H n'a pas bougé.
 
 [[illustration:mtfi-nest-shift|La 1J passe de +40 à +10 ; la 4H (−20) et la 1H (+60) ne changent pas. En imbriqué, leurs courbes descendent quand même ; en absolu, elles restent à plat.]]
 :::
@@ -2685,7 +2685,7 @@ L'indicateur dessine aussi sur le graphique des prix ; chaque élément peut êt
 
 Chaque unité est calculée **seule, sur ses propres bougies**, avec les réglages par défaut : N = 14, pente de régression, normalisation par l'ATR, sensibilité 0,3, accélération sur 3 bougies. Exemple avec la **1H** d'un indice qui monte.
 
-[[illustration:mtfi-regression|Les 14 dernières clôtures 1H, la droite qui passe au plus près d'elles (pente +12,4 points par bougie) et la bande d'un ATR (48,2 points) de part et d'autre.]]
+[[illustration:mtfi-regression|Les 14 dernières clôtures 1H, la droite qui passe au plus près d'elles (pente +12.4 points par bougie) et la bande d'un ATR (48.2 points) de part et d'autre.]]
 
 #### Étape 1, les 14 clôtures
 
@@ -2695,22 +2695,22 @@ Les clôtures des 14 dernières bougies 1H terminées : 18 537, 18 564, 18 557, 
 
 On cherche la droite qui passe au plus près des 14 points (moindres carrés). Sa pente dit **de combien de points elle monte à chaque bougie**, en tenant compte de toutes les clôtures et pas seulement de la première et de la dernière.
 
-Ici, la moyenne des clôtures vaut 18 620,6 et la droite va de 18 539,9 (bougie 1) à 18 701,3 (bougie 14) : +161,4 points en 13 intervalles, soit une **pente de +12,4 points par bougie 1H**.
+Ici, la moyenne des clôtures vaut 18 620.6 et la droite va de 18 539.9 (bougie 1) à 18 701.3 (bougie 14) : +161.4 points en 13 intervalles, soit une **pente de +12.4 points par bougie 1H**.
 
-- En formule : pente = Σ (k − 6,5) × (C_k − moyenne) / Σ (k − 6,5)², k = 0 … 13 ; le dénominateur vaut 227,5 pour 14 bougies.
-- Avec la mesure « ROC » à la place : (dernière clôture − première) / 13 = (18 708 − 18 537) / 13 = 13,2 points par bougie ; plus simple, mais sensible au seul point de départ.
+- En formule : pente = Σ (k − 6.5) × (C_k − moyenne) / Σ (k − 6.5)², k = 0 … 13 ; le dénominateur vaut 227.5 pour 14 bougies.
+- Avec la mesure « ROC » à la place : (dernière clôture − première) / 13 = (18 708 − 18 537) / 13 = 13.2 points par bougie ; plus simple, mais sensible au seul point de départ.
 
 #### Étape 3, l'ATR de la même unité
 
-12,4 points, est-ce beaucoup ? Cela dépend du symbole et de l'unité : 12 points par heure sur un indice à 18 600 n'ont rien à voir avec 12 points par jour sur une action à 50.
+12.4 points, est-ce beaucoup ? Cela dépend du symbole et de l'unité : 12 points par heure sur un indice à 18 600 n'ont rien à voir avec 12 points par jour sur une action à 50.
 
-On compare donc la pente à l'ATR(14) **de la même unité** : la moyenne de Wilder des 14 dernières amplitudes vraies des bougies 1H (plus haut − plus bas, élargi au gap avec la clôture précédente). Ici, **ATR = 48,2 points** : une bougie 1H bouge typiquement de 48 points.
+On compare donc la pente à l'ATR(14) **de la même unité** : la moyenne de Wilder des 14 dernières amplitudes vraies des bougies 1H (plus haut − plus bas, élargi au gap avec la clôture précédente). Ici, **ATR = 48.2 points** : une bougie 1H bouge typiquement de 48 points.
 
 #### Étape 4, la pente normalisée r
 
-r = pente ÷ ATR = 12,4 ÷ 48,2 = **0,257**. La droite monte d'un peu plus d'un quart d'ATR à chaque bougie.
+r = pente ÷ ATR = 12.4 ÷ 48.2 = **0.257**. La droite monte d'un peu plus d'un quart d'ATR à chaque bougie.
 
-r n'a pas d'unité : 0,257 veut dire la même chose sur le DAX en 1H, sur l'EUR/USD en 4H ou sur Apple en 1 jour.
+r n'a pas d'unité : 0.257 veut dire la même chose sur le DAX en 1H, sur l'EUR/USD en 4H ou sur Apple en 1 jour.
 
 - Normalisation « écart-type » : on divise par l'écart-type des 14 dernières variations de clôture.
 - « 1 % du prix » : par 187 points ici (1 % de 18 708), [moins comparable d'une unité à l'autre]{.muted}.
@@ -2722,20 +2722,20 @@ inertie = 100 × tanh(r ÷ sensibilité) = 100 × tanh(0,257 ÷ 0,3) = 100 × ta
 
 La tangente hyperbolique transforme r en une note bornée de −100 à +100 :
 
-- près de 0, elle est presque proportionnelle (r = 0,05 → 16,5 ; 0,10 → 32,2) ;
+- près de 0, elle est presque proportionnelle (r = 0.05 → 16.5 ; 0.10 → 32.2) ;
 - à r = sensibilité (0,3 ATR par bougie), l'inertie vaut **76** ; à la moitié (0,15), **46** ;
-- au-delà, elle sature : 0,45 → 90,5, 0,6 → 96,4, 0,9 → 99,5.
+- au-delà, elle sature : 0.45 → 90,5, 0.6 → 96,4, 0.9 → 99.5.
 
 [[illustration:mtfi-tanh|La courbe 100 × tanh(r ÷ 0,3) : presque une droite près de 0, puis elle se tasse vers ±100. À la sensibilité (0,3), l'inertie vaut 76 ; à 0,15, 46.]]
 :::
 
-Une tendance très raide ne dépasse jamais 100, et un seul excès ne fait pas exploser l'échelle. La sensibilité règle ce point de bascule : à 0,15, la même pente donnerait 93,7 ; à 0,5, 47,3.
+Une tendance très raide ne dépasse jamais 100, et un seul excès ne fait pas exploser l'échelle. La sensibilité règle ce point de bascule : à 0,15, la même pente donnerait 93.7 ; à 0,5, 47.3.
 
-Au-dessus de **+25** (seuil de force), le mouvement est jugé franc ; ici, [+69,5 est une hausse forte]{.up}.
+Au-dessus de **+25** (seuil de force), le mouvement est jugé franc ; ici, [+69.5 est une hausse forte]{.up}.
 
 #### Étape 6, l'accélération
 
-On refait les étapes 1 à 5 trois bougies 1H plus tôt (il y a 3 heures, sur la fenêtre de 14 bougies décalée d'autant) : l'inertie valait alors **+61,5**. Accélération = 69,5 − 61,5 = **+8** : la hausse se renforce.
+On refait les étapes 1 à 5 trois bougies 1H plus tôt (il y a 3 heures, sur la fenêtre de 14 bougies décalée d'autant) : l'inertie valait alors **+61.5**. Accélération = 69.5 − 61.5 = **+8** : la hausse se renforce.
 
 Une accélération négative avec une inertie positive veut dire que la hausse ralentit. Le « 3 » se compte en bougies de l'unité : 3 heures pour la 1H, 15 minutes pour la 5m, 3 jours pour la 1J.
 
@@ -2759,7 +2759,7 @@ Une valeur passée ne change jamais après coup, puisqu'elle ne dépend que de b
 
 - **Même unité que le graphique** : les valeurs sont celles des bougies du graphique, une par une.
 - **Unité plus longue** (4H ou 1J sur un graphique 30 min) : pour le **tracé** seulement, en affichage imbriqué, l'unité devient un point à la clôture de chacune de ses bougies (la bougie en cours à sa valeur du moment), reliés par une courbe lisse qui passe par chacun sans le dépasser (interpolation cubique monotone). Exemple : clôtures 4H à +20 (08 h), +35 (12 h) et +52 (16 h) ; entre 12 h et 16 h, la courbe monte doucement de 35 vers 52 au lieu de rester en marche à 35. C'est un dessin : il rejoint déjà la clôture suivante, et son dernier segment se redessine tant que la bougie 4H en cours n'est pas finie.
-- **Unité plus courte** (5m sur un graphique 15 min) : chaque bougie du graphique prend la dernière 5m finie, et cette valeur saute d'une bougie à l'autre. Pour le **tracé** seulement, en affichage imbriqué, elle est lissée par une moyenne exponentielle de 3 bougies : lissé = lissé précédent + 0,5 × (valeur − lissé précédent). Exemple : valeurs 40, 62, 18 → tracé 40, 51, 34,5.
+- **Unité plus courte** (5m sur un graphique 15 min) : chaque bougie du graphique prend la dernière 5m finie, et cette valeur saute d'une bougie à l'autre. Pour le **tracé** seulement, en affichage imbriqué, elle est lissée par une moyenne exponentielle de 3 bougies : lissé = lissé précédent + 0.5 × (valeur − lissé précédent). Exemple : valeurs 40, 62, 18 → tracé 40, 51, 34.5.
 
 :::warn La légende ne lisse rien
 Les valeurs affichées dans la légende et les bulles, et celles qui servent au score, à la synchronisation et à la phase, sont toujours les **inerties brutes** de la dernière bougie clôturée de chaque unité, sans moyenne ni interpolation. En affichage **Absolu**, les courbes elles-mêmes sont tracées sans lissage.
@@ -2771,7 +2771,7 @@ Une unité dont les bougies ne sont pas chargées, ou dont l'historique a moins 
 
 #### Les poids
 
-Chaque unité a un poids, réglable ; par défaut 5m **1**, 15m **1**, 1H **1,5**, 4H **2**, 1J **2** (total 7,5). Les grandes unités pèsent plus : leur mouvement est plus lent mais plus solide.
+Chaque unité a un poids, réglable ; par défaut 5m **1**, 15m **1**, 1H **1.5**, 4H **2**, 1J **2** (total 7.5). Les grandes unités pèsent plus : leur mouvement est plus lent mais plus solide.
 
 [Autres poids par défaut : 1m et 2m 0,5, 3m 0,75, 10m 1, 30m et 45m 1,25, 2H 1,6, 3H 1,75, 1S 2.]{.muted}
 
@@ -2779,27 +2779,27 @@ Chaque unité a un poids, réglable ; par défaut 5m **1**, 15m **1**, 1H **1,5*
 
 La moyenne des inerties pondérée par ces poids. Avec 5m +62, 15m +55, 1H +69,5, 4H +40, 1J +31 :
 
-(1 × 62 + 1 × 55 + 1,5 × 69,5 + 2 × 40 + 2 × 31) / 7,5 = 363,25 / 7,5 = **+48,4**.
+(1 × 62 + 1 × 55 + 1.5 × 69.5 + 2 × 40 + 2 × 31) / 7.5 = 363.25 / 7.5 = **+48.4**.
 
-Si la 1J n'avait pas de valeur, elle sortirait du calcul et le total des poids passerait à 5,5 : (62 + 55 + 104,25 + 80) / 5,5 = **+54,8**.
+Si la 1J n'avait pas de valeur, elle sortirait du calcul et le total des poids passerait à 5.5 : (62 + 55 + 104.25 + 80) / 5.5 = **+54.8**.
 
 #### L'accélération globale
 
-La moyenne pondérée des accélérations, de la même façon : avec +6, +4, +8, +3 et +1, (6 + 4 + 1,5 × 8 + 2 × 3 + 2 × 1) / 7,5 = **+4,0**.
+La moyenne pondérée des accélérations, de la même façon : avec +6, +4, +8, +3 et +1, (6 + 4 + 1.5 × 8 + 2 × 3 + 2 × 1) / 7.5 = **+4.0**.
 
 #### La synchronisation
 
 La part du poids des unités qui vont **dans le sens du score avec assez de force** : même signe que le score et inertie d'au moins 25 en valeur absolue.
 
-1. Les cinq unités sont positives et au moins à +25 → 7,5 / 7,5 = [**100 %**]{.up}.
-2. 5m +10 et 15m +15 (trop faibles), le reste inchangé → seules 1H, 4H et 1J comptent : (1,5 + 2 + 2) / 7,5 = **73 %**.
-3. En plus, la 4H tombe à +20 → (1,5 + 2) / 7,5 = [**47 %**]{.warn}, sous le seuil de 60 % : le bandeau ne se teinte plus, et la phase ne peut plus être « Continuation ».
+1. Les cinq unités sont positives et au moins à +25 → 7.5 / 7.5 = [**100 %**]{.up}.
+2. 5m +10 et 15m +15 (trop faibles), le reste inchangé → seules 1H, 4H et 1J comptent : (1.5 + 2 + 2) / 7.5 = **73 %**.
+3. En plus, la 4H tombe à +20 → (1.5 + 2) / 7.5 = [**47 %**]{.warn}, sous le seuil de 60 % : le bandeau ne se teinte plus, et la phase ne peut plus être « Continuation ».
 
 #### Petites et grandes unités
 
 Pour la règle d'opposition, les unités disponibles sont coupées en deux par durée : la moitié la plus courte (5m et 15m) et la moitié la plus longue (4H et 1J). Avec un nombre impair, celle du milieu (1H) n'est dans aucun groupe.
 
-Petites = (62 + 55) / 2 = **+58,5** ; grandes = (2 × 40 + 2 × 31) / 4 = **+35,5**.
+Petites = (62 + 55) / 2 = **+58.5** ; grandes = (2 × 40 + 2 × 31) / 4 = **+35.5**.
 
 ## La phase, règle par règle
 
@@ -2809,8 +2809,8 @@ La phase de la bougie est donnée par **la première règle vraie**, dans cet or
 
 1. **Opposition → Retournement possible.** Petites et grandes unités de signes opposés, chacune au moins à 25 en valeur absolue. Exemple : 5m −45, 15m −38, 1H +10, 4H +50, 1J +42 → petites −41,5, grandes +46 : [**Retournement possible à la baisse ▼**]{.down}, dans le sens des petites unités, qui partent les premières.
 2. **Score faible → Stagnation.** |score| < 15. Exemple : 5m +20, 15m −10, 1H +12, 4H +8, 1J +10 → score = (20 − 10 + 18 + 16 + 20) / 7,5 = **+8,5** : **Stagnation (biais haussier)**, car le score atteint la moitié du seuil (7,5) ; à +5, ce serait « Stagnation » sans biais.
-3. **Freinage → Retournement possible.** Accélération × signe du score ≤ −20 : l'inertie recule fortement contre le mouvement. Exemple : score +48,4 mais accélération −25 → −25 ≤ −20 : [**Retournement possible à la baisse ▼**]{.down}, dans le sens de l'accélération.
-4. **Élan aligné → Continuation.** Synchronisation ≥ 60 % et accélération × signe du score ≥ −2 (une accélération opposée de moins de 10 % du seuil compte comme nulle : le bruit d'une inertie déjà proche de ±100). Exemple : synchronisation 100 %, accélération +4,0 → [**Continuation haussière ▲**]{.up}.
+3. **Freinage → Retournement possible.** Accélération × signe du score ≤ −20 : l'inertie recule fortement contre le mouvement. Exemple : score +48.4 mais accélération −25 → −25 ≤ −20 : [**Retournement possible à la baisse ▼**]{.down}, dans le sens de l'accélération.
+4. **Élan aligné → Continuation.** Synchronisation ≥ 60 % et accélération × signe du score ≥ −2 (une accélération opposée de moins de 10 % du seuil compte comme nulle : le bruit d'une inertie déjà proche de ±100). Exemple : synchronisation 100 %, accélération +4.0 → [**Continuation haussière ▲**]{.up}.
 5. **Sinon → Essoufflement.** Le score garde son sens mais l'élan ou l'alignement manque. Exemple : même bougie avec une accélération de −8 (règle 3 : −8 > −20, fausse ; règle 4 : −8 < −2, fausse) → **Essoufflement haussier ▲** ; de même avec une synchronisation de 47 % (exemple 3 ci-dessus), même si l'accélération est positive.
 
 ## Exemple chiffré
@@ -2819,14 +2819,14 @@ Réglages par défaut (N = 14, ATR, sensibilité 0,3, force 25, stagnation 15, s
 
 [[illustration:mtfi-schema|De la pente d'une unité à la phase : l'exemple ci-dessous, en image.]]
 
-1. **Pente** : la régression des 14 dernières clôtures 1 h monte de **+12,4 points par bougie**.
-2. **Normalisation** : l'ATR(14) en 1 h vaut **48,2 points**, donc r = 12,4 / 48,2 = **0,257 ATR par bougie**.
-3. **Inertie** : 100 × tanh(0,257 / 0,3) = **+69,5**, un mouvement haussier fort.
-4. **Les autres unités**, calculées de la même façon : 5 min **+62** (poids 1), 15 min **+55** (poids 1), 4 h **+40** (poids 2), 1 jour **+31** (poids 2) ; le 1 h pèse 1,5.
-5. **Score** = (62 + 55 + 1,5 × 69,5 + 2 × 40 + 2 × 31) / 7,5 = **+48,4**.
+1. **Pente** : la régression des 14 dernières clôtures 1 h monte de **+12.4 points par bougie**.
+2. **Normalisation** : l'ATR(14) en 1 h vaut **48.2 points**, donc r = 12.4 / 48.2 = **0.257 ATR par bougie**.
+3. **Inertie** : 100 × tanh(0.257 / 0.3) = **+69.5**, un mouvement haussier fort.
+4. **Les autres unités**, calculées de la même façon : 5 min **+62** (poids 1), 15 min **+55** (poids 1), 4 h **+40** (poids 2), 1 jour **+31** (poids 2) ; le 1 h pèse 1.5.
+5. **Score** = (62 + 55 + 1.5 × 69.5 + 2 × 40 + 2 × 31) / 7.5 = **+48.4**.
 6. **Synchronisation** : les cinq unités sont positives et au moins égales à 25, soit **100 %** du poids.
-7. **Accélération** : variations sur 3 bougies de +6, +4, +8, +3 et +1 ; moyenne pondérée = **+4,0**.
-8. **Phase** : règle 1, petites unités (+58,5) et grandes (+35,5) du même sens ✗ ; règle 2, |48,4| < 15 ✗ ; règle 3, accélération +4,0 ≤ −20 ✗ ; règle 4, synchronisation 100 % ≥ 60 % et accélération +4,0 ≥ −2 ✓ → [**Continuation haussière ▲**]{.up}.
+7. **Accélération** : variations sur 3 bougies de +6, +4, +8, +3 et +1 ; moyenne pondérée = **+4.0**.
+8. **Phase** : règle 1, petites unités (+58.5) et grandes (+35.5) du même sens ✗ ; règle 2, |48.4| < 15 ✗ ; règle 3, accélération +4.0 ≤ −20 ✗ ; règle 4, synchronisation 100 % ≥ 60 % et accélération +4.0 ≥ −2 ✓ → [**Continuation haussière ▲**]{.up}.
 
 :::warn Contre-exemple
 Avec la même bougie mais une accélération de **−25**, la règle 3 est vraie → **Retournement possible à la baisse ▼**, le sens de l'accélération.
@@ -2952,7 +2952,7 @@ Quand le Supertrend **passe baissier**, à la clôture de la bougie du signal.
 
 - **Stop loss** : la valeur de la ligne Supertrend sur la bougie d'entrée. Il reste **fixe** pendant tout le trade.
 - **Distance D** : l'écart entre le prix d'entrée et ce stop, le risque pris (1 R).
-- **Objectifs**, dans le sens du trade : TP1 = entrée ± **1** × D, TP2 = ± **1,5** × D, TP3 = ± **2** × D. Les trois multiplicateurs se règlent.
+- **Objectifs**, dans le sens du trade : TP1 = entrée ± **1** × D, TP2 = ± **1.5** × D, TP3 = ± **2** × D. Les trois multiplicateurs se règlent.
 
 #### La fin du trade
 
@@ -3110,7 +3110,7 @@ Chacune des trois notions a son origine :
 
 - le **range**, ou *rectangle*, est l'une des figures de consolidation décrites en 1948 par **Robert Edwards et John Magee** dans *Technical Analysis of Stock Trends*, qui notaient déjà que les volumes tendent à s'y tarir ;
 - l'**ATR** a été publié par **J. Welles Wilder** en 1978 pour mesurer la volatilité ;
-- le **Choppiness Index** a été conçu par le trader australien **E. W. Dreiss** pour distinguer un marché qui avance d'un marché qui tourne en rond, avec des seuils tirés des ratios de Fibonacci (38,2 et 61,8).
+- le **Choppiness Index** a été conçu par le trader australien **E. W. Dreiss** pour distinguer un marché qui avance d'un marché qui tourne en rond, avec des seuils tirés des ratios de Fibonacci (38.2 et 61.8).
 
 La combinaison des trois, avec ses deux degrés de détection et ses rectangles, est **propre à ce graphique** : c'est un indicateur de la bibliothèque, rangé dans l'onglet « Communauté ».
 
@@ -3120,13 +3120,13 @@ Trois conditions sont surveillées à chaque bougie :
 
 1. **Le volume** : la moyenne courte du volume (10 bougies) passe nettement sous la moyenne longue (30 bougies).
 2. **La volatilité** : l'ATR, rapporté au cours, tombe dans le quart le plus bas de ses valeurs des 100 dernières bougies.
-3. **Le CHOP** : le Choppiness Index monte au-dessus de 50, puis de 61,8.
+3. **Le CHOP** : le Choppiness Index monte au-dessus de 50, puis de 61.8.
 
 :::note Pourquoi le CHOP qui monte, et pas qui baisse ?
 Un CHOP **élevé** signifie un marché haché, sans tendance : c'est le signal de range. Un CHOP qui baisse annonce au contraire une tendance qui démarre.
 :::
 
-[Sous 38,2]{.warn}, tant qu'il ne remonte pas, le marché est jugé franchement directionnel et aucun range n'est annoncé, quoi que disent le volume et la volatilité.
+[Sous 38.2]{.warn}, tant qu'il ne remonte pas, le marché est jugé franchement directionnel et aucun range n'est annoncé, quoi que disent le volume et la volatilité.
 
 #### Deux degrés par condition
 
@@ -3366,7 +3366,7 @@ Le résultat est ramené entre −1 et +1, quelle que soit l'échelle des deux p
 Le calcul porte sur les **niveaux de clôture**, pas sur les variations d'une bougie à l'autre. La clôture du second symbole est reportée sur chaque bougie du graphique (dernière valeur connue), ce qui aligne deux marchés aux horaires différents.
 :::
 
-Le panneau trace la courbe, une ligne à zéro et deux lignes pointillées à plus et moins le seuil de corrélation forte (**0,7** par défaut).
+Le panneau trace la courbe, une ligne à zéro et deux lignes pointillées à plus et moins le seuil de corrélation forte (**0.7** par défaut).
 
 ## Ce qu'il faut rechercher
 
@@ -3375,7 +3375,7 @@ Le panneau trace la courbe, une ligne à zéro et deux lignes pointillées à pl
 Au-dessus du seuil de +0,7, les deux instruments racontent la même histoire.
 
 :::warn Le même pari, deux fois
-Deux positions dans le même sens sur des instruments corrélés à 0,9 ne sont pas deux paris : c'est **le même pari pris deux fois**, avec le double du risque.
+Deux positions dans le même sens sur des instruments corrélés à 0.9 ne sont pas deux paris : c'est **le même pari pris deux fois**, avec le double du risque.
 :::
 
 À l'inverse, l'un peut servir d'indicateur avancé ou de confirmation pour l'autre.
@@ -4192,7 +4192,7 @@ Depuis la norme IFRS 16 (2019), la plupart des contrats de location figurent au 
 C'est une mesure **de bilan** : une photographie à la date de clôture, pas un flux sur la période. Le graphique ne calcule rien : le chiffre est **fourni par l'application**, à chaque date de publication. Entre deux publications, la dernière valeur connue est reportée sur chaque bougie : la courbe avance **en paliers**. En format automatique, il s'écrit avec deux décimales.
 :::
 
-[Vérifiez l'échelle avant de comparer]{.warn} : certaines sources l'expriment en pourcentage (150 pour une dette égale à 1,5 fois les capitaux propres).
+[Vérifiez l'échelle avant de comparer]{.warn} : certaines sources l'expriment en pourcentage (150 pour une dette égale à 1.5 fois les capitaux propres).
 
 En mode **« Variation sur 1 an »**, la courbe montre la variation relative du ratio par rapport à la publication d'au moins un an plus tôt. Une publication dont la référence était nulle ou négative (capitaux propres négatifs) n'a pas de variation.
 

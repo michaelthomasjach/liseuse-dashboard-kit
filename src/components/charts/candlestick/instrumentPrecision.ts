@@ -1,3 +1,4 @@
+import { numberFormat } from "../../../theme/numberFormat";
 /**
  * Nombre de décimales d'un cours selon l'instrument, à la convention du marché :
  *
@@ -168,7 +169,7 @@ export function priceFormatterFor(decimals: number, locale = "fr-FR"): (value: n
   const key = `${locale}|${decimals}`;
   let fn = priceFormatters.get(key);
   if (!fn) {
-    const nf = new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const nf = numberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     fn = (value: number) => (Number.isFinite(value) ? nf.format(value) : "—");
     priceFormatters.set(key, fn);
   }

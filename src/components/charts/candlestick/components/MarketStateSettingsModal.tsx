@@ -1,3 +1,4 @@
+import { DecimalInput } from "../../../forms/DecimalInput";
 import { useState } from "react";
 import { Modal } from "../../../primitives/Modal";
 import { TrashIcon } from "../../../icons";
@@ -30,7 +31,7 @@ export interface MarketStateSettingsModalProps {
 const columns = (): { label: string; what: string }[] => [
   { label: uiText("Lit", "Reads", "Lee"), what: uiText("Ce que cette source vaut actuellement, sur 100. Coloré du côté où ses seuils la placent.", "What this source is worth right now, out of 100. Colored on the side its thresholds put it.", "Lo que vale esta fuente ahora mismo, sobre 100. Coloreado del lado en el que la colocan sus umbrales.") },
   { label: uiText("Compte", "Counts", "Cuenta"), what: uiText("Décochée, la source quitte son axe : elle ne vote pas et ne pèse rien. Ce n'est pas la même chose qu'un vote neutre.", "Unchecked, the source leaves its axis: it does not vote and weighs nothing. That is not the same as a neutral vote.", "Desmarcada, la fuente sale de su eje: no vota y no pesa nada. No es lo mismo que un voto neutral.") },
-  { label: uiText("Poids", "Weight", "Peso"), what: uiText("Multiplie l'influence de la source dans son axe. 0,5 la divise par deux, 2 la double.", "Multiplies the source's influence in its axis. 0.5 halves it, 2 doubles it.", "Multiplica la influencia de la fuente en su eje. 0,5 la divide por dos, 2 la duplica.") },
+  { label: uiText("Poids", "Weight", "Peso"), what: uiText("Multiplie l'influence de la source dans son axe. 0.5 la divise par deux, 2 la double.", "Multiplies the source's influence in its axis. 0.5 halves it, 2 doubles it.", "Multiplica la influencia de la fuente en su eje. 0.5 la divide por dos, 2 la duplica.") },
   { label: uiText("Long ≥", "Long ≥", "Long ≥"), what: uiText("À partir de ce score, la source vote long.", "From this score up, the source votes long.", "A partir de esta puntuación, la fuente vota long.") },
   { label: uiText("Short ≤", "Short ≤", "Short ≤"), what: uiText("À ce score ou en dessous, elle vote short. Entre les deux seuils, elle est neutre.", "At or below this score, it votes short. Between the two thresholds, it is neutral.", "Con esta puntuación o menos, vota short. Entre los dos umbrales, es neutral.") },
 ];
@@ -63,16 +64,14 @@ function InputNumber({
   return (
     <label className="lq-ms-settings__field">
       <span className="lq-ms-settings__field-label">{label}</span>
-      <input
-        type="number"
+      <DecimalInput
         className="lq-ms-settings__number"
         value={value}
         min={min}
         max={max}
         step={step}
-        onChange={(e) => {
-          const next = Number(e.target.value);
-          if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, next)));
+        onValueChange={(next) => {
+          if (next !== null) onChange(Math.min(max, Math.max(min, next)));
         }}
       />
       {hint && <span className="lq-ms-settings__field-hint">{hint}</span>}
@@ -254,36 +253,33 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                             />
                           </td>
                           <td>
-                            <input
-                              type="number"
+                            <DecimalInput
                               className="lq-ms-settings__number lq-ms-settings__number--tight"
                               value={setting.weight}
                               min={0}
                               max={5}
                               step={0.25}
-                              onChange={(e) => setSource(contribution.label, { weight: Math.max(0, Number(e.target.value) || 0) })}
+                              onValueChange={(v) => setSource(contribution.label, { weight: Math.max(0, v ?? 0) })}
                               aria-label={uiText(`Poids de ${contribution.label}`, `Weight of ${contribution.label}`, `Peso de ${contribution.label}`)}
                             />
                           </td>
                           <td>
-                            <input
-                              type="number"
+                            <DecimalInput
                               className="lq-ms-settings__number lq-ms-settings__number--tight"
                               value={setting.longAbove}
                               min={0}
                               max={100}
-                              onChange={(e) => setSource(contribution.label, { longAbove: Number(e.target.value) || 0 })}
+                              onValueChange={(v) => setSource(contribution.label, { longAbove: v ?? 0 })}
                               aria-label={uiText(`Seuil long de ${contribution.label}`, `Long threshold of ${contribution.label}`, `Umbral long de ${contribution.label}`)}
                             />
                           </td>
                           <td>
-                            <input
-                              type="number"
+                            <DecimalInput
                               className="lq-ms-settings__number lq-ms-settings__number--tight"
                               value={setting.shortBelow}
                               min={0}
                               max={100}
-                              onChange={(e) => setSource(contribution.label, { shortBelow: Number(e.target.value) || 0 })}
+                              onValueChange={(v) => setSource(contribution.label, { shortBelow: v ?? 0 })}
                               aria-label={uiText(`Seuil short de ${contribution.label}`, `Short threshold of ${contribution.label}`, `Umbral short de ${contribution.label}`)}
                             />
                           </td>
@@ -362,15 +358,14 @@ export function MarketStateSettingsModal({ open, onClose, settings, onChange, so
                     {entry?.hasStdDev && (
                       <label className="lq-ms-settings__extra-field">
                         {uiText("Écarts-types", "Standard deviations", "Desviaciones típicas")}
-                        <input
-                          type="number"
+                        <DecimalInput
                           className="lq-ms-settings__number lq-ms-settings__number--tight"
                           value={indicator.stdDev ?? 2}
                           min={0.5}
                           max={5}
                           step={0.5}
-                          onChange={(e) => {
-                            const stdDev = Math.max(0.5, Math.min(5, Number(e.target.value) || 2));
+                          onValueChange={(v) => {
+                            const stdDev = Math.max(0.5, Math.min(5, v || 2));
                             onChange({
                               ...settings,
                               extraIndicators: settings.extraIndicators.map((other) =>

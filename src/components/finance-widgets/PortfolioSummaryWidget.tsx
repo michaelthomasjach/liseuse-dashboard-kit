@@ -3,6 +3,7 @@ import { Panel } from "../primitives/Panel";
 import { PriceChangeTag } from "../finance/PriceChangeTag";
 import { LineAreaChart, type ChartPoint } from "../charts/LineAreaChart";
 import "./PortfolioSummaryWidget.css";
+import { numberFormat } from "../../theme/numberFormat";
 
 export interface PortfolioSummaryWidgetProps {
   title?: ReactNode;
@@ -38,10 +39,10 @@ export function PortfolioSummaryWidget({
   formatDelta,
   className,
 }: PortfolioSummaryWidgetProps) {
-  const percent = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const percent = numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtDelta = formatDelta ?? ((v: number) => `${percent.format(v)} %`);
   // d3's default axis figures are English ("12,500"): French by default, like the rest.
-  const figures = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const figures = numberFormat(locale, { maximumFractionDigits: 2 });
   const fmtY = formatY ?? ((v: number) => figures.format(v));
   return (
     <Panel title={title} meta={meta} className={className}>

@@ -2,12 +2,13 @@
 import type { ColorRunStats, RunSideStats } from "./runStats";
 import { formatCompactNumber } from "./formatting";
 import { uiText } from "./uiText";
+import { formatNumber } from "../../../theme/numberFormat";
 
 const locale = () => uiText("fr-FR", "en-US", "es-ES");
 const MINUS = "−";
 
 /** Longueur d'une série (briques ou bougies) : une décimale au plus. */
-export const fmtRunCount = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 1, minimumFractionDigits: 0 });
+export const fmtRunCount = (n: number) => formatNumber(n, locale(), { maximumFractionDigits: 1, minimumFractionDigits: 0 });
 
 /** Points de prix : entier dès 100, deux décimales dès 1, trois chiffres significatifs en dessous (devises), puis
  *  notation compacte (12.3k, 1.5M) à partir de 10 000, comme les autres valeurs du kit. `scale` : la valeur qui décide
@@ -16,7 +17,7 @@ export function fmtRunPoints(n: number, scale: number = n): string {
   const abs = Math.abs(scale);
   const options: Intl.NumberFormatOptions =
     abs >= 100 ? { maximumFractionDigits: 0 } : abs >= 1 ? { maximumFractionDigits: 2 } : { maximumSignificantDigits: 3 };
-  return formatCompactNumber(n, (v) => v.toLocaleString(locale(), options));
+  return formatCompactNumber(n, (v) => formatNumber(v, locale(), options));
 }
 
 /** Écart signé (« +1,5 », « −20 », « = » quand il s'arrondit à zéro). */

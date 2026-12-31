@@ -396,17 +396,17 @@ La position de la pointe suit le sens du tracé. La fenêtre d'édition permet d
 
   fibonacci: `**Deux clics définissent le mouvement à analyser : le premier point (début du mouvement) vaut 100 %, le second (sa fin) 0 %.**
 
-Les retracements se lisent donc depuis la fin du mouvement : du creux vers le sommet pour une hausse, le 38,2 % est 38,2 % sous le sommet.
+Les retracements se lisent donc depuis la fin du mouvement : du creux vers le sommet pour une hausse, le 38.2 % est 38.2 % sous le sommet.
 
-L'écart de prix est ensuite découpé selon les ratios standard — **0, 23,6 %, 38,2 %, 50 %, 61,8 %, 78,6 % et 100 %** — chaque niveau étant tracé comme un segment horizontal étiqueté de son ratio et du prix correspondant.
+L'écart de prix est ensuite découpé selon les ratios standard — **0, 23.6 %, 38.2 %, 50 %, 61.8 %, 78.6 % et 100 %** — chaque niveau étant tracé comme un segment horizontal étiqueté de son ratio et du prix correspondant.
 
 ## Comment on l'applique
 
 Classiquement à une **jambe de tendance nette** : du creux vers le sommet pour une hausse. Les niveaux indiquent alors jusqu'où le prix pourrait retracer avant de repartir.
 
-- **38,2 %** — une correction superficielle, dans une tendance forte.
-- **50 % et 61,8 %** — une correction ordinaire. Les deux zones les plus surveillées.
-- **Au-delà de 61,8 %, et a fortiori de 78,6 %** — l'idée d'une simple correction devient difficile à tenir.
+- **38.2 %** — une correction superficielle, dans une tendance forte.
+- **50 % et 61.8 %** — une correction ordinaire. Les deux zones les plus surveillées.
+- **Au-delà de 61.8 %, et a fortiori de 78.6 %** — l'idée d'une simple correction devient difficile à tenir.
 
 ## Ce qu'il faut garder en tête
 
@@ -416,12 +416,12 @@ Et leur pertinence dépend **entièrement du choix des deux points de départ**.
 
   fibonacciExtension: `**Trois clics — A, B puis C — pour projeter un objectif au-delà d'un mouvement déjà accompli.**
 
-A et B délimitent la jambe de référence ; C marque la fin de la correction qui l'a suivie. Les niveaux sont projetés **à partir de C**, chacun valant une fraction de l'amplitude de la jambe A-B : 0, 38,2 %, 61,8 %, 100 %, 138,2 %, 161,8 %, 200 % et 261,8 %.
+A et B délimitent la jambe de référence ; C marque la fin de la correction qui l'a suivie. Les niveaux sont projetés **à partir de C**, chacun valant une fraction de l'amplitude de la jambe A-B : 0, 38.2 %, 61.8 %, 100 %, 138.2 %, 161.8 %, 200 % et 261.8 %.
 
 ## Ce que les niveaux veulent dire
 
 - **100 %** — une seconde jambe de même ampleur que la première, partant de C.
-- **161,8 %** — une jambe une fois et demie plus longue.
+- **161.8 %** — une jambe une fois et demie plus longue.
 
 Ce sont les deux objectifs les plus couramment retenus pour des **prises de bénéfice partielles**.
 
@@ -455,7 +455,7 @@ Elle est réelle et assumée — *deux analystes comptent rarement de la même m
 
 ## L'objectif
 
-Cochez **« Projection de l'objectif théorique »** dans ses paramètres : deux cibles de la vague 5 partent du point 4, **égalité avec la vague 1** et **0,618 × la distance 0 → 3**.`,
+Cochez **« Projection de l'objectif théorique »** dans ses paramètres : deux cibles de la vague 5 partent du point 4, **égalité avec la vague 1** et **0.618 × la distance 0 → 3**.`,
 
   elliottCorrection: `**Quatre clics posent les points 0, A, B et C**, formant les trois segments d'une vague correctrice — le contre-mouvement qui suit une impulsion. Chaque sommet porte sa lettre.
 
@@ -475,7 +475,7 @@ Il se combine naturellement avec la vague impulsive — cinq vagues suivies d'un
 
 La même que pour l'impulsion. Les quatre points restent déplaçables.
 
-Cochez **« Projection de l'objectif théorique »** dans ses paramètres : deux cibles de C partent de B, **C = A** et **C = 1,618 × A**.`,
+Cochez **« Projection de l'objectif théorique »** dans ses paramètres : deux cibles de C partent de B, **C = A** et **C = 1.618 × A**.`,
 
   headShoulders: `**Sept clics posent la figure complète**, dans l'ordre du tracé :
 

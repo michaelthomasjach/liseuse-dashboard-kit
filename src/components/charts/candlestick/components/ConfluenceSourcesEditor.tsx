@@ -90,7 +90,7 @@ export function ConfluenceSourcesEditor({ sources, onChange }: { sources: Conflu
             case "fibo":
               num("lookback", uiText("Bougies", "Candles", "Velas"), s.lookback ?? 100, 5, 2000);
               sel("tf", tfLabel, s.tf ?? "chart", tfOptions);
-              check("extensions", uiText("Extensions 127,2 % et 161,8 %", "Extensions 127.2 % and 161.8 %", "Extensiones 127,2 % y 161,8 %"));
+              check("extensions", uiText("Extensions 127.2 % et 161.8 %", "Extensions 127.2 % and 161.8 %", "Extensiones 127.2 % y 161.8 %"));
               break;
             case "pivots":
               sel("period2", uiText("Période", "Period", "Período"), s.period2 ?? "day", periodOptions);

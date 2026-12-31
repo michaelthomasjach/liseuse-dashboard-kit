@@ -3,8 +3,8 @@ import { mtfNestScale } from "../mtfInertia";
 
 /**
  * Mini-schéma de l'aide de l'« Inertie multi-UT » (illustration `mtfi-nest`) : l'affichage imbriqué. La courbe 1J
- * (épaisse, neutre) est tracée à son inertie ; la 4H (rouge) oscille autour d'elle de 0,3 × son écart à la 1J, la 1H
- * (verte) autour de la 4H de 0,21 × son écart à la 4H. Mêmes chiffres que l'exemple du texte. En SVG, aux couleurs du thème (jour, nuit, e-ink).
+ * (épaisse, neutre) est tracée à son inertie ; la 4H (rouge) oscille autour d'elle de 0.3 × son écart à la 1J, la 1H
+ * (verte) autour de la 4H de 0.21 × son écart à la 4H. Mêmes chiffres que l'exemple du texte. En SVG, aux couleurs du thème (jour, nuit, e-ink).
  */
 export function MtfInertiaNestSchema() {
   const t = "var(--lq-color-text, currentColor)";
@@ -47,9 +47,9 @@ export function MtfInertiaNestSchema() {
       <g transform="translate(545 40)">
         <text x={0} y={0} fill={cD} fontWeight={600}>{uiText("1J : +40 → tracée à +40", "1D: +40 → drawn at +40", "1D: +40 → +40")}</text>
         <text x={0} y={16} fill={m}>{uiText("référence, sur −100 … +100", "reference, on −100 … +100", "referencia")}</text>
-        <text x={0} y={42} fill={c4} fontWeight={600}>{uiText("4H : −20 → 40 + 0,3 × (−20 − 40) = 22", "4H: −20 → 40 + 0.3 × (−20 − 40) = 22", "4H: −20 → 22")}</text>
+        <text x={0} y={42} fill={c4} fontWeight={600}>{uiText("4H : −20 → 40 + 0.3 × (−20 − 40) = 22", "4H: −20 → 40 + 0.3 × (−20 − 40) = 22", "4H: −20 → 22")}</text>
         <text x={0} y={58} fill={m}>{uiText("sous la 1J : plus faible que son contexte", "below 1D: weaker than its context", "debajo de 1D")}</text>
-        <text x={0} y={84} fill={c1} fontWeight={600}>{uiText("1H : +60 → 22 + 0,21 × (60 + 20) = 38,8", "1H: +60 → 22 + 0.21 × (60 + 20) = 38.8", "1H: +60 → 38,8")}</text>
+        <text x={0} y={84} fill={c1} fontWeight={600}>{uiText("1H : +60 → 22 + 0.21 × (60 + 20) = 38.8", "1H: +60 → 22 + 0.21 × (60 + 20) = 38.8", "1H: +60 → 38.8")}</text>
         <text x={0} y={100} fill={m}>{uiText("au-dessus de la 4H : rebond court terme", "above 4H: short-term rebound", "encima de 4H")}</text>
         <text x={0} y={132} fill={t}>{uiText("Légende et bulles : inerties brutes", "Legend and bubbles: raw inertias", "Leyenda: inercias brutas")}</text>
         <text x={0} y={148} fill={t}>{uiText("(1J +40, 4H −20, 1H +60).", "(1D +40, 4H −20, 1H +60).", "(1D +40, 4H −20, 1H +60).")}</text>

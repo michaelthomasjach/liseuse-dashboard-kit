@@ -4,6 +4,7 @@ import { Button } from "../primitives/Button";
 import { Textarea } from "../forms/Textarea";
 import { CommentIcon } from "../icons";
 import "./ActivityFeed.css";
+import { numberFormat } from "../../theme/numberFormat";
 
 export interface ActivityPerson {
   name: string;
@@ -109,7 +110,7 @@ export function ActivityFeed({
 }: ActivityFeedProps) {
   const labels = { ...DEFAULT_LABELS, ...labelsProp };
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(defaultOpenComments));
-  const format = useMemo(() => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }), [locale]);
+  const format = useMemo(() => numberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }), [locale]);
 
   const toggle = (id: string) =>
     setOpen((prev) => {

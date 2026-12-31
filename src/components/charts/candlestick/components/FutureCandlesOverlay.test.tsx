@@ -49,8 +49,8 @@ describe("outil « Bougies futures » : barre et aperçu", () => {
     expect(out).toContain("5 bougies ajoutées");
     expect(out).toContain("+5 bougies");
     expect(out).toContain("90.00");
-    expect(out).toContain("−10,00 %");
-    expect(out).toContain("−2,09 %");
+    expect(out).toContain("−10.00 %");
+    expect(out).toContain("−2.09 %");
     expect(out).toContain("Nouveau tirage");
     expect(out).not.toContain("Cible hors des bornes");
   });

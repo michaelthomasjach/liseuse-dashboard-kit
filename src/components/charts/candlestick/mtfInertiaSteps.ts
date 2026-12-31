@@ -9,6 +9,7 @@ import {
   type MtfInertiaTimeframe,
   type MtfInertiaUtValue,
 } from "./mtfInertia";
+import { formatNumber } from "../../../theme/numberFormat";
 
 /*
  * « Inertie multi-UT » : le calcul refait pas à pas, avec les chiffres de la bougie survolée (bulles de la légende et du
@@ -22,13 +23,13 @@ export function fmtPx(v: number, lang: IndicatorLanguage, signed = false): strin
   if (!Number.isFinite(v)) return "—";
   const a = Math.abs(v);
   const d = a >= 1000 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : 5;
-  const s = a.toLocaleString(locale(lang), { minimumFractionDigits: Math.min(d, 2), maximumFractionDigits: d });
+  const s = formatNumber(a, locale(lang), { minimumFractionDigits: Math.min(d, 2), maximumFractionDigits: d });
   return (v < 0 ? "−" : signed && v > 0 ? "+" : "") + s;
 }
 /** Un nombre avec `d` décimales, signe facultatif. */
 export function fmtN(v: number | null | undefined, lang: IndicatorLanguage, d = 1, signed = true): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "—";
-  const s = Math.abs(v).toLocaleString(locale(lang), { minimumFractionDigits: d, maximumFractionDigits: d });
+  const s = formatNumber(Math.abs(v), locale(lang), { minimumFractionDigits: d, maximumFractionDigits: d });
   return (v < 0 ? "−" : signed && v > 0 ? "+" : "") + s;
 }
 

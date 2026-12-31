@@ -46,14 +46,14 @@ export function MtfInertiaSchema() {
       ))}
       <line x1={px(0)} y1={py(y0)} x2={px(n - 1)} y2={py(y1)} stroke={a} strokeWidth={2.2} />
       <text x={px(n - 1) + 6} y={py(y1) + 4} fill={a} fontWeight={600}>1H</text>
-      <text x={18} y={196} fill={t}>{uiText("pente = +12,4 pts/bougie", "slope = +12.4 pts/candle", "pendiente = +12,4 pts/vela")}</text>
-      <text x={18} y={212} fill={m}>{uiText("bande ± 1 ATR(14) = ± 48,2 pts", "band ± 1 ATR(14) = ± 48.2 pts", "banda ± 1 ATR(14) = ± 48,2 pts")}</text>
+      <text x={18} y={196} fill={t}>{uiText("pente = +12.4 pts/bougie", "slope = +12.4 pts/candle", "pendiente = +12.4 pts/vela")}</text>
+      <text x={18} y={212} fill={m}>{uiText("bande ± 1 ATR(14) = ± 48.2 pts", "band ± 1 ATR(14) = ± 48.2 pts", "banda ± 1 ATR(14) = ± 48.2 pts")}</text>
 
       <text x={250} y={110} fill={m} fontSize={16}>→</text>
       <text x={290} y={18} fill={t} fontWeight={600}>{uiText("2. Normaliser, borner", "2. Normalize, bound", "2. Normalizar, acotar")}</text>
-      <text x={290} y={42} fill={t}>r = 12,4 ÷ 48,2 = 0,257</text>
-      <text x={290} y={60} fill={t}>{uiText("inertie = 100 × tanh(0,257 ÷ 0,3)", "inertia = 100 × tanh(0.257 ÷ 0.3)", "inercia = 100 × tanh(0,257 ÷ 0,3)")}</text>
-      <text x={290} y={78} fill={a} fontWeight={700}>= +69,5</text>
+      <text x={290} y={42} fill={t}>r = 12.4 ÷ 48.2 = 0.257</text>
+      <text x={290} y={60} fill={t}>{uiText("inertie = 100 × tanh(0.257 ÷ 0.3)", "inertia = 100 × tanh(0.257 ÷ 0.3)", "inercia = 100 × tanh(0.257 ÷ 0.3)")}</text>
+      <text x={290} y={78} fill={a} fontWeight={700}>= +69.5</text>
       <line x1={300} y1={170} x2={440} y2={170} stroke={m} opacity={0.5} />
       <line x1={370} y1={135} x2={370} y2={205} stroke={m} opacity={0.5} />
       <polyline points={tanhPts} fill="none" stroke={t} strokeWidth={1.4} />
@@ -70,13 +70,13 @@ export function MtfInertiaSchema() {
           <g key={b.tf}>
             <text x={556} y={y + 11} fill={t}>{b.tf}</text>
             <rect x={596} y={y + 2} width={(b.v / 100) * 110} height={12} rx={3} fill={b.c} opacity={0.85} />
-            <text x={596 + (b.v / 100) * 110 + 5} y={y + 12} fill={t}>+{String(b.v).replace(".", uiText(",", ".", ","))}</text>
+            <text x={596 + (b.v / 100) * 110 + 5} y={y + 12} fill={t}>+{String(b.v)}</text>
           </g>
         );
       })}
-      <text x={556} y={162} fill={t}>{uiText("score = +48,4 (moyenne pondérée)", "score = +48.4 (weighted average)", "puntuación = +48,4")}</text>
+      <text x={556} y={162} fill={t}>{uiText("score = +48.4 (moyenne pondérée)", "score = +48.4 (weighted average)", "puntuación = +48.4")}</text>
       <text x={556} y={180} fill={t}>{uiText("sync = 100 % (toutes ≥ 25, même sens)", "sync = 100 % (all ≥ 25, same way)", "sync = 100 %")}</text>
-      <text x={556} y={198} fill={t}>{uiText("accélération = +4,0", "acceleration = +4.0", "aceleración = +4,0")}</text>
+      <text x={556} y={198} fill={t}>{uiText("accélération = +4.0", "acceleration = +4.0", "aceleración = +4.0")}</text>
       <rect x={556} y={206} width={170} height={18} rx={9} fill={up} opacity={0.2} />
       <text x={641} y={219} fill={up} fontWeight={700} textAnchor="middle">{uiText("Continuation haussière ▲", "Bullish continuation ▲", "Continuación alcista ▲")}</text>
     </svg>

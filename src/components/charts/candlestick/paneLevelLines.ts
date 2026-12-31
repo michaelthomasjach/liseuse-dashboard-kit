@@ -87,7 +87,7 @@ export function paneLevelLineThemeColor(key: PaneLevelLineKey, muted: string, bg
   return formatHex({ ...fg, a: fg.a * alpha });
 }
 
-const fmt = (v: number) => String(v).replace(".", ",");
+const fmt = (v: number) => String(v);
 
 /** Les lignes de niveau de cet indicateur, dans l'ordre où elles se dessinent (vide s'il n'en a pas). */
 export function paneLevelLines(ind: Indicator): PaneLevelLine[] {

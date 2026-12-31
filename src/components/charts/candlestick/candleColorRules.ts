@@ -135,14 +135,14 @@ export const CANDLE_COLOR_RULE_TEMPLATES: CandleColorRuleTemplate[] = [
   {
     id: "strong-up",
     get label() {
-      return uiText("Forte hausse > +0,3 %", "Strong rise > +0.3%", "Fuerte subida > +0,3 %");
+      return uiText("Forte hausse > +0.3 %", "Strong rise > +0.3%", "Fuerte subida > +0.3 %");
     },
     rule: () => ({ id: newCandleColorRuleId(), name: uiText("Forte hausse", "Strong rise", "Fuerte subida"), conditions: [{ metric: "changeOpen", operator: "gt", value: 0.3 }], color: "#00c853" }),
   },
   {
     id: "strong-down",
     get label() {
-      return uiText("Forte baisse < −0,3 %", "Strong fall < −0.3%", "Fuerte bajada < −0,3 %");
+      return uiText("Forte baisse < −0.3 %", "Strong fall < −0.3%", "Fuerte bajada < −0.3 %");
     },
     rule: () => ({ id: newCandleColorRuleId(), name: uiText("Forte baisse", "Strong fall", "Fuerte bajada"), conditions: [{ metric: "changeOpen", operator: "lt", value: -0.3 }], color: "#d50000" }),
   },

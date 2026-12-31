@@ -23,6 +23,8 @@ export type { DateInputProps } from "./DateInput";
 
 export { InputNumber } from "./InputNumber";
 export type { InputNumberProps } from "./InputNumber";
+export { DecimalInput } from "./DecimalInput";
+export type { DecimalInputProps } from "./DecimalInput";
 
 export { InputPassword } from "./InputPassword";
 export type { InputPasswordProps } from "./InputPassword";

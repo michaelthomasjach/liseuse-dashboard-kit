@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import "./FpsMeter.css";
+import { formatNumber } from "../../theme/numberFormat";
 
 /** Une horloge qu'on peut écouter : elle annonce la durée de chaque image, en millisecondes. */
 export interface FpsSource {
@@ -159,7 +160,7 @@ export function FpsMeter({ position = "bottom-right", offset = { x: 8, y: 8 }, s
       </span>
       {!compact && !r.idle && (
         <span className="lq-fps__detail">
-          min {Math.round(r.min)} · {r.ms.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ms
+          min {Math.round(r.min)} · {formatNumber(r.ms, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ms
         </span>
       )}
       {showGraph && (

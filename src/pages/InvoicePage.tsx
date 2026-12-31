@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "../components/primitives/Button";
 import "./InvoicePage.css";
+import { numberFormat } from "../theme/numberFormat";
 
 /** Une ligne de facture. Les montants sont hors taxes ; le total de la ligne est calculé. */
 export interface InvoiceLine {
@@ -103,14 +104,14 @@ const DEFAULT_LABELS: InvoiceLabels = {
   download: "Télécharger",
 };
 
-const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+const euros = numberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const defaultFormatMoney = (amount: number) => euros.format(amount);
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
 const defaultFormatDate = (date: Date) => dateFormat.format(date);
-const percentFormat = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 2 });
+const percentFormat = numberFormat("fr-FR", { style: "percent", maximumFractionDigits: 2 });
 /** Espace insécable entre la quantité et son unité. */
 const NBSP = String.fromCharCode(160);
-const quantityFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
+const quantityFormat = numberFormat("fr-FR", { maximumFractionDigits: 3 });
 
 /** `"2026-10-15"` passé à `new Date` est minuit UTC, donc la veille à l'ouest de Greenwich : une
  *  date seule est lue comme une date locale. */

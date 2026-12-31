@@ -3,6 +3,7 @@ import { Avatar } from "./Avatar";
 import { PriceChangeTag } from "./PriceChangeTag";
 import { Sparkline } from "../charts/Sparkline";
 import "./HoldingCard.css";
+import { numberFormat } from "../../theme/numberFormat";
 
 export interface HoldingCardProps {
   symbol: string;
@@ -43,10 +44,10 @@ export function HoldingCard({
   onClick,
   className,
 }: HoldingCardProps) {
-  const twoDecimals = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const twoDecimals = numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmt = formatPrice ?? ((v: number) => `${twoDecimals.format(v)} €`);
   const fmtChange = formatChange ?? ((v: number) => `${twoDecimals.format(v)} %`);
-  const fmtQuantity = formatQuantity ?? ((q: number) => `${new Intl.NumberFormat(locale).format(q)} ${Math.abs(q) > 1 ? "parts" : "part"}`);
+  const fmtQuantity = formatQuantity ?? ((q: number) => `${numberFormat(locale).format(q)} ${Math.abs(q) > 1 ? "parts" : "part"}`);
   const interactive = Boolean(onClick);
 
   // role="button" promises the keyboard of a button: Enter and Space, not only the click it had.

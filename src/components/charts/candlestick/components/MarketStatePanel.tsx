@@ -11,6 +11,7 @@ import type { Indicator } from "../interfaces/Indicator.interface";
 import type { IndicatorValue } from "../interfaces/IndicatorValue.interface";
 import "./MarketStatePanel.css";
 import { uiLocale, uiText } from "../uiText";
+import { formatNumber } from "../../../../theme/numberFormat";
 
 export interface MarketStatePanelProps {
   candles: Candle[];
@@ -300,10 +301,12 @@ export function MarketStatePanel({
               formula that has to be read charitably to be right is not showing its work. */}
           <p className="lq-market-state__formula-line">
             {`(${state.signalParts
-              .map((part) => `${Math.round(part.score)} × ${part.weight.toLocaleString(uiLocale(), { minimumFractionDigits: 2 })}`)
-              .join(" + ")}) ÷ ${state.signalParts
-              .reduce((sum, part) => sum + part.weight, 0)
-              .toLocaleString(uiLocale(), { minimumFractionDigits: 2 })} = ${state.signal}`}
+              .map((part) => `${Math.round(part.score)} × ${formatNumber(part.weight, uiLocale(), { minimumFractionDigits: 2 })}`)
+              .join(" + ")}) ÷ ${formatNumber(
+              state.signalParts.reduce((sum, part) => sum + part.weight, 0),
+              uiLocale(),
+              { minimumFractionDigits: 2 },
+            )} = ${state.signal}`}
           </p>
           <ul className="lq-market-state__parts">
             {state.signalParts.map((part) => (

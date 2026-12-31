@@ -1,3 +1,4 @@
+import { DecimalInput } from "../../../../forms/DecimalInput";
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "../../../../primitives/Modal";
 import { AlertTriangleIcon } from "../../../../icons";
@@ -44,15 +45,13 @@ function LimitField({
           ?
         </abbr>
       </span>
-      <input
-        type="number"
+      <DecimalInput
         className="lq-broker__number"
         value={value}
         min={min}
         step={step}
-        onChange={(e) => {
-          const next = Number(e.target.value);
-          if (Number.isFinite(next)) onChange(Math.max(min, next));
+        onValueChange={(next) => {
+          if (next !== null) onChange(Math.max(min, next));
         }}
       />
       <span className="lq-broker__limit-what">{what}</span>

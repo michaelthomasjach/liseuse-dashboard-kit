@@ -17,6 +17,7 @@ import {
   type MarketStateSettings,
 } from "./marketStateSettings";
 import { uiText } from "./uiText";
+import { numberFormat } from "../../../theme/numberFormat";
 
 /** The "Market State" panel's own model: five 0-100 readings of the market, computed from
  *  whatever indicators are actually on the chart, plus a single long-side signal blended from
@@ -146,7 +147,7 @@ const formatters = new Map<number, Intl.NumberFormat>();
 const n = (value: number, digits = 2) => {
   let formatter = formatters.get(digits);
   if (!formatter) {
-    formatter = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    formatter = numberFormat("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
     formatters.set(digits, formatter);
   }
   return formatter.format(value);

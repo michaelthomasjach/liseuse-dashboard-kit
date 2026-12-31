@@ -4,6 +4,7 @@ import type { StrategyTrade } from "../interfaces/StrategyResult.interface";
 import { tradeAtTime } from "./markedTrade";
 import { ChartTooltip } from "../../ChartTooltip";
 import { uiLocale, uiText } from "../uiText";
+import { formatNumber } from "../../../../theme/numberFormat";
 
 export interface VerticalDistributionChartProps {
   trades: StrategyTrade[];
@@ -62,7 +63,7 @@ const MAX_ROW_HEIGHT = 22;
 const MIN_HIGHLIGHT_HEIGHT = 3;
 
 function money(value: number, currency: string): string {
-  return `${value.toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  return `${formatNumber(value, uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 }
 
 /** What the chart's three marks mean and what to conclude from where they land.

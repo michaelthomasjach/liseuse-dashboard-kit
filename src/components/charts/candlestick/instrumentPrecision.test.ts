@@ -66,7 +66,7 @@ describe("instrumentPriceDecimals", () => {
 
 describe("instrumentPriceFormatter", () => {
   it("écrit le cours au format de la langue, décimales fixes", () => {
-    expect(instrumentPriceFormatter({ symbol: "EURUSD=X" })(1.06)).toBe("1,0600");
+    expect(instrumentPriceFormatter({ symbol: "EURUSD=X" })(1.06)).toBe("1.0600");
     expect(instrumentPriceFormatter({ symbol: "USDJPY=X" }, "en-US")(151.234)).toBe("151.23");
     expect(priceFormatterFor(2)).toBe(priceFormatterFor(2));
   });

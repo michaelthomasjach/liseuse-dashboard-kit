@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { observeElementSize } from "../../internal/observeElementSize";
 import "./LevelMeter.css";
+import { numberFormat } from "../../theme/numberFormat";
 
 export interface LevelMeterChannel {
   id: string;
@@ -87,8 +88,8 @@ export function LevelMeter({
 }: LevelMeterProps) {
   const formatters = useMemo(
     () => ({
-      value: new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-      tick: new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
+      value: numberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+      tick: numberFormat(locale, { maximumFractionDigits: 0 }),
     }),
     [locale],
   );

@@ -181,10 +181,10 @@ export function computeSupertrendStrategyValues(data: Candle[], options: Supertr
   return line.map((p, i) => (p ? { value: p.value, trend: p.trend, trade: tradeAt[i], stats, strategy: true as const } : null));
 }
 
-/** Résumé des statistiques, pour la légende : « 12 trades · TP1 58 % · TP2 42 % · TP3 25 % · SL 42 % · +0,31 R ». */
+/** Résumé des statistiques, pour la légende : « 12 trades · TP1 58% · TP2 42% · TP3 25% · SL 42% · +0.31 R ». */
 export function supertrendStrategySummary(stats: SupertrendStrategyStats, fr = true): string {
-  const pct = (r: number | null) => (r === null ? "–" : `${Math.round(r * 100)}${fr ? " %" : "%"}`);
+  const pct = (r: number | null) => (r === null ? "–" : `${Math.round(r * 100)}%`);
   const r = stats.avgR === null ? "–" : `${stats.avgR >= 0 ? "+" : ""}${stats.avgR.toFixed(2)} R`;
   const n = `${stats.trades} trade${stats.trades > 1 ? "s" : ""}`;
-  return `${n} · TP1 ${pct(stats.tp1Rate)} · TP2 ${pct(stats.tp2Rate)} · TP3 ${pct(stats.tp3Rate)} · SL ${pct(stats.stopRate)} · ${fr ? "moy." : "avg"} ${fr ? r.replace(".", ",") : r}`;
+  return `${n} · TP1 ${pct(stats.tp1Rate)} · TP2 ${pct(stats.tp2Rate)} · TP3 ${pct(stats.tp3Rate)} · SL ${pct(stats.stopRate)} · ${fr ? "moy." : "avg"} ${r}`;
 }

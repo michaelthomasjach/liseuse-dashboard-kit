@@ -4,6 +4,7 @@ import { GridIcon } from "../../icons";
 import { uiLocale, uiText } from "../candlestick/uiText";
 import { SymbolBadge } from "./tabTicker";
 import type { WorkspaceTab } from "./WorkspaceTopBar";
+import { numberFormat } from "../../../theme/numberFormat";
 
 /** Marge (px) entre l'infobulle et le bord de l'écran, et entre l'onglet et l'infobulle. */
 const EDGE = 8;
@@ -11,7 +12,7 @@ const GAP = 6;
 
 /** Variation du jour en % signée, à deux décimales, dans la langue de l'interface (« +0,52 % », « −1,30 % »). */
 export function formatTabChangePct(pct: number): string {
-  const text = new Intl.NumberFormat(uiLocale(), { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(pct / 100);
+  const text = numberFormat(uiLocale(), { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(pct / 100);
   return text.replace("-", "−");
 }
 

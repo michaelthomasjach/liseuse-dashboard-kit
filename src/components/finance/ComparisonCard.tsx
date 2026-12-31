@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Panel } from "../primitives/Panel";
 import { PriceChangeTag } from "./PriceChangeTag";
 import "./ComparisonCard.css";
+import { numberFormat } from "../../theme/numberFormat";
 
 export interface ComparisonCardFigure {
   label: string;
@@ -24,7 +25,7 @@ export interface ComparisonCardProps {
 
 /** Two figures side by side with a divider — a portfolio vs. its benchmark, this period vs. last. */
 export function ComparisonCard({ title, meta, primary, secondary, locale = "fr-FR", formatDelta, className }: ComparisonCardProps) {
-  const percent = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const percent = numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtDelta = formatDelta ?? ((v: number) => `${percent.format(v)} %`);
   return (
     <Panel title={title} meta={meta} className={className}>

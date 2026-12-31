@@ -7,13 +7,14 @@ import { DEFAULT_FUTURE_CANDLES_SETTINGS, FUTURE_CANDLES_LIMITS, type FutureCand
 import type { FutureCandlesPreviewInfo } from "../hooks/useFutureCandles";
 import { uiLocale, uiText } from "../uiText";
 import "./FutureCandlesOverlay.css";
+import { formatNumber } from "../../../../theme/numberFormat";
 
 const pct = (v: number, digits = 2): string =>
-  `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString(uiLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits })} %`;
+  `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatNumber(Math.abs(v), uiLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits })} %`;
 
 /** « 12 bougies », « 1 bougie ». */
 export function futureCandlesCountLabel(n: number): string {
-  return n === 1 ? uiText("1 bougie", "1 candle", "1 vela") : `${n.toLocaleString(uiLocale())} ${uiText("bougies", "candles", "velas")}`;
+  return n === 1 ? uiText("1 bougie", "1 candle", "1 vela") : `${formatNumber(n, uiLocale())} ${uiText("bougies", "candles", "velas")}`;
 }
 
 export interface FutureCandlesOverlayProps {
@@ -181,7 +182,7 @@ export function FutureCandlesSettingsModal({ open, onClose, settings, onChange, 
           <span className="lq-chart__future-candles-settings-note">
             {settings.randomness === 0
               ? uiText("0 % : la même variation à chaque bougie (pente régulière).", "0 %: the same change on every candle (steady slope).", "0 %: la misma variación en cada vela (pendiente regular).")
-              : uiText("Les bougies montent et descendent autour de la pente (à 100 % : jusqu'à 1,5 fois l'amplitude moyenne des dernières bougies réelles), et arrivent quand même au prix visé.", "Candles rise and fall around the slope (at 100 %: up to 1.5 times the average range of the last real candles), and still land on the target price.", "Las velas suben y bajan alrededor de la pendiente (al 100 %: hasta 1,5 veces la amplitud media de las últimas velas reales) y aun así llegan al precio objetivo.")}
+              : uiText("Les bougies montent et descendent autour de la pente (à 100 % : jusqu'à 1.5 fois l'amplitude moyenne des dernières bougies réelles), et arrivent quand même au prix visé.", "Candles rise and fall around the slope (at 100 %: up to 1.5 times the average range of the last real candles), and still land on the target price.", "Las velas suben y bajan alrededor de la pendiente (al 100 %: hasta 1.5 veces la amplitud media de las últimas velas reales) y aun así llegan al precio objetivo.")}
           </span>
         </div>
         <div className="lq-chart__edit-drawing-row">
@@ -239,7 +240,7 @@ export function FutureCandlesSettingsModal({ open, onClose, settings, onChange, 
           <button type="button" className="lq-chart__icon-button" onClick={onClear} disabled={count === 0}>
             <TrashIcon size={14} />
             {uiText("Effacer les bougies futures", "Clear future candles", "Borrar las velas futuras")}
-            {count > 0 ? ` (${count.toLocaleString(uiLocale())})` : ""}
+            {count > 0 ? ` (${formatNumber(count, uiLocale())})` : ""}
           </button>
         </div>
       </div>

@@ -658,7 +658,7 @@ function ConfluenceSettingsFields({ indicatorDraft: d, set }: { indicatorDraft: 
       <SettingsSection
         title={uiText("Score", "Score", "Puntuación")}
         help={uiText(
-          "Score d'une zone = somme, pour chaque source distincte, de son poids × le poids de son unité de temps (moins de 1 h : 0,75 ; 1 h : 1 ; 4 h : 1,25 ; 1 jour : 1,5 ; 1 semaine : 2 ; 1 mois : 2,5). Deux niveaux d'une même source ne comptent qu'une fois.",
+          "Score d'une zone = somme, pour chaque source distincte, de son poids × le poids de son unité de temps (moins de 1 h : 0.75 ; 1 h : 1 ; 4 h : 1.25 ; 1 jour : 1.5 ; 1 semaine : 2 ; 1 mois : 2.5). Deux niveaux d'une même source ne comptent qu'une fois.",
           "Zone score = sum, over each distinct source, of its weight × its timeframe weight (under 1H: 0.75; 1H: 1; 4H: 1.25; 1D: 1.5; 1W: 2; 1M: 2.5). Two levels of the same source count once.",
           "Puntuación = suma del peso de cada fuente distinta × peso de su unidad."
         )}
@@ -789,7 +789,7 @@ function MtfInertiaSettingsFields({ indicatorDraft: d, set }: { indicatorDraft: 
         />
         <SettingCheckRow
           hint={uiText(
-            "Courbes et droites sur les prix de plus en plus épaisses avec l'unité : la plus courte la plus fine, la plus longue la plus épaisse (de 1 à 3,5 px, réparties selon les unités choisies).",
+            "Courbes et droites sur les prix de plus en plus épaisses avec l'unité : la plus courte la plus fine, la plus longue la plus épaisse (de 1 à 3.5 px, réparties selon les unités choisies).",
             "Curves and price lines get thicker with the timeframe: the shortest thinnest, the longest thickest (1 to 3.5 px, spread over the chosen timeframes).",
             "Curvas más gruesas con la unidad: la más corta la más fina, la más larga la más gruesa."
           )}
@@ -805,7 +805,7 @@ function MtfInertiaSettingsFields({ indicatorDraft: d, set }: { indicatorDraft: 
             value={cfg.nestAmplitude}
             def={MTI.nestAmplitude}
             hint={uiText(
-              "Part de l'écart entre une unité et l'unité supérieure reportée autour de la courbe supérieure (× 0,7 à chaque niveau plus bas). Plus petite : les courbes restent serrées ; plus grande : les écarts ressortent.",
+              "Part de l'écart entre une unité et l'unité supérieure reportée autour de la courbe supérieure (× 0.7 à chaque niveau plus bas). Plus petite : les courbes restent serrées ; plus grande : les écarts ressortent.",
               "Share of the gap between a timeframe and the higher one drawn around the higher curve (× 0.7 at each lower level). Smaller: curves stay close; larger: gaps stand out.",
               "Parte de la diferencia con la unidad superior trazada alrededor de su curva."
             )}

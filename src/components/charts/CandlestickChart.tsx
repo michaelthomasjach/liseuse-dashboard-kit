@@ -114,6 +114,7 @@ import "./charts-shared.css";
 import type { CandlestickChartProps } from "./CandlestickChart.types";
 import type { Candle as AiCandle } from "./candlestick/interfaces/Candle.interface";
 import type { OverlayDataPoint as AiOverlayPoint } from "./candlestick/interfaces/TrendLineDrawing.interface";
+import { formatNumber } from "../../theme/numberFormat";
 
 export type {
   Candle,
@@ -3160,7 +3161,7 @@ function CandlestickChartBody({
             const sign = change > 0 ? "+" : change < 0 ? "−" : "";
             return {
               key: `future-${i}-${first?.[0] ?? 0}`,
-              label: `${seg.c.length} ${seg.c.length > 1 ? uiText("bougies", "candles", "velas") : uiText("bougie", "candle", "vela")} ${sign}${Math.abs(change).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`,
+              label: `${seg.c.length} ${seg.c.length > 1 ? uiText("bougies", "candles", "velas") : uiText("bougie", "candle", "vela")} ${sign}${formatNumber(Math.abs(change), uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`,
               detail: first && last ? `${dFmt(new Date(first[0]))} → ${dFmt(new Date(last[0]))}` : "",
             };
           }))

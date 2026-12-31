@@ -1,3 +1,4 @@
+import { DecimalInput } from "../../../forms/DecimalInput";
 import { useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Modal } from "../../../primitives/Modal";
 import { Toggle } from "../../../primitives/Toggle";
@@ -1400,18 +1401,13 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
             ) : (
               <Row label={uiText("Taille fixe (prix)", "Fixed size (price)", "Tamaño fijo (precio)")} hint={uiText("Écart de prix d'une brique ; vide : l'ATR", "Price step of one brick; empty: the ATR", "Paso de precio de un ladrillo; vacío: el ATR")}>
                 <span className="lq-chart-settings__number">
-                  <input
-                    type="number"
+                  <DecimalInput
                     min={0}
-                    step="any"
-                    inputMode="decimal"
                     value={chartStyle.renkoBoxSize ?? ""}
                     placeholder="ATR"
-                    onChange={(e) => {
-                      const raw = e.target.value.replace(",", ".");
-                      if (raw.trim() === "") return set({ renkoBoxSize: undefined });
-                      const n = Number(raw);
-                      if (Number.isFinite(n) && n > 0) set({ renkoBoxSize: n });
+                    onValueChange={(n) => {
+                      if (n === null) return set({ renkoBoxSize: undefined });
+                      if (n > 0) set({ renkoBoxSize: n });
                     }}
                     aria-label={uiText("Taille fixe d'une brique Renko", "Fixed Renko brick size", "Tamaño fijo de un ladrillo Renko")}
                   />

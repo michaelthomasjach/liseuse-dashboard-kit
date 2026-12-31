@@ -135,7 +135,7 @@ describe("zones de lecture du CHOP", () => {
     const inputs = themed(<IndicatorSettingsInputs indicatorDraft={chop} setIndicatorDraft={noop} indicators={[chop]} />);
     expect(inputs).toContain("Zones de lecture");
     const styleTab = themed(<IndicatorSettingsStyle indicatorDraft={chop} setIndicatorDraft={noop} indicators={[chop]} />);
-    expect(styleTab).toContain("Seuil haut, marché indécis (61,8)");
+    expect(styleTab).toContain("Seuil haut, marché indécis (61.8)");
     expect(styleTab).toContain("Textes des zones");
     expect(styleTab).toContain("Position horizontale");
     const off = themed(<IndicatorSettingsStyle indicatorDraft={{ ...chop, chopZones: false }} setIndicatorDraft={noop} indicators={[chop]} />);

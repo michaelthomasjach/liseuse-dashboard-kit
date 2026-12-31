@@ -11,6 +11,7 @@ import { confluenceBands } from "../render/drawConfluence";
 import { uiText } from "../uiText";
 import "./TrendCalculatorPane.css";
 import "./ConfluencePriceTip.css";
+import { formatNumber } from "../../../../theme/numberFormat";
 
 export interface ConfluencePriceTipProps {
   /** Bougie sous le pointeur (même dans l'espace vide à droite des bougies), null hors du graphique. */
@@ -86,7 +87,7 @@ function ZoneCard({ zone, point }: { zone: ConfluenceZone; point: IndicatorConfl
         : uiText("Le cours est dans la zone", "Price is inside the zone", "El precio está en la zona");
   const dist = zone.side === "at" ? 0 : zone.side === "support" ? point.close - zone.hi : zone.lo - point.close;
   const distAtr = point.atr ? dist / point.atr : null;
-  const score = (Math.round(zone.score * 100) / 100).toLocaleString(lang === "fr" ? "fr-FR" : "en-US");
+  const score = formatNumber(Math.round(zone.score * 100) / 100, lang === "fr" ? "fr-FR" : "en-US");
   return (
     <div className={`lq-tcalc__tipcard lq-confluence-tip__card is-${zone.side}`}>
       <div className="lq-confluence-tip__head">
@@ -113,7 +114,7 @@ function ZoneCard({ zone, point }: { zone: ConfluenceZone; point: IndicatorConfl
           `Puntuación ${score} (${zone.count} fuentes)`
         )}
         {zone.side !== "at"
-          ? ` · ${uiText("à", "", "a")} ${fmt(dist, 0)}${distAtr !== null ? ` (${(Math.round(distAtr * 10) / 10).toLocaleString(lang === "fr" ? "fr-FR" : "en-US")} ATR)` : ""} ${uiText("du cours", "from price", "del precio")}`
+          ? ` · ${uiText("à", "", "a")} ${fmt(dist, 0)}${distAtr !== null ? ` (${formatNumber(Math.round(distAtr * 10) / 10, lang === "fr" ? "fr-FR" : "en-US")} ATR)` : ""} ${uiText("du cours", "from price", "del precio")}`
           : ""}
       </p>
       {point.missing.length > 0 && (

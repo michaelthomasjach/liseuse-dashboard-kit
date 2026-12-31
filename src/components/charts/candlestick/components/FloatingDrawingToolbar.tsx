@@ -493,9 +493,9 @@ export function FloatingDrawingToolbar({
 
 export type { DrawingLineStyle };
 
-/** Nombre décimal à la virgule en français et en espagnol, au point en anglais (la saisie accepte les deux). */
+/** Nombre décimal au point dans toutes les langues (la saisie accepte aussi la virgule). */
 function decimal(n: number): string {
-  return uiText(String(n).replace(".", ","), String(n), String(n).replace(".", ","));
+  return String(n);
 }
 
 /** Marge d'erreur d'un canal dans la barre du dessin : un bouton l'allume ou l'éteint ; allumée, une petite case à sa

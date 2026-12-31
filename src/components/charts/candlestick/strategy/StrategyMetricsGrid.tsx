@@ -3,6 +3,7 @@ import { InfoIcon } from "../../../icons";
 import { Modal } from "../../../primitives/Modal";
 import type { StrategyMetrics } from "../interfaces/StrategyResult.interface";
 import { uiLocale, uiTable, uiText } from "../uiText";
+import { formatNumber } from "../../../../theme/numberFormat";
 
 export interface StrategyMetricsGridProps {
   metrics: StrategyMetrics;
@@ -10,7 +11,7 @@ export interface StrategyMetricsGridProps {
 }
 
 function money(value: number, currency: string): string {
-  return `${value >= 0 ? "" : "−"}${Math.abs(value).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  return `${value >= 0 ? "" : "−"}${formatNumber(Math.abs(value), uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 }
 
 function percent(value: number): string {

@@ -28,7 +28,7 @@ export interface EncodableCanvas {
 export interface EncodeCaptureOptions {
   maxWidth?: number;
   format?: AiCaptureFormat;
-  /** 0,1 à 1 (jpeg, webp). */
+  /** 0.1 à 1 (jpeg, webp). */
   quality?: number;
   maxBytes?: number;
 }
@@ -142,7 +142,7 @@ export const CAPTURE_TOOLS: AiTool[] = [
           },
           largeur_max: { type: "number", minimum: 480, maximum: 2400, description: "Largeur maximale de l'image en pixels (1600 par défaut)." },
           format: { type: "string", enum: FORMATS, description: "png (par défaut, net) ; jpeg ou webp, plus légers." },
-          qualite: { type: "number", minimum: 0.3, maximum: 1, description: "Qualité de 0,3 à 1 pour jpeg et webp (0,85 par défaut)." },
+          qualite: { type: "number", minimum: 0.3, maximum: 1, description: "Qualité de 0.3 à 1 pour jpeg et webp (0.85 par défaut)." },
         },
         additionalProperties: false,
       },

@@ -2,6 +2,7 @@ import { useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { UploadCloudIcon, FileIcon, TrashIcon, ErrorIcon } from "../icons";
 import "./field.css";
 import "./Dropzone.css";
+import { formatNumber } from "../../theme/numberFormat";
 
 export interface DropzoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -35,8 +36,8 @@ const MB = 1024 * 1024;
 /** Tailles à la française : « 1,2 Mo », « 340 Ko ». */
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
-  if (bytes < MB) return `${Math.round(bytes / 1024).toLocaleString("fr-FR")} Ko`;
-  return `${(bytes / MB).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mo`;
+  if (bytes < MB) return `${formatNumber(Math.round(bytes / 1024), "fr-FR")} Ko`;
+  return `${formatNumber(bytes / MB, "fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mo`;
 }
 
 /** Le contrôle de l'attribut `accept` que le navigateur ne fait qu'au sélecteur de fichiers :
@@ -65,7 +66,7 @@ function defaultRejection(rejected: { file: File; reason: "size" | "type" }[], m
   const parts: string[] = [];
   const tooBig = names("size");
   const wrongType = names("type");
-  if (tooBig) parts.push(`Trop lourd (plus de ${(maxSizeMB ?? 0).toLocaleString("fr-FR")} Mo) : ${tooBig}.`);
+  if (tooBig) parts.push(`Trop lourd (plus de ${formatNumber(maxSizeMB ?? 0, "fr-FR")} Mo) : ${tooBig}.`);
   if (wrongType) parts.push(`Type de fichier non accepté : ${wrongType}.`);
   return parts.join(" ");
 }

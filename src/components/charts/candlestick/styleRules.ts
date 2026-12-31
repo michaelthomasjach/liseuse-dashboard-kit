@@ -344,7 +344,7 @@ export function styleLevelOptions(owner: Indicator): StyleLevelOption[] {
         };
   return (["upper", "lower", "middle"] as const).map((level) => ({
     key: levelKey(level),
-    label: `${names[level]} (${uiText(String(indicatorLevelValue(owner, level)).replace(".", ","), String(indicatorLevelValue(owner, level)))})`,
+    label: `${names[level]} (${String(indicatorLevelValue(owner, level))})`,
     ref: { source: "level", level },
   }));
 }

@@ -29,7 +29,7 @@ function PipelineDiagram() {
         RSI(14)
       </text>
       <text x="57" y="56" textAnchor="middle" className="lq-ms-help__box-sub">
-        {uiText("vaut 63,4", "is 63.4", "vale 63,4")}
+        {uiText("vaut 63.4", "is 63.4", "vale 63.4")}
       </text>
 
       <path d="M118 44 H160" className="lq-ms-help__arrow" markerEnd="url(#lq-ms-help-arrow)" />

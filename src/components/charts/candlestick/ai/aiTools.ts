@@ -838,7 +838,7 @@ export const AI_TOOLS: AiTool[] = [
               type: "object",
               properties: {
                 date: { type: "string", description: DATE_DOC },
-                texte: { type: "string", description: "Court texte de l'épingle, par exemple « −12,3 % ». Facultatif." },
+                texte: { type: "string", description: "Court texte de l'épingle, par exemple « −12.3 % ». Facultatif." },
               },
               required: ["date"],
             },

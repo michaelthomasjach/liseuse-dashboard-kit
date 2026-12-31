@@ -3,6 +3,7 @@ import { Panel, PanelRow } from "../primitives/Panel";
 import { Tabs } from "../primitives/Tabs";
 import { PriceChangeTag } from "../finance/PriceChangeTag";
 import "./MarketMoversWidget.css";
+import { numberFormat } from "../../theme/numberFormat";
 
 export interface MarketMoverItem {
   id: string;
@@ -51,7 +52,7 @@ export function MarketMoversWidget({
 }: MarketMoversWidgetProps) {
   const [tab, setTab] = useState<"gainers" | "losers">("gainers");
   const items = tab === "gainers" ? gainers : losers;
-  const percent = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const percent = numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtChange = formatChange ?? ((v: number) => `${percent.format(v)} %`);
 
   return (

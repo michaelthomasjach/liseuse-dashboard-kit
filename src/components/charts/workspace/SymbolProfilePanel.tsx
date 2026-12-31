@@ -14,12 +14,13 @@ import type { SymbolProfile } from "./SymbolProfile.interface";
 import { getIndicatorLanguage } from "../candlestick/indicatorLanguage";
 import { uiLocale, uiText } from "../candlestick/uiText";
 import { instrumentPriceDecimals, priceFormatterFor } from "../candlestick/instrumentPrecision";
+import { numberFormat } from "../../../theme/numberFormat";
 
 /** Format des pourcentages du profil dans la langue de l'interface : le format par défaut de `PriceChangeTag`
  *  (« 2,40 % ») en français, « 2.40% » en anglais, « 2,40 % » en espagnol. */
 function percentFormat(): ((absValue: number) => string) | undefined {
   if (getIndicatorLanguage() === "fr") return undefined;
-  const nf = new Intl.NumberFormat(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const nf = numberFormat(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (v) => `${nf.format(v)}${uiText(" %", "%", " %")}`;
 }
 

@@ -5,6 +5,7 @@ import { uiLocale, uiText } from "../../uiText";
 import type { BrokerAccount, BrokerEnvironment } from "../interfaces/Broker.interface";
 import type { BrokerState } from "../useBrokerState";
 import "./Broker.css";
+import { formatNumber } from "../../../../../theme/numberFormat";
 
 export interface BrokerPanelProps {
   broker: BrokerState;
@@ -97,7 +98,7 @@ export function BrokerPanel({ broker, onConnect, onHelp, onNewOrder, onConfirmPe
   const { session, adapter, accounts, activeAccount, selectAccount, mode, setMode, armed, setArmed, limits, day, dailyLossUnknown, journal, positions, pending } = broker;
   const live = session?.environment === "live";
   const MODES = modes();
-  const fmt = (value: number) => value.toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (value: number) => formatNumber(value, uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <section className="lq-broker-panel" aria-label={uiText("Courtier", "Broker", "Bróker")}>

@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon } from "../icons";
 import "./PriceChangeTag.css";
+import { numberFormat } from "../../theme/numberFormat";
 
 export interface PriceChangeTagProps {
   /** Signed value, e.g. 2.4 or -1.1. */
@@ -18,7 +19,7 @@ export interface PriceChangeTagProps {
 /** Signed delta with an up/down arrow — price change, P&L, allocation drift. */
 export function PriceChangeTag({ value, locale = "fr-FR", format, showIcon = true, className }: PriceChangeTagProps) {
   const up = value >= 0;
-  const fmt = format ?? ((v: number) => `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)} %`);
+  const fmt = format ?? ((v: number) => `${numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)} %`);
   return (
     <span className={["lq-price-change", up ? "lq-price-change--up" : "lq-price-change--down", className].filter(Boolean).join(" ")}>
       {showIcon && (up ? <ArrowUpIcon size={14} /> : <ArrowDownIcon size={14} />)}

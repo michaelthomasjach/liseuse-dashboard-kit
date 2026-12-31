@@ -103,7 +103,7 @@ describe("Confluence des niveaux : niveaux des sources", () => {
   it("étiquette d'une zone", () => {
     const [z] = clusterConfluenceLevels([lvl("a", 8215.2), lvl("b", 8218), lvl("c", 8221.7), lvl("d", 8222.1)], 10, 8000);
     expect(confluenceZoneLabel(z, 5, "fr")).toBe("Confluence ×4 · 8 215–8 222");
-    expect(confluenceZoneLabel(z, 5, "en")).toBe("Confluence ×4 · 8,215–8,222");
+    expect(confluenceZoneLabel(z, 5, "en")).toBe("Confluence ×4 · 8\u00a0215–8\u00a0222");
   });
 });
 

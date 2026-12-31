@@ -21,7 +21,7 @@ const C4H = "#e5484d";
 const C5M = "#f76b15";
 
 const svgStyle = { fontFamily: "inherit", fontSize: 13, display: "block" } as const;
-const dec = (v: number, digits = 1) => v.toFixed(digits).replace(".", uiText(",", ".", ","));
+const dec = (v: number, digits = 1) => v.toFixed(digits);
 const signed = (v: number, digits = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + dec(Math.abs(v), digits);
 const thousands = (v: number) => {
   const s = String(Math.round(v));
@@ -30,7 +30,7 @@ const thousands = (v: number) => {
 const path = (pts: [number, number][]) =>
   pts.filter(([, y]) => Number.isFinite(y)).map(([x, y], k) => `${k ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 
-/** Les 14 clôtures 1H de l'exemple de l'aide (pente de régression +12,4 points par bougie). */
+/** Les 14 clôtures 1H de l'exemple de l'aide (pente de régression +12.4 points par bougie). */
 export const MTFI_DOC_CLOSES = [18537, 18564, 18557, 18585, 18580, 18606, 18601, 18635, 18635, 18664, 18655, 18679, 18682, 18708];
 export const MTFI_DOC_ATR = 48.2;
 
@@ -43,7 +43,7 @@ export function MtfiRegressionSchema() {
   const y0 = mean - (slope * (n - 1)) / 2;
   const y1 = mean + (slope * (n - 1)) / 2;
   const atr = MTFI_DOC_ATR;
-  const r = Math.round(slope * 10) / 10 / atr; // comme le texte : 12,4 ÷ 48,2
+  const r = Math.round(slope * 10) / 10 / atr; // comme le texte : 12.4 ÷ 48.2
   const x0 = 78;
   const x1 = 530;
   const px = (k: number) => x0 + (k / (n - 1)) * (x1 - x0);
@@ -104,7 +104,7 @@ export function MtfiRegressionSchema() {
   );
 }
 
-/** 2. La courbe 100 × tanh(r / 0,3) : de la pente normalisée à l'inertie, avec la sensibilité et le seuil de force. */
+/** 2. La courbe 100 × tanh(r / 0.3) : de la pente normalisée à l'inertie, avec la sensibilité et le seuil de force. */
 export function MtfiTanhSchema() {
   const s = 0.3;
   const x0 = 70;
@@ -118,8 +118,8 @@ export function MtfiTanhSchema() {
   });
   const linear = [[px(-s), py(-100)], [px(s), py(100)]] as [number, number][];
   const marks = [
-    { r: 0.15, label: uiText("0,15 → 46", "0.15 → 46", "0,15 → 46") },
-    { r: 0.3, label: uiText("0,3 (sensibilité) → 76", "0.3 (sensitivity) → 76", "0,3 (sensibilidad) → 76") },
+    { r: 0.15, label: uiText("0.15 → 46", "0.15 → 46", "0.15 → 46") },
+    { r: 0.3, label: uiText("0.3 (sensibilité) → 76", "0.3 (sensitivity) → 76", "0.3 (sensibilidad) → 76") },
   ];
   const ex = 12.4 / MTFI_DOC_ATR;
   const exV = inertiaFromNormalized(ex, s);
@@ -127,7 +127,7 @@ export function MtfiTanhSchema() {
   const tx = 620;
   return (
     <svg viewBox="0 0 960 312" width="100%" role="img" aria-label={uiText("Courbe de l'inertie selon la pente normalisée", "Inertia as a function of the normalized slope", "Inercia según la pendiente normalizada")} style={svgStyle}>
-      <text x={x0} y={18} fill={T} fontWeight={600}>{uiText("inertie = 100 × tanh(r ÷ 0,3)", "inertia = 100 × tanh(r ÷ 0.3)", "inercia = 100 × tanh(r ÷ 0,3)")}</text>
+      <text x={x0} y={18} fill={T} fontWeight={600}>{uiText("inertie = 100 × tanh(r ÷ 0.3)", "inertia = 100 × tanh(r ÷ 0.3)", "inercia = 100 × tanh(r ÷ 0.3)")}</text>
       {[100, 25, 0, -25, -100].map((v) => (
         <g key={v}>
           <line x1={x0} x2={x1} y1={py(v)} y2={py(v)} stroke={v === 0 ? M : GRID} strokeDasharray={Math.abs(v) === 25 ? "4 4" : undefined} />
@@ -141,7 +141,7 @@ export function MtfiTanhSchema() {
       ))}
       <text x={x1} y={py(-100) + 34} fill={M} textAnchor="end" fontSize={11}>{uiText("r : pente en ATR par bougie", "r: slope in ATR per candle", "r: pendiente en ATR por vela")}</text>
       <path d={path(linear)} fill="none" stroke={M} strokeDasharray="2 4" />
-      <text x={px(0.12)} y={py(96)} fill={M} fontSize={11} textAnchor="end">{uiText("sans tanh : 100 × r ÷ 0,3", "without tanh: 100 × r ÷ 0.3", "sin tanh: 100 × r ÷ 0,3")}</text>
+      <text x={px(0.12)} y={py(96)} fill={M} fontSize={11} textAnchor="end">{uiText("sans tanh : 100 × r ÷ 0.3", "without tanh: 100 × r ÷ 0.3", "sin tanh: 100 × r ÷ 0.3")}</text>
       <path d={path(curve)} fill="none" stroke={T} strokeWidth={2.2} />
       {marks.map((m) => {
         const v = inertiaFromNormalized(m.r, s);
@@ -155,9 +155,9 @@ export function MtfiTanhSchema() {
         );
       })}
       <circle cx={px(ex)} cy={py(exV)} r={5} fill={C1H} />
-      <text x={px(ex) - 10} y={py(exV) + 4} fill={C1H} fontSize={12} fontWeight={700} textAnchor="end">{uiText("1H : 0,257 → +69,5", "1H: 0.257 → +69.5", "1H: 0,257 → +69,5")}</text>
+      <text x={px(ex) - 10} y={py(exV) + 4} fill={C1H} fontSize={12} fontWeight={700} textAnchor="end">{uiText("1H : 0.257 → +69.5", "1H: 0.257 → +69.5", "1H: 0.257 → +69.5")}</text>
 
-      <text x={tx} y={18} fill={T} fontWeight={600}>{uiText("Quelques valeurs (sensibilité 0,3)", "A few values (sensitivity 0.3)", "Algunos valores (sensibilidad 0,3)")}</text>
+      <text x={tx} y={18} fill={T} fontWeight={600}>{uiText("Quelques valeurs (sensibilité 0.3)", "A few values (sensitivity 0.3)", "Algunos valores (sensibilidad 0.3)")}</text>
       <text x={tx} y={44} fill={M} fontSize={12}>{uiText("r (ATR / bougie)", "r (ATR / candle)", "r (ATR / vela)")}</text>
       <text x={tx + 300} y={44} fill={M} fontSize={12} textAnchor="end">{uiText("inertie", "inertia", "inercia")}</text>
       {rows.map((r, k) => {
@@ -171,7 +171,7 @@ export function MtfiTanhSchema() {
           </g>
         );
       })}
-      <text x={tx} y={292} fill={M} fontSize={12}>{uiText("Au-delà de 0,6 ATR par bougie, tout se vaut : ±100 au plus.", "Beyond 0.6 ATR per candle it all looks alike: ±100 at most.", "Más allá de 0,6 ATR por vela todo se parece: ±100 como máximo.")}</text>
+      <text x={tx} y={292} fill={M} fontSize={12}>{uiText("Au-delà de 0.6 ATR par bougie, tout se vaut : ±100 au plus.", "Beyond 0.6 ATR per candle it all looks alike: ±100 at most.", "Más allá de 0.6 ATR por vela todo se parece: ±100 como máximo.")}</text>
     </svg>
   );
 }
@@ -259,13 +259,13 @@ export function MtfiCarrySchema() {
       <circle cx={rx0 + 6} cy={290} r={2.5} fill={C5M} opacity={0.6} />
       <text x={rx0 + 18} y={294} fill={T} fontSize={12}>{uiText("valeur brute : saute d'une bougie à l'autre", "raw value: jumps from one candle to the next", "valor bruto: salta de una vela a otra")}</text>
       <line x1={rx0} x2={rx0 + 12} y1={310} y2={310} stroke={C5M} strokeWidth={2.5} />
-      <text x={rx0 + 18} y={314} fill={T} fontSize={12}>{uiText("tracé imbriqué : EMA 3, l = l₋₁ + 0,5 × (v − l₋₁)", "nested drawing: EMA 3, l = l₋₁ + 0.5 × (v − l₋₁)", "trazado anidado: EMA 3, l = l₋₁ + 0,5 × (v − l₋₁)")}</text>
+      <text x={rx0 + 18} y={314} fill={T} fontSize={12}>{uiText("tracé imbriqué : EMA 3, l = l₋₁ + 0.5 × (v − l₋₁)", "nested drawing: EMA 3, l = l₋₁ + 0.5 × (v − l₋₁)", "trazado anidado: EMA 3, l = l₋₁ + 0.5 × (v − l₋₁)")}</text>
     </svg>
   );
 }
 
 /** 4. Effet de bord de l'affichage imbriqué : la 1J baisse de +40 à +10, la 4H (−20) et la 1H (+60) ne bougent pas ;
- *  en imbriqué, leurs courbes descendent quand même (de 0,7 × 30 = 21 points), en absolu elles restent à plat. */
+ *  en imbriqué, leurs courbes descendent quand même (de 0.7 × 30 = 21 points), en absolu elles restent à plat. */
 export function MtfiNestShiftSchema() {
   const n = 40;
   const d = Array.from({ length: n }, (_, k) => {
@@ -329,28 +329,28 @@ export function MtfiPhaseSchema() {
   const rows = [
     {
       q: uiText("1. Petites et grandes UT de sens opposés, chacune |moyenne| ≥ 25 ?", "1. Small and large timeframes opposed, each |average| ≥ 25?", "1. UT pequeñas y grandes opuestas, cada una |media| ≥ 25?"),
-      ex: uiText("exemple : petites +58,5, grandes +35,5 → même sens, non", "example: small +58.5, large +35.5 → same way, no", "ejemplo: pequeñas +58,5, grandes +35,5 → mismo sentido, no"),
+      ex: uiText("exemple : petites +58,5, grandes +35.5 → même sens, non", "example: small +58.5, large +35.5 → same way, no", "ejemplo: pequeñas +58,5, grandes +35.5 → mismo sentido, no"),
       yes: uiText("Retournement possible", "Possible reversal", "Posible giro"),
       dir: uiText("dans le sens des petites UT", "in the small timeframes' direction", "en el sentido de las UT pequeñas"),
       c: M,
     },
     {
       q: uiText("2. |score| < 15 (seuil de stagnation) ?", "2. |score| < 15 (stagnation threshold)?", "2. |puntuación| < 15 (umbral de estancamiento)?"),
-      ex: uiText("exemple : |+48,4| < 15 → non", "example: |+48.4| < 15 → no", "ejemplo: |+48,4| < 15 → no"),
+      ex: uiText("exemple : |+48.4| < 15 → non", "example: |+48.4| < 15 → no", "ejemplo: |+48.4| < 15 → no"),
       yes: uiText("Stagnation", "Stagnation", "Estancamiento"),
-      dir: uiText("biais si |score| ≥ 7,5", "bias if |score| ≥ 7.5", "sesgo si |puntuación| ≥ 7,5"),
+      dir: uiText("biais si |score| ≥ 7.5", "bias if |score| ≥ 7.5", "sesgo si |puntuación| ≥ 7.5"),
       c: M,
     },
     {
       q: uiText("3. Accélération × signe du score ≤ −20 ?", "3. Acceleration × sign of score ≤ −20?", "3. Aceleración × signo de la puntuación ≤ −20?"),
-      ex: uiText("exemple : +4,0 × 1 = +4,0 ≤ −20 → non", "example: +4.0 × 1 = +4.0 ≤ −20 → no", "ejemplo: +4,0 × 1 = +4,0 ≤ −20 → no"),
+      ex: uiText("exemple : +4.0 × 1 = +4.0 ≤ −20 → non", "example: +4.0 × 1 = +4.0 ≤ −20 → no", "ejemplo: +4.0 × 1 = +4.0 ≤ −20 → no"),
       yes: uiText("Retournement possible", "Possible reversal", "Posible giro"),
       dir: uiText("dans le sens de l'accélération", "in the acceleration's direction", "en el sentido de la aceleración"),
       c: M,
     },
     {
       q: uiText("4. Synchronisation ≥ 60 % et accélération × signe du score ≥ −2 ?", "4. Sync ≥ 60 % and acceleration × sign of score ≥ −2?", "4. Sincronización ≥ 60 % y aceleración × signo ≥ −2?"),
-      ex: uiText("exemple : 100 % ≥ 60 % et +4,0 ≥ −2 → oui", "example: 100 % ≥ 60 % and +4.0 ≥ −2 → yes", "ejemplo: 100 % ≥ 60 % y +4,0 ≥ −2 → sí"),
+      ex: uiText("exemple : 100 % ≥ 60 % et +4.0 ≥ −2 → oui", "example: 100 % ≥ 60 % and +4.0 ≥ −2 → yes", "ejemplo: 100 % ≥ 60 % y +4.0 ≥ −2 → sí"),
       yes: uiText("Continuation", "Continuation", "Continuación"),
       dir: uiText("dans le sens du score", "in the score's direction", "en el sentido de la puntuación"),
       c: UP,

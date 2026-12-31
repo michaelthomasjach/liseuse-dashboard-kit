@@ -4,6 +4,7 @@ import { observeElementSize } from "../../internal/observeElementSize";
 import { ChartTooltip } from "./ChartTooltip";
 import "./charts-shared.css";
 import "./CalendarHeatmap.css";
+import { formatNumber } from "../../theme/numberFormat";
 
 export interface CalendarHeatmapDatum {
   /** Calendar day, `"YYYY-MM-DD"` — a date, not an instant: no time zone is applied to it. */
@@ -102,7 +103,7 @@ export function CalendarHeatmap({
   levels = 4,
   maxValue,
   color = "var(--lq-chart-calendar-fill, var(--lq-color-accent))",
-  formatValue = (v) => v.toLocaleString(),
+  formatValue = (v) => formatNumber(v),
   formatDate,
   locale = "fr-FR",
   showMonthLabels = true,

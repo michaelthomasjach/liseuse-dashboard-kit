@@ -72,7 +72,7 @@ export function drawRegressionTrend(ctx: CanvasRenderingContext2D, dr: TrendLine
     ctx.fillStyle = baseColor;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`R de Pearson : ${reg.pearsonR.toFixed(2).replace(".", ",")}`, x1, Math.min(ly, dims.height));
+    ctx.fillText(`R de Pearson : ${reg.pearsonR.toFixed(2)}`, x1, Math.min(ly, dims.height));
     ctx.restore();
   }
 }

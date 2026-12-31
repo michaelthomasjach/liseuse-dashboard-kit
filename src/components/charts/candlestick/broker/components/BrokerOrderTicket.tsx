@@ -1,3 +1,4 @@
+import { DecimalInput } from "../../../../forms/DecimalInput";
 import { useMemo, useState } from "react";
 import { Modal } from "../../../../primitives/Modal";
 import { AlertTriangleIcon } from "../../../../icons";
@@ -11,6 +12,7 @@ import type {
 } from "../interfaces/Broker.interface";
 import "./Broker.css";
 import { uiLocale, uiText } from "../../uiText";
+import { formatNumber } from "../../../../../theme/numberFormat";
 
 export interface BrokerOrderTicketProps {
   open: boolean;
@@ -59,18 +61,12 @@ function NumberInput({
           </abbr>
         )}
       </span>
-      <input
+      <DecimalInput
         className="lq-broker__input"
-        type="number"
         step={step}
         value={value}
         placeholder={placeholder}
-        onChange={(e) => {
-          const raw = e.target.value;
-          if (raw === "") return onChange("");
-          const next = Number(raw);
-          if (Number.isFinite(next)) onChange(next);
-        }}
+        onValueChange={(next) => onChange(next === null ? "" : next)}
       />
     </label>
   );
@@ -132,7 +128,7 @@ export function BrokerOrderTicket({
 
   if (!open) return null;
 
-  const fmt = (value: number) => value.toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (value: number) => formatNumber(value, uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <Modal

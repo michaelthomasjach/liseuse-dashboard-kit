@@ -12,6 +12,7 @@ import { StrategySettingsForm } from "./StrategySettingsForm";
 import { STRATEGY_AI_PROMPTS, strategyAiPromptLabel, type StrategyAiPrompt } from "./strategyAiPrompts";
 import "./ChartStrategyPanel.css";
 import { uiLocale, uiText } from "../uiText";
+import { formatNumber } from "../../../../theme/numberFormat";
 
 export interface ChartStrategyPanelProps {
   scriptName: string;
@@ -238,7 +239,7 @@ export function ChartStrategyPanel({
         {metrics && (
           <span className={`lq-strategy__headline lq-strategy__headline--${headline >= 0 ? "up" : "down"}`} data-optional="">
             {headline >= 0 ? "+" : "−"}
-            {Math.abs(headline).toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {settings.currency}
+            {formatNumber(Math.abs(headline), uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {settings.currency}
           </span>
         )}
         {running && (

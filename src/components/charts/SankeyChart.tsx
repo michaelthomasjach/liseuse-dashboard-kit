@@ -17,6 +17,7 @@ import { ChartTooltip } from "./ChartTooltip";
 import { ChevronRightIcon, MaximizeIcon, MinimizeIcon, ZoomOutIcon } from "../icons";
 import "./charts-shared.css";
 import "./SankeyChart.css";
+import { formatNumber } from "../../theme/numberFormat";
 
 export interface SankeyNodeDatum {
   id: string;
@@ -163,7 +164,7 @@ export function SankeyChart({
     [nodes, links, dims.boundedWidth, dims.boundedHeight, nodeWidth, nodePadding, align]
   );
 
-  const fmt = useMemo(() => formatValue ?? ((v: number) => v.toLocaleString("fr-FR")), [formatValue]);
+  const fmt = useMemo(() => formatValue ?? ((v: number) => formatNumber(v, "fr-FR")), [formatValue]);
 
   /** One colour per node, cycled by its position *within its column* rather than by the column
    *  itself. Colouring by depth was the first attempt and it loses the diagram's main reading:

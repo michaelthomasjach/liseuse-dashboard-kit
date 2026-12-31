@@ -2,6 +2,7 @@ import type { Candle } from "../interfaces/Candle.interface";
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
 import { computeTPOSessionProfiles, nominalCandleMs, tpoProfileKey, type TpoPeriod, type TpoSessionProfile, type TpoTradingSession } from "../chartModes";
+import { formatNumber } from "../../../../theme/numberFormat";
 
 /** Hauteur visée d'une case TPO, en pixels : la taille de prix d'une ligne en découle (arrondie à 1, 2, 2,5 ou 5). */
 const TARGET_CELL_PX = 13;
@@ -65,7 +66,7 @@ function visibleProfiles(data: Candle[], visStart: number, visEnd: number, perio
 
 function formatLevel(price: number, rowSize: number): string {
   const decimals = rowSize >= 1 ? (Number.isInteger(rowSize) ? 0 : 1) : Math.min(6, Math.ceil(-Math.log10(rowSize)) + 1);
-  return price.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return formatNumber(price, undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 /**

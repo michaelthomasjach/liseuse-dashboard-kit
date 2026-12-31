@@ -2,6 +2,7 @@ import { Sparkline } from "../../../Sparkline";
 import type { ScriptReport } from "../interfaces/ScriptReport.interface";
 import "./ReportView.css";
 import { uiLocale } from "../../uiText";
+import { formatNumber } from "../../../../../theme/numberFormat";
 
 export interface ReportViewProps {
   report: ScriptReport;
@@ -99,7 +100,7 @@ export function ReportView({ report, print = false }: ReportViewProps) {
                 <h4 className="lq-report__table-title">{block.title}</h4>
                 {last !== null && last !== undefined && (
                   <span className="lq-report__series-last">
-                    {last.toLocaleString(uiLocale(), { maximumFractionDigits: 2 })}
+                    {formatNumber(last, uiLocale(), { maximumFractionDigits: 2 })}
                     {block.unit ? ` ${block.unit}` : ""}
                   </span>
                 )}

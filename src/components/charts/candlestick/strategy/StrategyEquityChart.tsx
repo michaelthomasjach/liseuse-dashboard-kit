@@ -2,6 +2,7 @@ import * as d3 from "d3";
 import { memo, useMemo, useState } from "react";
 import type { StrategyEquityPoint, StrategyTrade } from "../interfaces/StrategyResult.interface";
 import { uiLocale, uiText } from "../uiText";
+import { formatNumber } from "../../../../theme/numberFormat";
 
 /** How near a fill the pointer has to be, in pixels along the curve, to be reading it. Beyond this
  *  the pointer is on the curve generally rather than on any one trade, and reporting the nearest
@@ -363,7 +364,7 @@ function StrategyEquityChartImpl({ equity, trades, initialCapital, currency, wid
             const xLabel = tradeNumber === null ? uiText("avant le 1er trade", "before the 1st trade", "antes de la 1.ª operación") : `Trade ${tradeNumber}`;
             // Same locale formatting as the panel's own header and metric tiles — d3's default
             // grouping would put an English comma in the middle of a French figure.
-            const yLabel = `${account.toLocaleString(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+            const yLabel = `${formatNumber(account, uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
             return (
               <g className="lq-strategy__crosshair">
                 <line className="lq-strategy__crosshair-line" x1={crosshair.x} x2={crosshair.x} y1={0} y2={innerHeight} />

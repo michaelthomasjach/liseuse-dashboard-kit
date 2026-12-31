@@ -2,6 +2,7 @@ import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface"
 import type { IndicatorLanguage } from "../indicatorLanguage";
 import { getIndicatorLanguage } from "../indicatorLanguage";
 import { uiTable } from "../uiText";
+import { formatNumber } from "../../../../theme/numberFormat";
 
 /** Les types de graphique qui transforment les cours (et méritent une explication sous leurs réglages). */
 export type ExplainedChartType = "heikinAshi" | "renko" | "lineBreak" | "tpo";
@@ -62,7 +63,7 @@ export function chartTypeExplanation(mode: ExplainedChartType, s: ChartTypeExpla
   const period = s.tpoPeriod ?? "session";
   const ibOn = s.tpoInitialBalance !== false;
   const spOn = s.tpoSinglePrints !== false;
-  const num = (v: number, locale: string) => v.toLocaleString(locale, { maximumFractionDigits: 8 });
+  const num = (v: number, locale: string) => formatNumber(v, locale, { maximumFractionDigits: 8 });
   const titles = uiTable(
     {
       fr: { purposeTitle: "À quoi ça sert", calcTitle: "Comment c'est calculé" },
@@ -120,7 +121,7 @@ export function chartTypeExplanation(mode: ExplainedChartType, s: ChartTypeExpla
             `${period === "week" ? "Un profil par semaine, du lundi au dimanche, fait des séances de cotation du symbole" : period === "month" ? "Un profil par mois, fait des séances de cotation du symbole" : "Un profil par séance de cotation du symbole, pas par jour calendaire"} : la séance régulière de sa place pour une action ou un indice (9:30 à 16:00 à New York, par exemple), 24 h de minuit à minuit pour une cryptomonnaie, de 17:00 à 17:00 (heure de New York) pour une devise. Les bougies hors séance n'entrent dans aucun profil. Sans heures connues pour le symbole : jour calendaire.`,
             `Chaque lettre couvre ${m} minutes, comptées depuis l'ouverture de la séance : A pour la première tranche, B pour la suivante, puis a à z après Z. Les bougies de ${m} minutes ou moins qui commencent dans la même tranche donnent une seule lettre, posée sur chaque ligne de prix entre leur plus bas et leur plus haut.`,
             `Bougies plus longues : chacune est découpée en autant de lettres que sa durée de cotation contient de tranches (${perRegular} pour une séance de 6 h 30, ${perDay} pour une bougie d'un jour coté 24 h), le long d'un chemin supposé : ouverture, plus bas, plus haut, clôture si elle monte ; ouverture, plus haut, plus bas, clôture si elle baisse. C'est une approximation, faute de données intrajournalières.`,
-            "Hauteur d'une ligne : un pas de prix rond (1, 2, 2,5 ou 5 fois une puissance de 10) choisi pour qu'une case fasse environ 13 pixels ; il change avec le zoom vertical.",
+            "Hauteur d'une ligne : un pas de prix rond (1, 2, 2.5 ou 5 fois une puissance de 10) choisi pour qu'une case fasse environ 13 pixels ; il change avec le zoom vertical.",
             `POC : la ligne qui porte le plus de lettres (la plus basse en cas d'égalité). Zone de valeur : en partant du POC, on ajoute une ligne à la fois, du côté qui a le plus de lettres (le haut en cas d'égalité), jusqu'à réunir ${va} % de toutes les lettres. VAH et VAL en sont le haut et le bas.`,
             `Initial Balance : les lignes touchées pendant la première heure de la séance, soit ${ibN === 1 ? "la première lettre" : `les ${ibN} premières lettres`}, du plus bas au plus haut, teintées sur toute la largeur du profil avec « IB » en haut à droite. Seulement pour un profil d'une séance.`,
             "Single prints : les lignes touchées par une seule lettre, teintées sur toute la largeur du profil, dès que le profil compte au moins deux lettres. Celles d'un bout du profil forment sa queue.",
@@ -232,7 +233,7 @@ export function chartTypeExplanation(mode: ExplainedChartType, s: ChartTypeExpla
             `${period === "week" ? "Un perfil por semana, de lunes a domingo, hecho de las sesiones de cotización del símbolo" : period === "month" ? "Un perfil por mes, hecho de las sesiones de cotización del símbolo" : "Un perfil por sesión de cotización del símbolo, no por día natural"}: la sesión regular de su bolsa para una acción o un índice (de 9:30 a 16:00 en Nueva York, por ejemplo), 24 h de medianoche a medianoche para una criptomoneda, de 17:00 a 17:00 (hora de Nueva York) para una divisa. Las velas fuera de sesión no entran en ningún perfil. Sin horario conocido para el símbolo: día natural.`,
             `Cada letra cubre ${m} minutos, contados desde la apertura de la sesión: A para el primer tramo, B para el siguiente, y de a a z después de Z. Las velas de ${m} minutos o menos que empiezan en el mismo tramo dan una sola letra, colocada en cada fila de precio entre su mínimo y su máximo.`,
             `Velas más largas: cada una se divide en tantas letras como tramos contiene su tiempo de cotización (${perRegular} para una sesión de 6 h 30, ${perDay} para una vela de un día cotizada 24 h), a lo largo de un recorrido supuesto: apertura, mínimo, máximo, cierre si sube; apertura, máximo, mínimo, cierre si baja. Es una aproximación, a falta de datos intradía.`,
-            "Altura de una fila: un paso de precio redondo (1, 2, 2,5 o 5 veces una potencia de 10) elegido para que una celda mida unos 13 píxeles; cambia con el zoom vertical.",
+            "Altura de una fila: un paso de precio redondo (1, 2, 2.5 o 5 veces una potencia de 10) elegido para que una celda mida unos 13 píxeles; cambia con el zoom vertical.",
             `POC: la fila con más letras (la más baja en caso de empate). Zona de valor: partiendo del POC, se añade una fila cada vez, del lado con más letras (el de arriba en caso de empate), hasta reunir el ${va} % de todas las letras. VAH y VAL son su parte alta y su parte baja.`,
             `Initial Balance: las filas tocadas durante la primera hora de la sesión, es decir ${ibN === 1 ? "la primera letra" : `las ${ibN} primeras letras`}, de la más baja a la más alta, teñidas en todo el ancho del perfil con «IB» arriba a la derecha. Solo para un perfil de una sesión.`,
             "Single prints: las filas tocadas por una sola letra, teñidas en todo el ancho del perfil, en cuanto el perfil tiene al menos dos letras. Las de un extremo del perfil forman su cola.",

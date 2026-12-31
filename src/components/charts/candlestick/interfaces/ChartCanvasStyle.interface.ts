@@ -55,7 +55,7 @@ export interface ChartCanvasStyle {
     highLow?: { up?: string; down?: string };
     lineMarkers?: { color?: string; size?: number; area?: boolean; areaColor?: string };
     stepLine?: { color?: string; width?: number; area?: boolean; areaColor?: string };
-    tpo?: { blockMinutes?: number; period?: "session" | "week" | "month"; valueAreaPercent?: number; value?: string; outside?: string; poc?: string; level?: string };
+    tpo?: { blockMinutes?: number; period?: "session" | "week" | "month"; valueAreaPercent?: number; value?: string; outside?: string; poc?: string; level?: string; initialBalance?: boolean; singlePrints?: boolean; ib?: string; singlePrint?: string };
   };
   lastPriceLine?: { visible?: boolean; dash: number[]; color?: string; upColor?: string; downColor?: string };
 }

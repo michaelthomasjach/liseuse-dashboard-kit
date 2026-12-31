@@ -13,6 +13,9 @@ export interface ChartTypeExplainerColors {
   tpoValue?: string;
   tpoOutside?: string;
   tpoPoc?: string;
+  /** Teintes de l'Initial Balance et des single prints ; null : masqués (réglage de l'onglet). */
+  tpoIb?: string | null;
+  tpoSinglePrint?: string | null;
 }
 
 export interface ChartTypeExplainerProps {
@@ -108,7 +111,8 @@ function HeikinAshiFigure({ up, down }: { up: string; down: string }) {
   );
 }
 
-/** Clôtures d'une hausse puis d'une baisse ; briques de 10 calculées par `computeRenkoBricks`. */
+/** Clôtures d'une hausse, d'un repli d'un peu plus d'une brique (sans effet : il en faut deux pour renverser), puis
+ *  d'une baisse ; briques de 10 calculées par `computeRenkoBricks`. */
 const RENKO_CLOSES = [100, 104, 108, 112, 107, 115, 121, 118, 125, 131, 128, 122, 119, 124, 118, 112, 109, 104, 99, 103, 96, 92, 95, 88];
 const RENKO_BOX = 10;
 
@@ -134,6 +138,11 @@ function RenkoFigure({ up, down }: { up: string; down: string }) {
   const y = yScale(84, 134, 8, VH - 8);
   const reversal = bricks.findIndex((b, bi) => bi > 0 && b.direction !== bricks[bi - 1].direction);
   const rb = bricks[reversal];
+  // Plus bas des clôtures entre le dernier haut et le renversement : le repli qui n'a rien dessiné.
+  const lastUp = reversal > 0 ? bricks[reversal - 1].endIndex : -1;
+  let pullback = -1;
+  if (rb && lastUp >= 0) for (let i = lastUp + 1; i < rb.endIndex; i++) if (pullback < 0 || RENKO_CLOSES[i] < RENKO_CLOSES[pullback]) pullback = i;
+  if (pullback >= 0 && RENKO_CLOSES[pullback] <= rb.close) pullback = -1;
   const levels = [90, 100, 110, 120, 130];
   return (
     <>
@@ -149,8 +158,15 @@ function RenkoFigure({ up, down }: { up: string; down: string }) {
       {label(254, y(125) + 3, uiLabel("1 brique", "1 brick", "1 ladrillo"))}
       {rb && (
         <>
-          <line x1={x(rb.endIndex + 0.5)} x2={x(rb.endIndex + 0.5)} y1={y(rb.close) + 3} y2={y(98)} stroke={MUTED} strokeWidth={0.8} />
-          {label(x(rb.endIndex + 0.5) + 3, y(96), uiLabel("renversement", "reversal", "cambio"))}
+          <line x1={x(rb.endIndex + 0.5)} x2={x(rb.endIndex + 0.5)} y1={y(rb.close) + 3} y2={y(96) + 2} stroke={MUTED} strokeWidth={0.8} />
+          {label(x(rb.endIndex + 0.5) - 3, y(96) + 3, uiLabel("renversement : 2 briques", "reversal: 2 bricks", "cambio: 2 ladrillos"), "end")}
+        </>
+      )}
+      {/* Le repli sous le dernier haut, plus court que deux briques : aucune brique. */}
+      {pullback >= 0 && (
+        <>
+          <line x1={x(pullback + 0.5)} x2={x(pullback + 0.5)} y1={y(133) + 2} y2={y(RENKO_CLOSES[pullback]) - 3} stroke={MUTED} strokeWidth={0.8} strokeDasharray="1 2" />
+          {label(x(pullback + 0.5), y(133), uiLabel("repli < 2 briques : rien", "pullback < 2 bricks: nothing", "retroceso < 2 ladrillos: nada"), "middle")}
         </>
       )}
     </>
@@ -240,9 +256,15 @@ function TpoFigure({ colors, valueArea }: { colors: ChartTypeExplainerColors; va
     [rowY(profile.valRow) + cell, "VAL"],
   ];
   const widest = letters.reduce((w, l) => Math.max(w, l.length), 0);
-  const singles = letters.map((l, r) => (l.length === 1 ? r : -1)).filter((r) => r >= 0);
+  const singles = profile.singlePrintRows;
+  const ibColor = colors.tpoIb === undefined ? "#3b82f6" : colors.tpoIb;
+  const spColor = colors.tpoSinglePrint === undefined ? "#f59e0b" : colors.tpoSinglePrint;
+  const ib = profile.ibLowRow !== undefined && profile.ibHighRow !== undefined ? { top: rowY(profile.ibHighRow), bottom: rowY(profile.ibLowRow) + cell } : null;
   return (
     <>
+      {/* Teintes de fond, comme sur le graphique : Initial Balance, puis single prints, sous les lettres. */}
+      {ib && ibColor && <rect x={x0} y={ib.top} width={lineEnd - x0} height={ib.bottom - ib.top} fill={ibColor} fillOpacity={0.14} />}
+      {spColor && singles.map((r) => <rect key={`sp-${r}`} x={x0} y={rowY(r)} width={lineEnd - x0} height={cell} fill={spColor} fillOpacity={0.26} />)}
       {letters.map((row, r) =>
         row.map((ltr, ci) => (
           <g key={`${r}-${ci}`}>
@@ -262,8 +284,10 @@ function TpoFigure({ colors, valueArea }: { colors: ChartTypeExplainerColors; va
       {/* Zone de valeur : accolade à droite des niveaux. */}
       <path d={`M182 ${rowY(profile.vahRow)} h4 V${rowY(profile.valRow) + cell} h-4`} fill="none" stroke={MUTED} />
       {label(190, (rowY(profile.vahRow) + rowY(profile.valRow) + cell) / 2 + 3, uiLabel(`zone de valeur ${valueArea} %`, `value area ${valueArea} %`, `zona de valor ${valueArea} %`))}
-      {singles.length > 0 && label(190, rowY(singles[singles.length - 1]) + cell / 2 + 3, "single prints")}
-      {singles.length > 0 && label(190, rowY(singles[0]) + cell / 2 + 3, "single prints")}
+      {spColor && singles.length > 0 && label(190, rowY(singles[singles.length - 1]) + cell / 2 + 3, "single prints")}
+      {spColor && singles.length > 0 && label(190, rowY(singles[0]) + cell / 2 + 3, "single prints")}
+      {/* Au niveau du haut de l'Initial Balance, au-dessus de la légende de la zone de valeur (au milieu de l'accolade). */}
+      {ib && ibColor && label(190, Math.min(ib.top + 7, (rowY(profile.vahRow) + rowY(profile.valRow) + cell) / 2 - 9), uiLabel("Initial Balance (A, B)", "Initial Balance (A, B)", "Initial Balance (A, B)"), "start", ibColor)}
     </>
   );
 }

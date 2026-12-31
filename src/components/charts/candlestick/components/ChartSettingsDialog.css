@@ -173,6 +173,7 @@
 
 .lq-chart-settings__pair {
   display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
 

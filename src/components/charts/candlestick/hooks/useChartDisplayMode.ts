@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { ChartDisplayMode } from "../interfaces/ChartDisplayMode.interface";
-import { computeHeikinAshiCandles, computeRenkoBrickSize, computeRenkoBricks, computeLineBreakBricks } from "../chartModes";
+import { computeHeikinAshiCandles, resolveRenkoBrickSize, computeRenkoBricks, computeLineBreakBricks, type RenkoSettings } from "../chartModes";
 
 export interface UseChartDisplayModeArgs {
   data: Candle[];
   visibleRange: { start: number; end: number };
   renkoAtrPeriod: number;
+  /** Renko : taille fixe ou ATR, et prix suivis (clôture ou plus haut / plus bas) — réglages de l'onglet Renko. */
+  renko?: Omit<RenkoSettings, "atrPeriod">;
   /** Line Break : lignes à dépasser pour un renversement (défaut 3). */
   lineBreakLines?: number;
   defaultChartDisplayMode: ChartDisplayMode | undefined;
@@ -17,7 +19,7 @@ export interface UseChartDisplayModeArgs {
 /** How the price series itself is drawn (candle/line/Heikin Ashi/Renko/Line Break) — see
  *  `CandlestickChartProps.defaultChartDisplayMode`/`onChartDisplayModeChange` — plus every
  *  display-mode-specific transform of `data` the canvas draw effect actually paints from. */
-export function useChartDisplayMode({ data, visibleRange, renkoAtrPeriod, lineBreakLines = 3, defaultChartDisplayMode, chartDisplayMode: controlledMode }: UseChartDisplayModeArgs) {
+export function useChartDisplayMode({ data, visibleRange, renkoAtrPeriod, renko, lineBreakLines = 3, defaultChartDisplayMode, chartDisplayMode: controlledMode }: UseChartDisplayModeArgs) {
   const [chartDisplayMode, setChartDisplayMode] = useState<ChartDisplayMode>(controlledMode ?? defaultChartDisplayMode ?? "candle");
   useEffect(() => {
     if (controlledMode) setChartDisplayMode(controlledMode);
@@ -43,9 +45,9 @@ export function useChartDisplayMode({ data, visibleRange, renkoAtrPeriod, lineBr
   );
   const renkoBricks = useMemo(() => {
     if (chartDisplayMode !== "renko") return [];
-    const brickSize = computeRenkoBrickSize(data, Math.max(1, Math.round(renkoAtrPeriod)));
-    return computeRenkoBricks(data, brickSize);
-  }, [data, chartDisplayMode, renkoAtrPeriod]);
+    const brickSize = resolveRenkoBrickSize(data, { ...renko, atrPeriod: renkoAtrPeriod });
+    return computeRenkoBricks(data, brickSize, renko?.source);
+  }, [data, chartDisplayMode, renkoAtrPeriod, renko?.boxMode, renko?.boxSize, renko?.source]); // eslint-disable-line react-hooks/exhaustive-deps
   const lineBreakBricks = useMemo(
     () => (chartDisplayMode === "lineBreak" ? computeLineBreakBricks(data, Math.max(2, Math.round(lineBreakLines))) : []),
     [data, chartDisplayMode, lineBreakLines]

@@ -322,6 +322,7 @@ function CandlestickChartBody({
   YAutoScaling = true,
   onYAutoScalingChange,
   extendedHours = true,
+  tradingSession,
   onExtendedHoursChange,
   defaultAppearance,
   chartStyleDefaults,
@@ -1872,6 +1873,10 @@ function CandlestickChartBody({
     dateTickValues,
     replayFollowSuspended,
   } = useZoomAndScales({
+    overlayBrickSettings: {
+      renko: { boxMode: chartStyle.renkoBoxMode, atrPeriod: chartStyle.renkoAtrPeriod ?? renkoAtrPeriod, boxSize: chartStyle.renkoBoxSize, source: chartStyle.renkoSource },
+      lineBreakLines: chartStyle.lineBreakLines,
+    },
     data,
     dateLabelScale: fontScales.axisX * (appliedStyle.scaleTextSize ? appliedStyle.scaleTextSize / AXIS_FONT_PX : 1),
     dims,
@@ -1942,8 +1947,8 @@ function CandlestickChartBody({
   });
 
   const { chartDisplayMode, setChartDisplayMode, displayModeOpen, setDisplayModeOpen, displayModeAnchorRef, visible, heikinAshiCandles, renkoBricks, lineBreakBricks } =
-    useChartDisplayMode({ data, visibleRange, renkoAtrPeriod: chartStyle.renkoAtrPeriod ?? renkoAtrPeriod, lineBreakLines: chartStyle.lineBreakLines, defaultChartDisplayMode, chartDisplayMode: chartDisplayModeProp });
-  const tpoOverlays = useTpoOverlay(data, visibleRange, indicators);
+    useChartDisplayMode({ data, visibleRange, renkoAtrPeriod: chartStyle.renkoAtrPeriod ?? renkoAtrPeriod, renko: { boxMode: chartStyle.renkoBoxMode, boxSize: chartStyle.renkoBoxSize, source: chartStyle.renkoSource }, lineBreakLines: chartStyle.lineBreakLines, defaultChartDisplayMode, chartDisplayMode: chartDisplayModeProp });
+  const tpoOverlays = useTpoOverlay(data, visibleRange, indicators, tradingSession);
   // Statistiques des séries de même couleur (interrupteur « Stats » du menu des types) : sur les briques ou bougies
   // transformées du type affiché, jusqu'à la dernière bougie révélée (replay compris).
   const runStatsOn =
@@ -2494,6 +2499,7 @@ function CandlestickChartBody({
     heikinAshiCandles,
     renkoBricks,
     lineBreakBricks, tpoOverlays,
+    tradingSession: tradingSession ?? null,
     data,
     visibleRange,
     upColorOverride,

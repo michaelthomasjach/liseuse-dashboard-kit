@@ -484,6 +484,12 @@ export interface CandlestickChartProps {
   extendedHours?: boolean;
   /** Choix de l'utilisateur au bouton « ETH » / « RTH » du coin des axes (absent : pas de bouton). */
   onExtendedHoursChange?: (extended: boolean) => void;
+  /** Séance de cotation du symbole, heures locales de sa place dans son fuseau (une `MarketSession` convient) : le
+   *  type de graphique TPO et l'indicateur TPO font un profil par séance (séance régulière d'une action ; 24 h,
+   *  `alwaysOpen`, pour une cryptomonnaie ; 17:00 → 17:00 New York pour une devise, `open` ≥ `close` voulant dire que
+   *  la séance commence la veille), avec la première lettre à l'ouverture et l'Initial Balance sur la première heure.
+   *  Les bougies hors séance n'entrent dans aucun profil. Absent : un profil par jour calendaire (heure du navigateur). */
+  tradingSession?: import("../chartModes").TpoTradingSession;
   /** Couleurs des bougies et du volume, onde du dernier cours, zones rayées : réglages de départ
    *  (lus au montage), et chaque changement fait dans les paramètres du graphique, pour les
    *  enregistrer (par compte, par exemple). */

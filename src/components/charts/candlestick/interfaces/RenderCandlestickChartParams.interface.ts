@@ -32,6 +32,8 @@ export interface RenderCandlestickChartParams {
   renkoBricks: PriceBrick[];
   lineBreakBricks: PriceBrick[];
   tpoOverlays: TpoOverlay[];
+  /** Séance de cotation du symbole (prop `tradingSession`) : le type TPO découpe ses profils par séance. */
+  tradingSession?: import("../chartModes").TpoTradingSession | null;
   data: Candle[];
   visibleRange: { start: number; end: number };
   upColorOverride: string | undefined;

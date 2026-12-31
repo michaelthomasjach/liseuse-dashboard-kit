@@ -1142,14 +1142,14 @@ const CHART_TYPE_KEYS: Record<Exclude<ChartDisplayMode, "candle">, (keyof ChartS
   heikinAshi: ["haUpColor", "haDownColor", "haBorderUpColor", "haBorderDownColor", "haWickUpColor", "haWickDownColor"],
   bar: ["barUpColor", "barDownColor", "barWidth"],
   line: ["lineColor", "lineWidth", "lineStyle", "lineGradient", "lineTopColor", "lineBottomColor", "lineFill", "lineFillColor", "lineFillGradient", "lineFillTopColor", "lineFillBottomColor"],
-  renko: ["renkoUpColor", "renkoDownColor", "renkoBorderUpColor", "renkoBorderDownColor", "renkoAtrPeriod"],
+  renko: ["renkoUpColor", "renkoDownColor", "renkoBorderUpColor", "renkoBorderDownColor", "renkoAtrPeriod", "renkoBoxMode", "renkoBoxSize", "renkoSource"],
   lineBreak: ["lineBreakUpColor", "lineBreakDownColor", "lineBreakBorderUpColor", "lineBreakBorderDownColor", "lineBreakLines"],
   volumeBar: ["volumeBarUpColor", "volumeBarDownColor"],
   column: ["columnUpColor", "columnDownColor"],
   highLow: ["highLowUpColor", "highLowDownColor"],
   lineMarkers: ["lineMarkersColor", "lineMarkersSize", "lineMarkersArea", "lineMarkersAreaColor"],
   stepLine: ["stepLineColor", "stepLineWidth", "stepLineArea", "stepLineAreaColor"],
-  tpo: ["tpoBlockMinutes", "tpoPeriod", "tpoValueAreaPercent", "tpoValueColor", "tpoOutsideColor", "tpoPocColor", "tpoLevelColor"],
+  tpo: ["tpoBlockMinutes", "tpoPeriod", "tpoValueAreaPercent", "tpoValueColor", "tpoOutsideColor", "tpoPocColor", "tpoLevelColor", "tpoInitialBalance", "tpoSinglePrints", "tpoIbColor", "tpoSinglePrintColor"],
 };
 
 const BAR_WIDTH_OPTIONS = ["1", "2", "3", "4"].map((v) => ({ value: v, label: `${v} px` }));
@@ -1383,7 +1383,53 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
         return (
           <>
             {bricks("renko", uiText("briques Renko", "Renko bricks", "ladrillos Renko"))}
-            {numberRow("renkoAtrPeriod", uiText("Période de l'ATR", "ATR period", "Periodo del ATR"), uiText("Taille des briques : l'ATR sur cette période", "Brick size: the ATR over this period", "Tamaño de los ladrillos: el ATR en este periodo"), 14, 1, 200)}
+            <Row label={uiText("Taille des briques", "Brick size", "Tamaño de los ladrillos")} hint={uiText("L'ATR suit la volatilité ; la taille fixe est un écart de prix", "The ATR follows volatility; a fixed size is a price step", "El ATR sigue la volatilidad; el tamaño fijo es un paso de precio")}>
+              <Select<"atr" | "fixed">
+                size="small"
+                options={[
+                  { value: "atr", label: "ATR" },
+                  { value: "fixed", label: uiText("Taille fixe", "Fixed size", "Tamaño fijo") },
+                ]}
+                value={chartStyle.renkoBoxMode ?? "atr"}
+                onChange={(v) => set({ renkoBoxMode: v === "atr" ? undefined : v })}
+                ariaLabel={uiText("Taille des briques Renko", "Renko brick size", "Tamaño de los ladrillos Renko")}
+              />
+            </Row>
+            {(chartStyle.renkoBoxMode ?? "atr") === "atr" ? (
+              numberRow("renkoAtrPeriod", uiText("Période de l'ATR", "ATR period", "Periodo del ATR"), uiText("Taille des briques : l'ATR sur cette période", "Brick size: the ATR over this period", "Tamaño de los ladrillos: el ATR en este periodo"), 14, 1, 200)
+            ) : (
+              <Row label={uiText("Taille fixe (prix)", "Fixed size (price)", "Tamaño fijo (precio)")} hint={uiText("Écart de prix d'une brique ; vide : l'ATR", "Price step of one brick; empty: the ATR", "Paso de precio de un ladrillo; vacío: el ATR")}>
+                <span className="lq-chart-settings__number">
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    inputMode="decimal"
+                    value={chartStyle.renkoBoxSize ?? ""}
+                    placeholder="ATR"
+                    onChange={(e) => {
+                      const raw = e.target.value.replace(",", ".");
+                      if (raw.trim() === "") return set({ renkoBoxSize: undefined });
+                      const n = Number(raw);
+                      if (Number.isFinite(n) && n > 0) set({ renkoBoxSize: n });
+                    }}
+                    aria-label={uiText("Taille fixe d'une brique Renko", "Fixed Renko brick size", "Tamaño fijo de un ladrillo Renko")}
+                  />
+                </span>
+              </Row>
+            )}
+            <Row label={uiText("Source", "Source", "Fuente")} hint={uiText("Prix suivis pour former les briques", "Prices followed to form the bricks", "Precios seguidos para formar los ladrillos")}>
+              <Select<"close" | "hl">
+                size="small"
+                options={[
+                  { value: "close", label: uiText("Clôture", "Close", "Cierre") },
+                  { value: "hl", label: uiText("Plus haut / plus bas", "High / low", "Máximo / mínimo") },
+                ]}
+                value={chartStyle.renkoSource ?? "close"}
+                onChange={(v) => set({ renkoSource: v === "close" ? undefined : v })}
+                ariaLabel={uiText("Source des briques Renko", "Renko brick source", "Fuente de los ladrillos Renko")}
+              />
+            </Row>
           </>
         );
       case "lineBreak":
@@ -1457,6 +1503,18 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
             {tpoColor("tpoOutsideColor", theme.isEink ? "#d4d4d4" : "#8a4b34", uiText("Hors zone de valeur", "Outside value area", "Fuera de la zona de valor"), uiText("Cases au-dessus de VAH ou sous VAL", "Cells above VAH or below VAL", "Celdas sobre VAH o bajo VAL"))}
             {tpoColor("tpoPocColor", theme.isEink ? "#ffffff" : "#e5e7eb", uiText("POC", "POC", "POC"), uiText("Ligne la plus fréquentée", "Most visited row", "Fila más visitada"))}
             {tpoColor("tpoLevelColor", "#8b93a7", uiText("Lignes VAH, VAL, POC", "VAH, VAL, POC lines", "Líneas VAH, VAL, POC"), uiText("Pointillés et valeurs", "Dotted lines and values", "Punteados y valores"))}
+            <Row label={uiText("Initial Balance", "Initial Balance", "Initial Balance")} hint={uiText("Prix de la première heure de la séance, teintés", "Prices of the session's first hour, tinted", "Precios de la primera hora de la sesión, teñidos")}>
+              <span className="lq-chart-settings__pair">
+                <ColorPicker value={chartStyle.tpoIbColor ?? (theme.isEink ? "#8c8c8c" : "#3b82f6")} onChange={(c) => set({ tpoIbColor: c })} onReset={() => set({ tpoIbColor: undefined })} disabled={chartStyle.tpoInitialBalance === false} aria-label={uiText("Teinte de l'Initial Balance", "Initial Balance tint", "Tono del Initial Balance")} />
+                <Toggle checked={chartStyle.tpoInitialBalance !== false} onChange={() => set({ tpoInitialBalance: chartStyle.tpoInitialBalance === false ? undefined : false })} ariaLabel={uiText("Afficher l'Initial Balance", "Show the Initial Balance", "Mostrar el Initial Balance")} />
+              </span>
+            </Row>
+            <Row label={uiText("Single prints", "Single prints", "Single prints")} hint={uiText("Lignes touchées par une seule lettre, teintées", "Rows hit by a single letter, tinted", "Filas tocadas por una sola letra, teñidas")}>
+              <span className="lq-chart-settings__pair">
+                <ColorPicker value={chartStyle.tpoSinglePrintColor ?? (theme.isEink ? "#b5b5b5" : "#f59e0b")} onChange={(c) => set({ tpoSinglePrintColor: c })} onReset={() => set({ tpoSinglePrintColor: undefined })} disabled={chartStyle.tpoSinglePrints === false} aria-label={uiText("Teinte des single prints", "Single prints tint", "Tono de los single prints")} />
+                <Toggle checked={chartStyle.tpoSinglePrints !== false} onChange={() => set({ tpoSinglePrints: chartStyle.tpoSinglePrints === false ? undefined : false })} ariaLabel={uiText("Afficher les single prints", "Show single prints", "Mostrar los single prints")} />
+              </span>
+            </Row>
           </>
         );
       }
@@ -1469,6 +1527,8 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
           tpoValue: chartStyle.tpoValueColor ?? (theme.isEink ? "#9a9a9a" : "#6b7280"),
           tpoOutside: chartStyle.tpoOutsideColor ?? (theme.isEink ? "#d4d4d4" : "#8a4b34"),
           tpoPoc: chartStyle.tpoPocColor ?? (theme.isEink ? "#ffffff" : "#e5e7eb"),
+          tpoIb: chartStyle.tpoInitialBalance === false ? null : (chartStyle.tpoIbColor ?? (theme.isEink ? "#8c8c8c" : "#3b82f6")),
+          tpoSinglePrint: chartStyle.tpoSinglePrints === false ? null : (chartStyle.tpoSinglePrintColor ?? (theme.isEink ? "#b5b5b5" : "#f59e0b")),
         }
       : eink
         ? {}
@@ -1522,10 +1582,15 @@ export function ChartTypeSettings(p: ChartTypeSettingsProps) {
           mode={current}
           settings={{
             renkoAtrPeriod: chartStyle.renkoAtrPeriod,
+            renkoBoxMode: chartStyle.renkoBoxMode,
+            renkoBoxSize: chartStyle.renkoBoxSize,
+            renkoSource: chartStyle.renkoSource,
             lineBreakLines: chartStyle.lineBreakLines,
             tpoBlockMinutes: chartStyle.tpoBlockMinutes,
             tpoPeriod: chartStyle.tpoPeriod,
             tpoValueAreaPercent: chartStyle.tpoValueAreaPercent,
+            tpoInitialBalance: chartStyle.tpoInitialBalance,
+            tpoSinglePrints: chartStyle.tpoSinglePrints,
           }}
           colors={explainerColors}
         />

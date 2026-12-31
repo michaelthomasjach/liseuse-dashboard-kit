@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Candle } from "../interfaces/Candle.interface";
 import type { Indicator } from "../interfaces/Indicator.interface";
-import { computeTPOSessionProfiles, type TpoSessionProfile } from "../chartModes";
+import { computeTPOSessionProfiles, type TpoSessionProfile, type TpoTradingSession } from "../chartModes";
 
 export interface TpoOverlay {
   indicatorId: string;
@@ -21,7 +21,7 @@ export interface TpoOverlay {
  *  by an indicator instead of a `chartDisplayMode`. One profile set per active (non-hidden) "tpo"
  *  indicator — same as any other indicator kind, nothing stops two coexisting with different
  *  settings. */
-export function useTpoOverlay(data: Candle[], visibleRange: { start: number; end: number }, indicators: Indicator[]): TpoOverlay[] {
+export function useTpoOverlay(data: Candle[], visibleRange: { start: number; end: number }, indicators: Indicator[], session?: TpoTradingSession): TpoOverlay[] {
   const tpoIndicators = useMemo(() => indicators.filter((ind) => ind.kind === "tpo" && !ind.hidden), [indicators]);
 
   return useMemo(() => {
@@ -39,9 +39,11 @@ export function useTpoOverlay(data: Candle[], visibleRange: { start: number; end
         ind.tpoRowCount ?? 24,
         ind.tpoBlockMinutes ?? 30,
         ind.tpoLabelStyle ?? "letters",
-        (ind.tpoValueAreaPercent ?? 70) / 100
+        (ind.tpoValueAreaPercent ?? 70) / 100,
+        // Un profil par séance de cotation du symbole (voir la prop `tradingSession`), comme le type de graphique TPO.
+        { session }
       ).map((s) => ({ ...s, startIndex: s.startIndex + start, endIndex: s.endIndex + start }));
       return { indicatorId: ind.id, profiles, splitByBlocks: ind.tpoSplitByBlocks ?? true, opacity: ind.tpoOpacity ?? 100 };
     });
-  }, [data, visibleRange, tpoIndicators]);
+  }, [data, visibleRange, tpoIndicators, session?.timeZone, session?.open, session?.close, session?.alwaysOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 }

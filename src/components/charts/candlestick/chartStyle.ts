@@ -204,6 +204,12 @@ export interface ChartStyleSettings {
   lineBreakBorderDownColor?: string;
   /** Renko : période de l'ATR qui fixe la taille des briques (absent : la prop `renkoAtrPeriod`, 14). */
   renkoAtrPeriod?: number;
+  /** Renko : taille des briques selon l'ATR (défaut) ou fixe (`renkoBoxSize`, en prix). */
+  renkoBoxMode?: "atr" | "fixed";
+  /** Renko : taille fixe d'une brique, en prix (mode « fixed » ; absente : l'ATR). */
+  renkoBoxSize?: number;
+  /** Renko : prix suivis, la clôture (défaut) ou le plus haut et le plus bas de chaque bougie. */
+  renkoSource?: "close" | "hl";
   /** Line Break : nombre de lignes à dépasser pour un renversement. Défaut 3. */
   lineBreakLines?: number;
   /** Interrupteur « Stats » du menu des types : bandeau des séries de même couleur (longueur moyenne, médiane, maximum,
@@ -220,6 +226,13 @@ export interface ChartStyleSettings {
   tpoOutsideColor?: string;
   tpoPocColor?: string;
   tpoLevelColor?: string;
+  /** TPO : Initial Balance (première heure de la séance) teintée sur le profil ; faux pour la masquer. Défaut vrai. */
+  tpoInitialBalance?: boolean;
+  /** TPO : lignes à une seule lettre (single prints) teintées ; faux pour les masquer. Défaut vrai. */
+  tpoSinglePrints?: boolean;
+  /** TPO : teinte de l'Initial Balance et des single prints. Absent : bleu et ambre. */
+  tpoIbColor?: string;
+  tpoSinglePrintColor?: string;
   /** Étiquettes de l'axe des prix qui suivent une série (dernier cours, dernière valeur des indicateurs) : fond et
    *  texte. Absent : la couleur de la série en fond, le texte du thème. */
   seriesLabelBg?: string;

@@ -82,7 +82,7 @@ export function applyChartStyle(style: ChartCanvasStyle, chartStyle: ChartStyleS
       highLow: { up: s.highLowUpColor, down: s.highLowDownColor },
       lineMarkers: { color: s.lineMarkersColor, size: s.lineMarkersSize, area: s.lineMarkersArea, areaColor: s.lineMarkersAreaColor },
       stepLine: { color: s.stepLineColor, width: s.stepLineWidth, area: s.stepLineArea, areaColor: s.stepLineAreaColor },
-      tpo: { blockMinutes: s.tpoBlockMinutes, period: s.tpoPeriod, valueAreaPercent: s.tpoValueAreaPercent, value: s.tpoValueColor, outside: s.tpoOutsideColor, poc: s.tpoPocColor, level: s.tpoLevelColor },
+      tpo: { blockMinutes: s.tpoBlockMinutes, period: s.tpoPeriod, valueAreaPercent: s.tpoValueAreaPercent, value: s.tpoValueColor, outside: s.tpoOutsideColor, poc: s.tpoPocColor, level: s.tpoLevelColor, initialBalance: s.tpoInitialBalance, singlePrints: s.tpoSinglePrints, ib: s.tpoIbColor, singlePrint: s.tpoSinglePrintColor },
     },
     colorWickUp: s.wickUpColor,
     colorWickDown: s.wickDownColor,

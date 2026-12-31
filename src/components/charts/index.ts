@@ -272,6 +272,7 @@ export { stylePaneKind as indicatorPaneKind } from "./candlestick/styleRules";
 export type { ChartWorkspaceStatusBar, WorkspaceConnection, WorkspaceTradingTab } from "./workspace/WorkspaceStatusBar";
 export type { ChartWorkspaceTopBar, WorkspaceTab, ChartSetup, ChartWorkspaceLayoutState } from "./workspace/WorkspaceTopBar";
 export type { MarketSession } from "./workspace/marketSessions";
+export type { TpoTradingSession, RenkoSettings } from "./candlestick/chartModes";
 export { marketSessionStatus } from "./workspace/marketSessions";
 export { marketStateTone, type ChartTimeframeTone } from "./candlestick/marketStateTone";
 export { trendCalcTone, trendScoreTone } from "./candlestick/trendCalcTone";

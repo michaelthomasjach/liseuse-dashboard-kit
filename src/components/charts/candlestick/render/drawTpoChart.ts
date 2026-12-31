@@ -1,7 +1,7 @@
 import type { Candle } from "../interfaces/Candle.interface";
 import type { RenderCandlestickChartParams } from "../interfaces/RenderCandlestickChartParams.interface";
 import type { ChartCanvasStyle } from "../interfaces/ChartCanvasStyle.interface";
-import { computeTPOSessionProfiles, tpoPeriodKey, type TpoPeriod, type TpoSessionProfile } from "../chartModes";
+import { computeTPOSessionProfiles, nominalCandleMs, tpoProfileKey, type TpoPeriod, type TpoSessionProfile, type TpoTradingSession } from "../chartModes";
 
 /** Hauteur visée d'une case TPO, en pixels : la taille de prix d'une ligne en découle (arrondie à 1, 2, 2,5 ou 5). */
 const TARGET_CELL_PX = 13;
@@ -31,18 +31,30 @@ export function tpoRowLetters(profile: TpoSessionProfile): string[][] {
 
 let cache: { data: Candle[]; start: number; end: number; key: string; profiles: TpoSessionProfile[] } | null = null;
 
-/** Les profils des périodes visibles, recalculés seulement quand la plage, la taille de ligne ou les réglages changent. */
-function visibleProfiles(data: Candle[], visStart: number, visEnd: number, period: TpoPeriod, blockMinutes: number, valueArea: number, rowSize: number) {
+/** Les profils des périodes visibles, recalculés seulement quand la plage, la taille de ligne, la séance ou les
+ *  réglages changent. */
+function visibleProfiles(data: Candle[], visStart: number, visEnd: number, period: TpoPeriod, blockMinutes: number, valueArea: number, rowSize: number, session: TpoTradingSession | null) {
   if (data.length === 0) return [];
   // La période de la première bougie visible commence peut-être avant l'écran : on remonte à son début pour un
-  // profil complet, pas tronqué au bord gauche.
+  // profil complet, pas tronqué au bord gauche (les bougies hors séance d'avant l'ouverture ne l'arrêtent pas).
   let start = Math.max(0, Math.min(data.length - 1, visStart));
-  const firstKey = tpoPeriodKey(data[start].date, period);
-  while (start > 0 && tpoPeriodKey(data[start - 1].date, period) === firstKey) start--;
+  const candleMin = nominalCandleMs(data.slice(Math.max(0, start - 100), start + 100)) / 60_000;
+  const keyAt = (i: number) => tpoProfileKey(data[i].date, candleMin, period, session);
+  let first = start;
+  while (first < data.length - 1 && first <= visEnd && keyAt(first) === null) first++;
+  const firstKey = keyAt(first);
+  if (firstKey !== null) {
+    start = first;
+    while (start > 0) {
+      const k = keyAt(start - 1);
+      if (k !== firstKey && k !== null) break;
+      start--;
+    }
+  }
   const end = Math.min(data.length, Math.max(start + 1, visEnd + 1));
-  const key = `${period}|${blockMinutes}|${valueArea}|${rowSize}`;
+  const key = `${period}|${blockMinutes}|${valueArea}|${rowSize}|${session ? `${session.timeZone}|${session.open}|${session.close}|${session.alwaysOpen ? 1 : 0}` : ""}`;
   if (cache && cache.data === data && cache.start === start && cache.end === end && cache.key === key) return cache.profiles;
-  const profiles = computeTPOSessionProfiles(data.slice(start, end), 1, blockMinutes, "letters52", valueArea, { period, rowSize }).map((p) => ({
+  const profiles = computeTPOSessionProfiles(data.slice(start, end), 1, blockMinutes, "letters52", valueArea, { period, rowSize, session }).map((p) => ({
     ...p,
     startIndex: p.startIndex + start,
     endIndex: p.endIndex + start,
@@ -57,10 +69,11 @@ function formatLevel(price: number, rowSize: number): string {
 }
 
 /**
- * Type de graphique TPO (Market Profile) : à la place des bougies, un profil de lettres par période (séance, semaine
- * ou mois), qui part du début de la période vers la droite. Chaque case carrée porte la lettre de sa tranche de temps
- * (A–Z puis a–z) ; grises dans la zone de valeur, brunes dehors, claires sur la ligne du POC. VAH, VAL et POC en
- * pointillés sur la largeur de la période, avec leur valeur à gauche.
+ * Type de graphique TPO (Market Profile) : à la place des bougies, un profil de lettres par période (séance de cotation
+ * du symbole, semaine ou mois), qui part du début de la période vers la droite. Chaque case carrée porte la lettre de
+ * sa tranche de temps (A–Z puis a–z, A à l'ouverture de la séance) ; grises dans la zone de valeur, brunes dehors,
+ * claires sur la ligne du POC. VAH, VAL et POC en pointillés sur la largeur de la période, avec leur valeur à gauche.
+ * Initial Balance (première heure) et single prints (lignes à une lettre) : teinte de fond bleue et ambre.
  */
 export function drawTpoChart(ctx: CanvasRenderingContext2D, params: RenderCandlestickChartParams, style: ChartCanvasStyle) {
   const { data, visibleRange, zoomedXScale, zoomedPriceScale, priceHeight } = params;
@@ -71,12 +84,16 @@ export function drawTpoChart(ctx: CanvasRenderingContext2D, params: RenderCandle
   const pxPerPrice = Math.abs(zoomedPriceScale(0) - zoomedPriceScale(1));
   if (!(pxPerPrice > 0)) return;
   const rowSize = niceTpoRowSize(TARGET_CELL_PX / pxPerPrice);
-  const profiles = visibleProfiles(data, visibleRange.start, visibleRange.end, period, blockMinutes, valueArea, rowSize);
+  const profiles = visibleProfiles(data, visibleRange.start, visibleRange.end, period, blockMinutes, valueArea, rowSize, params.tradingSession ?? null);
 
   const valueColor = t.value ?? (style.isEink ? "#9a9a9a" : "#6b7280");
   const outsideColor = t.outside ?? (style.isEink ? "#d4d4d4" : "#8a4b34");
   const pocColor = t.poc ?? (style.isEink ? "#ffffff" : "#e5e7eb");
   const levelColor = t.level ?? style.colorMuted;
+  const showIb = t.initialBalance !== false;
+  const showSingles = t.singlePrints !== false;
+  const ibColor = t.ib ?? (style.isEink ? "#8c8c8c" : "#3b82f6");
+  const singleColor = t.singlePrint ?? (style.isEink ? "#b5b5b5" : "#f59e0b");
 
   for (const profile of profiles) {
     const x0 = zoomedXScale(profile.startIndex);
@@ -99,6 +116,23 @@ export function drawTpoChart(ctx: CanvasRenderingContext2D, params: RenderCandle
     ctx.beginPath();
     ctx.rect(left, 0, sessionWidth, priceHeight);
     ctx.clip();
+    // Initial Balance puis single prints : une teinte de fond sur la largeur de la période, sous les lettres (pas de
+    // trait ni de barre au bord).
+    const rowTop = (r: number) => zoomedPriceScale(profile.rows[r].priceHigh);
+    if (showIb && profile.ibLowRow !== undefined && profile.ibHighRow !== undefined) {
+      const yTop = rowTop(profile.ibHighRow);
+      const yBottom = zoomedPriceScale(profile.rows[profile.ibLowRow].priceLow);
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = ibColor;
+      ctx.fillRect(left, yTop, sessionWidth, Math.max(1, yBottom - yTop));
+      ctx.globalAlpha = 1;
+    }
+    if (showSingles && profile.singlePrintRows.length > 0) {
+      ctx.globalAlpha = 0.26;
+      ctx.fillStyle = singleColor;
+      for (const r of profile.singlePrintRows) ctx.fillRect(left, rowTop(r), sessionWidth, cellH);
+      ctx.globalAlpha = 1;
+    }
     ctx.font = `600 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -141,6 +175,13 @@ export function drawTpoChart(ctx: CanvasRenderingContext2D, params: RenderCandle
       ctx.lineTo(x1, y);
       ctx.stroke();
       if (sessionWidth > 60) ctx.fillText(`${name} ${formatLevel(price, rowSize)}`, left + 3, y - 2);
+    }
+    // « IB » en haut à droite de sa teinte, loin des valeurs VAH / POC / VAL écrites à gauche.
+    if (showIb && profile.ibHighRow !== undefined && sessionWidth > 60) {
+      ctx.fillStyle = ibColor;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "top";
+      ctx.fillText("IB", x1 - 3, zoomedPriceScale(profile.rows[profile.ibHighRow].priceHigh) + 2);
     }
     ctx.restore();
   }

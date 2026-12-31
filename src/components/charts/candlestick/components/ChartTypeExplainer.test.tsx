@@ -67,6 +67,41 @@ describe("explications des types de graphique (Heikin Ashi, Renko, Line Break, T
     expect(chartTypeExplanation("tpo", {}, "fr").steps[0]).toContain("par séance");
   });
 
+  it("Renko : règle des deux briques, taille fixe et prix suivis selon les réglages", () => {
+    const def = chartTypeExplanation("renko", {}, "fr");
+    expect(def.steps.join(" ")).toContain("il faut deux briques dans l'autre sens");
+    expect(def.steps[1]).toContain("la clôture seule");
+    const fixed = chartTypeExplanation("renko", { renkoBoxMode: "fixed", renkoBoxSize: 2.5, renkoSource: "hl" }, "fr");
+    expect(fixed.steps[0]).toContain("2,5, la taille fixe");
+    expect(fixed.steps[1]).toContain("le plus haut et le plus bas");
+    expect(fixed.caption).toContain("taille fixe 2,5");
+    expect(chartTypeExplanation("renko", { renkoBoxMode: "fixed" }, "fr").steps[0]).toContain("pas encore saisie");
+    expect(chartTypeExplanation("renko", { renkoBoxMode: "fixed", renkoBoxSize: 2.5 }, "en").steps[0]).toContain("2.5, the fixed size");
+    expect(chartTypeExplanation("renko", {}, "en").steps.join(" ")).toContain("two bricks the other way");
+    expect(chartTypeExplanation("renko", {}, "es").steps.join(" ")).toContain("dos ladrillos en sentido contrario");
+  });
+
+  it("Line Break : la ligne de renversement part de l'autre bout de la dernière ligne", () => {
+    expect(chartTypeExplanation("lineBreak", {}, "fr").steps[2]).toContain("part de l'autre bout de la dernière ligne");
+    expect(chartTypeExplanation("lineBreak", {}, "en").steps[2]).toContain("starts at the other end of the last line");
+  });
+
+  it("TPO : séance de cotation, Initial Balance et single prints, selon les interrupteurs", () => {
+    const tpo = chartTypeExplanation("tpo", {}, "fr");
+    expect(tpo.steps[0]).toContain("par séance de cotation du symbole, pas par jour calendaire");
+    expect(tpo.steps[0]).toContain("de 17:00 à 17:00");
+    expect(tpo.steps.join(" ")).toContain("les 2 premières lettres");
+    expect(chartTypeExplanation("tpo", { tpoBlockMinutes: 60 }, "fr").steps.join(" ")).toContain("la première lettre");
+    expect(tpo.purpose).toContain("Les deux sont teintés");
+    expect(chartTypeExplanation("tpo", { tpoSinglePrints: false }, "fr").purpose).toContain("single prints sont masqués");
+    expect(chartTypeExplanation("tpo", { tpoInitialBalance: false, tpoSinglePrints: false }, "en").purpose).toContain("Both are hidden");
+    const html = renderToStaticMarkup(<ChartTypeExplainer mode="tpo" settings={{}} colors={{ tpoIb: "#123456", tpoSinglePrint: "#abcdef" }} />);
+    expect(html).toContain('fill="#123456"');
+    expect(html).toContain('fill="#abcdef"');
+    const hidden = renderToStaticMarkup(<ChartTypeExplainer mode="tpo" settings={{}} colors={{ tpoIb: null, tpoSinglePrint: null }} />);
+    expect(hidden).not.toContain("single prints</text>");
+  });
+
   it("le schéma Line Break suit le calcul du graphique : n + 1 lignes haussières puis un renversement", () => {
     for (let n = 2; n <= 10; n++) {
       const closes = lineBreakSample(n);

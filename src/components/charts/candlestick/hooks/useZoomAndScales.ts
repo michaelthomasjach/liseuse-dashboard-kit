@@ -13,7 +13,7 @@ import type { TrendLineDrawing } from "../interfaces/TrendLineDrawing.interface"
 import type { DrawingToolType } from "../interfaces/DrawingToolType.interface";
 import type { ChartVisibleRange } from "../interfaces/ChartVisibleRange.interface";
 import { MAX_EMPTY_FRACTION, AXIS_BADGE_HALF_HEIGHT, MAX_DATE_TICKS, MIN_DATE_TICK_SPACING_PX } from "../constants";
-import { computeHeikinAshiCandles, computeRenkoBrickSize, computeRenkoBricks, computeLineBreakBricks, type PriceBrick } from "../chartModes";
+import { computeHeikinAshiCandles, resolveRenkoBrickSize, computeRenkoBricks, computeLineBreakBricks, type PriceBrick, type RenkoSettings } from "../chartModes";
 import { transformForVisibleRange, visibleRangeOfDomain } from "../visibleRangeSync";
 import { useFrozenDomains } from "./usePaneStackScales";
 import type { PriceScaleMode } from "../interfaces/PriceScaleMode.interface";
@@ -77,6 +77,9 @@ export interface UseZoomAndScalesArgs {
    *  des prix et du volume suivent (réelles + projetées enregistrées, sans l'aperçu : un aperçu qui élargirait l'axe
    *  déplacerait le prix sous le pointeur, qui l'élargirait encore). Absents : tout `data`. */
   projectedCandles?: { realLength: number; fitLength: number };
+  /** Réglages Renko et Line Break de l'utilisateur (onglets des paramètres système) : les symboles comparés affichés en
+   *  Renko ou en Line Break les suivent, comme la série principale. Absents : ATR 14 sur les clôtures, 3 lignes. */
+  overlayBrickSettings?: { renko?: RenkoSettings; lineBreakLines?: number };
   data: Candle[];
   dims: ChartDimensions;
   plotBoundedHeight: number;
@@ -187,6 +190,7 @@ export function minXZoomFor(barCount: number): number {
 }
 
 export function useZoomAndScales({
+  overlayBrickSettings,
   data,
   dims,
   plotBoundedHeight,
@@ -412,6 +416,7 @@ export function useZoomAndScales({
   // *label* (see the price ChartAxis' own tickFormat) reinterprets the same pixels as %. Recomputed
   // on every pan/zoom (visibleRange.start moving) since "from the first visible point" is by
   // definition a moving target, same spirit as YAutoScaling.
+  const overlayBrickKey = JSON.stringify(overlayBrickSettings ?? {});
   const overlayProjections = useMemo(() => {
     if (symbolOverlays.length === 0 || data.length === 0) return [];
     const refIdx = Math.max(0, Math.min(data.length - 1, visibleRange.start));
@@ -469,21 +474,25 @@ export function useZoomAndScales({
             low: c.low,
           }));
         } else {
-          // "renko"/"lineBreak" — same ATR(14)/3-line settings as the main series' own defaults
-          // (see TrendLineDrawing.overlayDisplayMode's own doc); startIndex/endIndex come back as
-          // positions *within* rebasedCandles, remapped here to the real data-aligned indices
-          // `points` already computed so bricks land correctly on the shared X scale.
+          // "renko"/"lineBreak" — the user's own Renko / Line Break settings, the same ones the main
+          // series uses (ATR period or fixed size, close or high/low, number of lines). These used to
+          // be hard-coded to ATR(14) on closes and 3 lines, so a compared symbol ignored them. A fixed
+          // size is a price in the main series' units, which is where the rebased candles live.
+          // startIndex/endIndex come back as positions *within* rebasedCandles, remapped here to the
+          // real data-aligned indices `points` already computed so bricks land correctly on the
+          // shared X scale.
+          const renko = overlayBrickSettings?.renko ?? {};
           const rawBricks =
             dr.overlayDisplayMode === "renko"
-              ? computeRenkoBricks(rebasedCandles, computeRenkoBrickSize(rebasedCandles, 14))
-              : computeLineBreakBricks(rebasedCandles, 3);
+              ? computeRenkoBricks(rebasedCandles, resolveRenkoBrickSize(rebasedCandles, renko), renko.source)
+              : computeLineBreakBricks(rebasedCandles, Math.max(2, Math.round(overlayBrickSettings?.lineBreakLines ?? 3)));
           bricks = rawBricks.map((b) => ({ ...b, startIndex: points[b.startIndex].i, endIndex: points[b.endIndex].i }));
         }
       }
 
       return { drawing: dr, mainReference, points, haPoints, bricks };
     });
-  }, [symbolOverlays, data, visibleRange.start, indexForDate]);
+  }, [symbolOverlays, data, visibleRange.start, indexForDate, overlayBrickKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Always the full dataset's own domain — deliberately NOT reactive to pan/zoom, so it stays a
   // stable base for `zoomedPriceScale` below. `YAutoScaling` doesn't change this scale itself;

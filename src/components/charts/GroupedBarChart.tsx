@@ -540,7 +540,7 @@ export function GroupedBarChart({
         const tw = ctx.measureText(d.text).width;
         const w = tw + 10;
         const hgt = 16;
-        if (mx - w / 2 < lastRight + 3) continue;
+        if (mx - w / 2 < lastRight + 3 || mx - w / 2 < left + 1 || mx + w / 2 > left + pw - 1) continue;
         const my = (a.y + b.y) / 2;
         let y = my - 15;
         if (y - hgt / 2 < top) y = my + 15;
@@ -604,9 +604,17 @@ export function GroupedBarChart({
   useEffect(() => {
     kick();
   }, [kick, groups, series, layout, size, active, colorsVersion, loc]);
-  useEffect(() => () => {
-    if (frameRef.current) window.cancelAnimationFrame(frameRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      // Remis à zéro : un composant remonté (StrictMode, onglet rouvert) relance sa boucle au lieu de croire une image
+      // encore attendue.
+      if (frameRef.current) window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+      lastRef.current = 0;
+      inertia.current?.cancel();
+    },
+    [],
+  );
 
   /* ---------------- Défilement et survol ---------------- */
   const inertia = useRef<PanInertiaHandle | null>(null);
@@ -775,6 +783,27 @@ export function GroupedBarChart({
           ? uiText("Hauteurs relatives · touchez une barre pour son échelle", "Relative heights · tap a bar for its scale", "Alturas relativas · toque una barra para ver su escala")
           : uiText("Hauteurs relatives · survolez une barre pour son échelle", "Relative heights · hover a bar for its scale", "Alturas relativas · pase sobre una barra para ver su escala")));
   const empty = groups.length === 0 || series.length === 0;
+  const tipContent = tip ? (
+    <>
+    <div className="lq-gbar__tip-head">
+      <span className="lq-gbar__swatch" style={{ background: colorsRef.current?.series.get(tip.s.id) }} aria-hidden="true" />
+      <strong>{tip.s.label}</strong>
+    </div>
+    <div className="lq-gbar__tip-period">{tip.g.title ?? [tip.g.label, tip.g.sublabel].filter(Boolean).join(" ")}</div>
+    <div className="lq-gbar__tip-value">
+      {tip.fmt(tip.v)}
+      {tip.delta && <span className={`lq-gbar__tip-delta${tip.delta.value > 0 ? " is-up" : tip.delta.value < 0 ? " is-down" : ""}`}>{tip.delta.text}</span>}
+    </div>
+    {tip.details.map((d, i) => (
+      <div key={i} className="lq-gbar__tip-row">
+        <span>{d.label}</span>
+        <span>{d.value}</span>
+      </div>
+    ))}
+    </>
+  ) : null;
+  // Graphique étroit (téléphone) : l'infobulle passe sous le tracé au lieu de le couvrir.
+  const narrow = size.w > 0 && size.w < 520;
   const rootClass = ["lq-chart", "lq-gbar", isFullscreen && "lq-chart--fullscreen", embedded && "lq-gbar--embedded", className].filter(Boolean).join(" ");
 
   return (
@@ -803,28 +832,27 @@ export function GroupedBarChart({
         onKeyDown={onKeyDown}
       >
         <canvas ref={canvasRef} className="lq-gbar__canvas" />
-        {hint && !empty && <span className={`lq-gbar__hint${active ? " is-hidden" : ""}`}>{hint}</span>}
+        {hint && !empty && !narrow && <span className={`lq-gbar__hint${active ? " is-hidden" : ""}`}>{hint}</span>}
         {empty && <div className="lq-gbar__empty">{emptyLabel ?? uiText("Aucune donnée à afficher.", "No data to show.", "No hay datos que mostrar.")}</div>}
-        {tip && (
+        {tip && !narrow && (
           <div className="lq-gbar__tip" style={tipStyle} role="status">
-            <div className="lq-gbar__tip-head">
-              <span className="lq-gbar__swatch" style={{ background: colorsRef.current?.series.get(tip.s.id) }} aria-hidden="true" />
-              <strong>{tip.s.label}</strong>
-            </div>
-            <div className="lq-gbar__tip-period">{tip.g.title ?? [tip.g.label, tip.g.sublabel].filter(Boolean).join(" ")}</div>
-            <div className="lq-gbar__tip-value">
-              {tip.fmt(tip.v)}
-              {tip.delta && <span className={`lq-gbar__tip-delta${tip.delta.value > 0 ? " is-up" : tip.delta.value < 0 ? " is-down" : ""}`}>{tip.delta.text}</span>}
-            </div>
-            {tip.details.map((d, i) => (
-              <div key={i} className="lq-gbar__tip-row">
-                <span>{d.label}</span>
-                <span>{d.value}</span>
-              </div>
-            ))}
+            {tipContent}
           </div>
         )}
       </div>
+      {narrow && !empty && (
+        <div className={`lq-gbar__tipbar${tip ? " is-on" : ""}`} role="status">
+          {tipContent ??
+            (active ? (
+              <span className="lq-gbar__tipbar-hint">
+                <span className="lq-gbar__swatch" style={{ background: colorsRef.current?.series.get(active) }} aria-hidden="true" />
+                <strong>{series.find((x) => x.id === active)?.label}</strong>
+              </span>
+            ) : (
+              <span className="lq-gbar__tipbar-hint">{hint}</span>
+            ))}
+        </div>
+      )}
       {showLegend && series.length > 0 && (
         <div className="lq-gbar__legend" role="group" aria-label={uiText("Séries", "Series", "Series")} onMouseLeave={() => setLegendHover(null)}>
           {series.map((s) => (

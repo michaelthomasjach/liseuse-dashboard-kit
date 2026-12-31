@@ -171,10 +171,48 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lq-gbar__hint,
-  .lq-gbar__legend-item {
+  .lq-gbar__legend-item,
+  .lq-gbar__tipbar {
     transition: none;
   }
   .lq-gbar__tip {
     animation: none;
   }
+}
+
+/* Graphique étroit (téléphone) : l'infobulle sous le tracé, place réservée pour que rien ne saute. */
+.lq-gbar__tipbar {
+  min-height: 62px;
+  padding: 6px 8px;
+  border-radius: var(--lq-radius-md, 6px);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: var(--lq-color-text);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  transition: background-color 200ms ease;
+}
+.lq-gbar__tipbar.is-on {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.lq-gbar__tipbar-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  color: var(--lq-color-text-muted);
+}
+.lq-gbar__tipbar .lq-gbar__tip-period {
+  display: inline;
+  margin-left: 16px;
+}
+.lq-gbar__tipbar .lq-gbar__tip-head {
+  display: inline-flex;
+}
+.lq-gbar__tipbar .lq-gbar__tip-value {
+  margin-top: 2px;
+}
+.lq-gbar__tipbar .lq-gbar__tip-row {
+  display: inline-flex;
+  gap: 4px;
+  margin: 2px 12px 0 0;
 }

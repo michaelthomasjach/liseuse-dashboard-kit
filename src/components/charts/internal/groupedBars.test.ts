@@ -75,6 +75,8 @@ describe("variations entre barres", () => {
   it("écart en points pour une série en %, variation relative sinon", () => {
     expect(resolveDeltaMode("auto", [2.9, 3.1], "%")).toBe("difference");
     expect(resolveDeltaMode("auto", [48.2, 51.3], "")).toBe("percent");
+    expect(resolveDeltaMode("auto", [48.2, 51.3], "pts")).toBe("difference");
+    expect(groupedBarDelta(48.2, 51.3, "difference", "pts", "fr")!.text).toBe("+3,1\u202fpts");
     expect(resolveDeltaMode("auto", [-12, 45], "k")).toBe("difference");
     expect(resolveDeltaMode("percent", [-12, 45], "k")).toBe("percent");
     expect(groupedBarDelta(2.9, 3.2, "difference", "%", "fr")!.text).toBe("+0,3\u202fpt");

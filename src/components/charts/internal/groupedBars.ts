@@ -59,13 +59,16 @@ export function formatGroupedBarNumber(value: number, locale?: string): string {
  * ---------------------------------------------------------------------------------------------------------------- */
 
 /** `percent` : variation relative (« +1,2 % ») ; `difference` : écart absolu (« +0,3 pt » pour une série en %,
- *  « +45k » sinon) ; `auto` : écart absolu pour une série déjà en % ou qui touche / passe zéro (un % y serait absurde),
+ *  « +45k » sinon) ; `auto` : écart absolu pour une série déjà en % ou en points (PMI) ou qui touche / passe zéro (un %
+ *  y serait absurde),
  *  variation relative sinon. */
 export type GroupedBarDeltaMode = "auto" | "percent" | "difference";
 
 export function resolveDeltaMode(mode: GroupedBarDeltaMode, values: number[], unit?: string): "percent" | "difference" {
   if (mode !== "auto") return mode;
   if (unit && unit.includes("%")) return "difference";
+  // Indice de diffusion (PMI, ISM… en points) : l'écart en points se lit mieux qu'une variation relative.
+  if (unit && /^(pts?|points?)$/i.test(unit.trim())) return "difference";
   if (values.length === 0) return "percent";
   if (values.some((v) => v <= 0)) return "difference";
   return "percent";

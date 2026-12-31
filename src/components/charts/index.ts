@@ -3,6 +3,20 @@ export type { LineAreaChartProps, LineAreaChartHandle, ChartSeries, ChartPoint }
 
 export { BarChart } from "./BarChart";
 export type { BarChartProps, BarDatum } from "./BarChart";
+export { GroupedBarChart } from "./GroupedBarChart";
+export type { GroupedBarChartProps, GroupedBarGroup, GroupedBarSeries, GroupedBarValue } from "./GroupedBarChart";
+export {
+  GROUPED_BAR_PALETTE,
+  autoGroupedBarPeriod,
+  formatGroupedBarNumber,
+  groupDatedSeries,
+  groupedBarColor,
+  groupedBarDelta,
+  groupedBarPeriodLabels,
+  groupedBarPeriodOf,
+  inferGroupedBarFrequency,
+} from "./internal/groupedBars";
+export type { GroupedBarBucket, GroupedBarBucketValue, GroupedBarDeltaMode, GroupedBarFrequency, GroupedBarPeriod, GroupedBarSourcePoint } from "./internal/groupedBars";
 
 export { CandlestickChart } from "./CandlestickChart";
 // Précision des cours selon l'instrument (paire de devises au pip, contre le yen à 2, taux à 3…) : une seule règle

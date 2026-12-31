@@ -332,7 +332,7 @@ export function RunStatsHelp({ stats, mode, upColor, downColor, onClose }: RunSt
         style={{ "--lq-run-up": upColor, "--lq-run-down": downColor } as CSSProperties}>
         <p className="lq-run-help__intro">
           {uiText(
-            `Le bandeau compte combien de ${unit} de même couleur se suivent avant un retournement, et sur quelle distance de prix. Exemple avec des ${unit} de ${STEP} points :`,
+            `Le bandeau compte combien de ${unit} de même couleur se suivent avant un retournement, et sur quelle distance de prix. Exemple avec des ${unit} de ${STEP} points\u00a0:`,
             `The band counts how many same-colour ${unit} follow one another before a reversal, and over what price distance. Example with ${STEP}-point ${unit}:`,
             `La barra cuenta cuántos ${unit} del mismo color se suceden antes de un giro, y sobre qué distancia de precio. Ejemplo con ${unit} de ${STEP} puntos:`
           )}

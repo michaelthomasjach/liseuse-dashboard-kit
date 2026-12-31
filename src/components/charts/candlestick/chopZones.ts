@@ -145,7 +145,8 @@ export function layoutChopZoneTexts(opts: {
   };
   const out: ChopZoneTextBox[] = [];
   for (const key of CHOP_ZONE_KEYS) {
-    let [zTop, zBottom] = bands[key];
+    const [zTop0, zBottom] = bands[key];
+    let zTop = zTop0;
     // Calé à gauche : l'en-tête du panneau (nom et valeur de l'indicateur) occupe le coin haut gauche.
     if (cfg.align === "left" && headerHeight > 0) zTop = Math.max(zTop, top + headerHeight);
     if (zBottom - zTop < lineHeight + 2 * PAD_Y) continue;

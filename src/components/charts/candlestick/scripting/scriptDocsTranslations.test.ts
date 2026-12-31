@@ -44,7 +44,7 @@ describe("documentation du scripting en anglais : couverture", () => {
         expect(enBlock.diagramKey, where).toEqual(frBlock.diagramKey);
         expect(enBlock.items?.length, where).toEqual(frBlock.items?.length);
         if (frBlock.kind === "code") expect(stripComments(enBlock.code ?? ""), where).toEqual(stripComments(frBlock.code ?? ""));
-        if (frBlock.kind === "heading" && /^[@a-zA-Z_.…​][\w.]*\s*\(/.test(frBlock.text ?? "")) expect(enBlock.text, where).toEqual(frBlock.text);
+        if (frBlock.kind === "heading" && /^[@a-zA-Z_.…\u200b][\w.]*\s*\(/.test(frBlock.text ?? "")) expect(enBlock.text, where).toEqual(frBlock.text);
         if (frBlock.kind === "text" || frBlock.kind === "heading") expect(enBlock.text, where).toBeTruthy();
       });
     });

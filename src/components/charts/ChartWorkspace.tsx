@@ -1534,19 +1534,15 @@ function ChartWorkspaceBody({
         <WorkspaceTopBar
           {...topBar}
           // Synchro du menu de division : toutes les fenêtres liées (symbole, unité, réticule) ou aucune.
-          {...(true
-            ? {
-                layoutSync: {
-                  sync: { flags: syncFlags, onToggle: (key: WorkspaceSyncKey) => setSyncFlags((f) => ({ ...f, [key]: !f[key] })) },
-                  appearance: { value: appearance, onChange: setAppearance },
-                  onCopyIndicators: () => {
-                    const src = indicatorsOfPanel(effectiveActivePanel).filter((ind) => !ind.customData);
-                    for (let j = 0; j < panels; j++) if (j !== effectiveActivePanel) panelIndicatorsRef.current[j] = src.map((ind) => ({ ...ind }));
-                    setIndicatorsRev((r) => r + 1);
-                  },
-                },
-              }
-            : {})}
+          layoutSync={{
+            sync: { flags: syncFlags, onToggle: (key: WorkspaceSyncKey) => setSyncFlags((f) => ({ ...f, [key]: !f[key] })) },
+            appearance: { value: appearance, onChange: setAppearance },
+            onCopyIndicators: () => {
+              const src = indicatorsOfPanel(effectiveActivePanel).filter((ind) => !ind.customData);
+              for (let j = 0; j < panels; j++) if (j !== effectiveActivePanel) panelIndicatorsRef.current[j] = src.map((ind) => ({ ...ind }));
+              setIndicatorsRev((r) => r + 1);
+            },
+          }}
           onSearch={topBar.onSearch ?? (topBar.search ? () => void activePanelContext()?.controls?.openSymbolSearch?.() : undefined)}
           {...(ai ? { onAssistant: () => setAssistantOpen(true) } : {})}
           {...(topBar.layoutsMenu !== false

@@ -60,7 +60,7 @@ export type InfoBlock =
 const TONES: readonly InfoTone[] = ["up", "down", "warn", "accent", "muted"];
 const CALLOUTS: readonly CalloutTone[] = ["note", "warn", "up", "down"];
 
-const TONE_SPAN = /^\[([^\[\]]+)\]\{\.([a-z]+)\}/;
+const TONE_SPAN = /^\[([^[\]]+)\]\{\.([a-z]+)\}/;
 
 /** Le texte d'une ligne (ou d'un paragraphe) en éléments. Une marque jamais refermée reste du texte. */
 export function parseInline(text: string): InfoInline[] {

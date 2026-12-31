@@ -381,7 +381,7 @@ export function decimalsFor(step: number): number {
 
 export function formatConfluencePrice(v: number, decimals: number, lang: IndicatorLanguage = "fr"): string {
   const locale = lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "en-US";
-  return formatNumber(v, locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).replace(/ /g, " ");
+  return formatNumber(v, locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).replace(/\u202f/g, "\u00a0");
 }
 
 // ------------------------------------------------------------------------------------------------------------------

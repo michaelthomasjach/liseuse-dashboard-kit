@@ -214,6 +214,9 @@ export function ToolsRail({
   const eventsMenuAnchorRef = useRef<HTMLButtonElement>(null);
   const emojiAnchorRef = useRef<HTMLButtonElement>(null);
 
+  // Avant le retour anticipé : un hook doit être appelé à chaque rendu, dans le même ordre.
+  const itemsRef = useRef<HTMLDivElement>(null);
+
   if (!drawingTools) return null;
   const railStyle = horizontal
     ? {
@@ -237,7 +240,6 @@ export function ToolsRail({
   // two ways — only one of the two ever renders, so a category id in there can't mean both at
   // once. Null on the vertical rail regardless of what's open there, which is what keeps the
   // sheet from mounting on top of a Popover showing the very same list.
-  const itemsRef = useRef<HTMLDivElement>(null);
   // « Émojis » n'a pas de feuille : son bouton ouvre le sélecteur (Popover) dans les deux dispositions.
   const sheetCategory = horizontal ? (railCategories.find((c) => c.id === openToolMenu && c.id !== "emoji") ?? null) : null;
   return (

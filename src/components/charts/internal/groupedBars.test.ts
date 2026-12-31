@@ -4,6 +4,7 @@ import {
   clampGroupedBarOffset,
   formatGroupedBarNumber,
   groupDatedSeries,
+  groupedBarActiveSeries,
   groupedBarColor,
   groupedBarDelta,
   groupedBarGroupX,
@@ -16,6 +17,7 @@ import {
   groupedBarValueDomain,
   groupedBarVisibleRange,
   inferGroupedBarFrequency,
+  keepGroupedBarHover,
   resolveDeltaMode,
 } from "./groupedBars";
 
@@ -172,5 +174,27 @@ describe("nombres et couleurs", () => {
   it("donne une couleur stable par case, différente jour et nuit", () => {
     expect(groupedBarColor(0, false)).not.toBe(groupedBarColor(0, true));
     expect(groupedBarColor(8, false)).toBe(groupedBarColor(0, false));
+  });
+});
+
+describe("GroupedBarChart : série mise en avant", () => {
+  const ids = new Set(["cpi", "pmi", "nfp"]);
+  it("barre survolée, puis légende, puis survol hors du graphique, puis série figée", () => {
+    expect(groupedBarActiveSeries({ bar: "pmi", legend: "nfp", preview: "cpi", pinned: "cpi" }, ids)).toBe("pmi");
+    expect(groupedBarActiveSeries({ legend: "nfp", preview: "cpi", pinned: "pmi" }, ids)).toBe("nfp");
+    expect(groupedBarActiveSeries({ preview: "cpi", pinned: "pmi" }, ids)).toBe("cpi");
+    expect(groupedBarActiveSeries({ pinned: "pmi" }, ids)).toBe("pmi");
+    expect(groupedBarActiveSeries({}, ids)).toBeNull();
+  });
+  it("une série absente du graphique (décochée) n'est jamais mise en avant", () => {
+    expect(groupedBarActiveSeries({ preview: "gdp", pinned: "pmi" }, ids)).toBe("pmi");
+    expect(groupedBarActiveSeries({ pinned: "gdp" }, ids)).toBeNull();
+  });
+  it("barre touchée effacée quand la série figée change ailleurs, survol à la souris gardé", () => {
+    expect(keepGroupedBarHover(null, "cpi")).toBe(false);
+    expect(keepGroupedBarHover({ seriesId: "cpi", touch: false }, "pmi")).toBe(true);
+    expect(keepGroupedBarHover({ seriesId: "cpi", touch: true }, "cpi")).toBe(true);
+    expect(keepGroupedBarHover({ seriesId: "cpi", touch: true }, "pmi")).toBe(false);
+    expect(keepGroupedBarHover({ seriesId: "cpi", touch: true }, null)).toBe(false);
   });
 });

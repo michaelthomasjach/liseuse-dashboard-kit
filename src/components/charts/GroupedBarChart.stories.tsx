@@ -56,7 +56,7 @@ function simulated() {
   ];
 }
 
-function Demo({ ids, height = 360 }: { ids: string[]; height?: number }) {
+function Demo({ ids, height = 360, ownList = false }: { ids: string[]; height?: number; ownList?: boolean }) {
   const all = useMemo(simulated, []);
   const [mode, setMode] = useState<"auto" | GroupedBarPeriod>("auto");
   const chosen = all.filter((s) => ids.includes(s.id));
@@ -83,6 +83,10 @@ function Demo({ ids, height = 360 }: { ids: string[]; height?: number }) {
     };
   });
   const series: GroupedBarSeries[] = chosen.map((s) => ({ id: s.id, label: s.label, unit: s.unit, colorSlot: s.colorSlot }));
+  // Liste de l'application à la place de la légende : survol = aperçu, clic = série figée, état renvoyé par le graphique.
+  const [preview, setPreview] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [active, setActive] = useState<string | null>(null);
   return (
     <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", gap: 4 }}>
@@ -93,7 +97,29 @@ function Demo({ ids, height = 360 }: { ids: string[]; height?: number }) {
         ))}
         <span style={{ opacity: 0.6, fontSize: 12, alignSelf: "center" }}>données simulées · période {period}</span>
       </div>
-      <GroupedBarChart groups={groups} series={series} height={height} locale="fr-FR" />
+      {ownList && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 2, padding: 4 }} onMouseLeave={() => setPreview(null)}>
+          {series.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={pinned === s.id}
+              style={{ opacity: active && active !== s.id ? 0.5 : 1, fontWeight: active === s.id ? 700 : 400 }}
+              onMouseEnter={() => setPreview(s.id)}
+              onClick={() => setPinned(pinned === s.id ? null : s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <GroupedBarChart
+        groups={groups}
+        series={series}
+        height={height}
+        locale="fr-FR"
+        {...(ownList ? { showLegend: false, previewSeriesId: preview, highlightedSeriesId: pinned, onHighlightChange: setPinned, onActiveSeriesChange: setActive } : {})}
+      />
     </div>
   );
 }
@@ -101,6 +127,11 @@ function Demo({ ids, height = 360 }: { ids: string[]; height?: number }) {
 export const Macro: Story = {
   name: "Économie d'un pays (données simulées)",
   render: () => <Demo ids={["cpi", "core", "pmi", "spmi", "rate", "unemp", "nfp", "gdp"]} />,
+};
+
+export const OwnFilterList: Story = {
+  name: "Liste de filtres de l'application (sans légende)",
+  render: () => <Demo ids={["cpi", "core", "pmi", "unemp", "nfp"]} ownList />,
 };
 
 export const FewSeries: Story = {

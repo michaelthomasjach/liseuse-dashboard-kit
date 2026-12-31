@@ -7,6 +7,7 @@ import { uiLocale, uiText } from "./candlestick/uiText";
 import {
   clampGroupedBarOffset,
   formatGroupedBarNumber,
+  groupedBarActiveSeries,
   groupedBarColor,
   groupedBarDelta,
   groupedBarGroupX,
@@ -16,6 +17,7 @@ import {
   groupedBarNeutralHeight,
   groupedBarValueDomain,
   groupedBarVisibleRange,
+  keepGroupedBarHover,
   resolveDeltaMode,
   type GroupedBarDeltaMode,
   type GroupedBarLayout,
@@ -69,13 +71,21 @@ export interface GroupedBarChartProps {
   barGap?: number;
   /** Espace vide entre deux groupes (px). Défaut 18. */
   groupGap?: number;
-  /** Légende sous le graphique (survol : met la série en avant ; clic : la garde en avant). Défaut true. */
+  /** Légende sous le graphique (survol : met la série en avant ; clic : la garde en avant). Défaut true. Mettre false
+   *  quand l'application a déjà sa propre liste de séries (filtres) : elle la branche sur `previewSeriesId`,
+   *  `highlightedSeriesId` / `onHighlightChange` et `onActiveSeriesChange`. */
   showLegend?: boolean;
   /** Langue des nombres (séparateur décimal). Défaut : celle de l'interface. */
   locale?: string;
   /** Série mise en avant de l'extérieur (contrôlé) ; `onHighlightChange` reçoit les clics (légende, toucher). */
   highlightedSeriesId?: string | null;
   onHighlightChange?: (seriesId: string | null) => void;
+  /** Série survolée hors du graphique (liste de filtres de l'application) : mise en avant le temps du survol, comme
+   *  la légende (barres des autres estompées, courbe, variations, axe Y à son échelle). null : aucune. */
+  previewSeriesId?: string | null;
+  /** Série réellement mise en avant (barre survolée ou touchée, légende, `previewSeriesId`, série figée), ou null :
+   *  pour que la liste de filtres de l'application montre la même chose que le graphique. */
+  onActiveSeriesChange?: (seriesId: string | null) => void;
   /** Texte discret en haut à gauche tant qu'aucune série n'est survolée ; false pour le retirer. */
   neutralHint?: string | false;
   /** Texte à la place du graphique quand il n'y a rien à montrer. */
@@ -164,6 +174,8 @@ export function GroupedBarChart({
   locale,
   highlightedSeriesId,
   onHighlightChange,
+  previewSeriesId,
+  onActiveSeriesChange,
   neutralHint,
   emptyLabel,
   fullscreenToggle = false,
@@ -181,7 +193,7 @@ export function GroupedBarChart({
   const [colorsVersion, setColorsVersion] = useState(0);
   const colorsRef = useRef<Colors | null>(null);
 
-  const [hover, setHover] = useState<{ seriesId: string; group: number; x: number; y: number } | null>(null);
+  const [hover, setHover] = useState<{ seriesId: string; group: number; x: number; y: number; touch: boolean } | null>(null);
   const [legendHover, setLegendHover] = useState<string | null>(null);
   const [ownPinned, setOwnPinned] = useState<string | null>(null);
   const pinned = highlightedSeriesId !== undefined ? highlightedSeriesId : ownPinned;
@@ -193,8 +205,20 @@ export function GroupedBarChart({
     [highlightedSeriesId, onHighlightChange],
   );
   const seriesIds = useMemo(() => new Set(series.map((s) => s.id)), [series]);
-  const rawActive = hover?.seriesId ?? legendHover ?? pinned ?? null;
-  const active = rawActive && seriesIds.has(rawActive) ? rawActive : null;
+  const active = groupedBarActiveSeries({ bar: hover?.seriesId, legend: legendHover, preview: previewSeriesId, pinned }, seriesIds);
+
+  // Série figée ou libérée ailleurs (liste de filtres de l'application) : une barre touchée du doigt avant ne passe
+  // plus devant.
+  useEffect(() => {
+    setHover((h) => (keepGroupedBarHover(h, pinned ?? null) ? h : null));
+  }, [pinned]);
+
+  // L'application suit la série mise en avant (sa liste de filtres montre la même chose que le graphique).
+  const onActiveRef = useRef(onActiveSeriesChange);
+  onActiveRef.current = onActiveSeriesChange;
+  useEffect(() => {
+    onActiveRef.current?.(active);
+  }, [active]);
 
   const plotW = Math.max(0, size.w - AXIS_W - PAD_RIGHT);
   const plotH = Math.max(0, size.h - PAD_TOP - PAD_BOTTOM);
@@ -649,7 +673,7 @@ export function GroupedBarChart({
     if (!hit) return null;
     const s = L.series[hit.slot];
     if (!s || valueOf(L.groups[hit.group]!.values[s.id]) === null) return null;
-    return { seriesId: s.id, group: hit.group, x, y };
+    return { seriesId: s.id, group: hit.group, x, y, touch: false };
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -699,7 +723,7 @@ export function GroupedBarChart({
     // Toucher (ou clic) sans glisser : met la série en avant, ou l'enlève.
     const h = hitAt(e.clientX, e.clientY);
     if (e.pointerType !== "mouse") {
-      setHover(h);
+      setHover(h ? { ...h, touch: true } : null);
       setPinned(h ? h.seriesId : null);
     } else setPinned(h && pinned !== h.seriesId ? h.seriesId : null);
   };

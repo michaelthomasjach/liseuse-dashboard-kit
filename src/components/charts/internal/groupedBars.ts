@@ -238,6 +238,30 @@ export function groupedBarHit(x: number, groupCount: number, layout: GroupedBarL
   return { group, slot };
 }
 
+/**
+ * Série mise en avant, par ordre de priorité : barre survolée (ou touchée), élément de la légende survolé, série
+ * survolée hors du graphique (liste de filtres de l'application), puis série figée. Une série absente du graphique
+ * (décochée) ne peut pas être mise en avant.
+ */
+export function groupedBarActiveSeries(
+  sources: { bar?: string | null; legend?: string | null; preview?: string | null; pinned?: string | null },
+  seriesIds: ReadonlySet<string>,
+): string | null {
+  for (const id of [sources.bar, sources.legend, sources.preview, sources.pinned]) if (id && seriesIds.has(id)) return id;
+  return null;
+}
+
+/**
+ * Barre touchée du doigt après un changement de la série figée : gardée seulement si c'est la série qui vient d'être
+ * figée (le même toucher). Figer ou libérer une série ailleurs (liste de filtres) efface l'ancienne barre touchée, qui
+ * sinon passerait devant. Un survol à la souris reste : il suit le pointeur.
+ */
+export function keepGroupedBarHover(hover: { seriesId: string; touch: boolean } | null, pinned: string | null): boolean {
+  if (!hover) return false;
+  if (!hover.touch) return true;
+  return pinned !== null && hover.seriesId === pinned;
+}
+
 /** Un libellé d'axe X tous les `step` groupes pour qu'ils ne se chevauchent pas ; le plus récent toujours affiché. */
 export function groupedBarLabelStep(pitch: number, labelWidth: number, padding = 10): number {
   if (!(pitch > 0)) return 1;

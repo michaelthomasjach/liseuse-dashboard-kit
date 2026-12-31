@@ -752,7 +752,7 @@ export function GroupedBarChart({
         break;
       }
     }
-    const fmt = s.formatValue ?? ((n: number) => `${formatGroupedBarNumber(n, loc)}${s.unit ? (/^[kMBT]$/.test(s.unit) ? s.unit : `\u202f${s.unit}`) : ""}`);
+    const fmt = s.formatValue ?? ((n: number) => `${formatGroupedBarNumber(n, loc)}${s.unit ? (/^([kMBT]|%)$/.test(s.unit) ? s.unit : ` ${s.unit}`) : ""}`);
     const values: number[] = [];
     for (const gg of groups) {
       const x = valueOf(gg.values[s.id]);

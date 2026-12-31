@@ -76,13 +76,13 @@ describe("variations entre barres", () => {
     expect(resolveDeltaMode("auto", [2.9, 3.1], "%")).toBe("difference");
     expect(resolveDeltaMode("auto", [48.2, 51.3], "")).toBe("percent");
     expect(resolveDeltaMode("auto", [48.2, 51.3], "pts")).toBe("difference");
-    expect(groupedBarDelta(48.2, 51.3, "difference", "pts", "fr")!.text).toBe("+3,1\u202fpts");
+    expect(groupedBarDelta(48.2, 51.3, "difference", "pts", "fr")!.text).toBe("+3.1 pts");
     expect(resolveDeltaMode("auto", [-12, 45], "k")).toBe("difference");
     expect(resolveDeltaMode("percent", [-12, 45], "k")).toBe("percent");
-    expect(groupedBarDelta(2.9, 3.2, "difference", "%", "fr")!.text).toBe("+0,3\u202fpt");
-    expect(groupedBarDelta(50, 48.5, "percent", "", "fr")!.text).toBe("−3,0\u202f%");
+    expect(groupedBarDelta(2.9, 3.2, "difference", "%", "fr")!.text).toBe("+0.3 pt");
+    expect(groupedBarDelta(50, 48.5, "percent", "", "fr")!.text).toBe("−3.0%");
     expect(groupedBarDelta(180, 225, "difference", "k", "en")!.text).toBe("+45k");
-    expect(groupedBarDelta(3.1, 3.1, "difference", "%", "fr")!.text).toBe("0\u202fpt");
+    expect(groupedBarDelta(3.1, 3.1, "difference", "%", "fr")!.text).toBe("0 pt");
     expect(groupedBarDelta(0, 3, "percent")).toBeNull();
   });
 });
@@ -159,13 +159,13 @@ describe("géométrie et défilement", () => {
 });
 
 describe("nombres et couleurs", () => {
-  it("écrit des nombres compacts sans « G »", () => {
+  it("écrit des nombres compacts au point, sans « G », quelle que soit la langue", () => {
     expect(formatGroupedBarNumber(100, "fr")).toBe("100");
     expect(formatGroupedBarNumber(1000, "fr")).toBe("1000");
     expect(formatGroupedBarNumber(100_000, "fr")).toBe("100k");
     expect(formatGroupedBarNumber(1_000_000, "fr")).toBe("1M");
-    expect(formatGroupedBarNumber(2_500_000_000, "fr")).toBe("2,5B");
-    expect(formatGroupedBarNumber(-3.25, "fr")).toBe("−3,25");
+    expect(formatGroupedBarNumber(2_500_000_000, "fr")).toBe("2.5B");
+    expect(formatGroupedBarNumber(-3.25, "fr")).toBe("−3.25");
     expect(formatGroupedBarNumber(52.14, "en")).toBe("52.1");
   });
 

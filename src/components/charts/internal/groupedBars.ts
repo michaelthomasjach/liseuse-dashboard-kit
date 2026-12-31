@@ -34,15 +34,19 @@ const COMPACT: [number, string][] = [
   [1e3, "k"],
 ];
 
+/** Séparateur décimal : le point, quelle que soit la langue (choix du site). */
+const num = (digits: number, min = 0) => new Intl.NumberFormat("en-US", { minimumFractionDigits: min, maximumFractionDigits: digits, useGrouping: false });
+
 /** Nombre compact pour un axe : tel quel sous 10 000 (au plus 3 chiffres significatifs, 2 décimales), puis k / M / B /
- *  T à 3 chiffres significatifs au plus (jamais « G »). Séparateur décimal de la langue. */
-export function formatGroupedBarNumber(value: number, locale?: string): string {
+ *  T à 3 chiffres significatifs au plus (jamais « G »). Toujours au point (« 2.5B »), quelle que soit la langue :
+ *  `locale` est gardé pour la compatibilité. */
+export function formatGroupedBarNumber(value: number, _locale?: string): string {
   if (!Number.isFinite(value)) return String(value);
   const abs = Math.abs(value);
   const sign = value < 0 && abs >= 0.0005 ? MINUS : "";
   if (abs < 10_000) {
     const digits = abs >= 1000 ? 0 : abs >= 100 ? 0 : abs >= 10 ? 1 : 2;
-    const text = new Intl.NumberFormat(locale, { maximumFractionDigits: digits, useGrouping: false }).format(abs);
+    const text = num(digits).format(abs);
     return text === "0" ? "0" : sign + text;
   }
   let unit = COMPACT.findIndex(([size]) => abs >= size);
@@ -51,7 +55,7 @@ export function formatGroupedBarNumber(value: number, locale?: string): string {
     unit -= 1;
     scaled = Number((abs / COMPACT[unit]![0]).toPrecision(3));
   }
-  return sign + new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false }).format(scaled) + COMPACT[unit]![1];
+  return sign + num(2).format(scaled) + COMPACT[unit]![1];
 }
 
 /* ------------------------------------------------------------------------------------------------------------------
@@ -82,7 +86,8 @@ export interface GroupedBarDelta {
   text: string;
 }
 
-/** Variation de `prev` à `cur`, ou null si elle ne se calcule pas (précédent nul en mode %). */
+/** Variation de `prev` à `cur`, ou null si elle ne se calcule pas (précédent nul en mode %). Au point quelle que soit
+ *  la langue (« +1.2% », « +0.3 pt », « +45k »). */
 export function groupedBarDelta(prev: number, cur: number, mode: "percent" | "difference", unit?: string, locale?: string): GroupedBarDelta | null {
   if (!Number.isFinite(prev) || !Number.isFinite(cur)) return null;
   if (mode === "percent") {
@@ -90,21 +95,21 @@ export function groupedBarDelta(prev: number, cur: number, mode: "percent" | "di
     const value = ((cur - prev) / Math.abs(prev)) * 100;
     const abs = Math.abs(value);
     const digits = abs >= 100 ? 0 : 1;
-    const num = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(abs);
+    const text = num(digits, digits).format(abs);
     const sign = Number(abs.toFixed(digits)) === 0 ? "" : value > 0 ? "+" : MINUS;
-    return { value, mode, text: `${sign}${num}\u202f%` };
+    return { value, mode, text: `${sign}${text}%` };
   }
   const value = cur - prev;
   const abs = Math.abs(value);
-  const num = abs < 10_000 ? new Intl.NumberFormat(locale, { maximumFractionDigits: abs >= 100 ? 0 : abs >= 10 ? 1 : 2, useGrouping: false }).format(abs) : formatGroupedBarNumber(abs, locale);
-  const zero = num === "0" || /^0([.,]0+)?$/.test(num);
+  const text = abs < 10_000 ? num(abs >= 100 ? 0 : abs >= 10 ? 1 : 2).format(abs) : formatGroupedBarNumber(abs, locale);
+  const zero = /^0(\.0+)?$/.test(text);
   const sign = zero ? "" : value > 0 ? "+" : MINUS;
   const u = unit?.trim() ?? "";
   let suffix = "";
-  if (u.includes("%")) suffix = "\u202fpt";
-  else if (/^[kMBT]$/.test(u)) suffix = /[kMBT]$/.test(num) ? "" : u;
-  else if (u) suffix = `\u202f${u}`;
-  return { value, mode, text: `${sign}${num}${suffix}` };
+  if (u.includes("%")) suffix = " pt";
+  else if (/^[kMBT]$/.test(u)) suffix = /[kMBT]$/.test(text) ? "" : u;
+  else if (u) suffix = ` ${u}`;
+  return { value, mode, text: `${sign}${text}${suffix}` };
 }
 
 /* ------------------------------------------------------------------------------------------------------------------

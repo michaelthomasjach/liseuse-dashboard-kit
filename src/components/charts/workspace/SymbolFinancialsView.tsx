@@ -2,7 +2,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import { PeriodTable, type PeriodTableColumn, type PeriodTableRow } from "../../primitives/PeriodTable";
 import type { FinancialFact, FinancialRow, FinancialShare, FinancialTable, SymbolFinancials } from "./SymbolFinancials.interface";
 import "./SymbolFinancialsView.css";
-import { uiTable, uiText } from "../candlestick/uiText";
+import { uiLocale, uiTable, uiText } from "../candlestick/uiText";
+import { priceFormatterFor } from "../candlestick/instrumentPrecision";
+import { formatCompactNumber } from "../candlestick/formatting";
 
 export interface SymbolFinancialsViewProps {
   financials: SymbolFinancials;
@@ -43,7 +45,7 @@ function growthNote(current: number | null | undefined, previous: number | null 
   if (current === null || current === undefined || previous === null || previous === undefined) return undefined;
   if (previous === 0 || Math.sign(previous) !== Math.sign(current)) return undefined;
   const pct = ((current - previous) / Math.abs(previous)) * 100;
-  return { note: `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}${uiText(" %", "%", " %")}`, tone: pct >= 0 ? ("up" as const) : ("down" as const) };
+  return { note: `${pct >= 0 ? "+" : "\u2212"}${priceFormatterFor(2, uiLocale())(Math.abs(pct))}${uiText(" %", "%", " %")}`, tone: pct >= 0 ? ("up" as const) : ("down" as const) };
 }
 
 /** A row's own figure for a period: the app's own wording when it gave one, the raw number
@@ -53,7 +55,13 @@ function figure(row: FinancialRow, periodKey: string): { text: string | null; va
   const value = row.values?.[periodKey] ?? null;
   if (display !== undefined && display !== null) return { text: display, value };
   if (value === null) return { text: null, value: null };
-  return { text: String(value), value };
+  return { text: plainFigure(value), value };
+}
+
+/** Un chiffre donné sans libellé par l'application, jamais brut (« 27467.6 ») : compact dès 10 000 (« 27.5k »,
+ *  « 1.2B », le format des volumes du graphique), au format de la langue de l'interface en dessous (« 1 234,50 »). */
+function plainFigure(value: number): string {
+  return formatCompactNumber(value, priceFormatterFor(2, uiLocale()));
 }
 
 function toDataRows(rows: FinancialRow[], table: FinancialTable): PeriodTableRow[] {
@@ -123,7 +131,7 @@ function ShareBar({ title, shares }: { title?: string; shares: FinancialShare[] 
               key={share.label}
               className="lq-financials__share-slice"
               style={{ width: `${(Math.abs(share.value) / total) * 100}%`, backgroundColor: share.color }}
-              title={`${share.label} — ${share.display ?? share.value}`}
+              title={`${share.label} — ${share.display ?? plainFigure(share.value)}`}
             />
           ))}
       </div>
@@ -132,7 +140,7 @@ function ShareBar({ title, shares }: { title?: string; shares: FinancialShare[] 
           <li key={share.label}>
             <span className="lq-financials__share-chip" style={{ backgroundColor: share.color }} aria-hidden="true" />
             <span className="lq-financials__share-label">{share.label}</span>
-            <span className="lq-financials__share-value">{share.display ?? share.value}</span>
+            <span className="lq-financials__share-value">{share.display ?? plainFigure(share.value)}</span>
           </li>
         ))}
       </ul>

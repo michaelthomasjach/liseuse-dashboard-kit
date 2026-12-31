@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import type { SymbolProfileEarningsPoint } from "./workspace/SymbolProfile.interface";
 import { observeElementSize } from "../../internal/observeElementSize";
+import { priceFormatterFor } from "./candlestick/instrumentPrecision";
+import { uiLocale, uiText } from "./candlestick/uiText";
 import "./EarningsDotChart.css";
 
 export interface EarningsDotChartProps {
@@ -64,6 +66,8 @@ export function EarningsDotChart({
   onQuarterHover,
   onQuarterSelect,
 }: EarningsDotChartProps) {
+  // BPA à deux décimales au format de la langue de l'interface (« 1,25 » en français), comme les cours.
+  const eps = priceFormatterFor(2, uiLocale());
   // Measured rather than read off a prop when `fill` is set — see that prop's own doc. A plain
   // ResizeObserver instead of `useChartDimensions`: this needs one number, not a margin-derived
   // bounded box, and the margins here are scale-dependent and computed below.
@@ -171,7 +175,7 @@ export function EarningsDotChart({
         <g key={tick}>
           <line x1={margin.left} x2={width - margin.right} y1={y(tick)} y2={y(tick)} className="lq-earnings-dot-chart__gridline" />
           <text x={width - margin.right + 6} y={y(tick)} className="lq-earnings-dot-chart__tick-label" dominantBaseline="middle">
-            {tick.toFixed(2)}
+            {eps(tick)}
           </text>
         </g>
       ))}
@@ -229,21 +233,23 @@ export function EarningsDotChart({
           <>
             <span className="lq-earnings-dot-chart__readout-date">{active.date}</span>
             <span>
-              Estimé <strong>{active.estimateEps !== undefined ? active.estimateEps.toFixed(2) : "—"}</strong>
+              {uiText("Estimé", "Estimate", "Estimado")} <strong>{active.estimateEps !== undefined ? eps(active.estimateEps) : "—"}</strong>
             </span>
             <span>
-              Réalisé <strong>{active.actualEps !== undefined ? active.actualEps.toFixed(2) : "—"}</strong>
+              {uiText("Réalisé", "Actual", "Real")} <strong>{active.actualEps !== undefined ? eps(active.actualEps) : "—"}</strong>
             </span>
             {surprise !== undefined && (
               <span className={surprise >= 0 ? "lq-earnings-dot-chart__surprise--up" : "lq-earnings-dot-chart__surprise--down"}>
                 {surprise >= 0 ? "+" : "−"}
-                {Math.abs(surprise).toFixed(2)}
+                {eps(Math.abs(surprise))}
               </span>
             )}
           </>
         ) : (
           <span className="lq-earnings-dot-chart__readout-hint">
-            {highlightOnHover ? "Survolez ou touchez un trimestre pour voir le détail" : "Touchez un trimestre pour voir le détail"}
+            {highlightOnHover
+              ? uiText("Survolez ou touchez un trimestre pour voir le détail", "Hover or tap a quarter to see the detail", "Pasa el cursor o toca un trimestre para ver el detalle")
+              : uiText("Touchez un trimestre pour voir le détail", "Tap a quarter to see the detail", "Toca un trimestre para ver el detalle")}
           </span>
         )}
       </div>

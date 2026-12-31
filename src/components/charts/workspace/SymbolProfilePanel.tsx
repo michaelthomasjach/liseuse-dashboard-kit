@@ -13,7 +13,7 @@ import type { Candle } from "../candlestick/interfaces/Candle.interface";
 import type { SymbolProfile } from "./SymbolProfile.interface";
 import { getIndicatorLanguage } from "../candlestick/indicatorLanguage";
 import { uiLocale, uiText } from "../candlestick/uiText";
-import { instrumentPriceDecimals } from "../candlestick/instrumentPrecision";
+import { instrumentPriceDecimals, priceFormatterFor } from "../candlestick/instrumentPrecision";
 
 /** Format des pourcentages du profil dans la langue de l'interface : le format par défaut de `PriceChangeTag`
  *  (« 2,40 % ») en français, « 2.40% » en anglais, « 2,40 % » en espagnol. */
@@ -21,6 +21,15 @@ function percentFormat(): ((absValue: number) => string) | undefined {
   if (getIndicatorLanguage() === "fr") return undefined;
   const nf = new Intl.NumberFormat(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (v) => `${nf.format(v)}${uiText(" %", "%", " %")}`;
+}
+
+/** Décimales utiles d'une graduation, au plus `max` : 27 000 → 0, 1,065 → 3. */
+function roundDecimals(value: number, max: number): number {
+  for (let d = 0; d < max; d++) {
+    const scaled = value * 10 ** d;
+    if (Math.abs(scaled - Math.round(scaled)) < 1e-6) return d;
+  }
+  return max;
 }
 
 /** Libellé d'un bouton de plage (« Toute » est la seule traduite ; les autres sont des codes). */
@@ -63,6 +72,10 @@ export interface SymbolProfilePanelProps {
   price: number | null;
   change: number | null;
   changePercent: number | null;
+  /** Le formateur de cours du graphique de ce symbole (sa prop `formatPrice`) : le cours et la variation du panneau
+   *  s'écrivent alors exactement comme sur le graphique (« 27 467,60 »). Absent, le panneau prend la précision de
+   *  l'instrument (`instrumentPriceDecimals`) au format de la langue de l'interface. */
+  formatPrice?: (value: number) => string;
   /** Everything else about this symbol — entirely caller-supplied, `undefined` when the caller has
    *  nothing for the currently-focused symbol (a plain price/change readout still renders on its
    *  own in that case, see the component's own doc). */
@@ -107,6 +120,7 @@ export function SymbolProfilePanel({
   price,
   change,
   changePercent,
+  formatPrice,
   profile,
   onMoreNews,
   priceHistory,
@@ -116,6 +130,9 @@ export function SymbolProfilePanel({
   // The docked column is the only copy with somewhere bigger to go — see `layout`'s own doc.
   const canExpand = layout === "docked";
   const priceDecimals = instrumentPriceDecimals({ symbol: profile?.ticker ?? symbol, kind: profile?.instrumentType, price });
+  // Le format du graphique (« 27 467,60 » en français, « 27,467.60 » en anglais), jamais `toFixed` (« 27467.60 »).
+  const fmtPrice = formatPrice ?? priceFormatterFor(priceDecimals, uiLocale());
+  const axisPrice = (v: number) => priceFormatterFor(roundDecimals(v, priceDecimals), uiLocale())(v);
   const showFinancials = layout !== "docked";
   const [priceRange, setPriceRange] = useState(DEFAULT_PRICE_RANGE);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
@@ -197,11 +214,11 @@ export function SymbolProfilePanel({
       {price !== null && (
         <div className="lq-chart-workspace__symbol-profile-price-row">
           {/* À la précision de l'instrument : EUR/USD 1.0612, USD/JPY 151.23, une action 231.40. */}
-          <span className="lq-chart-workspace__symbol-profile-price">{price.toFixed(priceDecimals)}</span>
+          <span className="lq-chart-workspace__symbol-profile-price">{fmtPrice(price)}</span>
           {change !== null && changePercent !== null && (
             <span className="lq-chart-workspace__symbol-profile-change">
-              {change >= 0 ? "+" : ""}
-              {change.toFixed(priceDecimals)} <PriceChangeTag value={changePercent} format={pctFormat} />
+              {change >= 0 ? "+" : "\u2212"}
+              {fmtPrice(Math.abs(change))} <PriceChangeTag value={changePercent} format={pctFormat} />
             </span>
           )}
         </div>
@@ -230,6 +247,9 @@ export function SymbolProfilePanel({
               xType="time"
               curveType="linear"
               yAxisOrientation="right"
+              // Graduations au format de la langue (« 27 000 », « 1,0650 »), pas celui de d3 par défaut (« 27,000 ») ;
+              // sans les décimales nulles d'une graduation ronde, que la gouttière étroite du téléphone couperait.
+              formatY={axisPrice}
               showGrid={false}
               showLegend={false}
               fullscreenToggle={false}
@@ -502,6 +522,7 @@ export function SymbolProfilePanel({
             price={price}
             change={change}
             changePercent={changePercent}
+            formatPrice={formatPrice}
             profile={profile}
             onMoreNews={onMoreNews}
             priceHistory={priceHistory}
@@ -531,6 +552,7 @@ export function SymbolProfilePanel({
             price={price}
             change={change}
             changePercent={changePercent}
+            formatPrice={formatPrice}
             profile={profile}
             onMoreNews={onMoreNews}
             priceHistory={priceHistory}

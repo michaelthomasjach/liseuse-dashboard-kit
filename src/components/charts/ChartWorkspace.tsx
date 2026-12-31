@@ -1238,6 +1238,7 @@ function ChartWorkspaceBody({
     price: currentProfilePrice,
     change: currentProfileChange,
     changePercent: currentProfileChangePercent,
+    formatPrice: currentProfileFormatPrice,
   } = currentSymbolProfile(effectiveFocusedPanelIndex ?? activeSymbolTarget ?? effectiveActivePanel, panelElements, resolvedSymbol, symbolProfiles);
   const { columns, rows } = currentGridLayout;
   // Where each panel goes, as one custom property per panel on the grid (`--lq-workspace-area-1`
@@ -2116,6 +2117,7 @@ function ChartWorkspaceBody({
                           price={profileIsForTicker ? currentProfilePrice : null}
                           change={profileIsForTicker ? currentProfileChange : null}
                           changePercent={profileIsForTicker ? currentProfileChangePercent : null}
+                          formatPrice={profileIsForTicker ? currentProfileFormatPrice : undefined}
                           profile={symbolProfiles?.find((p) => p.ticker === mobileProfileTicker)}
                           // Same guard as the price above, and for the same reason: these are one
                           // panel's own candles, worth drawing only while that panel is on this
@@ -2162,6 +2164,7 @@ function ChartWorkspaceBody({
                     price={currentProfilePrice}
                     change={currentProfileChange}
                     changePercent={currentProfileChangePercent}
+                    formatPrice={currentProfileFormatPrice}
                     profile={currentSymbolProfileEntry}
                   />
                 </div>

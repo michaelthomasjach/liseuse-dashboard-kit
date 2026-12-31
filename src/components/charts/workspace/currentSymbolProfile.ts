@@ -15,6 +15,9 @@ export interface CurrentSymbolProfile {
   price: number | null;
   change: number | null;
   changePercent: number | null;
+  /** Le formateur de cours de cette fenêtre (sa prop `formatPrice`), pour écrire le cours du panneau comme le
+   *  graphique ; absent si la fenêtre n'en donne pas. */
+  formatPrice: ((value: number) => string) | undefined;
 }
 
 /** "Which symbol is currently being studied", for the docked panel's own company-info section.
@@ -57,5 +60,6 @@ export function currentSymbolProfile(
         ? ((last.close - previous.close) / previous.close) * 100
         : null
       : (profile?.quote?.changePercent ?? null),
+    formatPrice: typeof child?.props.formatPrice === "function" ? child.props.formatPrice : undefined,
   };
 }

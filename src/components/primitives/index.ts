@@ -99,7 +99,7 @@ export { useDragPan, dragPanOverflow, dragPanStarted, DRAG_PAN_THRESHOLD } from 
 export type { DragPanOverflow } from "./useDragPan";
 export { MarqueeText, useMarquee, MARQUEE_SPEED, MARQUEE_PAUSE_MS } from "./MarqueeText";
 export type { MarqueeTextProps } from "./MarqueeText";
-export { InertialScroller, useInertialScroll, clampScroll, smoothingFactor, glideDistance, wheelDeltaPx, isNotchedWheel, WHEEL_SMOOTH_MIN_STEP, WHEEL_SCROLL_SMOOTHING_MS } from "./inertialScroll";
+export { InertialScroller, useInertialScroll, clampScroll, smoothingFactor, glideDistance, wheelDeltaPx, isNotchedWheel, WheelKindTracker, WHEEL_GESTURE_GAP_MS, WHEEL_SMOOTH_MIN_STEP, WHEEL_SCROLL_SMOOTHING_MS } from "./inertialScroll";
 export type { ScrollAxes } from "./inertialScroll";
-export { attachInertialScrollRegion, useInertialScrollRegion, findScrollTarget, canScrollAxis, hasRoomToScroll } from "./inertialScrollRegion";
+export { attachInertialScrollRegion, installPageInertialScroll, useInertialScrollRegion, findScrollTarget, canScrollAxis, hasRoomToScroll, isDocumentScroller } from "./inertialScrollRegion";
 export type { InertialScrollRegionOptions } from "./inertialScrollRegion";

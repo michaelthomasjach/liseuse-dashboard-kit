@@ -82,6 +82,30 @@ function now(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 
+/** Au-delà de ce silence (ms) entre deux évènements de molette, le suivant commence un nouveau geste. */
+export const WHEEL_GESTURE_GAP_MS = 120;
+
+/**
+ * Molette à crans ou pavé tactile, jugé sur tout le geste et pas évènement par évènement : un pavé tactile commence
+ * toujours par de petits pas, puis son élan (produit par le système) peut en envoyer de grands, qui dépasseraient le
+ * seuil d'un cran. Un geste commencé en petits pas reste « pavé tactile » jusqu'au bout (aucun lissage ajouté à une
+ * inertie qui existe déjà) ; un geste de crans qui reçoit un petit pas bascule aussi en pavé tactile.
+ */
+export class WheelKindTracker {
+  private lastAt = Number.NEGATIVE_INFINITY;
+  private fine = false;
+
+  /** Vrai : cran de molette, à animer ; faux : pas fin d'un pavé tactile (ou d'une molette libre), à laisser tel quel. */
+  notched(e: { deltaMode: number; deltaX: number; deltaY: number }, t: number = now()): boolean {
+    const continuing = t - this.lastAt < WHEEL_GESTURE_GAP_MS;
+    this.lastAt = t;
+    const step = isNotchedWheel(e);
+    if (!continuing) this.fine = !step;
+    else if (!step) this.fine = true;
+    return !this.fine;
+  }
+}
+
 /**
  * Les trois mouvements d'une zone qui défile — suivre un glisser, le prolonger par l'inertie, animer la molette — sur
  * un élément donné. Sans React : les appelants branchent leurs propres évènements (pointeur sur l'élément ou sur la

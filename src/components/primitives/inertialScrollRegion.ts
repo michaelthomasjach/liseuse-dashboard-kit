@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { InertialScroller, isNotchedWheel, wheelDeltaPx } from "./inertialScroll";
+import { prefersReducedMotion } from "../charts/internal/panInertia";
+import { InertialScroller, WheelKindTracker, wheelDeltaPx } from "./inertialScroll";
 import { DRAG_PAN_THRESHOLD, dragPanStarted } from "./useDragPan";
 
 /**
@@ -23,27 +24,81 @@ import { DRAG_PAN_THRESHOLD, dragPanStarted } from "./useDragPan";
  * l'assistant qui suit le dernier message) prend la main : l'animation en cours s'efface. Les barres de défilement qui
  * n'apparaissent que pendant le défilement suivent toutes seules (chaque image émet l'évènement `scroll`).
  * Une zone peut refuser ce traitement avec l'attribut `data-native-scroll`.
+ *
+ * Restent toujours natifs : les champs (saisie, nombre, curseur, liste), les éléments déplaçables, les `canvas`
+ * (graphiques, globe et carte zooment à la molette), les éditeurs de code, les zones à points d'accroche
+ * (`scroll-snap-type`) ou à défilement déjà adouci (`scroll-behavior: smooth`). Une zone arrivée au bord avec
+ * `overscroll-behavior: contain | none` garde la molette pour elle, comme le navigateur.
  */
 
 export interface InertialScrollRegionOptions {
   /** Glisser à la souris pour faire défiler (avec lancée au relâchement). Par défaut : oui. */
   drag?: boolean;
+  /**
+   * Mode « page » (`installPageInertialScroll`) : écoute la fenêtre, après tous les autres gestionnaires, et ne lisse
+   * que les crans verticaux d'une molette. Pavé tactile, Maj + molette, molette horizontale, bouton de souris tenu
+   * (sélection de texte) et `prefers-reduced-motion` restent au navigateur ; pas de glisser à la souris.
+   */
+  page?: boolean;
 }
 
 /** Champs et éléments où un appui ou une molette garde son comportement natif. */
-const NATIVE_TARGET = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [draggable="true"], [data-native-scroll], [data-no-drag-scroll]';
+const NATIVE_TARGET = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [draggable="true"], [data-native-scroll], [data-no-drag-scroll], canvas, .cm-editor, .monaco-editor';
 /** Ce depuis quoi on peut glisser à la souris : une ligne cliquable (on n'y sélectionne pas de texte). */
 const DRAG_HANDLE = 'button, a[href], [role="button"], [role="option"], [role="tab"], [role="menuitem"], [role="treeitem"], label';
 
 const SCROLLABLE_OVERFLOW = /^(auto|scroll|overlay)$/;
 
+type ScrollStyle = Pick<CSSStyleDeclaration, "overflowX" | "overflowY"> & Partial<Pick<CSSStyleDeclaration, "overscrollBehaviorX" | "overscrollBehaviorY" | "scrollSnapType" | "scrollBehavior">>;
+
+function styleOf(el: Element): ScrollStyle | null {
+  const view = el.ownerDocument?.defaultView;
+  return view ? (view.getComputedStyle(el) as ScrollStyle) : null;
+}
+
+/** L'élément qui fait défiler la page entière (`document.scrollingElement`, d'ordinaire `<html>`). */
+export function isDocumentScroller(el: Element): boolean {
+  const doc = el.ownerDocument as Document | undefined;
+  return !!doc && doc.scrollingElement === el;
+}
+
+/** `overflow` dans ce sens ; pour la page : celui de `<html>`, ou de `<body>` quand `<html>` le laisse à `visible`
+ *  (règle de propagation du CSS), `visible` y valant `auto`. */
+function overflowOf(el: HTMLElement, axis: "x" | "y"): string {
+  if (isDocumentScroller(el)) {
+    const doc = el.ownerDocument;
+    const html = styleOf(doc.documentElement);
+    if (!html) return "hidden";
+    const src = html.overflowX === "visible" && html.overflowY === "visible" && doc.body ? styleOf(doc.body) ?? html : html;
+    const v = axis === "y" ? src.overflowY : src.overflowX;
+    return v === "hidden" || v === "clip" ? "hidden" : "auto";
+  }
+  const style = styleOf(el);
+  if (!style) return "visible";
+  return axis === "y" ? style.overflowY : style.overflowX;
+}
+
 /** L'élément défile-t-il dans ce sens (débordement réel et `overflow` qui le permet). */
 export function canScrollAxis(el: HTMLElement, axis: "x" | "y"): boolean {
-  const view = el.ownerDocument?.defaultView;
-  if (!view) return false;
-  const style = view.getComputedStyle(el);
-  if (axis === "y") return SCROLLABLE_OVERFLOW.test(style.overflowY) && el.scrollHeight - el.clientHeight > 1;
-  return SCROLLABLE_OVERFLOW.test(style.overflowX) && el.scrollWidth - el.clientWidth > 1;
+  if (!el.ownerDocument?.defaultView) return false;
+  if (!SCROLLABLE_OVERFLOW.test(overflowOf(el, axis))) return false;
+  return axis === "y" ? el.scrollHeight - el.clientHeight > 1 : el.scrollWidth - el.clientWidth > 1;
+}
+
+/** Zone que le navigateur doit garder : points d'accroche (chaque position écrite serait ramenée au point le plus
+ *  proche) ou défilement déjà adouci (chaque image relancerait sa propre animation). */
+function keepsNativeScroll(el: HTMLElement): boolean {
+  const style = styleOf(isDocumentScroller(el) ? el.ownerDocument.documentElement : el);
+  if (!style) return false;
+  const snap = style.scrollSnapType;
+  return (!!snap && snap !== "none") || style.scrollBehavior === "smooth";
+}
+
+/** Au bord, `overscroll-behavior: contain | none` : la molette ne passe pas à la zone qui l'entoure. */
+function stopsChaining(el: HTMLElement, axis: "x" | "y"): boolean {
+  const style = styleOf(el);
+  const v = axis === "y" ? style?.overscrollBehaviorY : style?.overscrollBehaviorX;
+  return v === "contain" || v === "none";
 }
 
 /** Peut-il encore avancer dans ce sens (pas déjà au bord) : sinon la molette revient à la zone qui l'entoure. */
@@ -62,9 +117,13 @@ function asElement(target: EventTarget | null): Element | null {
 /** La zone défilable la plus proche de `target` dans `root` (bornes comprises), pour ce sens et ce pas, ou `null`. */
 export function findScrollTarget(root: HTMLElement, target: EventTarget | null, axis: "x" | "y", delta?: number): HTMLElement | null {
   let el = asElement(target) as HTMLElement | null;
+  // Tout ce qui est dans une zone native l'est aussi (la zone qui défile d'un éditeur de code est dans `.cm-editor`).
+  if (el?.closest?.(NATIVE_TARGET)) return null;
   while (el) {
-    if (el.matches?.(NATIVE_TARGET)) return null;
-    if (canScrollAxis(el, axis) && (delta === undefined || hasRoomToScroll(el, axis, delta))) return el;
+    if (canScrollAxis(el, axis)) {
+      if (delta === undefined || hasRoomToScroll(el, axis, delta)) return keepsNativeScroll(el) ? null : el;
+      if (stopsChaining(el, axis)) return null;
+    }
     if (el === root) return null;
     el = el.parentElement;
   }
@@ -73,7 +132,9 @@ export function findScrollTarget(root: HTMLElement, target: EventTarget | null, 
 
 /** Branche l'inertie sur `root` ; rend la fonction qui la débranche. */
 export function attachInertialScrollRegion(root: HTMLElement, options: InertialScrollRegionOptions = {}): () => void {
-  const dragEnabled = options.drag !== false;
+  const page = options.page === true;
+  const dragEnabled = !page && options.drag !== false;
+  const kind = new WheelKindTracker();
   const scrollers = new Map<HTMLElement, InertialScroller>();
   const scrollerFor = (el: HTMLElement) => {
     let s = scrollers.get(el);
@@ -92,7 +153,18 @@ export function attachInertialScrollRegion(root: HTMLElement, options: InertialS
   };
 
   const onWheel = (e: WheelEvent) => {
-    if (e.defaultPrevented || e.ctrlKey) return;
+    // Déjà pris par une zone qui gère sa molette (graphique, fenêtre, bande d'onglets…), zoom du navigateur (Ctrl), ou
+    // évènement que le navigateur ne laisse plus annuler (suite d'un geste déjà laissé au natif).
+    if (e.defaultPrevented || e.ctrlKey || e.cancelable === false) return;
+    const notched = kind.notched(e);
+    if (page) {
+      // Pavé tactile : son inertie est celle du système ; une animation de crans en cours lui cède la place.
+      if (!notched) {
+        for (const s of scrollers.values()) s.stop();
+        return;
+      }
+      if (e.shiftKey || e.buttons || Math.abs(e.deltaX) > Math.abs(e.deltaY) || prefersReducedMotion()) return;
+    }
     // Le sens dominant ; Maj + molette verticale fait défiler de côté, comme le navigateur.
     const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY) || (e.shiftKey && !e.deltaX);
     const axis = horizontal ? "x" : "y";
@@ -101,7 +173,7 @@ export function attachInertialScrollRegion(root: HTMLElement, options: InertialS
     if (!el) return;
     e.preventDefault();
     const px = wheelDeltaPx(raw, e.deltaMode, axis === "y" ? el.clientHeight : el.clientWidth);
-    scrollerFor(el).wheel(axis === "x" ? px : 0, axis === "y" ? px : 0, isNotchedWheel(e));
+    scrollerFor(el).wheel(axis === "x" ? px : 0, axis === "y" ? px : 0, notched);
   };
 
   let press: { id: number; x: number; y: number; el: HTMLElement; scroller: InertialScroller } | null = null;
@@ -168,24 +240,55 @@ export function attachInertialScrollRegion(root: HTMLElement, options: InertialS
     if (swallowClick && !moved) releaseSwallow();
   };
 
-  root.addEventListener("wheel", onWheel, { passive: false });
-  root.addEventListener("pointerdown", onPointerDown);
-  root.addEventListener("pointermove", onPointerMove);
-  root.addEventListener("pointerup", onPointerUp);
-  root.addEventListener("pointercancel", onPointerUp);
-  root.addEventListener("pointerup", onPointerUpAfterStop, true);
-  root.addEventListener("click", onClickCapture, true);
+  // Page : la fenêtre, en fin de propagation, pour que toute zone qui gère sa molette (ou l'arrête) passe avant.
+  const wheelTarget: EventTarget = page ? (root.ownerDocument?.defaultView ?? window) : root;
+  wheelTarget.addEventListener("wheel", onWheel as EventListener, { passive: false });
+  if (!page) {
+    root.addEventListener("pointerdown", onPointerDown);
+    root.addEventListener("pointermove", onPointerMove);
+    root.addEventListener("pointerup", onPointerUp);
+    root.addEventListener("pointercancel", onPointerUp);
+    root.addEventListener("pointerup", onPointerUpAfterStop, true);
+    root.addEventListener("click", onClickCapture, true);
+  }
   return () => {
-    root.removeEventListener("wheel", onWheel);
-    root.removeEventListener("pointerdown", onPointerDown);
-    root.removeEventListener("pointermove", onPointerMove);
-    root.removeEventListener("pointerup", onPointerUp);
-    root.removeEventListener("pointercancel", onPointerUp);
-    root.removeEventListener("pointerup", onPointerUpAfterStop, true);
-    root.removeEventListener("click", onClickCapture, true);
+    wheelTarget.removeEventListener("wheel", onWheel as EventListener);
+    if (!page) {
+      root.removeEventListener("pointerdown", onPointerDown);
+      root.removeEventListener("pointermove", onPointerMove);
+      root.removeEventListener("pointerup", onPointerUp);
+      root.removeEventListener("pointercancel", onPointerUp);
+      root.removeEventListener("pointerup", onPointerUpAfterStop, true);
+      root.removeEventListener("click", onClickCapture, true);
+    }
     press?.el.classList.remove("lq-inertial-scroll--dragging");
     for (const s of scrollers.values()) s.destroy();
     scrollers.clear();
+  };
+}
+
+let pageDetach: (() => void) | null = null;
+
+/**
+ * L'inertie de la molette pour toute l'application, branchée une fois au démarrage (comme `installScrollActivity`) : la
+ * page et toutes les zones qui défilent à l'intérieur (listes, panneaux, tableaux, fenêtres, menus longs) rejoignent en
+ * douceur la position visée par un cran de molette, avec le moteur et les réglages du graphique (`InertialScroller`).
+ * La zone défilable la plus proche du pointeur passe d'abord ; arrivée au bord, elle laisse la molette à celle qui
+ * l'entoure (sauf `overscroll-behavior: contain | none`), et son animation s'arrête net au bord, sans faire sauter la page.
+ *
+ * Laissés au navigateur : pavé tactile (inertie du système), doigt (inertie native, tirer pour rafraîchir, barre
+ * d'adresse), Ctrl + molette (zoom), Maj + molette et molette horizontale, bouton tenu (sélection de texte),
+ * `prefers-reduced-motion`, et tout ce que la règle commune exclut (champs, `canvas`, éditeurs de code, zones
+ * `data-native-scroll`, à points d'accroche ou à `scroll-behavior: smooth`). Une zone qui gère déjà sa molette
+ * (`preventDefault` ou `stopPropagation`) passe avant. Clavier, ancres, `scrollIntoView` et `window.scrollTo` restent
+ * natifs et reprennent la main sur une animation en cours. Rend la fonction qui débranche.
+ */
+export function installPageInertialScroll(): () => void {
+  if (typeof window === "undefined" || typeof document === "undefined") return () => {};
+  if (!pageDetach) pageDetach = attachInertialScrollRegion(document.documentElement, { page: true });
+  return () => {
+    pageDetach?.();
+    pageDetach = null;
   };
 }
 

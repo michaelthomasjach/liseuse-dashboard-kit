@@ -111,6 +111,16 @@ export class WheelKindTracker {
  * un élément donné. Sans React : les appelants branchent leurs propres évènements (pointeur sur l'élément ou sur la
  * fenêtre, seuils de clic…) et appellent `beginDrag` / `drag` / `endDrag`, `wheel`, `pressed`.
  */
+/** Les moteurs de chaque élément, pour qu'un autre geste (glisser la barre de défilement dessinée par-dessus la page,
+ *  `installOverlayScrollbars`) puisse arrêter une animation en cours sans connaître la zone qui l'a lancée. */
+const enginesByElement = new WeakMap<Element, Set<InertialScroller>>();
+
+/** Arrête net l'inertie et l'animation de la molette en cours sur `el` (toutes les zones qui l'animent). */
+export function interruptInertialScroll(el: Element): void {
+  const set = enginesByElement.get(el);
+  if (set) for (const s of set) s.stop();
+}
+
 export class InertialScroller {
   private readonly tracker = new PanVelocityTracker();
   private glide: PanInertiaHandle | null = null;
@@ -132,7 +142,11 @@ export class InertialScroller {
     private readonly el: HTMLElement,
     /** Les sens dans lesquels la zone peut défiler (par défaut : ceux où son contenu dépasse). */
     private readonly axes: () => ScrollAxes = () => ({ x: el.scrollWidth - el.clientWidth > 1, y: el.scrollHeight - el.clientHeight > 1 }),
-  ) {}
+  ) {
+    let set = enginesByElement.get(el);
+    if (!set) enginesByElement.set(el, (set = new Set()));
+    set.add(this);
+  }
 
   private max() {
     return { left: Math.max(0, this.el.scrollWidth - this.el.clientWidth), top: Math.max(0, this.el.scrollHeight - this.el.clientHeight) };
@@ -265,6 +279,7 @@ export class InertialScroller {
   destroy(): void {
     this.stop();
     this.origin = null;
+    enginesByElement.get(this.el)?.delete(this);
   }
 }
 
